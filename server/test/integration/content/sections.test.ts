@@ -2,7 +2,7 @@ import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { buildTestApp } from "../../helpers/app.js";
 import { createTestAdmin, signIn } from "../../helpers/auth.js";
-import { uploadImage } from "../../helpers/content.js";
+import { paragraph, uploadImage } from "../../helpers/content.js";
 import { resetDb } from "../../helpers/db.js";
 
 const { app, db, close } = buildTestApp();
@@ -123,5 +123,60 @@ describe("video and map sections", () => {
   });
 });
 
-// Keeps the helper import used until later tasks add photo tests.
-void uploadImage;
+describe("columns", () => {
+  const columns = (photoId: string) => ({
+    type: "columns",
+    columns: [
+      {
+        items: [
+          { type: "heading", level: 3, textKa: "სათაური", textEn: "Title" },
+          { type: "text", docKa: paragraph("ტექსტი"), docEn: paragraph("Text") },
+        ],
+      },
+      {
+        items: [
+          { type: "image", mediaId: photoId, captionKa: "ფოტო" },
+          { type: "button", items: [{ labelKa: "დაგვიკავშირდით", labelEn: "Contact", href: "/contact" }] },
+          { type: "list", ordered: false, items: [{ textKa: "ერთი", textEn: "One" }] },
+        ],
+      },
+    ],
+  });
+
+  it("saves two columns with a heading, text, a photo, a button and a list, and the site shows them in order", async () => {
+    const photo = await uploadImage(app, cookie);
+    const created = await send("post", "/api/admin/pages", page([columns(photo.id)]));
+
+    expect(created.status).toBe(201);
+    expect(created.body.blocks[0].columns[1].items[0]).toMatchObject({ type: "image", mediaId: photo.id, image: { id: photo.id } });
+
+    const [block] = (await site("en")).body.blocks;
+    expect(block.type).toBe("columns");
+    expect(block.columns[0].items.map((e: { type: string }) => e.type)).toEqual(["heading", "text"]);
+    expect(block.columns[0].items[0]).toMatchObject({ type: "heading", level: 3, text: "Title" });
+    expect(block.columns[1].items.map((e: { type: string }) => e.type)).toEqual(["image", "button", "list"]);
+    expect(block.columns[1].items[0].image.id).toBe(photo.id);
+    expect(block.columns[1].items[1].items[0]).toMatchObject({ label: "Contact", href: "/contact" });
+    expect(block.columns[1].items[2]).toMatchObject({ ordered: false, items: ["One"] });
+  });
+
+  it("a photo used in a column can't be deleted", async () => {
+    const photo = await uploadImage(app, cookie);
+    await send("post", "/api/admin/pages", page([columns(photo.id)]));
+
+    const deleted = await send("delete", `/api/admin/media/${photo.id}`);
+
+    expect(deleted.status).toBe(409);
+  });
+
+  const heading = { type: "heading", level: 3, textKa: "x" };
+  it.each([
+    ["one column", { type: "columns", columns: [{ items: [] }] }],
+    ["four columns", { type: "columns", columns: Array(4).fill({ items: [] }) }],
+    ["nine items", { type: "columns", columns: [{ items: Array(9).fill(heading) }, { items: [] }] }],
+    ["columns inside columns", { type: "columns", columns: [{ items: [{ type: "columns", columns: [{ items: [] }, { items: [] }] }] }, { items: [] }] }],
+    ["a styled element", { type: "columns", columns: [{ items: [{ ...heading, style: { surface: "night" } }] }, { items: [] }] }],
+  ])("refuses %s", async (_label, block) => {
+    expect((await send("post", "/api/admin/pages", page([block]))).status).toBe(400);
+  });
+});

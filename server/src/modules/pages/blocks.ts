@@ -82,6 +82,20 @@ const embedBody = z.strictObject({
   height: z.enum(["small", "medium", "large"]),
 });
 
+// Columns hold short stacks of simple elements (no look of their own, no columns inside columns).
+const element = z.discriminatedUnion("type", [headingBody, textBody, imageBody, buttonBody, listBody]);
+const columnsBody = z.strictObject({
+  type: z.literal("columns"),
+  columns: z
+    .array(z.strictObject({ items: z.array(element).max(8) }))
+    .min(2)
+    .max(3),
+});
+type Element = z.output<typeof element>;
+
+/** A column photo's place in content_block_media: column 1, item 3 → 103. */
+const elementPosition = (column: number, item: number) => column * 100 + item;
+
 const withStyle = { style: blockStyleInput.optional() };
 
 export const blockInput = z.discriminatedUnion("type", [
@@ -132,6 +146,7 @@ export const blockInput = z.discriminatedUnion("type", [
   dividerBody.extend(withStyle),
   videoBody.extend(withStyle),
   embedBody.extend(withStyle),
+  columnsBody.extend(withStyle),
 ]);
 
 export type BlockInput = z.output<typeof blockInput>;
@@ -148,9 +163,24 @@ function mediaOf(block: BlockInput): { mediaId: string; position: number }[] {
       return block.mediaIds.map((mediaId, position) => ({ mediaId, position }));
     case "cards":
       return block.items.flatMap((item, position) => (item.mediaId ? [{ mediaId: item.mediaId, position }] : []));
+    case "columns":
+      return block.columns.flatMap((column, c) =>
+        column.items.flatMap((item, i) => (item.type === "image" ? [{ mediaId: item.mediaId, position: elementPosition(c, i) }] : [])),
+      );
     default:
       return [];
   }
+}
+
+/** A column element as stored: no photo id (it is in content_block_media), missing translations as null. */
+function elementData(item: Element): BlockData {
+  const rest: BlockData = { ...item };
+  delete rest.mediaId;
+  if (item.type === "text") {
+    rest.docEn = item.docEn ?? null;
+    rest.docRu = item.docRu ?? null;
+  }
+  return rest;
 }
 
 export const imageIdsOf = (blocks: BlockInput[]) => blocks.flatMap((b) => mediaOf(b).map((m) => m.mediaId));
@@ -166,6 +196,7 @@ function dataOf(block: BlockInput): BlockData {
     rest.docRu = block.docRu ?? null;
   }
   if (block.type === "cards") rest.items = block.items.map(({ mediaId: _m, ...item }) => item);
+  if (block.type === "columns") rest.columns = block.columns.map((column) => ({ items: column.items.map(elementData) }));
   return rest;
 }
 
@@ -218,6 +249,19 @@ export function toAdminBlock(block: BlockRow, config: Config) {
           const m = mediaAt(block, i);
           return { ...item, mediaId: m?.id ?? null, image: img(m) };
         }),
+      };
+    }
+    case "columns": {
+      const columns = (data.columns as { items: BlockData[] }[] | undefined) ?? [];
+      return {
+        ...base,
+        columns: columns.map((column, c) => ({
+          items: column.items.map((item, i) => {
+            if (item.type !== "image") return item;
+            const m = mediaAt(block, elementPosition(c, i));
+            return { ...item, mediaId: m?.id ?? null, image: img(m) };
+          }),
+        })),
       };
     }
     default:
@@ -317,6 +361,18 @@ export function publicBody(
     case "embed": {
       const src = typeof data.url === "string" ? embedSrc(data.url) : null;
       return src ? { src, title: t(data.titleKa, data.titleEn, data.titleRu), height: data.height } : null;
+    }
+    case "columns": {
+      const columns = ((data.columns as { items: BlockData[] }[] | undefined) ?? []).map((column, c) => ({
+        items: column.items.flatMap((item, i) => {
+          const type = String(item.type);
+          // Elements are simple types only; a stored "columns" inside columns is never shown.
+          if (type === "columns") return [];
+          const body = publicBody(type, item, (p) => imageAt(elementPosition(c, i) + p), locale);
+          return body ? [{ type, ...body }] : [];
+        }),
+      }));
+      return columns.some((column) => column.items.length) ? { columns } : null;
     }
     default:
       return null;

@@ -499,6 +499,7 @@ Admin input uses one field per language (`…Ka` required where marked, `…En` 
 | `divider` | `variant: "line" \| "space"`, `size: "small" \| "medium" \| "large"` | the same |
 | `video` | `url`: a YouTube or Vimeo link (watch, `youtu.be`, shorts, embed or player form, https only, ≤500; else `unsupported_video`), `captionKa`, `captionEn`, `captionRu` (≤200) | `{ src, caption }`; `src` is rebuilt: `https://www.youtube-nocookie.com/embed/<id>` or `https://player.vimeo.com/video/<id>?dnt=1` |
 | `embed` | `url`: a `https://www.google.com/maps/embed…` address or a video link (≤2000; else `unsupported_embed`), `titleKa`* (≤120, names the frame), `titleEn`, `titleRu`, `height: "small" \| "medium" \| "large"` | `{ src, title, height }` |
+| `columns` | `columns`: 2–3 × `{ items: Element[] }` with 0–8 items; `Element` is a `heading`, `text`, `image`, `button` or `list` body without `style` (no columns inside columns). A column photo is stored in `content_block_media` at position `column × 100 + item`, so it can't be deleted while used. | `{ columns: { items: ({ type } & that element's public fields)[] }[] }`; empty elements are dropped, and so is a section whose columns are all empty |
 
 **Section `style`** (all optional): `background`, `textColor` (`#rrggbb`), `align`, `padding`, `width`, `surface: "default" | "night"` (the site's black band), `hidden: boolean`. A hidden section is returned to the admin with `style.hidden = true` and never sent to the website.
 
