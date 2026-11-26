@@ -431,6 +431,14 @@ export type AdminPage = PageSummary & {
   introKa: string;
   introEn: string | null;
   introRu: string | null;
+  /** The small line above the heading. */
+  eyebrowKa: string | null;
+  eyebrowEn: string | null;
+  eyebrowRu: string | null;
+  /** The visible heading when it differs from the page title. */
+  headlineKa: string | null;
+  headlineEn: string | null;
+  headlineRu: string | null;
   blocks: AdminBlock[];
   menu?: { labelKa: string | null; labelEn: string | null; labelRu: string | null; header: { show: boolean; position: number | null }; footer: { show: boolean; position: number | null } };
   style?: PageStyle;
@@ -445,6 +453,12 @@ export type PageInput = {
   introKa?: string;
   introEn?: string | null;
   introRu?: string | null;
+  eyebrowKa?: string | null;
+  eyebrowEn?: string | null;
+  eyebrowRu?: string | null;
+  headlineKa?: string | null;
+  headlineEn?: string | null;
+  headlineRu?: string | null;
   isPublished: boolean;
   blocks: BlockInput[];
   /** Omit to leave the page's menu entries unchanged. */

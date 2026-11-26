@@ -7,7 +7,7 @@ export function PageIntro({
   lead,
   aside,
 }: {
-  eyebrow: string;
+  eyebrow: ReactNode;
   title: ReactNode;
   lead?: ReactNode;
   aside?: ReactNode;

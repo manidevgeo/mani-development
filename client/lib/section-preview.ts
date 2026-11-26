@@ -98,5 +98,58 @@ export function toPreviewBlock(section: Section, lang: Locale): PublicBlock | nu
         type: "columns",
         columns: section.columns.map((c) => ({ items: c.items.map((e) => previewElement(e, lang)).filter((e): e is PublicElement => e !== null) })),
       };
+    case "feature": {
+      const doc = pickDoc(lang, section.docKa, section.docEn, section.docRu);
+      const title = t(section.titleKa, section.titleEn, section.titleRu);
+      if (!doc && !title) return null;
+      return {
+        ...base,
+        type: "feature",
+        imageSide: section.imageSide,
+        image: section.image,
+        imageKey: section.image ? null : section.imageKey,
+        imageAlt: t(section.imageAltKa, section.imageAltEn, section.imageAltRu),
+        eyebrow: t(section.eyebrowKa, section.eyebrowEn, section.eyebrowRu),
+        title,
+        doc: doc ?? { type: "doc", content: [] },
+        quote: t(section.quoteKa, section.quoteEn, section.quoteRu),
+        quoteSource: t(section.quoteSourceKa, section.quoteSourceEn, section.quoteSourceRu),
+      };
+    }
+    case "points":
+      return {
+        ...base,
+        type: "points",
+        eyebrow: t(section.eyebrowKa, section.eyebrowEn, section.eyebrowRu),
+        title: t(section.titleKa, section.titleEn, section.titleRu),
+        lead: t(section.leadKa, section.leadEn, section.leadRu),
+        note: t(section.noteKa, section.noteEn, section.noteRu),
+        layout: section.layout,
+        look: section.look,
+        items: section.items.map((i) => ({ title: t(i.titleKa, i.titleEn, i.titleRu), body: t(i.bodyKa, i.bodyEn, i.bodyRu), extra: t(i.extraKa, i.extraEn, i.extraRu) })),
+      };
+    case "stats":
+      return {
+        ...base,
+        type: "stats",
+        label: t(section.labelKa, section.labelEn, section.labelRu),
+        items: section.items.map((i) => ({ value: t(i.valueKa, i.valueEn, i.valueRu), label: t(i.labelKa, i.labelEn, i.labelRu), note: t(i.noteKa, i.noteEn, i.noteRu) })),
+      };
+    case "steps":
+      return {
+        ...base,
+        type: "steps",
+        eyebrow: t(section.eyebrowKa, section.eyebrowEn, section.eyebrowRu),
+        title: t(section.titleKa, section.titleEn, section.titleRu),
+        marker: section.marker,
+        items: section.items.map((i) => ({ label: t(i.labelKa, i.labelEn, i.labelRu), title: t(i.titleKa, i.titleEn, i.titleRu), body: t(i.bodyKa, i.bodyEn, i.bodyRu) })),
+      };
+    case "faq":
+      return { ...base, type: "faq", title: t(section.titleKa, section.titleEn, section.titleRu), items: section.items.map((i) => ({ q: t(i.qKa, i.qEn, i.qRu), a: t(i.aKa, i.aEn, i.aRu) })) };
+    case "team":
+      // Live sections: the website fills in the people or services; the editor shows a placeholder.
+      return { ...base, type: "team", eyebrow: t(section.eyebrowKa, section.eyebrowEn, section.eyebrowRu), title: t(section.titleKa, section.titleEn, section.titleRu) };
+    case "servicesList":
+      return { ...base, type: "servicesList" };
   }
 }

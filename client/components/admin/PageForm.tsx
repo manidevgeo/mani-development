@@ -30,10 +30,10 @@ type MenuDraft = {
   footer: { show: boolean; position: string };
 };
 
-type Draft = { slug: string; titleKa: string; titleEn: string; titleRu: string; introKa: string; introEn: string; introRu: string; isPublished: boolean; sections: Section[]; menu: MenuDraft; style: PageStyle; seo: SeoDraft };
+type Draft = { slug: string; titleKa: string; titleEn: string; titleRu: string; eyebrowKa: string; eyebrowEn: string; eyebrowRu: string; headlineKa: string; headlineEn: string; headlineRu: string; introKa: string; introEn: string; introRu: string; isPublished: boolean; sections: Section[]; menu: MenuDraft; style: PageStyle; seo: SeoDraft };
 
 const blankMenu = (): MenuDraft => ({ labelKa: "", labelEn: "", labelRu: "", header: { show: false, position: "" }, footer: { show: false, position: "" } });
-const blank = (): Draft => ({ slug: "", titleKa: "", titleEn: "", titleRu: "", introKa: "", introEn: "", introRu: "", isPublished: false, sections: [], menu: blankMenu(), style: { ...DEFAULT_PAGE_STYLE }, seo: blankSeo() });
+const blank = (): Draft => ({ slug: "", titleKa: "", titleEn: "", titleRu: "", eyebrowKa: "", eyebrowEn: "", eyebrowRu: "", headlineKa: "", headlineEn: "", headlineRu: "", introKa: "", introEn: "", introRu: "", isPublished: false, sections: [], menu: blankMenu(), style: { ...DEFAULT_PAGE_STYLE }, seo: blankSeo() });
 
 function fromPage(p: AdminPage): Draft {
   const m = p.menu;
@@ -42,6 +42,12 @@ function fromPage(p: AdminPage): Draft {
     titleKa: p.titleKa,
     titleEn: p.titleEn ?? "",
     titleRu: p.titleRu ?? "",
+    eyebrowKa: p.eyebrowKa ?? "",
+    eyebrowEn: p.eyebrowEn ?? "",
+    eyebrowRu: p.eyebrowRu ?? "",
+    headlineKa: p.headlineKa ?? "",
+    headlineEn: p.headlineEn ?? "",
+    headlineRu: p.headlineRu ?? "",
     introKa: p.introKa,
     introEn: p.introEn ?? "",
     introRu: p.introRu ?? "",
@@ -70,6 +76,12 @@ function toInput(d: Draft): PageInput {
     titleKa: d.titleKa.trim(),
     titleEn: orNull(d.titleEn),
     titleRu: orNull(d.titleRu),
+    eyebrowKa: orNull(d.eyebrowKa),
+    eyebrowEn: orNull(d.eyebrowEn),
+    eyebrowRu: orNull(d.eyebrowRu),
+    headlineKa: orNull(d.headlineKa),
+    headlineEn: orNull(d.headlineEn),
+    headlineRu: orNull(d.headlineRu),
     introKa: d.introKa.trim(),
     introEn: orNull(d.introEn),
     introRu: orNull(d.introRu),
@@ -226,7 +238,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
 
   const cancel = () => (dirty ? setConfirmLeave(true) : router.push("/admin/pages"));
   const publicPath = adopted ? publicPathOf({ ...adopted, slug: draft.slug }) : `/${draft.slug || "…"}`;
-  const knownTop = new Set(["slug", "titleKa", "titleEn", "titleRu", "introKa", "introEn", "introRu"]);
+  const knownTop = new Set(["slug", "titleKa", "titleEn", "titleRu", "eyebrowKa", "eyebrowEn", "eyebrowRu", "headlineKa", "headlineEn", "headlineRu", "introKa", "introEn", "introRu"]);
   const generalErrors = Object.entries(serverErrors).filter(([k]) => !knownTop.has(k) && !k.startsWith("blocks.") && !k.startsWith("menu") && !k.startsWith("seo."));
 
   return (
@@ -265,6 +277,8 @@ export function PageForm({ pageId }: { pageId?: string }) {
         <div className="min-w-0 space-y-6">
           <Panel title="Page" description="Georgian is the main language. English and Russian are optional; empty English fields show the Georgian text, empty Russian fields the English (or Georgian) text.">
             <BiField label="Title" required maxLength={120} ka={draft.titleKa} en={draft.titleEn} ru={draft.titleRu} onKa={setTitleKa} onEn={setTitleEn} onRu={setTitleRu} errorKa={err("titleKa")} errorEn={err("titleEn")} errorRu={err("titleRu")} />
+            <BiField label="Small line above the heading" maxLength={80} hint="Optional" ka={draft.eyebrowKa} en={draft.eyebrowEn} ru={draft.eyebrowRu} onKa={(v) => set("eyebrowKa", v)} onEn={(v) => set("eyebrowEn", v)} onRu={(v) => set("eyebrowRu", v)} errorKa={err("eyebrowKa")} errorEn={err("eyebrowEn")} errorRu={err("eyebrowRu")} />
+            <BiField label="Headline" maxLength={200} hint="Optional. The big heading on the page; empty = the page title." ka={draft.headlineKa} en={draft.headlineEn} ru={draft.headlineRu} onKa={(v) => set("headlineKa", v)} onEn={(v) => set("headlineEn", v)} onRu={(v) => set("headlineRu", v)} errorKa={err("headlineKa")} errorEn={err("headlineEn")} errorRu={err("headlineRu")} />
             {!isSystem && (
               <div className="sm:col-span-2">
                 <Field label="URL slug" required error={err("slug")} hint={`/${draft.slug || "your-page"} · Latin letters, numbers and hyphens`}>

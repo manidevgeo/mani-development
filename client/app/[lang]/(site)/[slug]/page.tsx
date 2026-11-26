@@ -70,7 +70,8 @@ async function PageContent({ lang, slug }: { lang: string; slug: string }) {
       <EditablePage pageId={page.id}>
         {/* Page colors (validated hex values only) apply to the page body; header and footer keep the site's. */}
         <div style={colors} className={colors ? "page-has-colors" : undefined}>
-          <PageIntro eyebrow={settings.companyName} title={page.title} lead={page.intro || undefined} />
+          {/* The admin may write the line above the heading and the heading itself; else the company name and the title. */}
+          <PageIntro eyebrow={page.eyebrow || settings.companyName} title={page.headline || page.title} lead={page.intro || undefined} />
           <article>
             <PageBlocks blocks={page.blocks} pageTitle={page.title} live={renderLive} />
           </article>

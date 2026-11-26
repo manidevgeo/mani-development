@@ -34,6 +34,12 @@ type Draft = {
   titleKa: string;
   titleEn: string;
   titleRu: string;
+  eyebrowKa: string;
+  eyebrowEn: string;
+  eyebrowRu: string;
+  headlineKa: string;
+  headlineEn: string;
+  headlineRu: string;
   introKa: string;
   introEn: string;
   introRu: string;
@@ -49,6 +55,12 @@ function fromPage(p: AdminPage): Draft {
     titleKa: p.titleKa,
     titleEn: p.titleEn ?? "",
     titleRu: p.titleRu ?? "",
+    eyebrowKa: p.eyebrowKa ?? "",
+    eyebrowEn: p.eyebrowEn ?? "",
+    eyebrowRu: p.eyebrowRu ?? "",
+    headlineKa: p.headlineKa ?? "",
+    headlineEn: p.headlineEn ?? "",
+    headlineRu: p.headlineRu ?? "",
     introKa: p.introKa,
     introEn: p.introEn ?? "",
     introRu: p.introRu ?? "",
@@ -67,6 +79,12 @@ function toInput(d: Draft): PageInput {
     titleKa: d.titleKa.trim(),
     titleEn: orNull(d.titleEn),
     titleRu: orNull(d.titleRu),
+    eyebrowKa: orNull(d.eyebrowKa),
+    eyebrowEn: orNull(d.eyebrowEn),
+    eyebrowRu: orNull(d.eyebrowRu),
+    headlineKa: orNull(d.headlineKa),
+    headlineEn: orNull(d.headlineEn),
+    headlineRu: orNull(d.headlineRu),
     introKa: d.introKa.trim(),
     introEn: orNull(d.introEn),
     introRu: orNull(d.introRu),
@@ -209,21 +227,50 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
 
   const t = (ka: string, en: string, ru: string) => inLang(lang, ka, en, ru);
   const langProps = { lang, resetKey: lang };
+  // Built-in pages, and pages given their own heading, show the headline (not the title) and the
+  // small line above it; decided once from the saved page, so clearing the field doesn't switch modes.
+  const editsHeadline = draft.kind === "system" || !!(adopted && [adopted.headlineKa, adopted.headlineEn, adopted.headlineRu].some((v) => v?.trim()));
+  const titleIn = (fallback: string) => t(draft.titleKa || fallback, draft.titleEn || draft.titleKa || fallback, draft.titleRu || draft.titleEn || draft.titleKa || fallback);
+  const eyebrowHint = "Small line above the heading (optional)";
 
   return (
     <>
       <div style={colors} className={cx("pb-28", colors && "page-has-colors")}>
         <PageIntro
-          eyebrow="MANI DEVELOPMENT"
+          eyebrow={
+            editsHeadline ? (
+              <InlineText
+                value={t(draft.eyebrowKa, draft.eyebrowEn, draft.eyebrowRu)}
+                placeholder={t(eyebrowHint, draft.eyebrowKa || eyebrowHint, draft.eyebrowEn || draft.eyebrowKa || eyebrowHint)}
+                label={`Small line above the heading (${LANG_NAME[lang]})`}
+                maxLength={80}
+                onChange={(v) => set(lang === "ka" ? { eyebrowKa: v } : lang === "en" ? { eyebrowEn: v } : { eyebrowRu: v })}
+                {...langProps}
+              />
+            ) : (
+              "MANI DEVELOPMENT"
+            )
+          }
           title={
-            <InlineText
-              value={t(draft.titleKa, draft.titleEn, draft.titleRu)}
-              placeholder={t("Page title", draft.titleKa || "Page title", draft.titleEn || draft.titleKa || "Page title")}
-              label={`Page title (${LANG_NAME[lang]})`}
-              maxLength={120}
-              onChange={(v) => set(lang === "ka" ? { titleKa: v } : lang === "en" ? { titleEn: v } : { titleRu: v })}
-              {...langProps}
-            />
+            editsHeadline ? (
+              <InlineText
+                value={t(draft.headlineKa, draft.headlineEn, draft.headlineRu)}
+                placeholder={t(titleIn("Page heading"), draft.headlineKa || titleIn("Page heading"), draft.headlineEn || draft.headlineKa || titleIn("Page heading"))}
+                label={`Page heading (${LANG_NAME[lang]}). Empty = the page title.`}
+                maxLength={200}
+                onChange={(v) => set(lang === "ka" ? { headlineKa: v } : lang === "en" ? { headlineEn: v } : { headlineRu: v })}
+                {...langProps}
+              />
+            ) : (
+              <InlineText
+                value={t(draft.titleKa, draft.titleEn, draft.titleRu)}
+                placeholder={t("Page title", draft.titleKa || "Page title", draft.titleEn || draft.titleKa || "Page title")}
+                label={`Page title (${LANG_NAME[lang]})`}
+                maxLength={120}
+                onChange={(v) => set(lang === "ka" ? { titleKa: v } : lang === "en" ? { titleEn: v } : { titleRu: v })}
+                {...langProps}
+              />
+            )
           }
           lead={
             <InlineText
@@ -490,6 +537,13 @@ function SectionSettings({ section, update, pick, errorFor }: { section: Section
     case "video":
     case "embed":
     case "columns":
+    case "feature":
+    case "points":
+    case "stats":
+    case "steps":
+    case "faq":
+    case "team":
+    case "servicesList":
       // The side panel is narrow: every field (and each language) gets its own row.
       return <div className="grid gap-4 [&_.grid]:grid-cols-1!">{sectionFields({ section, update, pick, errorFor })}</div>;
     default:
