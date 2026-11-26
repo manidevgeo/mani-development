@@ -1,13 +1,15 @@
 import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { RichText } from "@/components/RichText";
 import { Gallery } from "@/components/sections/Gallery";
 import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { Img } from "@/components/ui/Img";
-import type { PublicBlock } from "@/lib/api";
+import type { ButtonLook, PublicBlock, PublicElement, Size3 } from "@/lib/api";
+import { isAllowedFrameSrc } from "@/lib/embeds";
 import { cx } from "@/lib/format";
 import { isSafeHref } from "@/lib/richtext";
-import { ALIGN_CLASS, PADDING_CLASS, cleanSectionStyle, sectionColorStyle, type Align, type Width } from "@/lib/style";
+import { ALIGN_CLASS, PADDING_CLASS, SURFACE_CLASS, cleanSectionStyle, sectionColorStyle, type Align, type Width } from "@/lib/style";
 
 /**
  * The sections of an admin-built page, in the site's editorial style. Each section sits in its own
@@ -34,6 +36,13 @@ export const KIND: Record<PublicBlock["type"], Kind> = {
   textImage: "wide",
   cards: "wide",
   banner: "bleed",
+  button: "column",
+  list: "column",
+  quote: "column",
+  divider: "column",
+  video: "column",
+  embed: "wide",
+  columns: "wide",
 };
 
 export function containerClass(width: Width, kind: Kind): string {
@@ -51,10 +60,12 @@ export function containerClass(width: Width, kind: Kind): string {
 
 function StyledSection({ block, pageTitle }: { block: PublicBlock; pageTitle: string }) {
   const style = cleanSectionStyle(block.style);
-  const content = blockContent({ block, pageTitle, align: style.align });
+  // The API never sends hidden sections; checked again in case an old copy still has one.
+  if (style.hidden) return null;
+  const content = BlockBody({ block, pageTitle, align: style.align, night: style.surface === "night" });
   if (content === null) return null;
   return (
-    <section style={sectionColorStyle(style)} className={cx(PADDING_CLASS[style.padding], ALIGN_CLASS[style.align])}>
+    <section style={sectionColorStyle(style)} className={cx(SURFACE_CLASS[style.surface], PADDING_CLASS[style.padding], ALIGN_CLASS[style.align])}>
       <div className={containerClass(style.width, KIND[block.type])}>{content}</div>
     </section>
   );
@@ -63,8 +74,13 @@ function StyledSection({ block, pageTitle }: { block: PublicBlock; pageTitle: st
 /** Centre or right-align elements that have their own max width (titles, lead text). */
 export const blockAlign = (align: Align) => (align === "center" ? "mx-auto" : align === "right" ? "ml-auto" : "");
 
-/** A section's content, or null when it has nothing to show. A plain function (no hooks). */
-function blockContent({ block, pageTitle, align }: { block: PublicBlock; pageTitle: string; align: Align }): ReactNode {
+type BodyProps = { block: PublicBlock; pageTitle: string; align: Align; /** On the black band: light buttons. */ night?: boolean };
+
+/**
+ * A section's content, or null when it has nothing to show. A plain function (no hooks), so the
+ * live editor can render the same thing for its previews.
+ */
+export function BlockBody({ block, pageTitle, align, night = false }: BodyProps): ReactNode {
   switch (block.type) {
     case "heading":
       if (!block.text) return null;
@@ -123,9 +139,146 @@ function blockContent({ block, pageTitle, align }: { block: PublicBlock; pageTit
         </>
       );
 
+    case "button":
+    case "list":
+      return ElementView({ element: block, align, night });
+
+    case "quote":
+      if (!block.text) return null;
+      return (
+        <blockquote className={cx("max-w-2xl border-l border-gold pl-6 text-left", blockAlign(align))}>
+          <p className="text-[1.3rem] leading-snug [&:lang(ka)]:text-[1.15rem] [&:lang(ka)]:leading-relaxed">{block.text}</p>
+          {block.source && <footer className="t-meta mt-3 text-muted">{block.source}</footer>}
+        </blockquote>
+      );
+
+    case "divider":
+      return block.variant === "line" ? <hr className={cx("border-line", LINE_MARGIN[block.size])} /> : <div aria-hidden className={SPACE_HEIGHT[block.size]} />;
+
+    case "video":
+      if (!isAllowedFrameSrc(block.src)) return null;
+      return (
+        <figure>
+          <div className="relative aspect-video overflow-hidden bg-paper-2">
+            <iframe
+              src={block.src}
+              title={block.caption || "Video"}
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+              className="absolute inset-0 size-full border-0"
+            />
+          </div>
+          {block.caption && <figcaption className="mt-2 text-[0.85rem] text-muted">{block.caption}</figcaption>}
+        </figure>
+      );
+
+    case "embed":
+      if (!isAllowedFrameSrc(block.src)) return null;
+      return (
+        <iframe
+          src={block.src}
+          title={block.title}
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+          className={cx("block w-full border-0 bg-paper-2", FRAME_HEIGHT[block.height])}
+        />
+      );
+
+    case "columns": {
+      if (!block.columns.some((c) => c.items.length)) return null;
+      return (
+        <div className={cx("grid gap-[clamp(1.5rem,4vw,3rem)] md:grid-cols-2", block.columns.length === 3 && "lg:grid-cols-3")}>
+          {block.columns.map((column, c) => (
+            <div key={c} className="space-y-5">
+              {column.items.map((element, i) => (
+                <div key={i}>{ElementView({ element, align, night })}</div>
+              ))}
+            </div>
+          ))}
+        </div>
+      );
+    }
+
     default:
       return null;
   }
+}
+
+const LINE_MARGIN: Record<Size3, string> = { small: "my-2", medium: "my-6", large: "my-12" };
+const SPACE_HEIGHT: Record<Size3, string> = { small: "h-8", medium: "h-16", large: "h-32" };
+const FRAME_HEIGHT: Record<Size3, string> = { small: "h-[18rem]", medium: "h-[26rem]", large: "h-[36rem]" };
+const JUSTIFY: Record<Align, string> = { left: "justify-start", center: "justify-center", right: "justify-end" };
+
+/** One simple element: a whole button or list section, or one item inside columns. A plain function. */
+export function ElementView({ element, align, night = false }: { element: PublicElement; align: Align; night?: boolean }): ReactNode {
+  switch (element.type) {
+    case "heading":
+      if (!element.text) return null;
+      return element.level === 2 ? <h2 className="t-h2">{element.text}</h2> : <h3 className="t-h3">{element.text}</h3>;
+    case "text":
+      return element.doc?.content ? <RichText doc={element.doc} className="space-y-4 leading-[1.75] text-ink-soft" /> : null;
+    case "image":
+      return (
+        <figure>
+          <div className="relative overflow-hidden" style={{ aspectRatio: `${element.image.width} / ${element.image.height}` }}>
+            <Img src={element.image.src} alt={element.image.alt} sizes="(min-width: 1024px) 31vw, (min-width: 768px) 48vw, 100vw" />
+          </div>
+          {element.caption && <figcaption className="mt-2 text-[0.85rem] text-muted">{element.caption}</figcaption>}
+        </figure>
+      );
+    case "button": {
+      const items = element.items.filter((b) => b.label && isSafeHref(b.href));
+      if (!items.length) return null;
+      return (
+        <div className={cx("flex flex-wrap items-center gap-x-6 gap-y-3", JUSTIFY[align])}>
+          {items.map((b, i) => (
+            <ActionLink key={i} {...b} night={night} />
+          ))}
+        </div>
+      );
+    }
+    case "list": {
+      const items = element.items.filter(Boolean);
+      if (!items.length) return null;
+      const List = element.ordered ? "ol" : "ul";
+      return (
+        <List className={cx("inline-block max-w-2xl space-y-2 pl-5 text-left text-[1.05rem] leading-[1.75] text-ink-soft", element.ordered ? "list-decimal" : "list-disc")}>
+          {items.map((text, i) => (
+            <li key={i}>{text}</li>
+          ))}
+        </List>
+      );
+    }
+    default:
+      return null;
+  }
+}
+
+/** One button or text link. Site paths use client navigation; outside links open a new tab only when asked. */
+function ActionLink({ label, href, look, newTab, night }: { label: string; href: string; look: ButtonLook; newTab: boolean; night: boolean }) {
+  const variant = look === "primary" ? (night ? "light" : "primary") : "outline";
+  const className = look === "link" ? "font-medium text-ink underline decoration-1 underline-offset-4 hover:decoration-2" : buttonClass(variant, "lg");
+  const internal = href.startsWith("/");
+  if (internal && !newTab) {
+    return look === "link" ? (
+      <Link href={href} className={className}>
+        {label}
+      </Link>
+    ) : (
+      <ButtonLink href={href} variant={variant} size="lg">
+        {label}
+      </ButtonLink>
+    );
+  }
+  return (
+    <a href={href} className={className} {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+      {label}
+      {/^https?:/i.test(href) && <ArrowUpRight aria-hidden className="size-4" />}
+    </a>
+  );
 }
 
 function Banner({ block, align }: { block: Extract<PublicBlock, { type: "banner" }>; align: Align }) {

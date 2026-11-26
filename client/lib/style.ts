@@ -6,11 +6,22 @@ import type { CSSProperties } from "react";
 export type Align = "left" | "center" | "right";
 export type Padding = "none" | "small" | "medium" | "large";
 export type Width = "narrow" | "normal" | "wide" | "full";
+/** "night" = the site's black band (as on the About and Services pages). */
+export type Surface = "default" | "night";
 
-export type SectionStyle = { background: string | null; textColor: string | null; align: Align; padding: Padding; width: Width };
+export type SectionStyle = {
+  background: string | null;
+  textColor: string | null;
+  align: Align;
+  padding: Padding;
+  width: Width;
+  surface: Surface;
+  /** Kept in the editor, never shown to visitors (the API leaves it out of the website's answer). */
+  hidden: boolean;
+};
 export type PageStyle = { background: string | null; textColor: string | null; accent: string | null };
 
-export const DEFAULT_SECTION_STYLE: SectionStyle = { background: null, textColor: null, align: "left", padding: "medium", width: "normal" };
+export const DEFAULT_SECTION_STYLE: SectionStyle = { background: null, textColor: null, align: "left", padding: "medium", width: "normal", surface: "default", hidden: false };
 export const DEFAULT_PAGE_STYLE: PageStyle = { background: null, textColor: null, accent: null };
 
 export const isHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
@@ -24,6 +35,8 @@ export function cleanSectionStyle(s: Partial<SectionStyle> | null | undefined): 
     align: oneOf(s?.align, ["left", "center", "right"] as const, "left"),
     padding: oneOf(s?.padding, ["none", "small", "medium", "large"] as const, "medium"),
     width: oneOf(s?.width, ["narrow", "normal", "wide", "full"] as const, "normal"),
+    surface: oneOf(s?.surface, ["default", "night"] as const, "default"),
+    hidden: s?.hidden === true,
   };
 }
 
@@ -62,6 +75,7 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 // Fixed classes for the keyword values (never built from user input).
+export const SURFACE_CLASS: Record<Surface, string> = { default: "", night: "surface-night construction-lines" };
 export const ALIGN_CLASS: Record<Align, string> = { left: "text-left", center: "text-center", right: "text-right" };
 export const PADDING_CLASS: Record<Padding, string> = {
   none: "py-0",

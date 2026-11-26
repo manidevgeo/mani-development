@@ -143,6 +143,8 @@ function bodyFromBlock(b: AdminBlock): SectionBody {
         titleRu: s(b.titleRu),
         items: b.items.map((i) => ({ key: newKey("card"), titleKa: i.titleKa, titleEn: s(i.titleEn), titleRu: s(i.titleRu), textKa: s(i.textKa), textEn: s(i.textEn), textRu: s(i.textRu), image: i.image })),
       };
+    default:
+      throw new Error(`The editor can't edit "${b.type}" sections yet.`);
   }
 }
 

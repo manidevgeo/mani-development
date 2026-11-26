@@ -348,7 +348,40 @@ type BlockInputBase =
       docEn?: RichTextDoc | null;
       docRu?: RichTextDoc | null;
     }
-  | { type: "cards"; titleKa?: string | null; titleEn?: string | null; titleRu?: string | null; items: CardInput[] };
+  | { type: "cards"; titleKa?: string | null; titleEn?: string | null; titleRu?: string | null; items: CardInput[] }
+  | ButtonBodyInput
+  | ListBodyInput
+  | {
+      type: "quote";
+      textKa: string;
+      textEn?: string | null;
+      textRu?: string | null;
+      sourceKa?: string | null;
+      sourceEn?: string | null;
+      sourceRu?: string | null;
+    }
+  | { type: "divider"; variant: DividerVariant; size: Size3 }
+  | { type: "video"; url: string; captionKa?: string | null; captionEn?: string | null; captionRu?: string | null }
+  | { type: "embed"; url: string; titleKa: string; titleEn?: string | null; titleRu?: string | null; height: Size3 }
+  | { type: "columns"; columns: { items: ElementInput[] }[] };
+
+export type Size3 = "small" | "medium" | "large";
+export type DividerVariant = "line" | "space";
+export type ButtonLook = "primary" | "secondary" | "link";
+export type ButtonItemInput = { labelKa: string; labelEn?: string | null; labelRu?: string | null; href: string; look: ButtonLook; newTab: boolean };
+type ButtonBodyInput = { type: "button"; items: ButtonItemInput[] };
+type ListBodyInput = { type: "list"; ordered: boolean; items: { textKa: string; textEn?: string | null; textRu?: string | null }[] };
+
+/** One element inside a columns section: a simple section body without a look of its own. */
+export type ElementInput =
+  | Extract<BlockInputBase, { type: "heading" }>
+  | Extract<BlockInputBase, { type: "text" }>
+  | Extract<BlockInputBase, { type: "image" }>
+  | ButtonBodyInput
+  | ListBodyInput;
+
+/** A column element as the admin API returns it (image elements carry their preview). */
+export type AdminElement = Exclude<ElementInput, { type: "image" }> | (Extract<ElementInput, { type: "image" }> & { image: ApiImage | null });
 
 /** Saved sections as the admin API returns them: the input fields, image previews and the full style. */
 export type AdminBlock = AdminBlockBase & { style?: SectionStyle };
@@ -360,7 +393,9 @@ type AdminBlockBase =
   | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "banner" }>)
   | ({ id: string; images: ApiImage[] } & Extract<BlockInputBase, { type: "gallery" }>)
   | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "textImage" }>)
-  | ({ id: string } & Omit<Extract<BlockInputBase, { type: "cards" }>, "items"> & { items: (CardInput & { image: ApiImage | null })[] });
+  | ({ id: string } & Omit<Extract<BlockInputBase, { type: "cards" }>, "items"> & { items: (CardInput & { image: ApiImage | null })[] })
+  | ({ id: string } & Extract<BlockInputBase, { type: "button" | "list" | "quote" | "divider" | "video" | "embed" }>)
+  | { id: string; type: "columns"; columns: { items: AdminElement[] }[] };
 
 export type PageSummary = {
   id: string;
@@ -416,7 +451,25 @@ type PublicBlockBase =
   | { id: string; type: "banner"; image: ApiImage; title: string; text: string; button: { label: string; href: string } | null }
   | { id: string; type: "gallery"; images: ApiImage[] }
   | { id: string; type: "textImage"; image: ApiImage; imageSide: "left" | "right"; title: string; doc: RichTextDoc }
-  | { id: string; type: "cards"; title: string; items: { title: string; text: string; image: ApiImage | null }[] };
+  | { id: string; type: "cards"; title: string; items: { title: string; text: string; image: ApiImage | null }[] }
+  | ({ id: string } & PublicButton)
+  | ({ id: string } & PublicList)
+  | { id: string; type: "quote"; text: string; source: string }
+  | { id: string; type: "divider"; variant: DividerVariant; size: Size3 }
+  | { id: string; type: "video"; src: string; caption: string }
+  | { id: string; type: "embed"; src: string; title: string; height: Size3 }
+  | { id: string; type: "columns"; columns: { items: PublicElement[] }[] };
+
+type PublicButton = { type: "button"; items: { label: string; href: string; look: ButtonLook; newTab: boolean }[] };
+type PublicList = { type: "list"; ordered: boolean; items: string[] };
+
+/** One element inside a columns section, as the website gets it. */
+export type PublicElement =
+  | { type: "heading"; level: 2 | 3; text: string }
+  | { type: "text"; doc: RichTextDoc }
+  | { type: "image"; image: ApiImage; caption: string }
+  | PublicButton
+  | PublicList;
 
 export type PublicPage = { id: string; slug: string; title: string; intro: string; blocks: PublicBlock[]; updatedAt: string; style?: PageStyle };
 
