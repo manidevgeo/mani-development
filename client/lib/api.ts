@@ -365,8 +365,18 @@ type BlockInputBase =
   | { type: "divider"; variant: DividerVariant; size: Size3 }
   | { type: "video"; url: string; captionKa?: string | null; captionEn?: string | null; captionRu?: string | null }
   | { type: "embed"; url: string; titleKa: string; titleEn?: string | null; titleRu?: string | null; height: Size3 }
-  | { type: "columns"; columns: { items: ElementInput[] }[] };
+  | { type: "columns"; columns: { items: ElementInput[] }[] }
+  | { type: "feature"; imageSide: "left" | "right"; mediaId?: string | null; imageKey?: string | null; imageAltKa?: string | null; imageAltEn?: string | null; imageAltRu?: string | null; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null; docKa: RichTextDoc; docEn?: RichTextDoc | null; docRu?: RichTextDoc | null; quoteKa?: string | null; quoteEn?: string | null; quoteRu?: string | null; quoteSourceKa?: string | null; quoteSourceEn?: string | null; quoteSourceRu?: string | null }
+  | { type: "points"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null; leadKa?: string | null; leadEn?: string | null; leadRu?: string | null; noteKa?: string | null; noteEn?: string | null; noteRu?: string | null; layout: PointsLayout; look: PointsLook; items: { titleKa: string; titleEn?: string | null; titleRu?: string | null; bodyKa: string; bodyEn?: string | null; bodyRu?: string | null; extraKa?: string | null; extraEn?: string | null; extraRu?: string | null }[] }
+  | { type: "stats"; labelKa?: string | null; labelEn?: string | null; labelRu?: string | null; items: { valueKa: string; valueEn?: string | null; valueRu?: string | null; labelKa: string; labelEn?: string | null; labelRu?: string | null; noteKa?: string | null; noteEn?: string | null; noteRu?: string | null }[] }
+  | { type: "steps"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null; marker: StepsMarker; items: { labelKa?: string | null; labelEn?: string | null; labelRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null; bodyKa?: string | null; bodyEn?: string | null; bodyRu?: string | null }[] }
+  | { type: "faq"; titleKa: string; titleEn?: string | null; titleRu?: string | null; items: { qKa: string; qEn?: string | null; qRu?: string | null; aKa: string; aEn?: string | null; aRu?: string | null }[] }
+  | { type: "team"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null }
+  | { type: "servicesList" };
 
+export type PointsLayout = "side" | "stacked";
+export type PointsLook = "tiles" | "ruled" | "cards";
+export type StepsMarker = "number" | "label";
 export type Size3 = "small" | "medium" | "large";
 export type DividerVariant = "line" | "space";
 export type ButtonLook = "primary" | "secondary" | "link";
@@ -396,7 +406,8 @@ type AdminBlockBase =
   | ({ id: string; images: ApiImage[] } & Extract<BlockInputBase, { type: "gallery" }>)
   | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "textImage" }>)
   | ({ id: string } & Omit<Extract<BlockInputBase, { type: "cards" }>, "items"> & { items: (CardInput & { image: ApiImage | null })[] })
-  | ({ id: string } & Extract<BlockInputBase, { type: "button" | "list" | "quote" | "divider" | "video" | "embed" }>)
+  | ({ id: string } & Extract<BlockInputBase, { type: "button" | "list" | "quote" | "divider" | "video" | "embed" | "points" | "stats" | "steps" | "faq" | "team" | "servicesList" }>)
+  | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "feature" }>)
   | { id: string; type: "columns"; columns: { items: AdminElement[] }[] };
 
 export type PageSummary = {
@@ -460,7 +471,26 @@ type PublicBlockBase =
   | { id: string; type: "divider"; variant: DividerVariant; size: Size3 }
   | { id: string; type: "video"; src: string; caption: string }
   | { id: string; type: "embed"; src: string; title: string; height: Size3 }
-  | { id: string; type: "columns"; columns: { items: PublicElement[] }[] };
+  | { id: string; type: "columns"; columns: { items: PublicElement[] }[] }
+  | {
+      id: string;
+      type: "feature";
+      imageSide: "left" | "right";
+      image: ApiImage | null;
+      imageKey: string | null;
+      imageAlt: string;
+      eyebrow: string;
+      title: string;
+      doc: RichTextDoc;
+      quote: string;
+      quoteSource: string;
+    }
+  | { id: string; type: "points"; eyebrow: string; title: string; lead: string; note: string; layout: PointsLayout; look: PointsLook; items: { title: string; body: string; extra: string }[] }
+  | { id: string; type: "stats"; label: string; items: { value: string; label: string; note: string }[] }
+  | { id: string; type: "steps"; eyebrow: string; title: string; marker: StepsMarker; items: { label: string; title: string; body: string }[] }
+  | { id: string; type: "faq"; title: string; items: { q: string; a: string }[] }
+  | { id: string; type: "team"; eyebrow: string; title: string }
+  | { id: string; type: "servicesList" };
 
 type PublicButton = { type: "button"; items: { label: string; href: string; look: ButtonLook; newTab: boolean }[] };
 type PublicList = { type: "list"; ordered: boolean; items: string[] };

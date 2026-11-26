@@ -142,7 +142,8 @@ export function servicesSections(t: Texts): Section[] {
       type: "faq",
       ...tri("title", t, (x) => x.services.faq.title),
       items: list(t, (x) => x.services.faq.items, (at) => ({ ...triFrom("q", at, "q"), ...triFrom("a", at, "a") })),
-      style: style({ lines: "top" }),
+      // The FAQ draws its own rule, across the content width only.
+      style: style(),
     },
   ];
 }

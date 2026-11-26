@@ -9,18 +9,26 @@ import type { ButtonLook, PublicBlock, PublicElement, Size3 } from "@/lib/api";
 import { isAllowedFrameSrc } from "@/lib/embeds";
 import { cx } from "@/lib/format";
 import { isSafeHref } from "@/lib/richtext";
-import { ALIGN_CLASS, PADDING_CLASS, SURFACE_CLASS, cleanSectionStyle, sectionColorStyle, type Align, type Width } from "@/lib/style";
+import { FaqSection, FeatureSection, PointsSection, StatsSection, StepsSection } from "@/components/sections/builtin/content";
+import { ALIGN_CLASS, LINES_CLASS, PADDING_CLASS, SURFACE_CLASS, cleanSectionStyle, sectionColorStyle, type Align, type Width } from "@/lib/style";
 
 /**
  * The sections of an admin-built page, in the site's editorial style. Each section sits in its own
  * band: its colors come from validated hex values (inline), and alignment, spacing and width from
  * fixed classes. Nothing is rendered as HTML, and button links outside the safe list are dropped.
  */
-export function PageBlocks({ blocks, pageTitle }: { blocks: PublicBlock[]; pageTitle: string }) {
+/** How the website draws live sections (server components); the live editor shows placeholders instead. */
+export type LiveRenderer = (block: PublicBlock) => ReactNode;
+
+/**
+ * `flush`: no space below the last section (built-in pages end on their own padded section).
+ * `live`: the renderer for live sections (components/sections/builtin/live.tsx), on the website only.
+ */
+export function PageBlocks({ blocks, pageTitle, flush, live }: { blocks: PublicBlock[]; pageTitle: string; flush?: boolean; live?: LiveRenderer }) {
   return (
-    <div className="pb-[clamp(2.5rem,6vw,4.5rem)]">
+    <div className={flush ? undefined : "pb-[clamp(2.5rem,6vw,4.5rem)]"}>
       {blocks.map((b) => (
-        <StyledSection key={b.id} block={b} pageTitle={pageTitle} />
+        <StyledSection key={b.id} block={b} pageTitle={pageTitle} live={live} />
       ))}
     </div>
   );
@@ -43,6 +51,14 @@ export const KIND: Record<PublicBlock["type"], Kind> = {
   video: "column",
   embed: "wide",
   columns: "wide",
+  // The built-in page sections draw their own page-width layout.
+  feature: "bleed",
+  points: "bleed",
+  stats: "bleed",
+  steps: "bleed",
+  faq: "bleed",
+  team: "bleed",
+  servicesList: "bleed",
 };
 
 export function containerClass(width: Width, kind: Kind): string {
@@ -58,14 +74,14 @@ export function containerClass(width: Width, kind: Kind): string {
   }
 }
 
-function StyledSection({ block, pageTitle }: { block: PublicBlock; pageTitle: string }) {
+function StyledSection({ block, pageTitle, live }: { block: PublicBlock; pageTitle: string; live?: LiveRenderer }) {
   const style = cleanSectionStyle(block.style);
   // The API never sends hidden sections; checked again in case an old copy still has one.
   if (style.hidden) return null;
-  const content = BlockBody({ block, pageTitle, align: style.align, night: style.surface === "night" });
+  const content = BlockBody({ block, pageTitle, align: style.align, night: style.surface === "night", live });
   if (content === null) return null;
   return (
-    <section style={sectionColorStyle(style)} className={cx(SURFACE_CLASS[style.surface], PADDING_CLASS[style.padding], ALIGN_CLASS[style.align])}>
+    <section style={sectionColorStyle(style)} className={cx(SURFACE_CLASS[style.surface], LINES_CLASS[style.lines], PADDING_CLASS[style.padding], ALIGN_CLASS[style.align])}>
       <div className={containerClass(style.width, KIND[block.type])}>{content}</div>
     </section>
   );
@@ -74,14 +90,35 @@ function StyledSection({ block, pageTitle }: { block: PublicBlock; pageTitle: st
 /** Centre or right-align elements that have their own max width (titles, lead text). */
 export const blockAlign = (align: Align) => (align === "center" ? "mx-auto" : align === "right" ? "ml-auto" : "");
 
-type BodyProps = { block: PublicBlock; pageTitle: string; align: Align; /** On the black band: light buttons. */ night?: boolean };
+type BodyProps = {
+  block: PublicBlock;
+  pageTitle: string;
+  align: Align;
+  /** On the black band: light buttons and muted text. */
+  night?: boolean;
+  /** Live sections; without it they show a placeholder (the live editor). */
+  live?: LiveRenderer;
+};
 
 /**
  * A section's content, or null when it has nothing to show. A plain function (no hooks), so the
  * live editor can render the same thing for its previews.
  */
-export function BlockBody({ block, pageTitle, align, night = false }: BodyProps): ReactNode {
+export function BlockBody({ block, pageTitle, align, night = false, live }: BodyProps): ReactNode {
   switch (block.type) {
+    case "feature":
+      return FeatureSection({ block, night });
+    case "points":
+      return PointsSection({ block, night });
+    case "stats":
+      return StatsSection({ block, night });
+    case "steps":
+      return StepsSection({ block, night });
+    case "faq":
+      return FaqSection({ block, night });
+    case "team":
+    case "servicesList":
+      return live ? live(block) : <LivePlaceholder type={block.type} />;
     case "heading":
       if (!block.text) return null;
       return block.level === 2 ? <h2 className="t-h2">{block.text}</h2> : <h3 className="t-h3">{block.text}</h3>;
@@ -205,6 +242,15 @@ export function BlockBody({ block, pageTitle, align, night = false }: BodyProps)
     default:
       return null;
   }
+}
+
+const LIVE_LABEL: Record<"team" | "servicesList", string> = {
+  team: "Team members appear here. Edit them under Team in the admin panel.",
+  servicesList: "The services list appears here. Edit it under Services in the admin panel.",
+};
+
+function LivePlaceholder({ type }: { type: "team" | "servicesList" }) {
+  return <p className="shell border border-dashed border-line-strong py-10 text-center text-[0.9rem] text-muted">{LIVE_LABEL[type]}</p>;
 }
 
 const LINE_MARGIN: Record<Size3, string> = { small: "my-2", medium: "my-6", large: "my-12" };

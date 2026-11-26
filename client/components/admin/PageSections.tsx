@@ -275,6 +275,8 @@ function bodyFromBlock(b: AdminBlock | AdminElement): SectionBody {
       return { key, type: "embed", url: b.url, titleKa: b.titleKa, titleEn: s(b.titleEn), titleRu: s(b.titleRu), height: b.height };
     case "columns":
       return { key, type: "columns", columns: b.columns.map((c) => ({ key: newKey("col"), items: c.items.map((e) => bodyFromBlock(e) as Element) })) };
+    default:
+      throw new Error(`The editor can't edit "${b.type}" sections yet.`);
   }
 }
 

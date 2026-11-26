@@ -8,6 +8,8 @@ export type Padding = "none" | "small" | "medium" | "large";
 export type Width = "narrow" | "normal" | "wide" | "full";
 /** "night" = the site's black band (as on the About and Services pages). */
 export type Surface = "default" | "night";
+/** A thin rule above or below a section. */
+export type Lines = "none" | "top" | "bottom";
 
 export type SectionStyle = {
   background: string | null;
@@ -18,10 +20,11 @@ export type SectionStyle = {
   surface: Surface;
   /** Kept in the editor, never shown to visitors (the API leaves it out of the website's answer). */
   hidden: boolean;
+  lines: Lines;
 };
 export type PageStyle = { background: string | null; textColor: string | null; accent: string | null };
 
-export const DEFAULT_SECTION_STYLE: SectionStyle = { background: null, textColor: null, align: "left", padding: "medium", width: "normal", surface: "default", hidden: false };
+export const DEFAULT_SECTION_STYLE: SectionStyle = { background: null, textColor: null, align: "left", padding: "medium", width: "normal", surface: "default", hidden: false, lines: "none" };
 export const DEFAULT_PAGE_STYLE: PageStyle = { background: null, textColor: null, accent: null };
 
 /** True once anything differs from the site default (the editor then shows the Style panel open). */
@@ -42,6 +45,7 @@ export function cleanSectionStyle(s: Partial<SectionStyle> | null | undefined): 
     width: oneOf(s?.width, ["narrow", "normal", "wide", "full"] as const, "normal"),
     surface: oneOf(s?.surface, ["default", "night"] as const, "default"),
     hidden: s?.hidden === true,
+    lines: oneOf(s?.lines, ["none", "top", "bottom"] as const, "none"),
   };
 }
 
@@ -81,6 +85,7 @@ export function contrastRatio(a: string, b: string): number {
 
 // Fixed classes for the keyword values (never built from user input).
 export const SURFACE_CLASS: Record<Surface, string> = { default: "", night: "surface-night construction-lines" };
+export const LINES_CLASS: Record<Lines, string> = { none: "", top: "border-t border-line", bottom: "border-b border-line" };
 export const ALIGN_CLASS: Record<Align, string> = { left: "text-left", center: "text-center", right: "text-right" };
 export const PADDING_CLASS: Record<Padding, string> = {
   none: "py-0",
