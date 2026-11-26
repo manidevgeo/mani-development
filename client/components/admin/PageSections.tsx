@@ -344,7 +344,8 @@ function bodyInput(b: SectionBody): BlockInput {
     case "video":
       return { type: "video", url: b.url.trim(), captionKa: orNull(b.captionKa), captionEn: orNull(b.captionEn), captionRu: orNull(b.captionRu) };
     case "embed":
-      return { type: "embed", url: b.url.trim(), titleKa: b.titleKa.trim(), titleEn: orNull(b.titleEn), titleRu: orNull(b.titleRu), height: b.height };
+      // extractIframeSrc again: typed (not pasted) embed code is only complete once the whole tag is in.
+      return { type: "embed", url: extractIframeSrc(b.url), titleKa: b.titleKa.trim(), titleEn: orNull(b.titleEn), titleRu: orNull(b.titleRu), height: b.height };
     case "columns":
       return { type: "columns", columns: b.columns.map((c) => ({ items: c.items.map((e) => bodyInput(e) as ElementInput) })) };
   }
@@ -419,7 +420,7 @@ function validateBody(b: SectionBody, prefix: string, e: Record<string, string>)
       if (!VIDEO_LINK.test(b.url.trim())) e[k("url")] = "Paste a YouTube or Vimeo link, e.g. https://www.youtube.com/watch?v=…";
       break;
     case "embed":
-      if (!MAP_LINK.test(b.url.trim()) && !VIDEO_LINK.test(b.url.trim())) e[k("url")] = "Paste the map's embed code from Google Maps (Share → Embed a map).";
+      if (!MAP_LINK.test(extractIframeSrc(b.url)) && !VIDEO_LINK.test(extractIframeSrc(b.url))) e[k("url")] = "Paste the map's embed code from Google Maps (Share → Embed a map).";
       if (!b.titleKa.trim()) e[k("titleKa")] = "A Georgian title is required (screen readers announce it).";
       break;
     case "columns":

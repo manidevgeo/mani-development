@@ -490,7 +490,8 @@ function SectionSettings({ section, update, pick, errorFor }: { section: Section
     case "video":
     case "embed":
     case "columns":
-      return <div className="grid gap-4">{sectionFields({ section, update, pick, errorFor })}</div>;
+      // The side panel is narrow: every field (and each language) gets its own row.
+      return <div className="grid gap-4 [&_.grid]:grid-cols-1!">{sectionFields({ section, update, pick, errorFor })}</div>;
     default:
       return null;
   }
