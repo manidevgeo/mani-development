@@ -5,6 +5,7 @@ import type { Logger } from "pino";
 import type { Config } from "./config/env.js";
 import { createMailer, type Mailer } from "./integrations/mailer.js";
 import { createMediaStorage, type MediaStorage } from "./integrations/media-storage.js";
+import { createSiteRevalidator, type SiteRevalidator } from "./integrations/site-revalidator.js";
 import { createTurnstileCheck, type SpamCheck } from "./integrations/turnstile.js";
 import { createBackgroundTasks, type BackgroundTasks } from "./lib/background.js";
 import { systemClock, type Clock } from "./lib/clock.js";
@@ -16,6 +17,7 @@ import { createRateLimiters, DEFAULT_RATE_LIMITS, type RateLimits } from "./midd
 import { requestContext } from "./middleware/request-context.js";
 import { requireAdmin } from "./middleware/require-admin.js";
 import { requireJsonBody } from "./middleware/require-json-body.js";
+import { revalidateAfterWrite } from "./middleware/revalidate-after-write.js";
 import { adminRoutes } from "./modules/admin/admin.routes.js";
 import { activityRoutes, dashboardRoutes, notificationRoutes, searchRoutes } from "./modules/admin/overview.routes.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
@@ -50,6 +52,8 @@ export type AppDeps = {
   storage?: MediaStorage;
   /** Contact-form spam check; defaults to Cloudflare Turnstile when TURNSTILE_SECRET_KEY is set, else none. */
   spamCheck?: SpamCheck | null;
+  /** Tells the website which cached content an admin save changed; defaults to the one named by REVALIDATE_SECRET. */
+  revalidator?: SiteRevalidator;
 };
 
 /** Routes that use the session cookie: credentialed CORS, origin check, no caching. */
@@ -66,7 +70,8 @@ const noStore = (_req: Request, res: Response, next: NextFunction) => {
  * refreshes: the website's own data cache already treats a minute as fresh. Errors replace this
  * with no-store (middleware/error-handler.ts), so a 404 or a failed validation is never cached.
  * Two reads stay out of shared caches because their callers need the current answer: admin-built
- * pages (edits show at once) and the address lookup (it decides 404s and redirects).
+ * pages (the website caches them itself and refreshes them the moment an admin saves, see
+ * middleware/revalidate-after-write.ts) and the address lookup (it decides 404s and redirects).
  * CORS headers are only sent to allowed origins, so every answer varies by Origin.
  */
 const PUBLIC_CACHE = "public, max-age=0, s-maxage=60, stale-while-revalidate=300";
@@ -83,7 +88,7 @@ const publicCache = (req: Request, res: Response, next: NextFunction) => {
  * Builds the Express app without starting a server, so tests can use it directly.
  * Pipeline: docs/BACKEND_MASTER_PLAN.md §3.2.
  */
-export function createApp({ config, logger, db, mailer, clock = systemClock, limits = {}, tasks, storage, spamCheck }: AppDeps) {
+export function createApp({ config, logger, db, mailer, clock = systemClock, limits = {}, tasks, storage, spamCheck, revalidator }: AppDeps) {
   const app = express();
   const prisma = db.prisma;
   const limiters = createRateLimiters({ ...DEFAULT_RATE_LIMITS, ...limits });
@@ -160,6 +165,8 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
   app.use("/api/auth", authRoutes({ config, prisma, auth, requireAdmin: guard, limiters }));
   // Every admin route sits behind the guard, so a new one can't accidentally be public.
   app.use("/api/admin", guard);
+  // After a successful save, the website refreshes what changed before the admin gets the answer.
+  app.use("/api/admin", revalidateAfterWrite(revalidator ?? createSiteRevalidator(config.siteRevalidate, logger)));
   app.use("/api/admin", adminRoutes());
   app.use("/api/admin/media", mediaRoutes({ config, prisma, storage: storage ?? createMediaStorage(config) }));
   app.use("/api/admin/projects", adminProjectRoutes({ config, prisma }));
