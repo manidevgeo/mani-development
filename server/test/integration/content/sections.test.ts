@@ -197,3 +197,62 @@ describe("columns", () => {
     expect((await send("post", "/api/admin/pages", page([block]))).status).toBe(400);
   });
 });
+
+describe("content and live sections", () => {
+  const all = [
+    {
+      type: "feature",
+      imageSide: "left",
+      imageKey: "drawings",
+      imageAltKa: "ნახაზები",
+      eyebrowKa: "ისტორია",
+      titleKa: "როგორ დავიწყეთ",
+      titleEn: "How we started",
+      docKa: paragraph("ტექსტი"),
+      quoteKa: "ციტატა",
+      quoteSourceKa: "გიორგი",
+    },
+    {
+      type: "points",
+      eyebrowKa: "მისია",
+      titleKa: "ღირებულებები",
+      leadKa: "შესავალი",
+      layout: "side",
+      look: "tiles",
+      items: [{ titleKa: "პატიოსნება", titleEn: "Honesty", bodyKa: "ტექსტი", extraKa: "დამატება" }],
+    },
+    { type: "stats", labelKa: "ციფრები", items: [{ valueKa: "15+", labelKa: "წელი", labelEn: "Years", noteKa: "შენიშვნა" }] },
+    { type: "steps", eyebrowKa: "ისტორია", titleKa: "ეტაპები", marker: "label", items: [{ labelKa: "2010", titleKa: "დაწყება", bodyKa: "ტექსტი" }] },
+    { type: "faq", titleKa: "კითხვები", items: [{ qKa: "რამდენი?", qEn: "How much?", aKa: "პასუხი" }] },
+    { type: "team", eyebrowKa: "გუნდი", titleKa: "ჩვენი გუნდი" },
+    { type: "servicesList" },
+  ];
+
+  it("saves each content and live section type and the site gets one language", async () => {
+    const created = await send("post", "/api/admin/pages", page(all));
+    expect(created.status).toBe(201);
+    expect(created.body.blocks.map((b: { type: string }) => b.type)).toEqual(["feature", "points", "stats", "steps", "faq", "team", "servicesList"]);
+
+    const ru = (await site("ru")).body.blocks;
+    expect(ru[0]).toMatchObject({ type: "feature", imageSide: "left", imageKey: "drawings", image: null, imageAlt: "ნახაზები", eyebrow: "ისტორია", title: "How we started", quote: "ციტატა", quoteSource: "გიორგი" });
+    expect(ru[1]).toMatchObject({ type: "points", eyebrow: "მისია", title: "ღირებულებები", lead: "შესავალი", note: "", layout: "side", look: "tiles", items: [{ title: "Honesty", body: "ტექსტი", extra: "დამატება" }] });
+    expect(ru[2]).toMatchObject({ type: "stats", label: "ციფრები", items: [{ value: "15+", label: "Years", note: "შენიშვნა" }] });
+    expect(ru[3]).toMatchObject({ type: "steps", marker: "label", items: [{ label: "2010", title: "დაწყება", body: "ტექსტი" }] });
+    expect(ru[4]).toMatchObject({ type: "faq", title: "კითხვები", items: [{ q: "How much?", a: "პასუხი" }] });
+    expect(ru[5]).toMatchObject({ type: "team", eyebrow: "გუნდი", title: "ჩვენი გუნდი" });
+    expect(ru[6]).toMatchObject({ type: "servicesList" });
+  });
+
+  it("a feature section shows a built-in photo by key, or an uploaded one, not both", async () => {
+    const photo = await uploadImage(app, cookie);
+    const base = { type: "feature", imageSide: "right", titleKa: "x", docKa: paragraph("y") };
+    expect((await send("post", "/api/admin/pages", page([{ ...base, imageKey: "drawings", mediaId: photo.id }]))).status).toBe(400);
+    expect((await send("post", "/api/admin/pages", page([{ ...base, imageKey: "../x" }]))).status).toBe(400);
+
+    const created = await send("post", "/api/admin/pages", page([{ ...base, mediaId: photo.id }]));
+    expect(created.status).toBe(201);
+    const [feature] = (await site("en")).body.blocks;
+    expect(feature).toMatchObject({ imageKey: null, image: { id: photo.id } });
+    expect((await send("delete", `/api/admin/media/${photo.id}`)).status).toBe(409);
+  });
+});

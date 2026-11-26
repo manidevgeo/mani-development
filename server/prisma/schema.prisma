@@ -574,6 +574,13 @@ enum BlockType {
   quote
   divider
   columns
+  feature
+  points
+  stats
+  steps
+  faq
+  team
+  servicesList @map("services-list")
 
   @@map("block_type")
 }

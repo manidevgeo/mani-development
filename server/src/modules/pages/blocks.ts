@@ -96,6 +96,70 @@ type Element = z.output<typeof element>;
 /** A column photo's place in content_block_media: column 1, item 3 → 103. */
 const elementPosition = (column: number, item: number) => column * 100 + item;
 
+// ─── Sections that rebuild the built-in pages (2026-11-28) ─────────────────
+
+const lang = <K extends string>(name: K, max: number, required = false) => ({
+  [`${name}Ka`]: required ? requiredText(max) : optionalText(max),
+  [`${name}En`]: optionalText(max),
+  [`${name}Ru`]: optionalText(max),
+}) as unknown as Record<`${K}Ka` | `${K}En` | `${K}Ru`, z.ZodType<string | null>>;
+
+/** A built-in photo of the website (client/data/images.ts), named by its key. */
+const imageKey = z.string().regex(/^[a-z0-9-]{1,60}$/, "invalid_image_key");
+
+const featureBody = z
+  .strictObject({
+    style: blockStyleInput.optional(),
+    type: z.literal("feature"),
+    imageSide: z.enum(["left", "right"]),
+    mediaId: z.uuid().nullish(),
+    imageKey: imageKey.nullish(),
+    ...lang("imageAlt", 200),
+    ...lang("eyebrow", 80),
+    ...lang("title", 150, true),
+    docKa: richTextDoc,
+    docEn: richTextDoc.nullish(),
+    docRu: richTextDoc.nullish(),
+    ...lang("quote", 400),
+    ...lang("quoteSource", 120),
+  })
+  .refine((b) => !(b.mediaId && b.imageKey), { path: ["imageKey"], message: "one_photo_only" });
+
+const pointsBody = z.strictObject({
+  type: z.literal("points"),
+  ...lang("eyebrow", 80),
+  ...lang("title", 150, true),
+  ...lang("lead", 400),
+  ...lang("note", 300),
+  layout: z.enum(["side", "stacked"]),
+  look: z.enum(["tiles", "ruled", "cards"]),
+  items: z.array(z.strictObject({ ...lang("title", 120, true), ...lang("body", 600, true), ...lang("extra", 160) })).min(1).max(12),
+});
+
+const statsBody = z.strictObject({
+  type: z.literal("stats"),
+  ...lang("label", 80),
+  items: z.array(z.strictObject({ ...lang("value", 20, true), ...lang("label", 80, true), ...lang("note", 200) })).min(1).max(8),
+});
+
+const stepsBody = z.strictObject({
+  type: z.literal("steps"),
+  ...lang("eyebrow", 80),
+  ...lang("title", 150, true),
+  marker: z.enum(["number", "label"]),
+  items: z.array(z.strictObject({ ...lang("label", 20), ...lang("title", 120, true), ...lang("body", 600) })).min(1).max(12),
+});
+
+const faqBody = z.strictObject({
+  type: z.literal("faq"),
+  ...lang("title", 150, true),
+  items: z.array(z.strictObject({ ...lang("q", 200, true), ...lang("a", 2000, true) })).min(1).max(30),
+});
+
+// Live sections: their items come from the admin's own lists (team members, services).
+const teamBody = z.strictObject({ type: z.literal("team"), ...lang("eyebrow", 80), ...lang("title", 150, true) });
+const servicesListBody = z.strictObject({ type: z.literal("servicesList") });
+
 const withStyle = { style: blockStyleInput.optional() };
 
 export const blockInput = z.discriminatedUnion("type", [
@@ -147,6 +211,13 @@ export const blockInput = z.discriminatedUnion("type", [
   videoBody.extend(withStyle),
   embedBody.extend(withStyle),
   columnsBody.extend(withStyle),
+  featureBody,
+  pointsBody.extend(withStyle),
+  statsBody.extend(withStyle),
+  stepsBody.extend(withStyle),
+  faqBody.extend(withStyle),
+  teamBody.extend(withStyle),
+  servicesListBody.extend(withStyle),
 ]);
 
 export type BlockInput = z.output<typeof blockInput>;
@@ -163,6 +234,8 @@ function mediaOf(block: BlockInput): { mediaId: string; position: number }[] {
       return block.mediaIds.map((mediaId, position) => ({ mediaId, position }));
     case "cards":
       return block.items.flatMap((item, position) => (item.mediaId ? [{ mediaId: item.mediaId, position }] : []));
+    case "feature":
+      return block.mediaId ? [{ mediaId: block.mediaId, position: 0 }] : [];
     case "columns":
       return block.columns.flatMap((column, c) =>
         column.items.flatMap((item, i) => (item.type === "image" ? [{ mediaId: item.mediaId, position: elementPosition(c, i) }] : [])),
@@ -191,7 +264,7 @@ function dataOf(block: BlockInput): BlockData {
   delete rest.type;
   delete rest.mediaId;
   delete rest.mediaIds;
-  if (block.type === "text" || block.type === "textImage") {
+  if (block.type === "text" || block.type === "textImage" || block.type === "feature") {
     rest.docEn = block.docEn ?? null;
     rest.docRu = block.docRu ?? null;
   }
@@ -235,7 +308,8 @@ export function toAdminBlock(block: BlockRow, config: Config) {
   switch (block.type) {
     case "image":
     case "banner":
-    case "textImage": {
+    case "textImage":
+    case "feature": {
       const m = mediaAt(block, 0);
       return { ...base, mediaId: m?.id ?? null, image: img(m) };
     }
@@ -362,6 +436,49 @@ export function publicBody(
       const src = typeof data.url === "string" ? embedSrc(data.url) : null;
       return src ? { src, title: t(data.titleKa, data.titleEn, data.titleRu), height: data.height } : null;
     }
+    case "feature": {
+      const photo = imageAt(0);
+      return {
+        imageSide: data.imageSide,
+        image: photo,
+        // A built-in photo is used only when no uploaded one is set.
+        imageKey: photo ? null : ((data.imageKey as string | null | undefined) ?? null),
+        imageAlt: t(data.imageAltKa, data.imageAltEn, data.imageAltRu),
+        eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu),
+        title: t(data.titleKa, data.titleEn, data.titleRu),
+        doc: doc(data.docKa, data.docEn, data.docRu),
+        quote: t(data.quoteKa, data.quoteEn, data.quoteRu),
+        quoteSource: t(data.quoteSourceKa, data.quoteSourceEn, data.quoteSourceRu),
+      };
+    }
+    case "points":
+      return {
+        eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu),
+        title: t(data.titleKa, data.titleEn, data.titleRu),
+        lead: t(data.leadKa, data.leadEn, data.leadRu),
+        note: t(data.noteKa, data.noteEn, data.noteRu),
+        layout: data.layout,
+        look: data.look,
+        items: rows("items").map((i) => ({ title: t(i.titleKa, i.titleEn, i.titleRu), body: t(i.bodyKa, i.bodyEn, i.bodyRu), extra: t(i.extraKa, i.extraEn, i.extraRu) })),
+      };
+    case "stats":
+      return {
+        label: t(data.labelKa, data.labelEn, data.labelRu),
+        items: rows("items").map((i) => ({ value: t(i.valueKa, i.valueEn, i.valueRu), label: t(i.labelKa, i.labelEn, i.labelRu), note: t(i.noteKa, i.noteEn, i.noteRu) })),
+      };
+    case "steps":
+      return {
+        eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu),
+        title: t(data.titleKa, data.titleEn, data.titleRu),
+        marker: data.marker,
+        items: rows("items").map((i) => ({ label: t(i.labelKa, i.labelEn, i.labelRu), title: t(i.titleKa, i.titleEn, i.titleRu), body: t(i.bodyKa, i.bodyEn, i.bodyRu) })),
+      };
+    case "faq":
+      return { title: t(data.titleKa, data.titleEn, data.titleRu), items: rows("items").map((i) => ({ q: t(i.qKa, i.qEn, i.qRu), a: t(i.aKa, i.aEn, i.aRu) })) };
+    case "team":
+      return { eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu), title: t(data.titleKa, data.titleEn, data.titleRu) };
+    case "servicesList":
+      return {};
     case "columns": {
       const columns = ((data.columns as { items: BlockData[] }[] | undefined) ?? []).map((column, c) => ({
         items: column.items.flatMap((item, i) => {

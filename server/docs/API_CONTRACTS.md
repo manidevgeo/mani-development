@@ -501,7 +501,20 @@ Admin input uses one field per language (`…Ka` required where marked, `…En` 
 | `embed` | `url`: a `https://www.google.com/maps/embed…` address or a video link (≤2000; else `unsupported_embed`), `titleKa`* (≤120, names the frame), `titleEn`, `titleRu`, `height: "small" \| "medium" \| "large"` | `{ src, title, height }` |
 | `columns` | `columns`: 2–3 × `{ items: Element[] }` with 0–8 items; `Element` is a `heading`, `text`, `image`, `button` or `list` body without `style` (no columns inside columns). A column photo is stored in `content_block_media` at position `column × 100 + item`, so it can't be deleted while used. | `{ columns: { items: ({ type } & that element's public fields)[] }[] }`; empty elements are dropped, and so is a section whose columns are all empty |
 
-**Section `style`** (all optional): `background`, `textColor` (`#rrggbb`), `align`, `padding`, `width`, `surface: "default" | "night"` (the site's black band), `hidden: boolean`. A hidden section is returned to the admin with `style.hidden = true` and never sent to the website.
+
+**Sections that rebuild the built-in pages (2026-11-28).** `X…` = `XKa` / `XEn` / `XRu`; `*` = Georgian required.
+
+| Type | Admin input | Public |
+|---|---|---|
+| `feature` | `imageSide`, `mediaId` or `imageKey` (a `client/data/images.ts` key, `/^[a-z0-9-]{1,60}$/`; not both), `imageAlt…` (200), `eyebrow…` (80), `title…`* (150), `docKa`* / `docEn` / `docRu` (rich text), `quote…` (400), `quoteSource…` (120) | `{ imageSide, image, imageKey, imageAlt, eyebrow, title, doc, quote, quoteSource }` (`imageKey` only when no uploaded photo) |
+| `points` | `eyebrow…`, `title…`*, `lead…` (400), `note…` (300), `layout: "side" \| "stacked"`, `look: "tiles" \| "ruled" \| "cards"`, `items`: 1–12 × `{ title…*, body…* (600), extra… (160) }` | the same, one language |
+| `stats` | `label…` (80, accessible name), `items`: 1–8 × `{ value…* (20), label…*, note… (200) }` | the same |
+| `steps` | `eyebrow…`, `title…`*, `marker: "number" \| "label"`, `items`: 1–12 × `{ label… (20), title…* (120), body… (600) }` | the same |
+| `faq` | `title…`*, `items`: 1–30 × `{ q…* (200), a…* (2000) }` | the same |
+| `team` | `eyebrow…`, `title…`* (live: members come from the Team list) | `{ eyebrow, title }` |
+| `servicesList` | nothing (live: the Services list) | `{}` |
+
+**Section `style`** (all optional): `background`, `textColor` (`#rrggbb`), `align`, `padding`, `width`, `surface: "default" | "night"` (the site's black band), `hidden: boolean`, `lines: "none" | "top" | "bottom"` (a thin rule). A hidden section is returned to the admin with `style.hidden = true` and never sent to the website.
 
 ### 8.2 SEO fields (Phases 6–7; CR-SEO-01, CR-SEO-06, CR-SEO-12, CR-SEO-14)
 
