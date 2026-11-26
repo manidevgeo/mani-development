@@ -96,5 +96,32 @@ describe("button, list, quote and divider sections", () => {
   });
 });
 
+describe("video and map sections", () => {
+  it("saves a video and a map, and the site gets safe embed addresses", async () => {
+    const created = await send(
+      "post",
+      "/api/admin/pages",
+      page([
+        { type: "video", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30s", captionKa: "ვიდეო", captionEn: "Our site" },
+        { type: "embed", url: "https://www.google.com/maps/embed?pb=abc", titleKa: "რუკა", titleEn: "Office map", height: "medium" },
+      ]),
+    );
+    expect(created.status).toBe(201);
+    expect(created.body.blocks[0].url).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30s");
+
+    const [video, embed] = (await site("en")).body.blocks;
+    expect(video).toMatchObject({ type: "video", src: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", caption: "Our site" });
+    expect(embed).toMatchObject({ type: "embed", src: "https://www.google.com/maps/embed?pb=abc", title: "Office map", height: "medium" });
+  });
+
+  it.each([
+    ["a video from another site", { type: "video", url: "https://evil.test/watch?v=dQw4w9WgXcQ" }],
+    ["a non-map embed", { type: "embed", url: "https://evil.test/page", titleKa: "x", height: "small" }],
+    ["a map without a title", { type: "embed", url: "https://www.google.com/maps/embed?pb=abc", height: "small" }],
+  ])("refuses %s", async (_label, block) => {
+    expect((await send("post", "/api/admin/pages", page([block]))).status).toBe(400);
+  });
+});
+
 // Keeps the helper import used until later tasks add photo tests.
 void uploadImage;

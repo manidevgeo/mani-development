@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Config } from "../../config/env.js";
 import type { BlockType, Prisma } from "../../generated/prisma/client.js";
 import { optionalText, requiredText } from "../content/fields.js";
+import { embedSrc, parseVideoUrl, videoEmbedSrc } from "../content/embeds.js";
 import { richTextDoc, SAFE_HREF } from "../content/rich-text.js";
 import { blockStyle, blockStyleInput } from "../content/style.js";
 import { pick, pickDoc, toImage, type Locale } from "../media/media.serialize.js";
@@ -63,6 +64,24 @@ const quoteBody = z.strictObject({
 });
 const dividerBody = z.strictObject({ type: z.literal("divider"), variant: z.enum(["line", "space"]), size: z.enum(["small", "medium", "large"]) });
 
+// A YouTube or Vimeo link; the frame address is rebuilt from it (content/embeds.ts).
+const videoBody = z.strictObject({
+  type: z.literal("video"),
+  url: z.string().trim().max(500).refine((v) => parseVideoUrl(v) !== null, "unsupported_video"),
+  captionKa: optionalText(200),
+  captionEn: optionalText(200),
+  captionRu: optionalText(200),
+});
+// A Google Maps embed address (or a video link); the title names the frame for screen readers.
+const embedBody = z.strictObject({
+  type: z.literal("embed"),
+  url: z.string().trim().max(2000).refine((v) => embedSrc(v) !== null, "unsupported_embed"),
+  titleKa: requiredText(120),
+  titleEn: optionalText(120),
+  titleRu: optionalText(120),
+  height: z.enum(["small", "medium", "large"]),
+});
+
 const withStyle = { style: blockStyleInput.optional() };
 
 export const blockInput = z.discriminatedUnion("type", [
@@ -111,6 +130,8 @@ export const blockInput = z.discriminatedUnion("type", [
   listBody.extend(withStyle),
   quoteBody.extend(withStyle),
   dividerBody.extend(withStyle),
+  videoBody.extend(withStyle),
+  embedBody.extend(withStyle),
 ]);
 
 export type BlockInput = z.output<typeof blockInput>;
@@ -289,6 +310,14 @@ export function publicBody(
       return { text: t(data.textKa, data.textEn, data.textRu), source: t(data.sourceKa, data.sourceEn, data.sourceRu) };
     case "divider":
       return { variant: data.variant, size: data.size };
+    case "video": {
+      const video = typeof data.url === "string" ? parseVideoUrl(data.url) : null;
+      return video && { src: videoEmbedSrc(video), caption: t(data.captionKa, data.captionEn, data.captionRu) };
+    }
+    case "embed": {
+      const src = typeof data.url === "string" ? embedSrc(data.url) : null;
+      return src ? { src, title: t(data.titleKa, data.titleEn, data.titleRu), height: data.height } : null;
+    }
     default:
       return null;
   }

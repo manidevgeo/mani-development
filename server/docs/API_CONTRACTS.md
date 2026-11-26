@@ -484,7 +484,7 @@ type BlockInput =
 
 - Headings are **not** allowed inside a text block; use a `heading` block. That keeps the H2/H3 structure visible and checkable.
 - Limits: 60 blocks; each rich-text document ≤ 20,000 characters of text and ≤ 6 levels deep; captions ≤ 200; heading text ≤ 150.
-- **Embed errors:** a link that isn't a recognised YouTube or Vimeo video address → `400` with `fieldErrors["blocks.N.url"] = [{ code: "unsupported_embed" }]`.
+- **Embed errors:** see §8.1.1 (`unsupported_video`, `unsupported_embed` on `blocks.N.url`). The `video` / `embed` shapes in the block above are the original plan; §8.1.1 is what is built.
 - Saving a page or project **replaces** its whole block list. Block `id`s are stable only until the next save.
 
 #### 8.1.1 Sections added on 2026-11-27 (`server/src/modules/pages/blocks.ts` is the source of truth)
@@ -497,6 +497,8 @@ Admin input uses one field per language (`…Ka` required where marked, `…En` 
 | `list` | `ordered: boolean`, `items`: 1–30 × `{ textKa*, textEn, textRu (≤300) }` | `{ ordered, items: string[] }` |
 | `quote` | `textKa*`, `textEn`, `textRu` (≤500); `sourceKa`, `sourceEn`, `sourceRu` (≤120) | `{ text, source }` |
 | `divider` | `variant: "line" \| "space"`, `size: "small" \| "medium" \| "large"` | the same |
+| `video` | `url`: a YouTube or Vimeo link (watch, `youtu.be`, shorts, embed or player form, https only, ≤500; else `unsupported_video`), `captionKa`, `captionEn`, `captionRu` (≤200) | `{ src, caption }`; `src` is rebuilt: `https://www.youtube-nocookie.com/embed/<id>` or `https://player.vimeo.com/video/<id>?dnt=1` |
+| `embed` | `url`: a `https://www.google.com/maps/embed…` address or a video link (≤2000; else `unsupported_embed`), `titleKa`* (≤120, names the frame), `titleEn`, `titleRu`, `height: "small" \| "medium" \| "large"` | `{ src, title, height }` |
 
 **Section `style`** (all optional): `background`, `textColor` (`#rrggbb`), `align`, `padding`, `width`, `surface: "default" | "night"` (the site's black band), `hidden: boolean`. A hidden section is returned to the admin with `style.hidden = true` and never sent to the website.
 
