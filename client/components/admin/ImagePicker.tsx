@@ -126,7 +126,7 @@ export function ImagePicker({
                   onClick={() => toggle(m)}
                   aria-pressed={idx >= 0}
                   aria-label={`${m.alt || m.filename}${idx >= 0 ? ", selected" : ""}`}
-                  className={cx("relative block aspect-square w-full overflow-hidden rounded-[3px] ring-offset-2 ring-offset-card", idx >= 0 && "ring-2 ring-accent")}
+                  className={cx("relative block aspect-square w-full overflow-hidden ring-offset-2 ring-offset-card", idx >= 0 && "ring-2 ring-focus")}
                 >
                   <Img src={m.src} alt="" sizes="160px" />
                   {idx >= 0 && (

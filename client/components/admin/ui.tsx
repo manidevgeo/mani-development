@@ -84,7 +84,7 @@ export function IconButton({ label, icon: Icon, onClick, tone = "default", disab
       aria-label={label}
       title={label}
       className={cx(
-        "grid size-9 place-items-center rounded-[3px] text-muted transition-colors disabled:opacity-30",
+        "grid size-9 place-items-center text-muted transition-colors disabled:opacity-30",
         tone === "danger" ? "hover:bg-danger-soft hover:text-danger" : "hover:bg-paper-2 hover:text-ink",
       )}
     >

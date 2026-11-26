@@ -32,17 +32,17 @@ export default async function ServicesPage() {
       />
       <ServicesList />
 
-      <section id="how-we-work" className="bg-night py-[clamp(4rem,9vw,7rem)] text-night-ink" aria-labelledby="steps-title">
+      <section id="how-we-work" className="surface-night construction-lines py-[clamp(4rem,9vw,7rem)]" aria-labelledby="steps-title">
         <div className="shell">
           <p className="t-eyebrow text-night-muted">{t("steps.eyebrow")}</p>
           <h2 id="steps-title" className="t-h2 mt-4 max-w-[20ch]">
             {t("steps.title")}
           </h2>
-          <ol className="mt-12 grid gap-px overflow-hidden rounded-[2px] bg-white/10 sm:grid-cols-2 xl:grid-cols-5">
+          <ol className="mt-12 grid gap-px overflow-hidden bg-line sm:grid-cols-2 xl:grid-cols-5">
             {steps.map(({ title, body }, i) => (
               <li key={title} className="bg-night p-6 lg:p-7">
-                <p className="t-meta text-night-muted">0{i + 1}</p>
-                <h3 className="mt-3 text-[1.05rem] font-semibold">{title}</h3>
+                <p className="t-figure text-[2rem]">0{i + 1}</p>
+                <h3 className="t-h3 mt-4">{title}</h3>
                 <p className="mt-2 text-[0.92rem] leading-relaxed text-night-muted">{body}</p>
               </li>
             ))}
@@ -56,7 +56,7 @@ export default async function ServicesPage() {
           <h2 id="models-title" className="t-h2 mt-4 max-w-[18ch]">
             {t("models.title")}
           </h2>
-          <div className="mt-12 grid gap-px overflow-hidden rounded-[2px] border border-line bg-line lg:grid-cols-3">
+          <div className="mt-12 grid gap-px overflow-hidden border border-line bg-line lg:grid-cols-3">
             {models.map((m) => (
               <div key={m.name} className="flex flex-col bg-paper p-7 sm:p-9">
                 <h3 className="t-h3">{m.name}</h3>

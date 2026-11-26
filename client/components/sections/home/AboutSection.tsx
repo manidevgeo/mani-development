@@ -17,7 +17,7 @@ export function AboutSection() {
   return (
     <section className="py-[clamp(4rem,9vw,7rem)]" aria-labelledby="about-title">
       <div className="shell grid gap-10 lg:grid-cols-12 lg:gap-12">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[2px] lg:col-span-5 lg:aspect-auto">
+        <div className="relative aspect-[4/3] overflow-hidden lg:col-span-5 lg:aspect-auto">
           <Img
             src={IMAGES["site-team"].src}
             alt={t("about.imageAlt")}
@@ -37,7 +37,7 @@ export function AboutSection() {
           <ul className="mt-10 grid gap-6 border-t border-line pt-6 sm:grid-cols-3">
             {pillars.map(({ title, body }) => (
               <li key={title}>
-                <h3 className="text-[1.02rem] font-semibold">{title}</h3>
+                <h3 className="t-h3">{title}</h3>
                 <p className="mt-2 text-[0.92rem] leading-relaxed text-ink-soft">{body}</p>
               </li>
             ))}
@@ -47,7 +47,7 @@ export function AboutSection() {
             {stats.map((s) => (
               <div key={s.label}>
                 <dt className="t-meta text-muted">{s.label}</dt>
-                <dd className="mt-2 font-display text-[clamp(2rem,1.6rem+1.6vw,3rem)] leading-none tabular-nums tracking-[-0.03em]">
+                <dd className="t-figure mt-3">
                   {s.value}
                 </dd>
               </div>

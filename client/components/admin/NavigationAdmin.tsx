@@ -303,9 +303,9 @@ function ItemEditor({
       <div className="grid gap-4">
         {general && <ServerErrors message={general} fields={server} known={KNOWN} />}
         {isPage && item?.page && (
-          <p className="rounded-[3px] bg-paper-2 px-4 py-3 text-[0.85rem]">
+          <p className="bg-paper-2 px-4 py-3 text-[0.85rem]">
             This item opens the page <strong className="font-medium">{item.page.title}</strong>. To change the page itself, use the{" "}
-            <Link href={`/admin/pages/${item.page.id}/edit`} className="underline underline-offset-2 hover:text-accent">
+            <Link href={`/admin/pages/${item.page.id}/edit`} className="underline underline-offset-2 hover:text-accent-fg">
               page editor
             </Link>
             .

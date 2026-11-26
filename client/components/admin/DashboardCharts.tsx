@@ -12,7 +12,7 @@ function ChartTooltip({ active, payload, unit }: { active?: boolean; payload?: {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
   return (
-    <div className="rounded-[3px] border border-line bg-card px-3 py-2 text-[0.8rem] shadow-card">
+    <div className="border border-line bg-card px-3 py-2 text-[0.8rem] shadow-card">
       <p className="text-muted">{d.label}</p>
       <p className="font-medium text-ink tabular-nums">
         {d.value} {unit}

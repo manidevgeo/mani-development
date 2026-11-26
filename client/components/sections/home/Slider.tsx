@@ -12,7 +12,7 @@ import type { PublicSlide } from "@/lib/public-types";
 const INTERVAL_MS = 6500;
 
 const controlClass =
-  "grid size-11 place-items-center rounded-full border border-line-strong transition-colors hover:border-ink hover:bg-ink hover:text-paper";
+  "grid size-11 place-items-center border border-line-strong transition-colors hover:border-ink hover:bg-ink hover:text-paper";
 
 /**
  * Homepage slider (admin → Slider), without a library: a CSS scroll-snap track (swipe and
@@ -105,7 +105,7 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
         </h2>
         <ul
           ref={track}
-          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[2px]"
+          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
           aria-live={autoplay ? "off" : "polite"}
         >
           {slides.map((s, i) => (
@@ -161,7 +161,7 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
                       aria-current={i === index ? "true" : undefined}
                       className="grid size-7 place-items-center"
                     >
-                      <span className={cx("h-1 rounded-full transition-all", i === index ? "w-5 bg-ink" : "w-2 bg-line-strong")} />
+                      <span className={cx("h-0.5 transition-all", i === index ? "w-6 bg-gold" : "w-2 bg-line-strong")} />
                     </button>
                   </li>
                 ))}

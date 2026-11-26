@@ -22,7 +22,8 @@ export function Hero() {
           <h1 id="hero-title" className="t-h1 rise-in">
             <Trans t={t} i18nKey="hero.title" components={{ em: <span /> }} />
           </h1>
-          <p className="t-lead leading-relaxed rise-in mt-6 max-w-[34rem] text-ink-soft" style={{ "--d": "120ms" } as React.CSSProperties}>
+          <hr className="rule-gold rise-in mt-8 w-24" style={{ "--d": "80ms" } as React.CSSProperties} />
+          <p className="t-lead rise-in mt-8 max-w-[34rem] text-ink-soft" style={{ "--d": "120ms" } as React.CSSProperties}>
             {t("hero.lead")}
           </p>
           {/* On phones the two actions stack at full width instead of two ragged lengths. */}

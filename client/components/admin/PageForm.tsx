@@ -262,7 +262,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
       />
 
       {generalErrors.length > 0 && (
-        <div role="alert" className="mb-6 rounded-[3px] bg-danger-soft px-4 py-3 text-[0.88rem] text-danger">
+        <div role="alert" className="mb-6 bg-danger-soft px-4 py-3 text-[0.88rem] text-danger">
           {generalErrors.map(([k, v]) => (
             <p key={k}>
               {k}: {v}
@@ -332,7 +332,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
                         {...handle.listeners}
                         aria-label={`Drag to reorder section ${i + 1} (${sectionLabel(b.type)}). With the keyboard: Space to pick up, arrow keys to move, Space to drop.`}
                         title="Drag to reorder"
-                        className="grid size-8 cursor-grab touch-none place-items-center rounded-[3px] text-muted hover:bg-paper-2 hover:text-ink active:cursor-grabbing"
+                        className="grid size-8 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 hover:text-ink active:cursor-grabbing"
                       >
                         <GripVertical aria-hidden className="size-4" />
                       </button>
@@ -460,7 +460,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
               <button
                 type="button"
                 onClick={() => addSection(t.type)}
-                className="flex h-full w-full items-start gap-3 rounded-[3px] border border-line p-3 text-left hover:border-ink hover:bg-paper-2 focus-visible:border-ink"
+                className="flex h-full w-full items-start gap-3 border border-line p-3 text-left hover:border-ink hover:bg-paper-2 focus-visible:border-ink"
               >
                 <t.icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
                 <span>

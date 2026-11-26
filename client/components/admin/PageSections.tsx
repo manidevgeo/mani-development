@@ -259,7 +259,7 @@ function PhotoSlot({ image, onPick, onClear, label, error, wide }: { image: ApiI
     <div className="sm:col-span-2">
       <p className="text-[0.82rem] font-medium text-ink-soft">{label}</p>
       <div className="mt-2 flex flex-wrap items-end gap-4">
-        <div className={`relative overflow-hidden rounded-[3px] border border-line bg-paper-2 ${wide ? "aspect-[21/9] w-72" : "aspect-[4/3] w-56"}`}>
+        <div className={`relative overflow-hidden border border-line bg-paper-2 ${wide ? "aspect-[21/9] w-72" : "aspect-[4/3] w-56"}`}>
           {image ? <Img src={image.src} alt="" sizes="288px" /> : <span className="grid h-full place-items-center text-[0.8rem] text-muted">No photo</span>}
         </div>
         <div className="flex gap-2">
@@ -348,11 +348,11 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
             </Button>
           </div>
           {b.images.length === 0 ? (
-            <p className="mt-2 rounded-[3px] border border-dashed border-line-strong px-4 py-6 text-center text-[0.85rem] text-muted">No photos yet.</p>
+            <p className="mt-2 border border-dashed border-line-strong px-4 py-6 text-center text-[0.85rem] text-muted">No photos yet.</p>
           ) : (
             <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
               {b.images.map((img, i) => (
-                <li key={img.id} className="relative aspect-square overflow-hidden rounded-[3px]">
+                <li key={img.id} className="relative aspect-square overflow-hidden">
                   <Img src={img.src} alt={`Photo ${i + 1}`} sizes="120px" />
                   <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-black/60 to-transparent p-1 text-white">
                     <button type="button" aria-label={`Move photo ${i + 1} earlier`} disabled={i === 0} onClick={() => update({ images: move(b.images, i, -1) })} className="grid size-7 place-items-center rounded disabled:opacity-30">
@@ -404,7 +404,7 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
           <BiField label="Section title" maxLength={120} hint="Optional" ka={b.titleKa} en={b.titleEn} ru={b.titleRu} onKa={(v) => update({ titleKa: v })} onEn={(v) => update({ titleEn: v })} onRu={(v) => update({ titleRu: v })} errorKa={errorFor("titleKa")} errorEn={errorFor("titleEn")} errorRu={errorFor("titleRu")} />
           <div className="space-y-3 sm:col-span-2">
             {b.items.map((item, j) => (
-              <div key={item.key} className="rounded-[3px] border border-line p-3">
+              <div key={item.key} className="border border-line p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <p className="t-meta text-muted">Card {j + 1}</p>
                   <div className="flex">

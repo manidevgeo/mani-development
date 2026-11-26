@@ -9,19 +9,21 @@ type Size = "sm" | "md" | "lg";
 const base =
   "relative inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium tracking-[0.01em] transition-[background-color,color,border-color,box-shadow,transform] duration-300 ease-(--ease-arch) disabled:cursor-not-allowed disabled:opacity-55 active:translate-y-px select-none";
 
+// Brand palette only (brand book p.14–15): black, off-white, gold. Gold always carries black text.
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-paper hover:bg-accent hover:text-accent-ink",
-  accent: "bg-accent text-accent-ink hover:bg-accent-hover",
+  primary: "bg-ink text-paper hover:bg-gold hover:text-[var(--brand-black)]",
+  accent: "bg-gold text-[var(--brand-black)] hover:bg-ink hover:text-paper",
   outline: "border border-line-strong text-ink hover:border-ink hover:bg-ink hover:text-paper",
   ghost: "text-ink hover:bg-paper-2",
-  light: "bg-night-ink text-night hover:bg-accent hover:text-accent-ink",
+  // For black bands (surface-night): off-white button, gold on hover.
+  light: "bg-night-ink text-night hover:bg-gold hover:text-[var(--brand-black)]",
   danger: "bg-danger text-white hover:brightness-110",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-9 px-3.5 text-[0.82rem] rounded-[3px]",
-  md: "h-11 px-5 text-[0.9rem] rounded-[3px]",
-  lg: "h-13 px-7 text-[0.95rem] rounded-[3px]",
+  sm: "h-9 px-4 text-[0.82rem]",
+  md: "h-11 px-5 text-[0.9rem]",
+  lg: "h-13 px-7 text-[0.95rem]",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
@@ -72,7 +74,7 @@ export function TextLink({ className, children, ...rest }: ComponentProps<typeof
   return (
     <Link
       className={cx(
-        "inline-flex items-center border-b border-current pb-0.5 text-[0.95rem] font-medium transition-colors hover:text-accent",
+        "inline-flex items-center border-b border-gold pb-1 text-[0.95rem] font-medium transition-colors hover:border-current",
         className,
       )}
       {...rest}

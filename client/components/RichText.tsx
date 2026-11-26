@@ -64,7 +64,7 @@ function inline(nodes: InlineNode[]): ReactNode[] {
       else if (mark.type === "link" && isSafeHref(mark.attrs.href)) {
         const external = /^https?:/i.test(mark.attrs.href);
         el = (
-          <a href={mark.attrs.href} className="underline underline-offset-2 hover:text-accent" {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+          <a href={mark.attrs.href} className="underline underline-offset-2 hover:text-accent-fg" {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
             {el}
           </a>
         );

@@ -247,7 +247,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
           }
         />
         {errors.titleKa && (
-          <p role="alert" style={CHROME_STYLE} className="shell mb-4 rounded-[3px] bg-danger-soft px-3 py-2 text-[0.85rem] text-danger">
+          <p role="alert" style={CHROME_STYLE} className="shell mb-4 bg-danger-soft px-3 py-2 text-[0.85rem] text-danger">
             {errors.titleKa}
           </p>
         )}
@@ -272,7 +272,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
                           {...handle.listeners}
                           aria-label={`Drag to move section ${i + 1} (${sectionLabel(s.type)}). Keyboard: Space to pick up, arrow keys to move, Space to drop.`}
                           title="Drag to move"
-                          className="grid size-8 cursor-grab touch-none place-items-center rounded-[3px] text-muted hover:bg-paper-2 active:cursor-grabbing"
+                          className="grid size-8 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 active:cursor-grabbing"
                         >
                           <GripVertical aria-hidden className="size-4" />
                         </button>
@@ -335,17 +335,17 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
               {errorCount} problem{errorCount === 1 ? "" : "s"}
             </span>
           )}
-          <a href={`/admin/pages/${pageId}/edit`} className="inline-flex h-9 items-center gap-1.5 rounded-[3px] px-3 text-[0.82rem] text-muted hover:bg-paper-2 hover:text-ink">
+          <a href={`/admin/pages/${pageId}/edit`} className="inline-flex h-9 items-center gap-1.5 px-3 text-[0.82rem] text-muted hover:bg-paper-2 hover:text-ink">
             <ExternalLink aria-hidden className="size-4" /> Open in admin editor
           </a>
-          <button type="button" onClick={cancel} className="h-9 rounded-[3px] border border-line-strong px-4 text-[0.85rem] hover:border-ink">
+          <button type="button" onClick={cancel} className="h-9 border border-line-strong px-4 text-[0.85rem] hover:border-ink">
             Cancel
           </button>
           <button
             type="button"
             onClick={() => void save()}
             disabled={saving || !dirty}
-            className="h-9 rounded-[3px] bg-ink px-5 text-[0.85rem] font-medium text-paper hover:bg-accent disabled:opacity-50"
+            className="h-9 bg-ink px-5 text-[0.85rem] font-medium text-paper hover:bg-accent disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save"}
           </button>
@@ -363,7 +363,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
             <h2 className="text-[0.95rem] font-semibold">
               {panel.kind === "page" ? "Page colors" : panelSection ? `Section ${panelIndex + 1} · ${sectionLabel(panelSection.type)}` : "Section"}
             </h2>
-            <button type="button" onClick={() => setPanel(null)} aria-label="Close panel (Esc)" className="grid size-9 place-items-center rounded-[3px] hover:bg-paper-2">
+            <button type="button" onClick={() => setPanel(null)} aria-label="Close panel (Esc)" className="grid size-9 place-items-center hover:bg-paper-2">
               <X aria-hidden className="size-4" />
             </button>
           </div>
@@ -388,7 +388,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
                 <button
                   type="button"
                   onClick={() => chooserAt !== null && insert(type.type, chooserAt)}
-                  className="flex h-full w-full items-start gap-3 rounded-[3px] border border-line p-3 text-left hover:border-ink hover:bg-paper-2"
+                  className="flex h-full w-full items-start gap-3 border border-line p-3 text-left hover:border-ink hover:bg-paper-2"
                 >
                   <type.icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
                   <span>
@@ -443,7 +443,7 @@ function BarButton({ onClick, icon: Icon, pressed, children }: { onClick: () => 
       type="button"
       onClick={onClick}
       aria-pressed={pressed}
-      className={cx("inline-flex h-9 items-center gap-1.5 rounded-[3px] px-3 text-[0.82rem]", pressed ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-2")}
+      className={cx("inline-flex h-9 items-center gap-1.5 px-3 text-[0.82rem]", pressed ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-2")}
     >
       <Icon aria-hidden className="size-4" /> {children}
     </button>
@@ -501,7 +501,7 @@ function SectionSettings({ section, update, pick }: { section: Section; update: 
       );
     case "gallery":
       return (
-        <button type="button" onClick={() => pick({ key: section.key, kind: "gallery" })} className="inline-flex h-9 items-center gap-1.5 rounded-[3px] border border-line-strong px-3 text-[0.85rem] hover:border-ink">
+        <button type="button" onClick={() => pick({ key: section.key, kind: "gallery" })} className="inline-flex h-9 items-center gap-1.5 border border-line-strong px-3 text-[0.85rem] hover:border-ink">
           <ImagePlus aria-hidden className="size-4" /> Choose photos ({section.images.length})
         </button>
       );
@@ -538,7 +538,7 @@ function LiveSection(props: LiveSectionProps) {
         "group/sec relative",
         PADDING_CLASS[s.style.padding],
         ALIGN_CLASS[s.style.align],
-        "outline-2 -outline-offset-2 outline-accent/60 hover:outline-dashed focus-within:outline-dashed",
+        "outline-2 -outline-offset-2 outline-focus/60 hover:outline-dashed focus-within:outline-dashed",
         selected && "outline-solid!",
         problems.length > 0 && "outline-solid! outline-danger!",
       )}
@@ -564,7 +564,7 @@ function LiveSection(props: LiveSectionProps) {
         <Tool label={`Delete section ${index + 1}`} icon={Trash2} danger onClick={props.onDelete} />
       </div>
       {problems.length > 0 && (
-        <div style={CHROME_STYLE} role="alert" className="shell mt-10 mb-3 rounded-[3px] bg-danger-soft px-3 py-2 text-left text-[0.85rem] text-danger">
+        <div style={CHROME_STYLE} role="alert" className="shell mt-10 mb-3 bg-danger-soft px-3 py-2 text-left text-[0.85rem] text-danger">
           {problems.map((p) => (
             <p key={p}>{p}</p>
           ))}
@@ -587,7 +587,7 @@ function Tool({ label, icon: Icon, onClick, disabled, danger, pressed }: { label
       aria-pressed={pressed}
       title={label}
       className={cx(
-        "grid size-8 place-items-center rounded-[3px] disabled:opacity-30",
+        "grid size-8 place-items-center disabled:opacity-30",
         pressed ? "bg-ink text-paper" : danger ? "text-danger hover:bg-danger-soft" : "text-ink-soft hover:bg-paper-2",
       )}
     >
@@ -650,7 +650,7 @@ function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
     case "image":
       return (
         <figure>
-          <div className="relative overflow-hidden rounded-[2px] bg-paper-2" style={{ aspectRatio: s.image ? `${s.image.width} / ${s.image.height}` : "16 / 9" }}>
+          <div className="relative overflow-hidden bg-paper-2" style={{ aspectRatio: s.image ? `${s.image.width} / ${s.image.height}` : "16 / 9" }}>
             {s.image && <Img src={s.image.src} alt={s.image.alt} sizes="(min-width: 768px) 48rem, 100vw" />}
             <PhotoButton hasPhoto={!!s.image} label="Choose the photo for this section" onClick={() => pick({ key: s.key, kind: "image" })} />
           </div>
@@ -694,7 +694,7 @@ function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
               onChange={(v) => update(ka ? { textKa: v } : lang === "en" ? { textEn: v } : { textRu: v })}
               {...common}
             />
-            <span className="mt-8 inline-flex h-13 items-center gap-2 rounded-[3px] bg-white px-7 text-[0.95rem] font-medium text-[#151617]">
+            <span className="mt-8 inline-flex h-13 items-center gap-2 bg-white px-7 text-[0.95rem] font-medium text-[#151617]">
               <InlineText
                 value={inLang(lang, s.buttonLabelKa, s.buttonLabelEn, s.buttonLabelRu)}
                 placeholder={ph(s.buttonLabelKa, s.buttonLabelEn, "Button label (optional)")}
@@ -713,13 +713,13 @@ function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
           {s.images.length ? (
             <ul className="grid grid-cols-2 gap-[clamp(0.5rem,1.2vw,1rem)] md:grid-cols-4">
               {s.images.map((img) => (
-                <li key={img.id} className="relative aspect-[4/3] overflow-hidden rounded-[2px]">
+                <li key={img.id} className="relative aspect-[4/3] overflow-hidden">
                   <Img src={img.src} alt={img.alt} sizes="25vw" />
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="rounded-[2px] border border-dashed border-line-strong py-10 text-center text-muted">No photos yet (choose 2 to 30).</p>
+            <p className="border border-dashed border-line-strong py-10 text-center text-muted">No photos yet (choose 2 to 30).</p>
           )}
           <button
             type="button"
@@ -734,7 +734,7 @@ function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
     case "textImage":
       return (
         <div className="grid items-center gap-[clamp(1.5rem,4vw,4rem)] lg:grid-cols-12">
-          <div className={cx("relative aspect-[4/3] overflow-hidden rounded-[2px] bg-paper-2 lg:col-span-6", s.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
+          <div className={cx("relative aspect-[4/3] overflow-hidden bg-paper-2 lg:col-span-6", s.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
             {s.image && <Img src={s.image.src} alt={s.image.alt} sizes="(min-width: 1024px) 48vw, 100vw" />}
             <PhotoButton hasPhoto={!!s.image} label="Choose the photo for this section" onClick={() => pick({ key: s.key, kind: "image" })} />
           </div>
@@ -779,7 +779,7 @@ function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
           <ul className="mt-10 grid gap-x-[clamp(1rem,2.5vw,2.5rem)] gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {s.items.map((item, j) => (
               <li key={item.key} className="relative border-t border-line pt-5">
-                <div className="relative mb-5 aspect-[4/3] overflow-hidden rounded-[2px] bg-paper-2">
+                <div className="relative mb-5 aspect-[4/3] overflow-hidden bg-paper-2">
                   {item.image && <Img src={item.image.src} alt={item.image.alt} sizes="33vw" />}
                   <PhotoButton hasPhoto={!!item.image} label={`Choose a photo for card ${j + 1} (optional)`} onClick={() => pick({ key: s.key, kind: "card", cardKey: item.key })} />
                   {item.image && (

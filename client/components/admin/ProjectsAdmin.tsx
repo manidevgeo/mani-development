@@ -148,7 +148,7 @@ export function ProjectsAdmin() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search title, place, slug"
-                className="h-9 w-full rounded-[3px] border border-line-strong bg-card pr-3 pl-9 text-[0.85rem] focus:border-ink focus:outline-none"
+                className="h-9 w-full border border-line-strong bg-card pr-3 pl-9 text-[0.85rem] focus:border-ink focus:outline-none"
               />
             </label>
             <label className="sr-only" htmlFor="cat">
@@ -158,7 +158,7 @@ export function ProjectsAdmin() {
               id="cat"
               value={category}
               onChange={(e) => setCategory(e.target.value as ProjectCategory | "all")}
-              className="h-9 rounded-[3px] border border-line-strong bg-card px-3 text-[0.85rem] focus:border-ink focus:outline-none"
+              className="h-9 border border-line-strong bg-card px-3 text-[0.85rem] focus:border-ink focus:outline-none"
             >
               <option value="all">All categories</option>
               {(Object.keys(CATEGORY_LABEL) as ProjectCategory[]).map((c) => (
@@ -209,7 +209,7 @@ export function ProjectsAdmin() {
             {!orderMode && (
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line px-4 py-2.5 text-[0.82rem] text-muted">
                 The website shows projects in the order of the # column. To change it, clear the filters and sort by #.
-                <button type="button" onClick={showOrder} className="font-medium text-ink underline underline-offset-2 hover:text-accent">
+                <button type="button" onClick={showOrder} className="font-medium text-ink underline underline-offset-2 hover:text-accent-fg">
                   Show order
                 </button>
               </p>
@@ -238,11 +238,11 @@ export function ProjectsAdmin() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="relative size-11 shrink-0 overflow-hidden rounded-[3px]">
+                          <div className="relative size-11 shrink-0 overflow-hidden">
                             <Img src={p.cover.src} alt="" sizes="44px" />
                           </div>
                           <div className="min-w-0">
-                            <Link href={`/admin/projects/${p.id}/edit`} className="block truncate font-medium hover:text-accent">
+                            <Link href={`/admin/projects/${p.id}/edit`} className="block truncate font-medium hover:text-accent-fg">
                               {p.titleKa}
                             </Link>
                             <span className="block truncate text-[0.8rem] text-muted">
@@ -280,7 +280,7 @@ export function ProjectsAdmin() {
                     <div className="pt-1">
                       <PlaceCell project={p} total={list.length} editable={orderMode} onMove={move} />
                     </div>
-                    <div className="relative size-16 shrink-0 overflow-hidden rounded-[3px]">
+                    <div className="relative size-16 shrink-0 overflow-hidden">
                       <Img src={p.cover.src} alt="" sizes="64px" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -357,7 +357,7 @@ function PlaceCell({ project: p, total, editable, onMove }: { project: AdminProj
           e.currentTarget.blur();
         }
       }}
-      className="h-8 w-14 rounded-[3px] border border-line-strong bg-card px-2 text-center text-[0.85rem] tabular-nums [appearance:textfield] focus:border-ink focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      className="h-8 w-14 border border-line-strong bg-card px-2 text-center text-[0.85rem] tabular-nums [appearance:textfield] focus:border-ink focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
     />
   );
 }
@@ -407,7 +407,7 @@ function RowActions({
         aria-pressed={p.isPublished}
         aria-label={p.isPublished ? `Unpublish ${p.titleKa}` : `Publish ${p.titleKa}`}
         title={p.isPublished ? "Published (click to hide)" : "Draft (click to publish)"}
-        className={cx("grid size-9 place-items-center rounded-[3px] hover:bg-paper-2", p.isPublished ? "text-ok" : "text-muted")}
+        className={cx("grid size-9 place-items-center hover:bg-paper-2", p.isPublished ? "text-ok" : "text-muted")}
       >
         {p.isPublished ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
       </button>
@@ -417,7 +417,7 @@ function RowActions({
         aria-pressed={p.featured}
         aria-label={p.featured ? `Unfeature ${p.titleKa}` : `Feature ${p.titleKa} on homepage`}
         title={p.featured ? "Featured on homepage" : "Feature on homepage"}
-        className={cx("grid size-9 place-items-center rounded-[3px] hover:bg-paper-2", p.featured ? "text-accent" : "text-muted")}
+        className={cx("grid size-9 place-items-center hover:bg-paper-2", p.featured ? "text-accent-fg" : "text-muted")}
       >
         <Star aria-hidden className={cx("size-4", p.featured && "fill-current")} />
       </button>
@@ -425,14 +425,14 @@ function RowActions({
         <Link
           href={`/projects/${p.slug}`}
           target="_blank"
-          className="grid size-9 place-items-center rounded-[3px] text-muted hover:bg-paper-2 hover:text-ink"
+          className="grid size-9 place-items-center text-muted hover:bg-paper-2 hover:text-ink"
           aria-label={`View ${p.titleKa} on website (new tab)`}
           title="View on website"
         >
           <ExternalLink aria-hidden className="size-4" />
         </Link>
       )}
-      <Link href={`/admin/projects/${p.id}/edit`} className="grid size-9 place-items-center rounded-[3px] text-muted hover:bg-paper-2 hover:text-ink" aria-label={`Edit ${p.titleKa}`} title="Edit">
+      <Link href={`/admin/projects/${p.id}/edit`} className="grid size-9 place-items-center text-muted hover:bg-paper-2 hover:text-ink" aria-label={`Edit ${p.titleKa}`} title="Edit">
         <Pencil aria-hidden className="size-4" />
       </Link>
       <IconButton label={`Delete ${p.titleKa}`} icon={Trash2} tone="danger" onClick={() => onDelete(p)} />

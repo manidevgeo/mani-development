@@ -26,7 +26,7 @@ export function ProjectCard({ project: p, sizes, aspect = "aspect-[4/3]", lead, 
   const year = p.status === "completed" ? fmt.year(p.completionDate) : fmt.estimatedYear(p.estimatedCompletion);
   const body = (
     <>
-      <div className={cx("relative overflow-hidden rounded-[2px]", aspect)}>
+      <div className={cx("relative overflow-hidden", aspect)}>
         <Img
           src={p.cover}
           alt={tp("card.imageAlt", { title: p.title, location: p.location })}
@@ -42,7 +42,7 @@ export function ProjectCard({ project: p, sizes, aspect = "aspect-[4/3]", lead, 
       <div className="mt-4">
         {/* The year sits on the title's baseline so a row of cards reads as a schedule. */}
         <div className="flex items-baseline justify-between gap-4">
-          <h3 className={cx(lead ? "t-h2" : "t-h3", "transition-colors group-hover:text-accent")}>{p.title}</h3>
+          <h3 className={cx(lead ? "t-h2" : "t-h3", "transition-colors group-hover:text-accent-fg")}>{p.title}</h3>
           <span className="t-meta shrink-0 text-muted">{year}</span>
         </div>
         <p className="mt-1.5 text-[0.92rem] text-ink-soft">{p.location}</p>
@@ -53,7 +53,7 @@ export function ProjectCard({ project: p, sizes, aspect = "aspect-[4/3]", lead, 
 
   if (asPreview) return <div className={cx("group block", className)}>{body}</div>;
   return (
-    <Link href={`/projects/${p.slug}`} className={cx("group block rounded-[2px]", className)}>
+    <Link href={`/projects/${p.slug}`} className={cx("group block", className)}>
       {body}
     </Link>
   );

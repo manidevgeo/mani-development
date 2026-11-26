@@ -31,28 +31,21 @@ export function cleanPageStyle(s: Partial<PageStyle> | null | undefined): PageSt
   return { background: hexOrNull(s?.background), textColor: hexOrNull(s?.textColor), accent: hexOrNull(s?.accent) };
 }
 
-/** The site's own colors (light theme, app/globals.css), offered as presets. */
+/** The brand palette (brand book p.14) plus the site's two derived surfaces, offered as presets. */
 export const PALETTE: { name: string; hex: string }[] = [
-  { name: "Paper", hex: "#f2eee7" },
-  { name: "Card", hex: "#faf8f4" },
-  { name: "Accent soft", hex: "#f1e0d4" },
-  { name: "Sand", hex: "#f2e6cc" },
-  { name: "Green soft", hex: "#dfe9df" },
-  { name: "Blue soft", hex: "#dce5ee" },
-  { name: "Muted", hex: "#6a665f" },
-  { name: "Accent", hex: "#ad4e28" },
-  { name: "Green", hex: "#3a6b4b" },
-  { name: "Blue", hex: "#35577a" },
-  { name: "Ink soft", hex: "#3f4043" },
-  { name: "Ink", hex: "#151617" },
-  { name: "Night", hex: "#131415" },
-  { name: "Night ink", hex: "#ece8e1" },
+  { name: "Black", hex: "#010101" },
   { name: "White", hex: "#ffffff" },
+  { name: "Muted gold", hex: "#b5975b" },
+  { name: "Orange-red", hex: "#ff4403" },
+  { name: "Off-white (page)", hex: "#f2f1ec" },
+  { name: "Off-white, darker", hex: "#e8e6df" },
+  { name: "Grey text", hex: "#5c5b56" },
+  { name: "Dark grey", hex: "#111111" },
 ];
 
 /** Site defaults, used for the contrast check when a color is left empty. */
-export const SITE_BACKGROUND = "#f2eee7";
-export const SITE_TEXT = "#151617";
+export const SITE_BACKGROUND = "#f2f1ec";
+export const SITE_TEXT = "#010101";
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {

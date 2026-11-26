@@ -205,7 +205,7 @@ export function ServicesAdmin() {
                       <div className={cx("flex items-center gap-3 bg-card px-3 py-3 sm:gap-4 sm:px-4", !s.visible && "bg-paper/50")}>
                         <DragHandleButton {...handle} label={`Drag to reorder ${s.titleKa}`} />
                         <span className="t-meta hidden w-6 shrink-0 text-center text-muted tabular-nums sm:block">{String(i + 1).padStart(2, "0")}</span>
-                        <div className={cx("relative hidden size-14 shrink-0 overflow-hidden rounded-[3px] sm:block", !s.visible && "opacity-50")}>
+                        <div className={cx("relative hidden size-14 shrink-0 overflow-hidden sm:block", !s.visible && "opacity-50")}>
                           <Img src={s.image.src} alt="" sizes="56px" />
                         </div>
                         <div className="min-w-0 flex-1">
@@ -325,10 +325,10 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
           </Field>
           <div>
             <p className="text-[0.82rem] font-medium text-ink-soft">
-              Image <span className="text-accent">*</span>
+              Image <span className="text-accent-fg">*</span>
             </p>
             <div className="mt-2 flex items-end gap-4">
-              <div className="relative aspect-[4/3] w-36 overflow-hidden rounded-[3px] border border-line bg-paper-2">{d.image && <Img src={d.image.src} alt="Selected service image" sizes="144px" />}</div>
+              <div className="relative aspect-[4/3] w-36 overflow-hidden border border-line bg-paper-2">{d.image && <Img src={d.image.src} alt="Selected service image" sizes="144px" />}</div>
               <Button type="button" variant="outline" size="sm" onClick={() => setPicker(true)}>
                 <ImagePlus aria-hidden className="size-4" /> {d.image ? "Change" : "Choose image"}
               </Button>

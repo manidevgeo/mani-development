@@ -240,7 +240,7 @@ function MemberEditor({ item, onClose, onSaved }: { item: AdminTeamMember | null
         <div className="grid gap-4">
           {general && <ServerErrors message={general} fields={server} known={KNOWN} />}
           <div className="flex items-end gap-4">
-            <div className="relative aspect-[4/5] w-24 overflow-hidden rounded-[3px] border border-line bg-paper-2">{d.photo && <Img src={d.photo.src} alt="Selected portrait" sizes="96px" />}</div>
+            <div className="relative aspect-[4/5] w-24 overflow-hidden border border-line bg-paper-2">{d.photo && <Img src={d.photo.src} alt="Selected portrait" sizes="96px" />}</div>
             <div>
               <Button type="button" variant="outline" size="sm" onClick={() => setPicker(true)}>
                 <ImagePlus aria-hidden className="size-4" /> {d.photo ? "Change photo" : "Choose photo"}

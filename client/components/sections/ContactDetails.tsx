@@ -28,8 +28,8 @@ export async function ContactDetails() {
             {r.maps && r.href && r.channel ? (
               // One link for the address and its action: clicking either opens Google Maps.
               <ContactLink channel={r.channel} href={r.href} className="group mt-1 block">
-                <span className="block break-words text-[1rem] transition-colors group-hover:text-accent">{r.value}</span>
-                <span className="mt-2 inline-flex items-center gap-1 border-b border-current pb-0.5 text-[0.88rem] font-medium text-accent">
+                <span className="block break-words text-[1rem] transition-colors group-hover:text-accent-fg">{r.value}</span>
+                <span className="mt-2 inline-flex items-center gap-1 border-b border-current pb-0.5 text-[0.88rem] font-medium text-accent-fg">
                   {t("details.viewOnMap")}
                   <ArrowUpRight
                     aria-hidden
@@ -39,7 +39,7 @@ export async function ContactDetails() {
                 <span className="sr-only"> {tc("a11y.opensInNewTab")}</span>
               </ContactLink>
             ) : r.href && r.channel ? (
-              <ContactLink channel={r.channel} href={r.href} className="mt-1 block break-words text-[1rem] hover:text-accent">
+              <ContactLink channel={r.channel} href={r.href} className="mt-1 block break-words text-[1rem] hover:text-accent-fg">
                 {r.value}
               </ContactLink>
             ) : (

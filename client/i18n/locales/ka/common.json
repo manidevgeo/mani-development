@@ -12,7 +12,9 @@
     "footerNav": "ქვედა ნავიგაცია",
     "opensInNewTab": "(იხსნება ახალ ჩანართში)",
     "dismissNotification": "შეტყობინების დახურვა",
-    "closeDialog": "ფანჯრის დახურვა"
+    "closeDialog": "ფანჯრის დახურვა",
+    "themeDark": "მუქ თემაზე გადართვა",
+    "themeLight": "ღია თემაზე გადართვა"
   },
   "nav": {
     "home": "მთავარი",
@@ -37,7 +39,8 @@
     "contact": "კონტაქტი",
     "explore": "ნავიგაცია",
     "follow": "გამოგვყევით",
-    "copyright": "© 2026 {{company}}."
+    "copyright": "© 2026 {{company}}.",
+    "slogan": "შექმნილი გამძლეობისთვის"
   },
   "category": {
     "residential": "კერძო სახლები",

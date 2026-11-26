@@ -120,7 +120,7 @@ export function SeoPanel({
       </h2>
       {expanded && (
         <div className="grid gap-5 border-t border-line p-5 sm:grid-cols-2 [&>*]:min-w-0">
-          <div className="rounded-[3px] bg-paper-2 px-4 py-3 sm:col-span-2" aria-label="What Google may show">
+          <div className="bg-paper-2 px-4 py-3 sm:col-span-2" aria-label="What Google may show">
             <p className="t-meta text-muted">What Google may show</p>
             <p className="mt-1.5 truncate text-[0.78rem] text-muted">{path}</p>
             <p className="truncate text-[1rem] text-info">{shownTitle}</p>
@@ -160,7 +160,7 @@ export function SeoPanel({
             <p className="text-[0.82rem] font-medium text-ink-soft">Share image</p>
             <p className="mt-0.5 text-[0.8rem] text-muted">Shown when the link is shared on social media. Empty = the main photo. Best at 1200×630.</p>
             <div className="mt-2 flex flex-wrap items-end gap-3">
-              <div className="relative aspect-[1200/630] w-44 overflow-hidden rounded-[3px] border border-line bg-paper-2">
+              <div className="relative aspect-[1200/630] w-44 overflow-hidden border border-line bg-paper-2">
                 {image && <Img src={image.src} alt="Share image" sizes="176px" />}
                 {value.ogImageId && !image && <span className="absolute inset-0 grid place-items-center text-[0.75rem] text-muted">{media.error ? "Preview unavailable" : "Loading…"}</span>}
               </div>

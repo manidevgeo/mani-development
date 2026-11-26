@@ -82,7 +82,7 @@ export function InlineText({
         document.execCommand("insertText", false, multiline ? text : text.replace(/\s*\n\s*/g, " "));
       }}
       className={cx(
-        "cursor-text rounded-[2px] outline-none focus:ring-2 focus:ring-accent/60 focus:ring-offset-2",
+        "cursor-text outline-none focus:ring-2 focus:ring-focus/60 focus:ring-offset-2",
         "empty:before:pointer-events-none empty:before:opacity-45 empty:before:content-[attr(data-placeholder)]",
         multiline && "whitespace-pre-line",
         className,

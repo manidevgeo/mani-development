@@ -14,7 +14,8 @@ export const SITE_NOINDEX = process.env.SITE_NOINDEX === "1";
 export const X_DEFAULT_LOCALE: Locale = "ka";
 
 /** Used when neither the page nor the settings provide a share image. */
-export const FALLBACK_OG_IMAGE = { src: "/images/villa-modern-white.jpg", width: 2000, height: 1334, alt: "" };
+// Branded fallback (app/og-default.png/route.tsx): the gold logo on brand black.
+export const FALLBACK_OG_IMAGE = { src: "/og-default.png", width: 1200, height: 630, alt: "MANI DEVELOPMENT" };
 
 /** Absolute URL for a site path or an already absolute address. */
 export function absoluteUrl(pathOrUrl: string): string {

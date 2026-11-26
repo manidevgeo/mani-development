@@ -15,6 +15,7 @@ import { cx } from "@/lib/format";
 import { isExternal, useNavigation, type Menus, type NavLink } from "@/lib/navigation";
 import { contactHref } from "@/lib/public-types";
 import { useSiteSettings } from "./SiteSettings";
+import { ThemeToggle } from "./ThemeToggle";
 
 /** A menu link: site paths keep the visitor's language; outside addresses open as plain links. */
 export function MenuLink({ link, className, onClick, current }: { link: NavLink; className?: string; onClick?: () => void; current?: boolean }) {
@@ -97,7 +98,7 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
     <>
       <a
         href="#main"
-        className="sr-only z-[60] rounded-[3px] bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-[60] bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         {t("a11y.skipToContent")}
       </a>
@@ -111,8 +112,8 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
         )}
       >
         <div className="shell flex h-(--header-h) items-center justify-between gap-3 sm:gap-6 lg:max-xl:gap-4">
-          <Link href="/" className="rounded-[2px]" aria-label={t("brand.home", { name: settings.companyName })}>
-            <Logo />
+          <Link href="/" className="shrink-0" aria-label={t("brand.home", { name: settings.companyName })}>
+            <Logo className="[--h:1.85rem] sm:[--h:2.15rem]" />
           </Link>
 
           {/* The full menu needs xl, in every language; below that the menu button covers it. */}
@@ -126,7 +127,8 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
                     className={cx(
                       "relative inline-flex h-10 items-center px-3.5 text-[0.9rem] whitespace-nowrap transition-colors",
                       "after:absolute after:inset-x-3.5 after:bottom-1.5 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-(--ease-arch) hover:after:scale-x-100",
-                      isActive(item.href) ? "text-ink after:scale-x-100" : "text-ink-soft hover:text-ink",
+                      // Current page: the brand's small orange-red marker under the link.
+                      isActive(item.href) ? "text-ink after:h-0.5 after:scale-x-100 after:bg-signal" : "text-ink-soft hover:text-ink",
                     )}
                   />
                 </li>
@@ -136,6 +138,7 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
 
           <div className="flex items-center gap-2">
             <LanguageSwitcher className="max-xl:hidden" />
+            <ThemeToggle />
             {/* Icon-only below xl (44px tap target on phones); the full number shows on wide screens.
                 Under 360px the brand name needs the room, and the number stays in the menu. */}
             {tel && (
@@ -143,7 +146,7 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
                 channel="phone"
                 href={tel}
                 aria-label={t("header.call", { phone: formatPhone(settings.phone) })}
-                className="inline-flex size-11 items-center max-[359px]:hidden justify-center gap-2 rounded-[3px] text-[0.82rem] font-medium whitespace-nowrap text-ink transition-colors duration-300 hover:bg-paper-2 hover:text-accent sm:size-9 xl:w-auto xl:px-3"
+                className="inline-flex size-11 items-center max-[359px]:hidden justify-center gap-2 text-[0.85rem] font-medium whitespace-nowrap text-ink transition-colors duration-300 hover:bg-paper-2 sm:size-9 xl:w-auto xl:px-3"
               >
                 <Phone aria-hidden strokeWidth={1.75} className="size-4.5" />
                 <span className="tabular-nums max-xl:hidden">{formatPhone(settings.phone)}</span>
@@ -161,7 +164,7 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
             </ButtonLink>
             <button
               type="button"
-              className="-mr-2 grid size-11 place-items-center rounded-[3px] xl:hidden"
+              className="-mr-2 grid size-11 place-items-center xl:hidden"
               aria-label={t("a11y.openMenu")}
               aria-haspopup="dialog"
               aria-expanded={menuOpen}
@@ -180,16 +183,16 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
           e.preventDefault();
           setMenuOpen(false);
         }}
-        className="m-0 h-dvh max-h-none w-full max-w-none border-0 bg-night p-0 text-night-ink"
+        className="surface-night m-0 h-dvh max-h-none w-full max-w-none border-0 p-0"
       >
-        <div className="flex h-full flex-col">
+        <div className="construction-lines flex h-full flex-col">
           <div className="shell flex h-(--header-h) shrink-0 items-center justify-between">
             <Link href="/" onClick={() => setMenuOpen(false)} aria-label={t("brand.home", { name: settings.companyName })}>
-              <Logo />
+              <Logo tone="white" className="[--h:1.85rem] sm:[--h:2.15rem]" />
             </Link>
             <button
               type="button"
-              className="-mr-2 grid size-11 place-items-center rounded-[3px]"
+              className="-mr-2 grid size-11 place-items-center"
               aria-label={t("a11y.closeMenu")}
               autoFocus
               onClick={() => setMenuOpen(false)}
@@ -202,14 +205,14 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
               {mobileLinks.map((item, i) => (
                 <li
                   key={item.href}
-                  className="border-b border-white/10"
+                  className="border-b border-line"
                   style={{ animation: menuOpen ? `rise-in .7s var(--ease-arch) ${80 + i * 55}ms both` : undefined }}
                 >
                   <MenuLink
                     link={item}
                     onClick={() => setMenuOpen(false)}
                     current={isActive(item.href)}
-                    className="block py-4 font-display text-[clamp(2rem,9vw,3rem)] leading-none tracking-tight [&:lang(ka)]:text-[clamp(1.6rem,7vw,2.3rem)] [&:lang(ka)]:leading-tight [&:lang(ka)]:tracking-normal aria-[current=page]:text-accent"
+                    className="block py-4 font-display text-[clamp(2rem,9vw,3rem)] leading-none tracking-tight [&:lang(ka)]:text-[clamp(1.7rem,7.5vw,2.5rem)] [&:lang(ka)]:font-semibold [&:lang(ka)]:leading-tight [&:lang(ka)]:tracking-[0.01em] aria-[current=page]:text-gold"
                   />
                 </li>
               ))}
@@ -218,7 +221,7 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
           <div className="shell grid shrink-0 gap-1 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-night-muted">
             <LanguageSwitcher variant="full" className="mb-5" />
             {mail && (
-              <ContactLink channel="email" href={mail} className="text-night-ink">
+              <ContactLink channel="email" href={mail} className="text-night-ink hover:text-gold">
                 {settings.email}
               </ContactLink>
             )}

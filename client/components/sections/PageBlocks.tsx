@@ -77,7 +77,7 @@ function blockContent({ block, pageTitle, align }: { block: PublicBlock; pageTit
     case "image":
       return (
         <figure>
-          <div className="relative overflow-hidden rounded-[2px]" style={{ aspectRatio: `${block.image.width} / ${block.image.height}` }}>
+          <div className="relative overflow-hidden" style={{ aspectRatio: `${block.image.width} / ${block.image.height}` }}>
             <Img src={block.image.src} alt={block.image.alt} sizes="(min-width: 768px) 48rem, 100vw" />
           </div>
           {block.caption && <figcaption className="mt-2 text-[0.85rem] text-muted">{block.caption}</figcaption>}
@@ -93,7 +93,7 @@ function blockContent({ block, pageTitle, align }: { block: PublicBlock; pageTit
     case "textImage":
       return (
         <div className="grid items-center gap-[clamp(1.5rem,4vw,4rem)] lg:grid-cols-12">
-          <div className={cx("relative aspect-[4/3] overflow-hidden rounded-[2px] lg:col-span-6", block.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
+          <div className={cx("relative aspect-[4/3] overflow-hidden lg:col-span-6", block.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
             <Img src={block.image.src} alt={block.image.alt} sizes="(min-width: 1024px) 48vw, 100vw" />
           </div>
           <div className={cx("lg:col-span-6", block.imageSide === "left" ? "lg:order-2 lg:pl-4" : "lg:order-1 lg:pr-4")}>
@@ -111,7 +111,7 @@ function blockContent({ block, pageTitle, align }: { block: PublicBlock; pageTit
             {block.items.map((item, i) => (
               <li key={i} className="border-t border-line pt-5">
                 {item.image && (
-                  <div className="relative mb-5 aspect-[4/3] overflow-hidden rounded-[2px]">
+                  <div className="relative mb-5 aspect-[4/3] overflow-hidden">
                     <Img src={item.image.src} alt={item.image.alt} sizes="(min-width: 1024px) 31vw, (min-width: 640px) 48vw, 100vw" />
                   </div>
                 )}

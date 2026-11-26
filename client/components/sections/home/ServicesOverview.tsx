@@ -22,7 +22,7 @@ export async function ServicesOverview() {
               {t("services.title")}
             </h2>
             <p className="mt-5 max-w-md leading-relaxed text-ink-soft">{t("services.lead")}</p>
-            <div className="relative mt-10 hidden aspect-[4/3] overflow-hidden rounded-[2px] lg:block">
+            <div className="relative mt-10 hidden aspect-[4/3] overflow-hidden lg:block">
               <Img src={IMAGES["villa-modern-white"].src} alt={t("services.imageAlt")} sizes="38vw" />
             </div>
           </div>
@@ -37,7 +37,7 @@ export async function ServicesOverview() {
                   href={`/services#${s.slug}`}
                   className="group block py-6 sm:py-7"
                 >
-                  <span className="t-h3 block transition-colors group-hover:text-accent">{s.title}</span>
+                  <span className="t-h3 block transition-colors group-hover:text-accent-fg">{s.title}</span>
                   <span className="mt-2 block max-w-lg text-[0.95rem] leading-relaxed text-ink-soft">{s.summary}</span>
                 </Link>
               </li>

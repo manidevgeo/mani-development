@@ -181,18 +181,18 @@ export function HouseViewer({ className }: { className?: string }) {
       <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-3 sm:inset-x-4 sm:bottom-4">
         <div aria-live="polite">
           {status === "loading" && (
-            <p className="t-meta inline-flex items-center gap-2 rounded-full bg-night/85 px-3 py-1.5 text-night-ink">
+            <p className="t-meta inline-flex items-center gap-2 bg-night/85 px-3 py-1.5 text-night-ink">
               <LoaderCircle aria-hidden className="size-3.5 animate-spin" />
               {t("ui.loading")}
             </p>
           )}
           {status === "unsupported" && (
-            <p className="t-meta rounded-[3px] bg-night/85 px-3 py-2 text-night-ink">{t("ui.unsupported")}</p>
+            <p className="t-meta bg-night/85 px-3 py-2 text-night-ink">{t("ui.unsupported")}</p>
           )}
           {status === "error" && (
-            <p className="t-meta pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[3px] bg-night/85 px-3 py-2 text-night-ink">
+            <p className="t-meta pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 bg-night/85 px-3 py-2 text-night-ink">
               {t("ui.error")}
-              <button type="button" onClick={retry} className="underline underline-offset-4 hover:text-accent">
+              <button type="button" onClick={retry} className="underline underline-offset-4 hover:text-accent-fg">
                 {t("ui.retry")}
               </button>
             </p>
@@ -200,7 +200,7 @@ export function HouseViewer({ className }: { className?: string }) {
         </div>
         {ready && (
           // Decorative progress readout (the model itself is described by the sr-only text above).
-          <div aria-hidden className="t-meta flex min-w-0 items-center gap-2.5 rounded-full bg-paper/85 px-3 py-1.5 text-ink-soft">
+          <div aria-hidden className="t-meta flex min-w-0 items-center gap-2.5 bg-paper/85 px-3 py-1.5 text-ink-soft">
             <span className="tabular-nums">
               <span className="text-ink">{pad(shown)}</span> / {pad(STAGE_COUNT)}
             </span>
@@ -216,7 +216,7 @@ export function HouseViewer({ className }: { className?: string }) {
         <button
           type="button"
           onClick={replay}
-          className="absolute top-3 right-3 inline-flex h-10 items-center gap-2 rounded-full border border-line bg-paper/85 px-3.5 text-[0.82rem] text-ink transition-colors hover:bg-paper sm:top-4 sm:right-4"
+          className="absolute top-3 right-3 inline-flex h-10 items-center gap-2 border border-line bg-paper/85 px-3.5 text-[0.82rem] text-ink transition-colors hover:bg-paper sm:top-4 sm:right-4"
         >
           <RotateCcw aria-hidden className="size-3.5" />
           {t("ui.replay")}

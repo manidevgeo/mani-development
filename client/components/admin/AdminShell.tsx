@@ -124,7 +124,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {gated && (
         <div className="grid min-h-dvh place-items-center" aria-busy="true">
           <div className="flex flex-col items-center gap-4 text-muted">
-            <LogoMark className="size-10 animate-pulse text-ink" />
+            <LogoMark className="animate-pulse [--h:2.5rem]" />
             <p className="t-meta">{session === null ? "Redirecting to sign in…" : "Checking your session…"}</p>
           </div>
         </div>
@@ -141,7 +141,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={toggleCollapsed}
-            className="mx-3 mb-3 flex h-10 items-center gap-3 rounded-[3px] px-3 text-[0.85rem] text-muted hover:bg-paper-2 hover:text-ink"
+            className="mx-3 mb-3 flex h-10 items-center gap-3 px-3 text-[0.85rem] text-muted hover:bg-paper-2 hover:text-ink"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {collapsed ? <PanelLeftOpen aria-hidden className="size-4.5" /> : <PanelLeftClose aria-hidden className="size-4.5" />}
@@ -164,7 +164,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="grid size-11 place-items-center rounded-[3px] hover:bg-paper-2"
+                className="grid size-11 place-items-center hover:bg-paper-2"
                 aria-label="Close navigation"
               >
                 <X aria-hidden className="size-5" />
@@ -196,7 +196,7 @@ function SidebarContent({ collapsed, pathname, newInquiries, pendingReviews }: {
     <>
       <div className={cx("flex h-16 items-center border-b border-line", collapsed ? "justify-center" : "px-5")}>
         <Link href="/admin" aria-label="Admin overview">
-          {collapsed ? <LogoMark className="size-7" /> : <Logo compact />}
+          {collapsed ? <LogoMark className="[--h:1.6rem]" /> : <Logo className="[--h:1.6rem]" />}
         </Link>
       </div>
       <nav className="flex-1 overflow-y-auto p-3">
@@ -212,7 +212,7 @@ function SidebarContent({ collapsed, pathname, newInquiries, pendingReviews }: {
                   aria-current={active ? "page" : undefined}
                   title={collapsed ? item.label : undefined}
                   className={cx(
-                    "relative flex h-10 items-center gap-3 rounded-[3px] text-[0.9rem] transition-colors",
+                    "relative flex h-10 items-center gap-3 text-[0.9rem] transition-colors",
                     collapsed ? "justify-center" : "px-3",
                     active ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-2 hover:text-ink",
                   )}
@@ -242,7 +242,7 @@ function SidebarContent({ collapsed, pathname, newInquiries, pendingReviews }: {
           target="_blank"
           title={collapsed ? "View website" : undefined}
           className={cx(
-            "flex h-10 items-center gap-3 rounded-[3px] text-[0.85rem] text-muted hover:bg-paper-2 hover:text-ink",
+            "flex h-10 items-center gap-3 text-[0.85rem] text-muted hover:bg-paper-2 hover:text-ink",
             collapsed ? "justify-center" : "px-3",
           )}
         >
@@ -294,7 +294,7 @@ function Topbar({ onMenu, pathname, email, name, signedIn }: { onMenu: () => voi
         <button
           type="button"
           onClick={onMenu}
-          className="-ml-2 grid size-11 place-items-center rounded-[3px] hover:bg-paper-2 lg:hidden"
+          className="-ml-2 grid size-11 place-items-center hover:bg-paper-2 lg:hidden"
           aria-label="Open navigation"
         >
           <Menu aria-hidden className="size-5" />
@@ -307,7 +307,7 @@ function Topbar({ onMenu, pathname, email, name, signedIn }: { onMenu: () => voi
         </div>
         <button
           type="button"
-          className="grid size-10 place-items-center rounded-[3px] hover:bg-paper-2 md:hidden"
+          className="grid size-10 place-items-center hover:bg-paper-2 md:hidden"
           aria-label="Search"
           aria-expanded={mobileSearch}
           onClick={() => setMobileSearch((s) => !s)}
@@ -408,7 +408,7 @@ function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; onNaviga
             setOpen(false);
           }
         }}
-        className="h-10 w-full rounded-[3px] border border-line-strong bg-card pr-12 pl-9 text-[0.88rem] placeholder:text-muted focus:border-ink focus:outline-none"
+        className="h-10 w-full border border-line-strong bg-card pr-12 pl-9 text-[0.88rem] placeholder:text-muted focus:border-ink focus:outline-none"
       />
       <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line px-1.5 font-mono text-[0.65rem] text-muted md:block">
         Ctrl K
@@ -501,7 +501,7 @@ function Notifications({ signedIn, pathname }: { signedIn: boolean; pathname: st
         <button
           {...p}
           type="button"
-          className="relative grid size-10 place-items-center rounded-[3px] hover:bg-paper-2"
+          className="relative grid size-10 place-items-center hover:bg-paper-2"
           aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
         >
           <Bell aria-hidden className="size-4.5" />
@@ -547,7 +547,7 @@ function Notifications({ signedIn, pathname }: { signedIn: boolean; pathname: st
                   <button
                     type="button"
                     onClick={() => void dismiss(n.id)}
-                    className="grid size-7 place-items-center rounded-[3px] text-muted opacity-60 hover:bg-paper-2 hover:text-ink hover:opacity-100"
+                    className="grid size-7 place-items-center text-muted opacity-60 hover:bg-paper-2 hover:text-ink hover:opacity-100"
                     aria-label={`Remove: ${n.body}`}
                   >
                     <X aria-hidden className="size-3.5" />
@@ -602,7 +602,7 @@ function ProfileMenu({ email, name }: { email: string; name: string }) {
           </div>
           <div className="border-b border-line px-4 py-3">
             <p className="t-meta mb-2 text-muted">Theme (this browser)</p>
-            <div className="grid grid-cols-3 gap-1 rounded-[3px] bg-paper-2 p-1" role="radiogroup" aria-label="Theme">
+            <div className="grid grid-cols-3 gap-1 bg-paper-2 p-1" role="radiogroup" aria-label="Theme">
               {themes.map((t) => (
                 <button
                   key={t.value}
@@ -611,7 +611,7 @@ function ProfileMenu({ email, name }: { email: string; name: string }) {
                   aria-checked={theme === t.value}
                   onClick={() => setTheme(t.value)}
                   className={cx(
-                    "flex h-8 items-center justify-center gap-1 rounded-[2px] text-[0.75rem]",
+                    "flex h-8 items-center justify-center gap-1 text-[0.75rem]",
                     theme === t.value ? "bg-card shadow-sm" : "text-muted hover:text-ink",
                   )}
                 >

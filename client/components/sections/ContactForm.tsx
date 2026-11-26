@@ -152,7 +152,7 @@ export function ContactForm() {
 
   if (status === "sent") {
     return (
-      <div className="flex flex-col items-start rounded-[3px] border border-line bg-card p-8 sm:p-10" role="status">
+      <div className="flex flex-col items-start border border-line bg-card p-8 sm:p-10" role="status">
         <CircleCheck aria-hidden className="size-9 text-ok" strokeWidth={1.4} />
         <h2 className="t-h3 mt-6">{t("success.title", { name: values.name.trim().split(" ")[0] })}</h2>
         <p className="mt-3 max-w-md leading-relaxed text-ink-soft">
@@ -188,7 +188,7 @@ export function ContactForm() {
     <form ref={form} onSubmit={onSubmit} noValidate className="grid gap-5 sm:grid-cols-2" aria-describedby="form-note">
       {turnstileOn && <Script src={TURNSTILE_SCRIPT_SRC} strategy="afterInteractive" onReady={onScriptLoad} />}
       {problem && (
-        <div role="alert" className="flex items-start gap-3 rounded-[3px] border border-danger/30 bg-danger-soft px-4 py-3 text-[0.9rem] text-danger sm:col-span-2">
+        <div role="alert" className="flex items-start gap-3 border border-danger/30 bg-danger-soft px-4 py-3 text-[0.9rem] text-danger sm:col-span-2">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           {t(`form.${problem}`)}
         </div>

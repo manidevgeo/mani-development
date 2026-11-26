@@ -39,7 +39,7 @@ export function ConsentBanner({ enabled }: { enabled: boolean }) {
   return (
     <section
       aria-labelledby="consent-title"
-      className="fixed inset-x-3 bottom-3 z-[55] mx-auto max-w-xl rounded-[3px] border border-line bg-card p-5 text-ink shadow-lg sm:inset-x-5 sm:bottom-5 sm:p-6"
+      className="fixed inset-x-3 bottom-3 z-[55] mx-auto max-w-xl border border-line bg-card p-5 text-ink shadow-card sm:inset-x-5 sm:bottom-5 sm:p-6"
     >
       <h2 id="consent-title" className="text-[1rem] font-semibold">
         {t("consent.title")}

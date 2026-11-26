@@ -12,7 +12,9 @@
     "footerNav": "Навигация в подвале сайта",
     "opensInNewTab": "(откроется в новой вкладке)",
     "dismissNotification": "Закрыть уведомление",
-    "closeDialog": "Закрыть окно"
+    "closeDialog": "Закрыть окно",
+    "themeDark": "Включить тёмную тему",
+    "themeLight": "Включить светлую тему"
   },
   "nav": {
     "home": "Главная",
@@ -37,7 +39,8 @@
     "contact": "Контакты",
     "explore": "Разделы",
     "follow": "Мы в соцсетях",
-    "copyright": "© 2026 {{company}}."
+    "copyright": "© 2026 {{company}}.",
+    "slogan": "Built to last"
   },
   "category": {
     "residential": "Частные дома",

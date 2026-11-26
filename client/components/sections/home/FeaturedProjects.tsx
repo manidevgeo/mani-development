@@ -23,7 +23,7 @@ export async function FeaturedProjects() {
   const [lead, ...rest] = featured;
 
   return (
-    <section className="border-t border-line py-[clamp(4rem,9vw,7rem)]" aria-labelledby="featured-title">
+    <section className="surface-night py-[clamp(4.5rem,10vw,8rem)]" aria-labelledby="featured-title">
       <div className="shell">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
@@ -31,6 +31,7 @@ export async function FeaturedProjects() {
             <h2 id="featured-title" className="t-h2 mt-4 max-w-[18ch]">
               {t("featured.title")}
             </h2>
+            <hr className="rule-gold mt-7 w-24" />
           </div>
           <TextLink href="/projects" className="self-start md:self-auto">
             {t("featured.allProjects", { count: projects.length })}
