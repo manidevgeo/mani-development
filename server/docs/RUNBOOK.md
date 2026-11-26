@@ -92,6 +92,8 @@ Tick each with evidence (a screenshot or the command output).
 - [ ] Flexible variants work: `curl -I https://imagedelivery.net/<account hash>/<image id>/w=640,q=80` → `200` (the site asks for sized copies; without this every uploaded photo falls back to its full-size original)
 - [ ] Rename a published project's address → the old address answers `308` to the new one
 - [ ] An unknown address answers `404`
+- [ ] Instant refresh: in the live editor, change a custom page's title and save, five times in a row. The page must show the new title right after each save, with no manual reload. If it sometimes shows the old title, Vercel finishes the refresh after it answers: tell the developer (a short extra wait after saving fixes it). The API log must show no "website refresh failed" warnings.
+- [ ] Staging with Vercel Deployment Protection: the API's refresh call is refused (401), so changes take about a minute there, and each save logs a "website refresh failed" warning. This is expected on a protected staging site only.
 - [ ] Send the contact form → the inquiry appears in the admin inbox **and** the email arrives at `info@`
 - [ ] The email's "Show original" says **SPF: PASS** and **DKIM: PASS**
 - [ ] "Forgot password?" → the email arrives → the link works once only

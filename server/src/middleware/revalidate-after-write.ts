@@ -18,7 +18,10 @@ export const PUBLIC_TAGS = [
   "sitemap",
 ] as const;
 
-/** What each admin area changes on the website. Areas not listed (inquiries, redirects, …) change nothing cached. */
+/**
+ * What each admin area changes on the website's cache. Areas not listed change nothing cached:
+ * inquiries are admin-only, and redirects are looked up by client/proxy.ts with a few-seconds memory.
+ */
 const TAGS_BY_AREA: Record<string, readonly string[]> = {
   // A page's title and address also show in menus and the sitemap.
   pages: ["pages", "navigation", "sitemap"],
