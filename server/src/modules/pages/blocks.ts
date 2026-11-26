@@ -28,17 +28,47 @@ const card = z.strictObject({
   mediaId: z.uuid().nullish(),
 });
 
+// Section bodies without their look. Columns (below) reuse the simple ones for their elements.
+export const headingBody = z.strictObject({
+  type: z.literal("heading"),
+  level: z.union([z.literal(2), z.literal(3)]),
+  textKa: requiredText(150),
+  textEn: optionalText(150),
+  textRu: optionalText(150),
+});
+export const textBody = z.strictObject({ type: z.literal("text"), docKa: richTextDoc, docEn: richTextDoc.nullish(), docRu: richTextDoc.nullish() });
+export const imageBody = z.strictObject({ type: z.literal("image"), mediaId: z.uuid(), captionKa: optionalText(200), captionEn: optionalText(200), captionRu: optionalText(200) });
+
+const buttonItem = z.strictObject({
+  labelKa: requiredText(40),
+  labelEn: optionalText(40),
+  labelRu: optionalText(40),
+  href,
+  look: z.enum(["primary", "secondary", "link"]).default("primary"),
+  newTab: z.boolean().default(false),
+});
+export const buttonBody = z.strictObject({ type: z.literal("button"), items: z.array(buttonItem).min(1).max(3) });
+
+const listItem = z.strictObject({ textKa: requiredText(300), textEn: optionalText(300), textRu: optionalText(300) });
+export const listBody = z.strictObject({ type: z.literal("list"), ordered: z.boolean(), items: z.array(listItem).min(1).max(30) });
+
+const quoteBody = z.strictObject({
+  type: z.literal("quote"),
+  textKa: requiredText(500),
+  textEn: optionalText(500),
+  textRu: optionalText(500),
+  sourceKa: optionalText(120),
+  sourceEn: optionalText(120),
+  sourceRu: optionalText(120),
+});
+const dividerBody = z.strictObject({ type: z.literal("divider"), variant: z.enum(["line", "space"]), size: z.enum(["small", "medium", "large"]) });
+
+const withStyle = { style: blockStyleInput.optional() };
+
 export const blockInput = z.discriminatedUnion("type", [
-  z.strictObject({
-    style: blockStyleInput.optional(),
-    type: z.literal("heading"),
-    level: z.union([z.literal(2), z.literal(3)]),
-    textKa: requiredText(150),
-    textEn: optionalText(150),
-    textRu: optionalText(150),
-  }),
-  z.strictObject({ style: blockStyleInput.optional(), type: z.literal("text"), docKa: richTextDoc, docEn: richTextDoc.nullish(), docRu: richTextDoc.nullish() }),
-  z.strictObject({ style: blockStyleInput.optional(), type: z.literal("image"), mediaId: z.uuid(), captionKa: optionalText(200), captionEn: optionalText(200), captionRu: optionalText(200) }),
+  headingBody.extend(withStyle),
+  textBody.extend(withStyle),
+  imageBody.extend(withStyle),
   z
     .strictObject({
       style: blockStyleInput.optional(),
@@ -77,6 +107,10 @@ export const blockInput = z.discriminatedUnion("type", [
     titleRu: optionalText(120),
     items: z.array(card).min(1).max(12),
   }),
+  buttonBody.extend(withStyle),
+  listBody.extend(withStyle),
+  quoteBody.extend(withStyle),
+  dividerBody.extend(withStyle),
 ]);
 
 export type BlockInput = z.output<typeof blockInput>;
@@ -178,42 +212,56 @@ export function toPublicBlock(block: BlockRow, config: Config, locale: Locale) {
   return out ? { ...out, style } : null;
 }
 
+type PublicImage = ReturnType<typeof toImage>;
+
 function publicContent(block: BlockRow, config: Config, locale: Locale) {
-  const data = block.data as BlockData;
-  const t = (ka: unknown, en: unknown, ru: unknown) =>
-    pick(String(ka ?? ""), (en as string | null) ?? null, (ru as string | null) ?? null, locale);
-  const doc = (ka: unknown, en: unknown, ru: unknown) => pickDoc(ka, en, ru, locale);
-  const image = (position: number) => {
+  const imageAt = (position: number) => {
     const m = mediaAt(block, position);
     return m ? toImage(m, config, locale) : null;
   };
-  const id = block.id;
-  switch (block.type) {
+  const gallery = () => block.media.map((m) => toImage(m.media, config, locale));
+  const body = publicBody(block.type, block.data as BlockData, imageAt, locale, gallery);
+  return body && { id: block.id, type: block.type, ...body };
+}
+
+/**
+ * The website fields of one section (or one element inside columns) in one language, without its
+ * id and look; null when it has nothing to show. `imageAt` gives the photo stored at a position.
+ */
+export function publicBody(
+  type: string,
+  data: BlockData,
+  imageAt: (position: number) => PublicImage | null,
+  locale: Locale,
+  gallery: () => PublicImage[] = () => [],
+): BlockData | null {
+  const t = (ka: unknown, en: unknown, ru: unknown) =>
+    pick(String(ka ?? ""), (en as string | null) ?? null, (ru as string | null) ?? null, locale);
+  const doc = (ka: unknown, en: unknown, ru: unknown) => pickDoc(ka, en, ru, locale);
+  const image = imageAt(0);
+  const rows = (key: string) => (data[key] as BlockData[] | undefined) ?? [];
+  switch (type) {
     case "heading":
-      return { id, type: "heading", level: data.level, text: t(data.textKa, data.textEn, data.textRu) };
+      return { level: data.level, text: t(data.textKa, data.textEn, data.textRu) };
     case "text":
-      return { id, type: "text", doc: doc(data.docKa, data.docEn, data.docRu) };
+      return { doc: doc(data.docKa, data.docEn, data.docRu) };
     case "image":
-      return image(0) && { id, type: "image", image: image(0), caption: t(data.captionKa, data.captionEn, data.captionRu) };
+      return image && { image, caption: t(data.captionKa, data.captionEn, data.captionRu) };
     case "banner":
       return (
-        image(0) && {
-          id,
-          type: "banner",
-          image: image(0),
+        image && {
+          image,
           title: t(data.titleKa, data.titleEn, data.titleRu),
           text: t(data.textKa, data.textEn, data.textRu),
           button: data.buttonHref ? { label: t(data.buttonLabelKa, data.buttonLabelEn, data.buttonLabelRu), href: data.buttonHref } : null,
         }
       );
     case "gallery":
-      return { id, type: "gallery", images: block.media.map((m) => toImage(m.media, config, locale)) };
+      return { images: gallery() };
     case "textImage":
       return (
-        image(0) && {
-          id,
-          type: "textImage",
-          image: image(0),
+        image && {
+          image,
           imageSide: data.imageSide,
           title: t(data.titleKa, data.titleEn, data.titleRu),
           doc: doc(data.docKa, data.docEn, data.docRu),
@@ -221,15 +269,26 @@ function publicContent(block: BlockRow, config: Config, locale: Locale) {
       );
     case "cards":
       return {
-        id,
-        type: "cards",
         title: t(data.titleKa, data.titleEn, data.titleRu),
-        items: ((data.items as BlockData[] | undefined) ?? []).map((item, i) => ({
+        items: rows("items").map((item, i) => ({
           title: t(item.titleKa, item.titleEn, item.titleRu),
           text: t(item.textKa, item.textEn, item.textRu),
-          image: image(i),
+          image: imageAt(i),
         })),
       };
+    case "button": {
+      // Stored links were checked on save; checked again so nothing unsafe ever reaches a page.
+      const items = rows("items")
+        .filter((item) => typeof item.href === "string" && SAFE_HREF.test(item.href))
+        .map((item) => ({ label: t(item.labelKa, item.labelEn, item.labelRu), href: item.href, look: item.look ?? "primary", newTab: item.newTab === true }));
+      return items.length ? { items } : null;
+    }
+    case "list":
+      return { ordered: data.ordered === true, items: rows("items").map((item) => t(item.textKa, item.textEn, item.textRu)) };
+    case "quote":
+      return { text: t(data.textKa, data.textEn, data.textRu), source: t(data.sourceKa, data.sourceEn, data.sourceRu) };
+    case "divider":
+      return { variant: data.variant, size: data.size };
     default:
       return null;
   }

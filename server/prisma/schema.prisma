@@ -562,6 +562,11 @@ enum BlockType {
   banner
   textImage @map("text-image")
   cards
+  button
+  list
+  quote
+  divider
+  columns
 
   @@map("block_type")
 }

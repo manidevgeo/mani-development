@@ -53,5 +53,48 @@ describe("section style", () => {
   });
 });
 
+describe("button, list, quote and divider sections", () => {
+  const four = [
+    {
+      type: "button",
+      items: [
+        { labelKa: "დაგვირეკეთ", labelEn: "Call us", href: "tel:+995555000000" },
+        { labelKa: "პროექტები", href: "/projects", look: "secondary", newTab: true },
+      ],
+    },
+    { type: "list", ordered: true, items: [{ textKa: "ერთი", textEn: "One" }, { textKa: "ორი", textEn: "Two" }] },
+    { type: "quote", textKa: "ციტატა", textEn: "A quote", sourceKa: "გიორგი", sourceEn: "Giorgi" },
+    { type: "divider", variant: "line", size: "medium" },
+  ];
+
+  it("saves button, list, quote and divider sections, and the site shows them", async () => {
+    const created = await send("post", "/api/admin/pages", page(four));
+    expect(created.status).toBe(201);
+    expect(created.body.blocks.map((b: { type: string }) => b.type)).toEqual(["button", "list", "quote", "divider"]);
+
+    const en = (await site("en")).body.blocks;
+    expect(en[0].items).toEqual([
+      { label: "Call us", href: "tel:+995555000000", look: "primary", newTab: false },
+      { label: "პროექტები", href: "/projects", look: "secondary", newTab: true },
+    ]);
+    expect(en[1]).toMatchObject({ type: "list", ordered: true, items: ["One", "Two"] });
+    expect(en[2]).toMatchObject({ type: "quote", text: "A quote", source: "Giorgi" });
+    expect(en[3]).toMatchObject({ type: "divider", variant: "line", size: "medium" });
+
+    const ka = (await site("ka")).body.blocks;
+    expect(ka[1].items).toEqual(["ერთი", "ორი"]);
+    expect(ka[2]).toMatchObject({ text: "ციტატა", source: "გიორგი" });
+  });
+
+  it.each([
+    ["an unsafe button link", { type: "button", items: [{ labelKa: "x", href: "javascript:alert(1)" }] }],
+    ["an empty list", { type: "list", ordered: false, items: [] }],
+    ["four buttons", { type: "button", items: Array(4).fill({ labelKa: "x", href: "/contact" }) }],
+    ["an unknown divider size", { type: "divider", variant: "line", size: "huge" }],
+  ])("refuses %s", async (_label, block) => {
+    expect((await send("post", "/api/admin/pages", page([block]))).status).toBe(400);
+  });
+});
+
 // Keeps the helper import used until later tasks add photo tests.
 void uploadImage;

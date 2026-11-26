@@ -487,6 +487,19 @@ type BlockInput =
 - **Embed errors:** a link that isn't a recognised YouTube or Vimeo video address → `400` with `fieldErrors["blocks.N.url"] = [{ code: "unsupported_embed" }]`.
 - Saving a page or project **replaces** its whole block list. Block `id`s are stable only until the next save.
 
+#### 8.1.1 Sections added on 2026-11-27 (`server/src/modules/pages/blocks.ts` is the source of truth)
+
+Admin input uses one field per language (`…Ka` required where marked, `…En` / `…Ru` optional), like the other page sections. Every section also takes `style` (below).
+
+| Type | Admin input | Public (one language) |
+|---|---|---|
+| `button` | `items`: 1–3 × `{ labelKa*, labelEn, labelRu (≤40), href (safe link, ≤500), look: "primary" \| "secondary" \| "link" = "primary", newTab = false }` | `items: { label, href, look, newTab }[]` (unsafe links dropped; no items left = section dropped) |
+| `list` | `ordered: boolean`, `items`: 1–30 × `{ textKa*, textEn, textRu (≤300) }` | `{ ordered, items: string[] }` |
+| `quote` | `textKa*`, `textEn`, `textRu` (≤500); `sourceKa`, `sourceEn`, `sourceRu` (≤120) | `{ text, source }` |
+| `divider` | `variant: "line" \| "space"`, `size: "small" \| "medium" \| "large"` | the same |
+
+**Section `style`** (all optional): `background`, `textColor` (`#rrggbb`), `align`, `padding`, `width`, `surface: "default" | "night"` (the site's black band), `hidden: boolean`. A hidden section is returned to the admin with `style.hidden = true` and never sent to the website.
+
 ### 8.2 SEO fields (Phases 6–7; CR-SEO-01, CR-SEO-06, CR-SEO-12, CR-SEO-14)
 
 ```ts
