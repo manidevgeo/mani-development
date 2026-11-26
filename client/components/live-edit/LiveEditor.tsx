@@ -851,7 +851,10 @@ function PreviewSection({ section: s, lang, onEdit }: { section: Section; lang: 
           <p className="max-w-full truncate">{frame}</p>
         </div>
       ) : body ? (
-        body
+        // A preview only: its links and buttons must not leave the editor (unsaved changes would be lost).
+        <div inert className="pointer-events-none select-none">
+          {body}
+        </div>
       ) : (
         <p className="border border-dashed border-line-strong py-8 text-center text-[0.9rem] text-muted">Empty {sectionLabel(s.type).toLowerCase()} section.</p>
       )}

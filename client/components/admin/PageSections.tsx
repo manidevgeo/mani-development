@@ -33,7 +33,7 @@ import { Field, Input, Select, Toggle } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
 import { BiRichField } from "@/components/admin/RichTextEditor";
 import type { AdminBlock, AdminElement, ApiImage, BlockInput, ButtonLook, DividerVariant, ElementInput, RichTextDoc, Size3 } from "@/lib/api";
-import { extractIframeSrc } from "@/lib/embeds";
+import { extractIframeSrc, parseVideoUrl } from "@/lib/embeds";
 import { isEmptyDoc, isSafeHref } from "@/lib/richtext";
 import { DEFAULT_SECTION_STYLE, cleanSectionStyle, type SectionStyle } from "@/lib/style";
 
@@ -351,7 +351,6 @@ function bodyInput(b: SectionBody): BlockInput {
   }
 }
 
-const VIDEO_LINK = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|vimeo\.com|player\.vimeo\.com)\//i;
 const MAP_LINK = /^https:\/\/www\.google\.com\/maps\/embed/i;
 
 /** Browser-side checks with the same keys the server uses (`blocks.N.field`). The server checks again. */
@@ -417,10 +416,10 @@ function validateBody(b: SectionBody, prefix: string, e: Record<string, string>)
     case "divider":
       break;
     case "video":
-      if (!VIDEO_LINK.test(b.url.trim())) e[k("url")] = "Paste a YouTube or Vimeo link, e.g. https://www.youtube.com/watch?v=…";
+      if (!parseVideoUrl(b.url)) e[k("url")] = "Paste a link to one YouTube or Vimeo video, e.g. https://www.youtube.com/watch?v=…";
       break;
     case "embed":
-      if (!MAP_LINK.test(extractIframeSrc(b.url)) && !VIDEO_LINK.test(extractIframeSrc(b.url))) e[k("url")] = "Paste the map's embed code from Google Maps (Share → Embed a map).";
+      if (!MAP_LINK.test(extractIframeSrc(b.url)) && !parseVideoUrl(extractIframeSrc(b.url))) e[k("url")] = "Paste the map's embed code from Google Maps (Share → Embed a map).";
       if (!b.titleKa.trim()) e[k("titleKa")] = "A Georgian title is required (screen readers announce it).";
       break;
     case "columns":

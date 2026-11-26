@@ -24,6 +24,11 @@ export type PageStyle = { background: string | null; textColor: string | null; a
 export const DEFAULT_SECTION_STYLE: SectionStyle = { background: null, textColor: null, align: "left", padding: "medium", width: "normal", surface: "default", hidden: false };
 export const DEFAULT_PAGE_STYLE: PageStyle = { background: null, textColor: null, accent: null };
 
+/** True once anything differs from the site default (the editor then shows the Style panel open). */
+export function isCustomStyle(s: SectionStyle): boolean {
+  return (Object.keys(DEFAULT_SECTION_STYLE) as (keyof SectionStyle)[]).some((k) => s[k] !== DEFAULT_SECTION_STYLE[k]);
+}
+
 export const isHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
 const hexOrNull = (v: unknown) => (isHex(v) ? v.toLowerCase() : null);
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);

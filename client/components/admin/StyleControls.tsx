@@ -4,7 +4,7 @@ import { useId } from "react";
 import { AlignCenter, AlignLeft, AlignRight, Ban, TriangleAlert } from "lucide-react";
 import { Toggle } from "@/components/ui/Field";
 import { cx } from "@/lib/format";
-import { PALETTE, SITE_BACKGROUND, SITE_TEXT, contrastRatio, isHex, type Align, type PageStyle, type Padding, type SectionStyle, type Surface, type Width } from "@/lib/style";
+import { PALETTE, SITE_BACKGROUND, SITE_TEXT, contrastRatio, isCustomStyle, isHex, type Align, type PageStyle, type Padding, type SectionStyle, type Surface, type Width } from "@/lib/style";
 
 /** A color: none (site default), one of the site's colors, or any color from the picker. */
 export function ColorField({ label, value, onChange }: { label: string; value: string | null; onChange: (hex: string | null) => void }) {
@@ -117,7 +117,7 @@ const WIDTH_OPTIONS: { value: Width; label: string }[] = [
 /** Changes are sent as patches (only the field that changed), so quick successive clicks never overwrite each other. */
 export function SectionStylePanel({ value, onChange, page, bare }: { value: SectionStyle; onChange: (patch: Partial<SectionStyle>) => void; page: PageStyle; /** Always open, without the collapsible header (e.g. in a side panel). */ bare?: boolean }) {
   const set = <K extends keyof SectionStyle>(k: K, v: SectionStyle[K]) => onChange({ [k]: v } as Partial<SectionStyle>);
-  const changed = JSON.stringify(value) !== JSON.stringify({ background: null, textColor: null, align: "left", padding: "medium", width: "normal" });
+  const changed = isCustomStyle(value);
   if (bare) return <StyleFields value={value} set={set} page={page} />;
   return (
     <details className="group border border-line sm:col-span-2" open={changed || undefined}>
@@ -126,9 +126,10 @@ export function SectionStylePanel({ value, onChange, page, bare }: { value: Sect
         Style{changed ? " · customised" : ""}
       </summary>
       <div className="grid gap-4 border-t border-line p-3 sm:grid-cols-2">
-        <Toggle label="Hide this section from visitors" description="It stays here, so you can show it again later." checked={value.hidden} onChange={(v) => set("hidden", v)} />
-      <Choice label="Band" value={value.surface} options={SURFACE_OPTIONS} onChange={(v) => set("surface", v)} />
-      <ColorField label="Background" value={value.background} onChange={(v) => set("background", v)} />
+        <div className="sm:col-span-2">
+          <HideAndBand value={value} set={set} />
+        </div>
+        <ColorField label="Background" value={value.background} onChange={(v) => set("background", v)} />
         <ColorField label="Text color" value={value.textColor} onChange={(v) => set("textColor", v)} />
         <div className="sm:col-span-2">
           <ContrastWarning text={value.textColor ?? page.textColor ?? SITE_TEXT} background={value.background ?? page.background ?? SITE_BACKGROUND} />
@@ -160,9 +161,22 @@ export function PageColorsPanel({ value, onChange }: { value: PageStyle; onChang
   );
 }
 
-function StyleFields({ value, set, page }: { value: SectionStyle; set: <K extends keyof SectionStyle>(k: K, v: SectionStyle[K]) => void; page: PageStyle }) {
+type SetStyle = <K extends keyof SectionStyle>(k: K, v: SectionStyle[K]) => void;
+
+/** Hiding a section and its band: the first two settings in both editors. */
+function HideAndBand({ value, set }: { value: SectionStyle; set: SetStyle }) {
   return (
     <div className="grid gap-4">
+      <Toggle label="Hide this section from visitors" description="It stays here, so you can show it again later." checked={value.hidden} onChange={(v) => set("hidden", v)} />
+      <Choice label="Band" value={value.surface} options={SURFACE_OPTIONS} onChange={(v) => set("surface", v)} />
+    </div>
+  );
+}
+
+function StyleFields({ value, set, page }: { value: SectionStyle; set: SetStyle; page: PageStyle }) {
+  return (
+    <div className="grid gap-4">
+      <HideAndBand value={value} set={set} />
       <ColorField label="Background" value={value.background} onChange={(v) => set("background", v)} />
       <ColorField label="Text color" value={value.textColor} onChange={(v) => set("textColor", v)} />
       <ContrastWarning text={value.textColor ?? page.textColor ?? SITE_TEXT} background={value.background ?? page.background ?? SITE_BACKGROUND} />

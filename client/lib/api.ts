@@ -113,7 +113,9 @@ export function describeIssue(issue: FieldIssue): string {
     case "menu_full":
       return "This menu already has 12 entries. Remove one first.";
     case "unsupported_embed":
-      return "Not a supported video link.";
+      return "Paste the map's embed code from Google Maps (Share → Embed a map).";
+    case "unsupported_video":
+      return "Paste a link to one YouTube or Vimeo video.";
     case "invalid_format":
       return "Invalid format.";
     case "invalid_type":

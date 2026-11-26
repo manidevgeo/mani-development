@@ -1,7 +1,7 @@
 // Run with `npm test`.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { extractIframeSrc, isAllowedFrameSrc } from "./embeds.ts";
+import { extractIframeSrc, isAllowedFrameSrc, parseVideoUrl } from "./embeds.ts";
 
 describe("extractIframeSrc", () => {
   it("keeps only the address from pasted Google Maps embed code", () => {
@@ -24,6 +24,21 @@ describe("isAllowedFrameSrc", () => {
   it("refuses anything else", () => {
     for (const src of ["https://www.youtube.com/embed/dQw4w9WgXcQ", "https://evil.test/maps/embed", "javascript:alert(1)", "https://www.google.com.evil.test/maps/embed"]) {
       assert.equal(isAllowedFrameSrc(src), false, src);
+    }
+  });
+});
+
+describe("parseVideoUrl (same rules as the API)", () => {
+  it("reads a YouTube video in its common link forms", () => {
+    for (const url of ["https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30s", "https://youtu.be/dQw4w9WgXcQ", "https://www.youtube.com/shorts/dQw4w9WgXcQ", "https://www.youtube.com/embed/dQw4w9WgXcQ"]) {
+      assert.deepEqual(parseVideoUrl(url), { provider: "youtube", id: "dQw4w9WgXcQ" }, url);
+    }
+    assert.deepEqual(parseVideoUrl("https://vimeo.com/123456789"), { provider: "vimeo", id: "123456789" });
+  });
+
+  it("refuses channel, playlist and other non-video links", () => {
+    for (const url of ["https://www.youtube.com/@channel", "https://www.youtube.com/playlist?list=PL123", "https://www.youtube.com/watch", "https://vimeo.com/channels/staffpicks", "https://evil.test/watch?v=dQw4w9WgXcQ"]) {
+      assert.equal(parseVideoUrl(url), null, url);
     }
   });
 });
