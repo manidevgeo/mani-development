@@ -503,7 +503,19 @@ export type PublicElement =
   | PublicButton
   | PublicList;
 
-export type PublicPage = { id: string; slug: string; title: string; intro: string; blocks: PublicBlock[]; updatedAt: string; style?: PageStyle };
+export type PublicPage = {
+  id: string;
+  slug: string;
+  title: string;
+  intro: string;
+  /** The small line above the heading ("" when none). */
+  eyebrow: string;
+  /** The visible heading: the page title unless the admin wrote another. */
+  headline: string;
+  blocks: PublicBlock[];
+  updatedAt: string;
+  style?: PageStyle;
+};
 
 // ─── Admin: session, overview ───────────────────────────────────────────────
 

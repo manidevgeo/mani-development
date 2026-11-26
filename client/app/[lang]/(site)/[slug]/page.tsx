@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PageIntro } from "@/components/sections/PageIntro";
 import { EditablePage } from "@/components/live-edit/EditablePage";
 import { PageBlocks } from "@/components/sections/PageBlocks";
+import { renderLive } from "@/components/sections/builtin/live";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { hasLocale } from "@/i18n/config";
 import { getT } from "@/i18n/server";
@@ -71,7 +72,7 @@ async function PageContent({ lang, slug }: { lang: string; slug: string }) {
         <div style={colors} className={colors ? "page-has-colors" : undefined}>
           <PageIntro eyebrow={settings.companyName} title={page.title} lead={page.intro || undefined} />
           <article>
-            <PageBlocks blocks={page.blocks} pageTitle={page.title} />
+            <PageBlocks blocks={page.blocks} pageTitle={page.title} live={renderLive} />
           </article>
         </div>
       </EditablePage>
