@@ -2,13 +2,13 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
-import { ArrowDown, ArrowUp, Copy, ExternalLink, GripVertical, ImagePlus, Palette, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, EyeOff, ExternalLink, GripVertical, ImagePlus, Palette, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { ImagePicker } from "@/components/admin/ImagePicker";
-import { SECTION_TYPES, fromBlock, newKey, newSection, sectionLabel, toBlockInput, validateSection, type PickTarget, type Section, type SectionType } from "@/components/admin/PageSections";
+import { SectionChooserList, applyPicked, fromBlock, newKey, newSection, pickerInitial as initialFor, sectionFields, sectionLabel, toBlockInput, validateSection, type PickTarget, type Section, type SectionType } from "@/components/admin/PageSections";
 import { InlineRichText } from "@/components/admin/RichTextEditor";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { PageColorsPanel, SectionStylePanel } from "@/components/admin/StyleControls";
-import { KIND, blockAlign, containerClass } from "@/components/sections/PageBlocks";
+import { BlockBody, KIND, blockAlign, containerClass } from "@/components/sections/PageBlocks";
 import { PageIntro } from "@/components/sections/PageIntro";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Select } from "@/components/ui/Field";
@@ -18,7 +18,8 @@ import { useApiData } from "@/hooks/useApiData";
 import { api, errorsFrom, type AdminPage, type ApiImage, type PageInput, type RichTextDoc } from "@/lib/api";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/format";
-import { ALIGN_CLASS, CHROME_STYLE, PADDING_CLASS, cleanPageStyle, pageColorStyle, sectionColorStyle, type PageStyle, type SectionStyle } from "@/lib/style";
+import { toPreviewBlock } from "@/lib/section-preview";
+import { ALIGN_CLASS, CHROME_STYLE, PADDING_CLASS, SURFACE_CLASS, cleanPageStyle, pageColorStyle, sectionColorStyle, type PageStyle, type SectionStyle } from "@/lib/style";
 import { InlineText } from "./InlineText";
 
 type Lang = Locale;
@@ -168,21 +169,11 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
 
   // Photo picking for whichever section asked.
   const picked = picking ? draft.sections.find((s) => s.key === picking.key) : undefined;
-  const pickerInitial: ApiImage[] = (() => {
-    if (!picking || !picked) return [];
-    if (picking.kind === "gallery") return picked.type === "gallery" ? picked.images : [];
-    if (picking.kind === "card") {
-      const card = picked.type === "cards" ? picked.items.find((c) => c.key === picking.cardKey) : undefined;
-      return card?.image ? [card.image] : [];
-    }
-    return "image" in picked && picked.image ? [picked.image] : [];
-  })();
+  const pickerInitial: ApiImage[] = picking && picked ? initialFor(picked, picking) : [];
   const onPicked = (images: ApiImage[]) => {
     if (!picking || !picked) return;
-    if (picking.kind === "gallery") update(picking.key, { images });
-    else if (picking.kind === "card" && picked.type === "cards") {
-      update(picking.key, { items: picked.items.map((c) => (c.key === picking.cardKey ? { ...c, image: images[0] ?? null } : c)) });
-    } else if (images[0]) update(picking.key, { image: images[0] } as Partial<Section>);
+    const patch = applyPicked(picked, picking, images);
+    if (patch) update(picking.key, patch);
   };
 
   async function save() {
@@ -371,7 +362,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
             {panel.kind === "page" && <PageColorsPanel value={draft.style} onChange={(patch) => setDraft((d) => (d ? { ...d, style: { ...d.style, ...patch } } : d))} />}
             {panelSection && (
               <>
-                <SectionSettings section={panelSection} update={(patch) => update(panelSection.key, patch)} pick={setPicking} />
+                <SectionSettings section={panelSection} update={(patch) => update(panelSection.key, patch)} pick={setPicking} errorFor={(field) => errors[`blocks.${panelIndex}.${field}`]} />
                 <SectionStylePanel bare value={panelSection.style} page={draft.style} onChange={(patch) => updateStyle(panelSection.key, patch)} />
               </>
             )}
@@ -382,23 +373,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
       {/* Dialogs use the editing palette, not the page's colors */}
       <div style={CHROME_STYLE}>
         <Dialog open={chooserAt !== null} onClose={() => setChooserAt(null)} title="Add a section" description="Choose what to add here." size="lg">
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {SECTION_TYPES.map((type) => (
-              <li key={type.type}>
-                <button
-                  type="button"
-                  onClick={() => chooserAt !== null && insert(type.type, chooserAt)}
-                  className="flex h-full w-full items-start gap-3 border border-line p-3 text-left hover:border-ink hover:bg-paper-2"
-                >
-                  <type.icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
-                  <span>
-                    <span className="block text-[0.9rem] font-medium">{type.label}</span>
-                    <span className="block text-[0.8rem] text-muted">{type.description}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <SectionChooserList onChoose={(type) => chooserAt !== null && insert(type, chooserAt)} />
         </Dialog>
         <ImagePicker
           open={picking !== null}
@@ -468,8 +443,11 @@ function Inserter({ onClick, label }: { onClick: () => void; label: string }) {
   );
 }
 
-/** Settings that aren't text on the page: heading size, button link, photo side, gallery photos. */
-function SectionSettings({ section, update, pick }: { section: Section; update: (patch: Partial<Section>) => void; pick: (t: PickTarget) => void }) {
+/**
+ * Settings that aren't text on the page: heading size, button link, photo side, gallery photos.
+ * The newer section types are edited here in full, with the same form as the admin page form.
+ */
+function SectionSettings({ section, update, pick, errorFor }: { section: Section; update: (patch: Partial<Section>) => void; pick: (t: PickTarget) => void; errorFor: (field: string) => string | undefined }) {
   switch (section.type) {
     case "heading":
       return (
@@ -505,6 +483,14 @@ function SectionSettings({ section, update, pick }: { section: Section; update: 
           <ImagePlus aria-hidden className="size-4" /> Choose photos ({section.images.length})
         </button>
       );
+    case "button":
+    case "list":
+    case "quote":
+    case "divider":
+    case "video":
+    case "embed":
+    case "columns":
+      return <div className="grid gap-4">{sectionFields({ section, update, pick, errorFor })}</div>;
     default:
       return null;
   }
@@ -536,6 +522,8 @@ function LiveSection(props: LiveSectionProps) {
       style={sectionColorStyle(s.style)}
       className={cx(
         "group/sec relative",
+        SURFACE_CLASS[s.style.surface],
+        s.style.hidden && "opacity-50",
         PADDING_CLASS[s.style.padding],
         ALIGN_CLASS[s.style.align],
         "outline-2 -outline-offset-2 outline-focus/60 hover:outline-dashed focus-within:outline-dashed",
@@ -557,6 +545,11 @@ function LiveSection(props: LiveSectionProps) {
       >
         {dragHandle}
         <span className="px-1.5 text-[0.75rem] text-muted">{label}</span>
+        {s.style.hidden && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-paper-2 px-2 py-0.5 text-[0.72rem] text-ink-soft">
+            <EyeOff aria-hidden className="size-3" /> Hidden from visitors
+          </span>
+        )}
         <Tool label={`Move section ${index + 1} up`} icon={ArrowUp} disabled={index === 0} onClick={() => props.onMove(-1)} />
         <Tool label={`Move section ${index + 1} down`} icon={ArrowDown} disabled={index === count - 1} onClick={() => props.onMove(1)} />
         <Tool label={`Style and settings for section ${index + 1}`} icon={SlidersHorizontal} onClick={props.onStyle} pressed={selected} />
@@ -611,7 +604,7 @@ function PhotoButton({ onClick, label, hasPhoto }: { onClick: () => void; label:
   );
 }
 
-function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
+function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSectionProps) {
   const ka = lang === "ka";
   const who = LANG_NAME[lang];
   // For English, an empty field shows the Georgian text as a hint (that's what visitors would see);
@@ -840,7 +833,37 @@ function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
         </>
       );
     }
+    default:
+      return <PreviewSection section={s} lang={lang} onEdit={onStyle} />;
   }
+}
+
+/** A section type edited in the side panel: its real look (or a placeholder for frames) and an edit button. */
+function PreviewSection({ section: s, lang, onEdit }: { section: Section; lang: Lang; onEdit: () => void }) {
+  const preview = toPreviewBlock(s, lang);
+  const frame = s.type === "video" ? `Video: ${s.url.trim() || "no link yet"}` : s.type === "embed" ? `Map: ${inLang(lang, s.titleKa, s.titleEn || s.titleKa, s.titleRu || s.titleEn || s.titleKa) || "no map yet"}` : null;
+  const body = preview ? BlockBody({ block: preview, pageTitle: "", align: s.style.align, night: s.style.surface === "night" }) : null;
+  return (
+    <div>
+      {frame ? (
+        <div className="grid aspect-video place-items-center border border-dashed border-line-strong bg-paper-2 px-4 text-center text-[0.9rem] text-muted">
+          <p className="max-w-full truncate">{frame}</p>
+        </div>
+      ) : body ? (
+        body
+      ) : (
+        <p className="border border-dashed border-line-strong py-8 text-center text-[0.9rem] text-muted">Empty {sectionLabel(s.type).toLowerCase()} section.</p>
+      )}
+      <button
+        type="button"
+        style={CHROME_STYLE}
+        onClick={onEdit}
+        className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-3 text-[0.8rem] shadow-card"
+      >
+        <SlidersHorizontal aria-hidden className="size-4" /> Edit this section
+      </button>
+    </div>
+  );
 }
 
 /** Rich text in place, with a note when English or Russian is empty (visitors then see the fallback text). */
