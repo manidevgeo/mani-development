@@ -42,6 +42,8 @@ Both addresses must be on `manidevelopment.ge`: Safari refuses the sign-in cooki
    - `TRUST_PROXY_HOPS`: `1` to start (Render's proxy). Measured on staging before launch (R-07).
    - `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_IMAGES_API_TOKEN`, `CLOUDFLARE_IMAGES_ACCOUNT_HASH`
    - `SMTP_APP_PASSWORD`: the Google app password
+   - `REVALIDATE_SECRET`: a new random value of at least 32 characters (e.g. `openssl rand -hex 32`).
+     The website gets the same value (§2.3); it lets an admin save refresh the site within seconds.
 4. Apply. Render builds, runs the database migrations (`preDeployCommand`), then starts the API.
    It only switches traffic once `GET /api/health/ready` answers 200.
 5. **Create the admin account** (Render → `mani-api` → Shell):
@@ -58,7 +60,12 @@ Both addresses must be on `manidevelopment.ge`: Safari refuses the sign-in cooki
    | `NEXT_PUBLIC_API_URL` | `https://api.manidevelopment.ge` |
    | `NEXT_PUBLIC_SITE_URL` | `https://www.manidevelopment.ge` |
    | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | only if Turnstile is used (§6.3) |
+   | `REVALIDATE_SECRET` | the same value as the API's (§2.2); without it admin changes take about a minute to show |
    Staging only: `SITE_NOINDEX=1` (keeps it out of Google).
+   The API must not sit behind a caching proxy: right after a save the website reads the API again and
+   must get the new answer. DNS (§2.4) points straight at Render, so nothing caches in between. If a
+   proxy such as Cloudflare is ever put in front of the API, set `API_INTERNAL_URL` here to the
+   `onrender.com` address.
 3. Deploy.
 
 ### 2.4 DNS (Route 53)

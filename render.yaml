@@ -58,6 +58,9 @@ services:
         value: info@manidevelopment.ge
       - key: SMTP_APP_PASSWORD
         sync: false
+      # Shared with the website (Vercel): lets an admin save refresh the site at once. 32+ characters.
+      - key: REVALIDATE_SECRET
+        sync: false
       # Optional, add later in the dashboard if the contact form gets spam: TURNSTILE_SECRET_KEY
 
 databases:

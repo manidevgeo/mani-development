@@ -15,8 +15,8 @@ import { cleanPageStyle, pageColorStyle } from "@/lib/style";
 /**
  * Pages created in the admin panel, at /<slug> (English) and /ka/<slug> (Georgian).
  * Fixed routes (/about, /projects, …) take precedence; proxy.ts answers unknown or renamed slugs
- * with a real 404 or a 308 before this page runs. Rendered on the server on each request, so
- * changes show at once.
+ * with a real 404 or a 308 before this page runs. The page data is cached and expired the moment an
+ * admin saves (lib/public-api.ts getPage), so changes show within seconds.
  */
 // Cache Components needs one sample param to prerender the route's shell (header, footer).
 // The placeholder is not a valid slug, so it renders the not-found page; real slugs render on request.
