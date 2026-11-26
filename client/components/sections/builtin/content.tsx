@@ -7,6 +7,7 @@ import { RichText } from "@/components/RichText";
 import { Img } from "@/components/ui/Img";
 import type { PublicBlock } from "@/lib/api";
 import { builtInImage } from "@/lib/builtin-images";
+import { featureColumns } from "@/lib/builtin-layout";
 import { cx } from "@/lib/format";
 
 type Of<T extends PublicBlock["type"]> = Extract<PublicBlock, { type: T }>;
@@ -23,15 +24,15 @@ export function FeatureSection({ block, night }: { block: Of<"feature">; night: 
     const b = builtInImage(block.imageKey);
     return b ? { src: b.src, alt: block.imageAlt } : null;
   })();
-  const right = block.imageSide === "right";
+  const columns = featureColumns(photo !== null, block.imageSide);
   return (
     <div className={cx("shell grid gap-10 pb-[clamp(4rem,9vw,7rem)] lg:grid-cols-12")}>
       {photo && (
-        <div className={cx("relative aspect-[4/3] overflow-hidden lg:col-span-5 lg:aspect-[4/5]", right && "lg:order-2 lg:col-start-8")}>
+        <div className={cx("relative aspect-[4/3] overflow-hidden lg:aspect-[4/5]", columns.photo)}>
           <Img src={photo.src} alt={photo.alt} sizes="(min-width: 1024px) 40vw, 100vw" />
         </div>
       )}
-      <div className={cx("flex flex-col justify-center lg:col-span-6", right ? "lg:order-1 lg:col-start-1" : "lg:col-start-7", !photo && "lg:col-start-1 lg:col-span-8")}>
+      <div className={cx("flex flex-col justify-center", columns.text)}>
         <Eyebrow text={block.eyebrow} night={night} />
         <h2 className={cx("t-h2", block.eyebrow && "mt-4")}>{block.title}</h2>
         {block.doc?.content && <RichText doc={block.doc} className={cx("mt-6 space-y-4 leading-[1.75]", night ? "text-night-muted" : "text-ink-soft")} />}

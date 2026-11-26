@@ -110,12 +110,19 @@ Tick each with evidence (a screenshot or the command output).
 ### 4.1 Deploying
 Merging into `main` deploys both: Vercel builds the website, Render builds the API and runs migrations first.
 Check afterwards: Render → Events shows "Deploy live"; Vercel → Deployments shows "Ready".
+The built-in pages (About, Services, …) are read from the API when a visitor asks, so a website build
+never needs the API. While a release that changes page sections is half-deployed (website live, API
+still on the old version), those pages can show only their title for a minute or two; they are complete
+once Render shows "Deploy live". To avoid that window, let Render finish before Vercel promotes.
 
 ### 4.2 Rolling back
 - **Website:** Vercel → Deployments → previous one → **Instant Rollback**.
 - **API:** Render → `mani-api` → Events → previous deploy → **Rollback**.
 - **Database changes are forward-only.** A rollback returns the code, not the data shape, so every
   migration is written to be safe for the previous code version (add columns before using them; drop later).
+- **Exception (2026-11-28):** the migrations that turn the built-in pages into sections add new section
+  types. An API rolled back to a version before them can't read About and Services (unknown section
+  type). Roll the website back freely; roll the API back only past that release with a database restore.
 
 ### 4.3 A migration failed during deploy
 The deploy stops and the old version keeps running (nothing is broken for visitors).

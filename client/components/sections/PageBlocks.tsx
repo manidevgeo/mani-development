@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { RichText } from "@/components/RichText";
 import { Gallery } from "@/components/sections/Gallery";
 import { ButtonLink, buttonClass } from "@/components/ui/Button";
@@ -17,8 +17,13 @@ import { ALIGN_CLASS, LINES_CLASS, PADDING_CLASS, SURFACE_CLASS, cleanSectionSty
  * band: its colors come from validated hex values (inline), and alignment, spacing and width from
  * fixed classes. Nothing is rendered as HTML, and button links outside the safe list are dropped.
  */
-/** How the website draws live sections (server components); the live editor shows placeholders instead. */
-export type LiveRenderer = (block: PublicBlock) => ReactNode;
+/**
+ * How the website draws live sections (server components; the live editor shows placeholders).
+ * It gets the section's band (classes and colors) and draws it itself, so a live section with
+ * nothing to show leaves no empty band behind.
+ */
+export type SectionBand = { className: string; style?: CSSProperties };
+export type LiveRenderer = (block: PublicBlock, band: SectionBand) => ReactNode;
 
 /**
  * `flush`: no space below the last section (built-in pages end on their own padded section).
@@ -78,10 +83,15 @@ function StyledSection({ block, pageTitle, live }: { block: PublicBlock; pageTit
   const style = cleanSectionStyle(block.style);
   // The API never sends hidden sections; checked again in case an old copy still has one.
   if (style.hidden) return null;
-  const content = BlockBody({ block, pageTitle, align: style.align, night: style.surface === "night", live });
+  const band: SectionBand = {
+    className: cx(SURFACE_CLASS[style.surface], LINES_CLASS[style.lines], PADDING_CLASS[style.padding], ALIGN_CLASS[style.align]),
+    style: sectionColorStyle(style),
+  };
+  if (live && (block.type === "team" || block.type === "servicesList")) return live(block, band);
+  const content = BlockBody({ block, pageTitle, align: style.align, night: style.surface === "night" });
   if (content === null) return null;
   return (
-    <section style={sectionColorStyle(style)} className={cx(SURFACE_CLASS[style.surface], LINES_CLASS[style.lines], PADDING_CLASS[style.padding], ALIGN_CLASS[style.align])}>
+    <section style={band.style} className={band.className}>
       <div className={containerClass(style.width, KIND[block.type])}>{content}</div>
     </section>
   );
@@ -96,15 +106,13 @@ type BodyProps = {
   align: Align;
   /** On the black band: light buttons and muted text. */
   night?: boolean;
-  /** Live sections; without it they show a placeholder (the live editor). */
-  live?: LiveRenderer;
 };
 
 /**
  * A section's content, or null when it has nothing to show. A plain function (no hooks), so the
  * live editor can render the same thing for its previews.
  */
-export function BlockBody({ block, pageTitle, align, night = false, live }: BodyProps): ReactNode {
+export function BlockBody({ block, pageTitle, align, night = false }: BodyProps): ReactNode {
   switch (block.type) {
     case "feature":
       return FeatureSection({ block, night });
@@ -118,7 +126,8 @@ export function BlockBody({ block, pageTitle, align, night = false, live }: Body
       return FaqSection({ block, night });
     case "team":
     case "servicesList":
-      return live ? live(block) : <LivePlaceholder type={block.type} />;
+      // On the website, StyledSection hands live sections to the page's live renderer instead.
+      return <LivePlaceholder type={block.type} />;
     case "heading":
       if (!block.text) return null;
       return block.level === 2 ? <h2 className="t-h2">{block.text}</h2> : <h3 className="t-h3">{block.text}</h3>;
