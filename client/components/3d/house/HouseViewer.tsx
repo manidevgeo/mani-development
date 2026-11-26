@@ -14,8 +14,8 @@ const HouseScene = dynamic(() => import("./HouseScene"), { ssr: false });
 
 type Status = "idle" | "loading" | "ready" | "unsupported" | "error";
 
-/** Time each stage gets during the automatic build: its ~1.2 s animation plus a short pause. */
-const STEP_MS = 1700;
+/** Time each stage gets during the automatic build: its ~1.9 s animation plus a short pause. */
+const STEP_MS = 2400;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
