@@ -8,7 +8,7 @@ import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
 import { BiField } from "@/components/admin/BiField";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { publicPathOf } from "@/components/admin/PagesAdmin";
-import { SECTION_TYPES, sectionFields, fromBlock, newSection, sectionLabel, toBlockInput, validateSection, type PickTarget, type Section, type SectionType } from "@/components/admin/PageSections";
+import { SectionChooserList, applyPicked, fromBlock, newSection, pickerInitial as initialFor, sectionFields, sectionLabel, toBlockInput, validateSection, type PickTarget, type Section, type SectionType } from "@/components/admin/PageSections";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { PageColorsPanel, SectionStylePanel } from "@/components/admin/StyleControls";
 import { SeoPanel, blankSeo, seoDraftFrom, seoInputFrom, validateSeo, type SeoDraft } from "@/components/admin/SeoPanel";
@@ -181,21 +181,11 @@ export function PageForm({ pageId }: { pageId?: string }) {
 
   // Photo picking for whichever section asked.
   const pickedSection = picking ? draft.sections.find((b) => b.key === picking.key) : undefined;
-  const pickerInitial: ApiImage[] = (() => {
-    if (!picking || !pickedSection) return [];
-    if (picking.kind === "gallery") return pickedSection.type === "gallery" ? pickedSection.images : [];
-    if (picking.kind === "card") {
-      const card = pickedSection.type === "cards" ? pickedSection.items.find((c) => c.key === picking.cardKey) : undefined;
-      return card?.image ? [card.image] : [];
-    }
-    return "image" in pickedSection && pickedSection.image ? [pickedSection.image] : [];
-  })();
+  const pickerInitial: ApiImage[] = picking && pickedSection ? initialFor(pickedSection, picking) : [];
   const onPicked = (images: ApiImage[]) => {
     if (!picking || !pickedSection) return;
-    if (picking.kind === "gallery") updateSection(picking.key, { images });
-    else if (picking.kind === "card" && pickedSection.type === "cards") {
-      updateSection(picking.key, { items: pickedSection.items.map((c) => (c.key === picking.cardKey ? { ...c, image: images[0] ?? null } : c)) });
-    } else if (images[0]) updateSection(picking.key, { image: images[0] } as Partial<Section>);
+    const patch = applyPicked(pickedSection, picking, images);
+    if (patch) updateSection(picking.key, patch);
   };
 
   async function submit(e: FormEvent) {
@@ -454,23 +444,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
         description="Choose what to add at the end of the page. You can move it afterwards."
         size="lg"
       >
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {SECTION_TYPES.map((t) => (
-            <li key={t.type}>
-              <button
-                type="button"
-                onClick={() => addSection(t.type)}
-                className="flex h-full w-full items-start gap-3 border border-line p-3 text-left hover:border-ink hover:bg-paper-2 focus-visible:border-ink"
-              >
-                <t.icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
-                <span>
-                  <span className="block text-[0.9rem] font-medium">{t.label}</span>
-                  <span className="block text-[0.8rem] text-muted">{t.description}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <SectionChooserList onChoose={addSection} />
       </Dialog>
 
       <ImagePicker

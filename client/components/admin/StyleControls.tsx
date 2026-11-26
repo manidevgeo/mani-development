@@ -2,8 +2,9 @@
 
 import { useId } from "react";
 import { AlignCenter, AlignLeft, AlignRight, Ban, TriangleAlert } from "lucide-react";
+import { Toggle } from "@/components/ui/Field";
 import { cx } from "@/lib/format";
-import { PALETTE, SITE_BACKGROUND, SITE_TEXT, contrastRatio, isHex, type Align, type PageStyle, type Padding, type SectionStyle, type Width } from "@/lib/style";
+import { PALETTE, SITE_BACKGROUND, SITE_TEXT, contrastRatio, isHex, type Align, type PageStyle, type Padding, type SectionStyle, type Surface, type Width } from "@/lib/style";
 
 /** A color: none (site default), one of the site's colors, or any color from the picker. */
 export function ColorField({ label, value, onChange }: { label: string; value: string | null; onChange: (hex: string | null) => void }) {
@@ -101,6 +102,10 @@ const PADDING_OPTIONS: { value: Padding; label: string }[] = [
   { value: "medium", label: "Medium" },
   { value: "large", label: "Large" },
 ];
+const SURFACE_OPTIONS: { value: Surface; label: string }[] = [
+  { value: "default", label: "Site default" },
+  { value: "night", label: "Dark band" },
+];
 const WIDTH_OPTIONS: { value: Width; label: string }[] = [
   { value: "narrow", label: "Narrow" },
   { value: "normal", label: "Normal" },
@@ -121,7 +126,9 @@ export function SectionStylePanel({ value, onChange, page, bare }: { value: Sect
         Style{changed ? " · customised" : ""}
       </summary>
       <div className="grid gap-4 border-t border-line p-3 sm:grid-cols-2">
-        <ColorField label="Background" value={value.background} onChange={(v) => set("background", v)} />
+        <Toggle label="Hide this section from visitors" description="It stays here, so you can show it again later." checked={value.hidden} onChange={(v) => set("hidden", v)} />
+      <Choice label="Band" value={value.surface} options={SURFACE_OPTIONS} onChange={(v) => set("surface", v)} />
+      <ColorField label="Background" value={value.background} onChange={(v) => set("background", v)} />
         <ColorField label="Text color" value={value.textColor} onChange={(v) => set("textColor", v)} />
         <div className="sm:col-span-2">
           <ContrastWarning text={value.textColor ?? page.textColor ?? SITE_TEXT} background={value.background ?? page.background ?? SITE_BACKGROUND} />
