@@ -29,7 +29,24 @@ const page = (blocks: object[]) => ({
 const heading = (style?: object) => ({ type: "heading", level: 2, textKa: "სათაური", ...(style ? { style } : {}) });
 const site = (locale = "en") => request(app).get(`/api/public/pages/elements?locale=${locale}`);
 
+describe("page top", () => {
+  it("a page keeps an eyebrow and a headline, and the site falls back to the title", async () => {
+    const created = await send("post", "/api/admin/pages", { ...page([]), eyebrowKa: "კომპანია", headlineEn: "We build what we would live in" });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ eyebrowKa: "კომპანია", eyebrowEn: null, headlineKa: null, headlineEn: "We build what we would live in" });
+
+    expect((await site("en")).body).toMatchObject({ eyebrow: "კომპანია", headline: "We build what we would live in" });
+    expect((await site("ka")).body).toMatchObject({ eyebrow: "კომპანია", headline: "ელემენტები" });
+  });
+});
+
 describe("section style", () => {
+  it("a section keeps its top or bottom rule", async () => {
+    const created = await send("post", "/api/admin/pages", page([heading({ lines: "top" }), heading()]));
+    expect(created.body.blocks.map((b: { style: { lines: string } }) => b.style.lines)).toEqual(["top", "none"]);
+    expect((await site()).body.blocks[0].style.lines).toBe("top");
+  });
+
   it("saves a night surface and the site gets it", async () => {
     const created = await send("post", "/api/admin/pages", page([heading({ surface: "night" })]));
 

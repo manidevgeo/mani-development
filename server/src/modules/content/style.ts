@@ -22,6 +22,8 @@ export const blockStyleInput = z.strictObject({
   surface: z.enum(["default", "night"]).optional(),
   // Hidden sections stay in the editor but are never sent to the website.
   hidden: z.boolean().optional(),
+  // A thin rule above or below the section, as between some parts of the built-in pages.
+  lines: z.enum(["none", "top", "bottom"]).optional(),
 });
 
 export const pageStyleInput = z.strictObject({
@@ -38,6 +40,7 @@ export type BlockStyle = {
   width: "narrow" | "normal" | "wide" | "full";
   surface: "default" | "night";
   hidden: boolean;
+  lines: "none" | "top" | "bottom";
 };
 
 export type PageStyle = { background: string | null; textColor: string | null; accent: string | null };
@@ -54,6 +57,7 @@ export function blockStyle(value: unknown): BlockStyle {
     width: s.width ?? "normal",
     surface: s.surface ?? "default",
     hidden: s.hidden ?? false,
+    lines: s.lines ?? "none",
   };
 }
 

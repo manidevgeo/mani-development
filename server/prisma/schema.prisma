@@ -526,6 +526,13 @@ model Page {
   introKa     String         @default("") @map("intro_ka") @db.VarChar(400)
   introEn     String?        @map("intro_en") @db.VarChar(400)
   introRu     String?        @map("intro_ru") @db.VarChar(400)
+  /// The small line above the page's heading, and the heading itself when it differs from the title.
+  eyebrowKa   String?        @map("eyebrow_ka") @db.VarChar(80)
+  eyebrowEn   String?        @map("eyebrow_en") @db.VarChar(80)
+  eyebrowRu   String?        @map("eyebrow_ru") @db.VarChar(80)
+  headlineKa  String?        @map("headline_ka") @db.VarChar(200)
+  headlineEn  String?        @map("headline_en") @db.VarChar(200)
+  headlineRu  String?        @map("headline_ru") @db.VarChar(200)
   /// Page colors chosen in the editor: { background, textColor, accent } as #rrggbb or null.
   style       Json           @default("{}")
   isPublished Boolean        @default(false) @map("is_published")

@@ -32,6 +32,12 @@ const pageInput = z.strictObject({
   introKa: z.string().trim().max(400).default(""),
   introEn: optionalText(400),
   introRu: optionalText(400),
+  eyebrowKa: optionalText(80),
+  eyebrowEn: optionalText(80),
+  eyebrowRu: optionalText(80),
+  headlineKa: optionalText(200),
+  headlineEn: optionalText(200),
+  headlineRu: optionalText(200),
   isPublished: z.boolean(),
   style: pageStyleInput.optional(),
   blocks: z.array(blockInput).max(60),
@@ -39,6 +45,15 @@ const pageInput = z.strictObject({
   menu: menuInput.optional(),
   /** Omitted = leave the stored search-engine fields as they are. */
   seo: seoInput.optional(),
+});
+
+const pageTop = (input: z.output<typeof pageInput>) => ({
+  eyebrowKa: input.eyebrowKa,
+  eyebrowEn: input.eyebrowEn,
+  eyebrowRu: input.eyebrowRu,
+  headlineKa: input.headlineKa,
+  headlineEn: input.headlineEn,
+  headlineRu: input.headlineRu,
 });
 
 const withBlocks = { blocks: blocksInclude, ogImage: true } satisfies Prisma.PageInclude;
@@ -64,6 +79,12 @@ function toAdminPage(page: PageRow, config: Config, menu: Awaited<ReturnType<typ
     introKa: page.introKa,
     introEn: page.introEn,
     introRu: page.introRu,
+    eyebrowKa: page.eyebrowKa,
+    eyebrowEn: page.eyebrowEn,
+    eyebrowRu: page.eyebrowRu,
+    headlineKa: page.headlineKa,
+    headlineEn: page.headlineEn,
+    headlineRu: page.headlineRu,
     isPublished: page.isPublished,
     style: pageStyle(page.style),
     blocks: page.blocks.map((b) => toAdminBlock(b, config)),
@@ -125,6 +146,7 @@ export function adminPageRoutes({ config, prisma }: { config: Config; prisma: Pr
             introKa: input.introKa,
             introEn: input.introEn,
             introRu: input.introRu,
+            ...pageTop(input),
             style: pageStyle(input.style),
             isPublished: input.isPublished,
             publishedAt: input.isPublished ? new Date() : null,
@@ -163,6 +185,7 @@ export function adminPageRoutes({ config, prisma }: { config: Config; prisma: Pr
             introKa: input.introKa,
             introEn: input.introEn,
             introRu: input.introRu,
+            ...pageTop(input),
             ...(input.style ? { style: pageStyle(input.style) } : {}),
             ...(input.seo ? seoColumns(input.seo) : {}),
             ...(isSystem
@@ -223,6 +246,9 @@ export function publicPageRoutes({ config, prisma }: { config: Config; prisma: P
       slug: page.slug,
       title,
       intro,
+      eyebrow: pick(page.eyebrowKa ?? "", page.eyebrowEn, page.eyebrowRu, locale),
+      // The visible heading; most pages use their title.
+      headline: pick(page.headlineKa ?? "", page.headlineEn, page.headlineRu, locale) || title,
       seo: publicSeo(
         page,
         locale,
