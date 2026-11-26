@@ -18,6 +18,10 @@ export const blockStyleInput = z.strictObject({
   align: z.enum(["left", "center", "right"]).optional(),
   padding: z.enum(["none", "small", "medium", "large"]).optional(),
   width: z.enum(["narrow", "normal", "wide", "full"]).optional(),
+  // "night" = the site's black band (About and Services pages), in both site themes.
+  surface: z.enum(["default", "night"]).optional(),
+  // Hidden sections stay in the editor but are never sent to the website.
+  hidden: z.boolean().optional(),
 });
 
 export const pageStyleInput = z.strictObject({
@@ -32,6 +36,8 @@ export type BlockStyle = {
   align: "left" | "center" | "right";
   padding: "none" | "small" | "medium" | "large";
   width: "narrow" | "normal" | "wide" | "full";
+  surface: "default" | "night";
+  hidden: boolean;
 };
 
 export type PageStyle = { background: string | null; textColor: string | null; accent: string | null };
@@ -46,6 +52,8 @@ export function blockStyle(value: unknown): BlockStyle {
     align: s.align ?? "left",
     padding: s.padding ?? "medium",
     width: s.width ?? "normal",
+    surface: s.surface ?? "default",
+    hidden: s.hidden ?? false,
   };
 }
 

@@ -170,10 +170,12 @@ export function toAdminBlock(block: BlockRow, config: Config) {
   }
 }
 
-/** For the website: one language (Russian → English → Georgian fallback). Broken sections are dropped. */
+/** For the website: one language (Russian → English → Georgian fallback). Hidden and broken sections are dropped. */
 export function toPublicBlock(block: BlockRow, config: Config, locale: Locale) {
+  const style = blockStyle((block.data as BlockData).style);
+  if (style.hidden) return null;
   const out = publicContent(block, config, locale);
-  return out ? { ...out, style: blockStyle((block.data as BlockData).style) } : null;
+  return out ? { ...out, style } : null;
 }
 
 function publicContent(block: BlockRow, config: Config, locale: Locale) {
