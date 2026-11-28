@@ -208,6 +208,10 @@ const faqBody = z.strictObject({
 const teamBody = z.strictObject({ type: z.literal("team"), ...lang("eyebrow", 80), ...lang("title", 150, true) });
 const servicesListBody = z.strictObject({ type: z.literal("servicesList") });
 
+// Live sections of Projects and Contact: the project list, and the contact details, map and form.
+const projectsExplorerBody = z.strictObject({ type: z.literal("projectsExplorer") });
+const contactBody = z.strictObject({ type: z.literal("contact"), ...lang("detailsLabel", 80), ...lang("formTitle", 150, true) });
+
 const withStyle = { style: blockStyleInput.optional() };
 
 export const blockInput = z.discriminatedUnion("type", [
@@ -272,6 +276,8 @@ export const blockInput = z.discriminatedUnion("type", [
   featuredProjectsBody.extend(withStyle),
   testimonialsBody.extend(withStyle),
   reviewsBody.extend(withStyle),
+  projectsExplorerBody.extend(withStyle),
+  contactBody.extend(withStyle),
 ]);
 
 export type BlockInput = z.output<typeof blockInput>;
@@ -573,7 +579,10 @@ export function publicBody(
     case "team":
       return { eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu), title: t(data.titleKa, data.titleEn, data.titleRu) };
     case "servicesList":
+    case "projectsExplorer":
       return {};
+    case "contact":
+      return { detailsLabel: t(data.detailsLabelKa, data.detailsLabelEn, data.detailsLabelRu), formTitle: t(data.formTitleKa, data.formTitleEn, data.formTitleRu) };
     case "columns": {
       const columns = ((data.columns as { items: BlockData[] }[] | undefined) ?? []).map((column, c) => ({
         items: column.items.flatMap((item, i) => {

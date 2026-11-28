@@ -408,3 +408,27 @@ describe("home sections", () => {
     expect(ok.body.blocks.map((b: { type: string }) => b.type)).toEqual(["hero", "heading"]);
   });
 });
+
+describe("projects and contact sections", () => {
+  it("saves the projects explorer and the contact section, and the site gets one language", async () => {
+    const created = await send(
+      "post",
+      "/api/admin/pages",
+      page([{ type: "projectsExplorer" }, { type: "contact", detailsLabelKa: "კონტაქტი", detailsLabelEn: "Contact information", formTitleKa: "მოგვწერეთ", formTitleRu: "Напишите нам" }]),
+    );
+    expect(created.status).toBe(201);
+    expect(created.body.blocks.map((b: { type: string }) => b.type)).toEqual(["projectsExplorer", "contact"]);
+    expect(created.body.blocks[1]).toMatchObject({ detailsLabelEn: "Contact information", formTitleRu: "Напишите нам" });
+
+    const [explorer, contact] = (await site("ru")).body.blocks;
+    expect(Object.keys(explorer).sort()).toEqual(["id", "style", "type"]);
+    expect(explorer.type).toBe("projectsExplorer");
+    expect(contact).toMatchObject({ type: "contact", detailsLabel: "Contact information", formTitle: "Напишите нам" });
+    expect(Object.keys(contact).sort()).toEqual(["detailsLabel", "formTitle", "id", "style", "type"]);
+  });
+
+  it("the contact section needs a Georgian form title", async () => {
+    const res = await send("post", "/api/admin/pages", page([{ type: "contact", detailsLabelKa: "კონტაქტი" }]));
+    expect(res.status).toBe(400);
+  });
+});

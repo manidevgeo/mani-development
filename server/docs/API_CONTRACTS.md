@@ -519,6 +519,8 @@ Admin input uses one field per language (`…Ka` required where marked, `…En` 
 | `featuredProjects` | `eyebrow…` (80), `title…`* (150) (live: the featured projects) | `{ eyebrow, title }` |
 | `testimonials` | `eyebrow…` (80) (live: the Testimonials list) | `{ eyebrow }` |
 | `reviews` | `title…`* (150) (live: the published reviews) | `{ title }` |
+| `projectsExplorer` | nothing (live: the published projects, with the category filter and search) | `{}` |
+| `contact` | `detailsLabel…` (80, the accessible name of the details column), `formTitle…`* (150, the form's heading) (live: the contact details and channels from the site settings, the map and the form) | `{ detailsLabel, formTitle }` |
 
 **The hero rule.** On create and update, the `home` built-in page must have exactly one `hero`, at position 0; any other page may have none. A violation is `400 VALIDATION_FAILED` with `fieldErrors.blocks = [{ code: "hero_first_on_home" }]` (Home) or `[{ code: "hero_only_on_home" }]` (any other page).
 

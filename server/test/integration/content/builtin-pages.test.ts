@@ -67,4 +67,24 @@ describe("built-in pages after the migration", () => {
     expect(page.eyebrow).toBe("");
     expect(page.headline).toBe(page.title);
   });
+
+  it("Projects and Contact come from the database, in each language's own words", async () => {
+    for (const locale of ["ka", "en", "ru"]) {
+      const projects = json(locale, "projects");
+      const page = (await request(app).get(`/api/public/pages/projects?locale=${locale}`)).body;
+      expect(page.eyebrow).toBe(projects.page.eyebrow);
+      expect(page.headline).toBe(plain(projects.page.title));
+      expect(page.intro).toBe(projects.page.lead);
+      expect(page.blocks.map((b: { type: string }) => b.type)).toEqual(["projectsExplorer"]);
+      expect(page.blocks[0].style).toMatchObject({ padding: "none" });
+
+      const contact = json(locale, "contact");
+      const contactPage = (await request(app).get(`/api/public/pages/contact?locale=${locale}`)).body;
+      expect(contactPage.eyebrow).toBe(contact.page.eyebrow);
+      expect(contactPage.headline).toBe(plain(contact.page.title));
+      expect(contactPage.intro).toBe(contact.page.lead);
+      expect(contactPage.blocks.map((b: { type: string }) => b.type)).toEqual(["contact"]);
+      expect(contactPage.blocks[0]).toMatchObject({ detailsLabel: contact.page.detailsLabel, formTitle: contact.page.formTitle, style: { padding: "none" } });
+    }
+  });
 });

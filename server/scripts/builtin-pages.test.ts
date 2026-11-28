@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { blockInput } from "../src/modules/pages/blocks.js";
-import { aboutSections, homeMigrationSql, homeSections, loadLocales, migrationSql, servicesSections } from "./builtin-pages.js";
+import {
+  aboutSections,
+  contactSections,
+  contactTop,
+  homeMigrationSql,
+  homeSections,
+  loadLocales,
+  migrationSql,
+  projectsContactMigrationSql,
+  projectsSections,
+  projectsTop,
+  servicesSections,
+} from "./builtin-pages.js";
 
 const locales = loadLocales();
 
@@ -106,5 +118,48 @@ describe("Home sections from today's text", () => {
     expect(sql).toContain("'services-overview'");
     expect(sql).toContain("'featured-projects'");
     expect(migrationSql(locales)).not.toContain("'hero'");
+  });
+});
+
+describe("Projects and Contact sections from today's text", () => {
+  type Any = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const plain = (s: string) => s.replace(/<\/?em>/g, "");
+
+  it("Projects is the explorer and Contact the contact section, each with no padding of its own", () => {
+    expect(projectsSections(locales)).toEqual([{ type: "projectsExplorer", style: { padding: "none" } }]);
+    expect(contactSections(locales).map((s) => s.type)).toEqual(["contact"]);
+    for (const section of [...projectsSections(locales), ...contactSections(locales)]) {
+      expect(blockInput.safeParse(section).success, section.type).toBe(true);
+      expect(section.style).toEqual({ padding: "none" });
+    }
+  });
+
+  it("each page top and the contact texts come from each language's own file", () => {
+    const [contact] = contactSections(locales) as Any[];
+    for (const [l, suffix] of [["ka", "Ka"], ["en", "En"], ["ru", "Ru"]] as const) {
+      const projects = projectsTop(locales) as Any;
+      expect(projects[`eyebrow${suffix}`]).toBe(locales[l].projects.page.eyebrow);
+      expect(projects[`headline${suffix}`]).toBe(plain(locales[l].projects.page.title));
+      expect(projects[`intro${suffix}`]).toBe(locales[l].projects.page.lead);
+      const top = contactTop(locales) as Any;
+      expect(top[`eyebrow${suffix}`]).toBe(locales[l].contact.page.eyebrow);
+      expect(top[`headline${suffix}`]).toBe(plain(locales[l].contact.page.title));
+      expect(top[`intro${suffix}`]).toBe(locales[l].contact.page.lead);
+      expect(contact![`detailsLabel${suffix}`]).toBe(locales[l].contact.page.detailsLabel);
+      expect(contact![`formTitle${suffix}`]).toBe(locales[l].contact.page.formTitle);
+    }
+    expect((projectsTop(locales) as Any).headlineEn).not.toMatch(/<\/?em>/);
+    expect((contactTop(locales) as Any).headlineKa).not.toMatch(/<\/?em>/);
+  });
+
+  it("the Projects and Contact migration fills both pages' tops and adds one section each", () => {
+    const sql = projectsContactMigrationSql(locales);
+    expect(sql.match(/UPDATE "pages"/g)).toHaveLength(2);
+    expect(sql).toContain("WHERE \"system_key\" = 'projects'");
+    expect(sql).toContain("WHERE \"system_key\" = 'contact'");
+    expect(sql.match(/INSERT INTO "content_blocks"/g)).toHaveLength(2);
+    expect(sql).toContain("'projects-explorer'");
+    expect(sql.match(/SET "position" = "position" \+ 1/g)).toHaveLength(2);
+    expect(migrationSql(locales)).not.toContain("'contact'");
   });
 });

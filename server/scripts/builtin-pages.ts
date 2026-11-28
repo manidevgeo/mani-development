@@ -5,7 +5,7 @@
  * reproduce each built-in page, so the first version stored in the database looks exactly like the
  * fixed page it replaces. Run once per page group to write a migration:
  *
- *   npx tsx scripts/builtin-pages.ts [about-services | home] <migration-folder-name>
+ *   npx tsx scripts/builtin-pages.ts [about-services | home | projects-contact] <migration-folder-name>
  *
  * The group defaults to about-services (Part A).
  */
@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const LOCALES = ["ka", "en", "ru"] as const;
 type Locale = (typeof LOCALES)[number];
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- the language files' own shape
-type Texts = Record<Locale, { about: Json; services: Json; company: Json; home: Json }>;
+type Texts = Record<Locale, { about: Json; services: Json; company: Json; home: Json; projects: Json; contact: Json }>;
 type Section = Record<string, unknown> & { type: string };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -25,7 +25,17 @@ const LOCALE_DIR = join(HERE, "..", "..", "client", "i18n", "locales");
 export function loadLocales(dir = LOCALE_DIR): Texts {
   const read = (locale: Locale, ns: string) => JSON.parse(readFileSync(join(dir, locale, `${ns}.json`), "utf8"));
   return Object.fromEntries(
-    LOCALES.map((l) => [l, { about: read(l, "about"), services: read(l, "services"), company: read(l, "company"), home: read(l, "home") }]),
+    LOCALES.map((l) => [
+      l,
+      {
+        about: read(l, "about"),
+        services: read(l, "services"),
+        company: read(l, "company"),
+        home: read(l, "home"),
+        projects: read(l, "projects"),
+        contact: read(l, "contact"),
+      },
+    ]),
   ) as Texts;
 }
 
@@ -59,6 +69,14 @@ export function aboutTop(t: Texts) {
 
 export function servicesTop(t: Texts) {
   return { ...tri("eyebrow", t, (x) => x.services.page.eyebrow), ...tri("headline", t, (x) => x.services.page.title), ...tri("intro", t, (x) => x.services.page.lead) };
+}
+
+export function projectsTop(t: Texts) {
+  return { ...tri("eyebrow", t, (x) => x.projects.page.eyebrow), ...tri("headline", t, (x) => x.projects.page.title), ...tri("intro", t, (x) => x.projects.page.lead) };
+}
+
+export function contactTop(t: Texts) {
+  return { ...tri("eyebrow", t, (x) => x.contact.page.eyebrow), ...tri("headline", t, (x) => x.contact.page.title), ...tri("intro", t, (x) => x.contact.page.lead) };
 }
 
 export function aboutSections(t: Texts): Section[] {
@@ -200,6 +218,16 @@ export function homeSections(t: Texts): Section[] {
   ];
 }
 
+/** Projects: the project list with its filters (live: the published projects). */
+export function projectsSections(_t: Texts): Section[] {
+  return [{ type: "projectsExplorer", style: style() }];
+}
+
+/** Contact: the details, channels, map and form; only the two headings are text. */
+export function contactSections(t: Texts): Section[] {
+  return [{ type: "contact", ...tri("detailsLabel", t, (x) => x.contact.page.detailsLabel), ...tri("formTitle", t, (x) => x.contact.page.formTitle), style: style() }];
+}
+
 const sqlText = (value: string) => `'${value.replace(/'/g, "''")}'`;
 const sqlJson = (value: unknown) => `${sqlText(JSON.stringify(value))}::jsonb`;
 
@@ -222,6 +250,7 @@ const DB_TYPE: Record<string, string> = {
   servicesList: "services-list",
   servicesOverview: "services-overview",
   featuredProjects: "featured-projects",
+  projectsExplorer: "projects-explorer",
 };
 
 function pageSql(systemKey: string, top: Record<string, string>, sections: Section[]): string {
@@ -253,7 +282,12 @@ export function homeMigrationSql(t: Texts): string {
   return pageSql("home", {}, homeSections(t)) + "\n";
 }
 
-const GROUPS: Record<string, (t: Texts) => string> = { "about-services": migrationSql, home: homeMigrationSql };
+/** The migration that fills Projects and Contact (Part C). */
+export function projectsContactMigrationSql(t: Texts): string {
+  return [pageSql("projects", projectsTop(t), projectsSections(t)), pageSql("contact", contactTop(t), contactSections(t))].join("\n\n") + "\n";
+}
+
+const GROUPS: Record<string, (t: Texts) => string> = { "about-services": migrationSql, home: homeMigrationSql, "projects-contact": projectsContactMigrationSql };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [first, second] = process.argv.slice(2);

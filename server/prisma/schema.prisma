@@ -587,6 +587,8 @@ enum BlockType {
   featuredProjects @map("featured-projects")
   testimonials
   reviews
+  projectsExplorer @map("projects-explorer")
+  contact
 
   @@map("block_type")
 }
