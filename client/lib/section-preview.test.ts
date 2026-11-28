@@ -118,6 +118,13 @@ describe("toPreviewBlock", () => {
       quoteSourceKa: "",
       quoteSourceEn: "",
       quoteSourceRu: "",
+      look: "story",
+      points: [],
+      stats: [],
+      linkLabelKa: "",
+      linkLabelEn: "",
+      linkLabelRu: "",
+      linkHref: "",
       style,
     } as Section;
     const preview = toPreviewBlock(feature, "en");
@@ -133,5 +140,136 @@ describe("toPreviewBlock", () => {
     assert.deepEqual(toPreviewBlock(team, "en"), { id: "t", type: "team", eyebrow: "Team", title: "ადამიანები", style });
     const services = { key: "sl", type: "servicesList", style } as Section;
     assert.deepEqual(toPreviewBlock(services, "ka"), { id: "sl", type: "servicesList", style });
+  });
+
+  it("previews the home opening in Russian, with English where Russian is empty, and buttons only with a label and a link", () => {
+    const hero = {
+      key: "h",
+      type: "hero",
+      titleKa: "სახლები",
+      titleEn: "Homes",
+      titleRu: "Дома",
+      leadKa: "ტექსტი",
+      leadEn: "Lead",
+      leadRu: "",
+      primaryLabelKa: "დაგვიკავშირდით",
+      primaryLabelEn: "Contact us",
+      primaryLabelRu: "",
+      primaryHref: "/contact",
+      secondaryLabelKa: "პროექტები",
+      secondaryLabelEn: "",
+      secondaryLabelRu: "",
+      secondaryHref: "",
+      facts: [
+        { key: "f1", labelKa: "წელი", labelEn: "Years", labelRu: "Лет", valueKa: "15", valueEn: "", valueRu: "" },
+        { key: "f2", labelKa: "სახლი", labelEn: "Homes", labelRu: "", valueKa: "120", valueEn: "120+", valueRu: "" },
+      ],
+      style,
+    } as Section;
+    assert.deepEqual(toPreviewBlock(hero, "ru"), {
+      id: "h",
+      type: "hero",
+      title: "Дома",
+      lead: "Lead",
+      primary: { label: "Contact us", href: "/contact" },
+      secondary: null,
+      facts: [
+        { label: "Лет", value: "15" },
+        { label: "Homes", value: "120+" },
+      ],
+      style,
+    });
+  });
+
+  it("keeps the built-in photo of the services overview by its key", () => {
+    const overview = {
+      key: "so",
+      type: "servicesOverview",
+      image: null,
+      imageKey: "villa-modern-white",
+      imageAltKa: "ვილა",
+      imageAltEn: "A villa",
+      imageAltRu: "",
+      eyebrowKa: "სერვისები",
+      eyebrowEn: "",
+      eyebrowRu: "",
+      titleKa: "რას ვაკეთებთ",
+      titleEn: "What we do",
+      titleRu: "",
+      leadKa: "",
+      leadEn: "",
+      leadRu: "",
+      linkLabelKa: "ყველა",
+      linkLabelEn: "All services",
+      linkLabelRu: "",
+      style,
+    } as Section;
+    assert.deepEqual(toPreviewBlock(overview, "en"), {
+      id: "so",
+      type: "servicesOverview",
+      eyebrow: "სერვისები",
+      title: "What we do",
+      lead: "",
+      linkLabel: "All services",
+      image: null,
+      imageKey: "villa-modern-white",
+      imageAlt: "A villa",
+      style,
+    });
+  });
+
+  it("keeps a teaser's points in order with its figures and link", () => {
+    const point = (key: string, titleKa: string) => ({ key, titleKa, titleEn: "", titleRu: "", bodyKa: `${titleKa} ტექსტი`, bodyEn: "", bodyRu: "" });
+    const teaser = {
+      key: "ft",
+      type: "feature",
+      image: null,
+      imageKey: "site-team",
+      imageSide: "left",
+      imageAltKa: "",
+      imageAltEn: "",
+      imageAltRu: "",
+      eyebrowKa: "",
+      eyebrowEn: "",
+      eyebrowRu: "",
+      titleKa: "ჩვენ შესახებ",
+      titleEn: "",
+      titleRu: "",
+      docKa: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "ტექსტი" }] }] },
+      docEn: null,
+      docRu: null,
+      quoteKa: "",
+      quoteEn: "",
+      quoteRu: "",
+      quoteSourceKa: "",
+      quoteSourceEn: "",
+      quoteSourceRu: "",
+      look: "teaser",
+      points: [point("1", "ერთი"), point("2", "ორი"), point("3", "სამი")],
+      stats: [{ key: "s1", valueKa: "15", valueEn: "", valueRu: "", labelKa: "წელი", labelEn: "Years", labelRu: "" }],
+      linkLabelKa: "მეტი",
+      linkLabelEn: "More",
+      linkLabelRu: "",
+      linkHref: "/about",
+      style,
+    } as Section;
+    const preview = toPreviewBlock(teaser, "en");
+    assert.ok(preview && preview.type === "feature");
+    assert.equal(preview.look, "teaser");
+    assert.deepEqual(
+      preview.points.map((p) => p.title),
+      ["ერთი", "ორი", "სამი"],
+    );
+    assert.equal(preview.points[2]!.body, "სამი ტექსტი");
+    assert.deepEqual(preview.stats, [{ value: "15", label: "Years" }]);
+    assert.deepEqual(preview.link, { label: "More", href: "/about" });
+  });
+
+  it("previews the home live sections so the editor shows their placeholder", () => {
+    const featured = { key: "fp", type: "featuredProjects", eyebrowKa: "პროექტები", eyebrowEn: "Projects", eyebrowRu: "", titleKa: "რჩეული", titleEn: "", titleRu: "Избранное", style } as Section;
+    assert.deepEqual(toPreviewBlock(featured, "ru"), { id: "fp", type: "featuredProjects", eyebrow: "Projects", title: "Избранное", style });
+    assert.deepEqual(toPreviewBlock({ key: "sl", type: "slider", style } as Section, "en"), { id: "sl", type: "slider", style });
+    assert.deepEqual(toPreviewBlock({ key: "te", type: "testimonials", eyebrowKa: "შეფასებები", eyebrowEn: "", eyebrowRu: "", style } as Section, "en"), { id: "te", type: "testimonials", eyebrow: "შეფასებები", style });
+    assert.deepEqual(toPreviewBlock({ key: "rv", type: "reviews", titleKa: "მიმოხილვები", titleEn: "Reviews", titleRu: "", style } as Section, "ka"), { id: "rv", type: "reviews", title: "მიმოხილვები", style });
   });
 });

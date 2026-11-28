@@ -7,18 +7,22 @@ import {
   ArrowUp,
   BookOpenText,
   BriefcaseBusiness,
+  Building2,
   ChartNoAxesColumn,
   Columns2,
   Columns3,
+  GalleryHorizontal,
   Heading,
   Image as ImageIcon,
   ImagePlus,
   Images,
   LayoutGrid,
+  LayoutPanelLeft,
   List,
   ListChecks,
   MapPin,
   MessageCircleQuestion,
+  MessageSquareQuote,
   Milestone,
   Minus,
   MousePointerClick,
@@ -26,6 +30,7 @@ import {
   Plus,
   Quote,
   RectangleHorizontal,
+  Star,
   Trash2,
   UsersRound,
   Video,
@@ -39,7 +44,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
 import { BiRichField } from "@/components/admin/RichTextEditor";
-import type { AdminBlock, AdminElement, ApiImage, BlockInput, ButtonLook, DividerVariant, ElementInput, PointsLayout, PointsLook, RichTextDoc, Size3, StepsMarker } from "@/lib/api";
+import type { AdminBlock, AdminElement, ApiImage, BlockInput, ButtonLook, DividerVariant, ElementInput, FeatureLook, PointsLayout, PointsLook, RichTextDoc, Size3, StepsMarker } from "@/lib/api";
 import { builtInImage } from "@/lib/builtin-images";
 import { extractIframeSrc, parseVideoUrl } from "@/lib/embeds";
 import { isEmptyDoc, isSafeHref } from "@/lib/richtext";
@@ -52,6 +57,14 @@ export type PointItem = { key: string; titleKa: string; titleEn: string; titleRu
 export type StatItem = { key: string; valueKa: string; valueEn: string; valueRu: string; labelKa: string; labelEn: string; labelRu: string; noteKa: string; noteEn: string; noteRu: string };
 export type StepItem = { key: string; labelKa: string; labelEn: string; labelRu: string; titleKa: string; titleEn: string; titleRu: string; bodyKa: string; bodyEn: string; bodyRu: string };
 export type FaqItem = { key: string; qKa: string; qEn: string; qRu: string; aKa: string; aEn: string; aRu: string };
+/** A point of a teaser story (Home's About part): a title and a short text. */
+export type TeaserPoint = { key: string; titleKa: string; titleEn: string; titleRu: string; bodyKa: string; bodyEn: string; bodyRu: string };
+/** A figure of a teaser story: a number and what it counts. */
+export type TeaserStat = { key: string; valueKa: string; valueEn: string; valueRu: string; labelKa: string; labelEn: string; labelRu: string };
+/** One fact under the home page opening, e.g. "Founded · 2010". */
+export type HeroFact = { key: string; labelKa: string; labelEn: string; labelRu: string; valueKa: string; valueEn: string; valueRu: string };
+
+type Three<K extends string, V> = Record<`${K}Ka` | `${K}En` | `${K}Ru`, V>;
 
 type HeadingBody = { key: string; type: "heading"; level: 2 | 3; textKa: string; textEn: string; textRu: string };
 type TextBody = { key: string; type: "text"; docKa: RichTextDoc | null; docEn: RichTextDoc | null; docRu: RichTextDoc | null };
@@ -118,6 +131,14 @@ type SectionBody =
       quoteSourceKa: string;
       quoteSourceEn: string;
       quoteSourceRu: string;
+      /** "teaser" adds the points, figures and link below (Home's About part). */
+      look: FeatureLook;
+      points: TeaserPoint[];
+      stats: TeaserStat[];
+      linkLabelKa: string;
+      linkLabelEn: string;
+      linkLabelRu: string;
+      linkHref: string;
     }
   | {
       key: string;
@@ -142,7 +163,25 @@ type SectionBody =
   | { key: string; type: "steps"; eyebrowKa: string; eyebrowEn: string; eyebrowRu: string; titleKa: string; titleEn: string; titleRu: string; marker: StepsMarker; items: StepItem[] }
   | { key: string; type: "faq"; titleKa: string; titleEn: string; titleRu: string; items: FaqItem[] }
   | { key: string; type: "team"; eyebrowKa: string; eyebrowEn: string; eyebrowRu: string; titleKa: string; titleEn: string; titleRu: string }
-  | { key: string; type: "servicesList" };
+  | { key: string; type: "servicesList" }
+  | ({
+      key: string;
+      type: "hero";
+      primaryHref: string;
+      secondaryHref: string;
+      facts: HeroFact[];
+    } & Three<"title" | "lead" | "primaryLabel" | "secondaryLabel", string>)
+  | ({
+      key: string;
+      type: "servicesOverview";
+      /** An uploaded photo, or else `imageKey`: one of the website's own photos (never both). */
+      image: ApiImage | null;
+      imageKey: string | null;
+    } & Three<"imageAlt" | "eyebrow" | "title" | "lead" | "linkLabel", string>)
+  | { key: string; type: "slider" }
+  | ({ key: string; type: "featuredProjects" } & Three<"eyebrow" | "title", string>)
+  | ({ key: string; type: "testimonials" } & Three<"eyebrow", string>)
+  | ({ key: string; type: "reviews" } & Three<"title", string>);
 
 /** One section in the editor: its content plus its style. */
 export type Section = SectionBody & { style: SectionStyle };
@@ -183,7 +222,33 @@ export const SECTION_TYPES: { type: SectionType; group: SectionGroup; label: str
   { type: "faq", group: "Content", label: "Questions and answers", description: "Common questions; visitors open each one to read the answer.", icon: MessageCircleQuestion },
   { type: "team", group: "Live", label: "Team", description: "The people from Team in the admin panel, always up to date.", icon: UsersRound },
   { type: "servicesList", group: "Live", label: "Services list", description: "The services from Services in the admin panel, always up to date.", icon: BriefcaseBusiness },
+  { type: "slider", group: "Live", label: "Slides", description: "The slides from Homepage slider in the admin panel, shown one after another.", icon: GalleryHorizontal },
+  { type: "servicesOverview", group: "Live", label: "Services overview", description: "A photo and a title beside the services from Services in the admin panel.", icon: LayoutPanelLeft },
+  { type: "featuredProjects", group: "Live", label: "Featured projects", description: "The projects marked as featured in Projects, always up to date.", icon: Building2 },
+  { type: "testimonials", group: "Live", label: "Testimonials", description: "The testimonials from the admin panel, shown one at a time.", icon: MessageSquareQuote },
+  { type: "reviews", group: "Live", label: "Visitor reviews", description: "The visitor reviews you approve, with a form to write one.", icon: Star },
 ];
+
+/** Section types that aren't offered in the chooser, by name. */
+const OTHER_LABELS: Partial<Record<SectionType, string>> = { hero: "Home opening" };
+
+/** The home page opening: always the first section of Home, and nowhere else. */
+const isFixedSection = (s: { type: SectionType }) => s.type === "hero";
+export const FIXED_SECTION_NOTE = "The opening of the home page stays first.";
+
+/** How many sections at the top can't move and can't have anything moved above them (0 or 1). */
+export const lockedTop = (sections: { type: SectionType }[]) => (sections[0] && isFixedSection(sections[0]) ? 1 : 0);
+
+/**
+ * Where a section moved from `from` towards `to` may go so the home opening stays first: never
+ * above the opening, and null when the section can't move (it is the opening, or nothing changes).
+ */
+export function allowedMove(sections: { type: SectionType }[], from: number, to: number): number | null {
+  const top = lockedTop(sections);
+  if (from < top || from >= sections.length || to < 0 || to >= sections.length) return null;
+  const target = Math.max(to, top);
+  return target === from ? null : target;
+}
 
 /** What can go inside a column. */
 export const ELEMENT_TYPES: { type: ElementType; label: string; icon: LucideIcon }[] = [
@@ -194,7 +259,7 @@ export const ELEMENT_TYPES: { type: ElementType; label: string; icon: LucideIcon
   { type: "list", label: "List", icon: List },
 ];
 
-export const sectionLabel = (type: SectionType) => SECTION_TYPES.find((s) => s.type === type)?.label ?? type;
+export const sectionLabel = (type: SectionType) => SECTION_TYPES.find((s) => s.type === type)?.label ?? OTHER_LABELS[type] ?? type;
 
 /** The "Add section" choices, grouped. Used by the page form and the live editor. */
 export function SectionChooserList({ onChoose }: { onChoose: (type: SectionType) => void }) {
@@ -237,6 +302,9 @@ const blankPoint = (): PointItem => ({ key: newKey("pt"), titleKa: "", titleEn: 
 const blankStat = (): StatItem => ({ key: newKey("stat"), valueKa: "", valueEn: "", valueRu: "", labelKa: "", labelEn: "", labelRu: "", noteKa: "", noteEn: "", noteRu: "" });
 const blankStep = (): StepItem => ({ key: newKey("step"), labelKa: "", labelEn: "", labelRu: "", titleKa: "", titleEn: "", titleRu: "", bodyKa: "", bodyEn: "", bodyRu: "" });
 const blankFaq = (): FaqItem => ({ key: newKey("faq"), qKa: "", qEn: "", qRu: "", aKa: "", aEn: "", aRu: "" });
+const blankTeaserPoint = (): TeaserPoint => ({ key: newKey("tp"), titleKa: "", titleEn: "", titleRu: "", bodyKa: "", bodyEn: "", bodyRu: "" });
+const blankTeaserStat = (): TeaserStat => ({ key: newKey("ts"), valueKa: "", valueEn: "", valueRu: "", labelKa: "", labelEn: "", labelRu: "" });
+const blankFact = (): HeroFact => ({ key: newKey("fact"), labelKa: "", labelEn: "", labelRu: "", valueKa: "", valueEn: "", valueRu: "" });
 const blank3 = <K extends string>(name: K) => ({ [`${name}Ka`]: "", [`${name}En`]: "", [`${name}Ru`]: "" }) as Record<`${K}Ka` | `${K}En` | `${K}Ru`, string>;
 
 export function newSection(type: SectionType): Section {
@@ -295,6 +363,11 @@ function newBody(type: SectionType): SectionBody {
         docRu: null,
         ...blank3("quote"),
         ...blank3("quoteSource"),
+        look: "story",
+        points: [],
+        stats: [],
+        ...blank3("linkLabel"),
+        linkHref: "",
       };
     case "points":
       return { key, type, ...blank3("eyebrow"), ...blank3("title"), ...blank3("lead"), ...blank3("note"), layout: "side", look: "tiles", items: [blankPoint()] };
@@ -308,12 +381,22 @@ function newBody(type: SectionType): SectionBody {
       return { key, type, ...blank3("eyebrow"), ...blank3("title") };
     case "servicesList":
       return { key, type };
+    case "hero":
+      return { key, type, ...blank3("title"), ...blank3("lead"), ...blank3("primaryLabel"), primaryHref: "", ...blank3("secondaryLabel"), secondaryHref: "", facts: [] };
+    case "servicesOverview":
+      return { key, type, image: null, imageKey: null, ...blank3("imageAlt"), ...blank3("eyebrow"), ...blank3("title"), ...blank3("lead"), ...blank3("linkLabel") };
+    case "slider":
+      return { key, type };
+    case "featuredProjects":
+      return { key, type, ...blank3("eyebrow"), ...blank3("title") };
+    case "testimonials":
+      return { key, type, ...blank3("eyebrow") };
+    case "reviews":
+      return { key, type, ...blank3("title") };
   }
 }
 
 const s = (v: string | null | undefined) => v ?? "";
-
-type Three<K extends string, V> = Record<`${K}Ka` | `${K}En` | `${K}Ru`, V>;
 
 /** A saved three-language text as editor strings ("" for empty). */
 function load3<K extends string>(name: K, from: Partial<Three<K, string | null>>): Three<K, string> {
@@ -409,6 +492,11 @@ function bodyFromBlock(b: AdminBlock | AdminElement): SectionBody {
         docRu: b.docRu ?? null,
         ...load3("quote", b),
         ...load3("quoteSource", b),
+        look: b.look === "teaser" ? "teaser" : "story",
+        points: (b.points ?? []).map((i) => ({ key: newKey("tp"), ...load3("title", i), ...load3("body", i) })),
+        stats: (b.stats ?? []).map((i) => ({ key: newKey("ts"), ...load3("value", i), ...load3("label", i) })),
+        ...load3("linkLabel", b),
+        linkHref: s(b.linkHref),
       };
     case "points":
       return {
@@ -439,9 +527,39 @@ function bodyFromBlock(b: AdminBlock | AdminElement): SectionBody {
       return { key, type: "team", ...load3("eyebrow", b), ...load3("title", b) };
     case "servicesList":
       return { key, type: "servicesList" };
-    default:
-      // Temporary: Home's section types get their editor forms in the next task.
-      throw new Error(`No editor for the section type "${b.type}" yet.`);
+    case "hero":
+      return {
+        key,
+        type: "hero",
+        ...load3("title", b),
+        ...load3("lead", b),
+        ...load3("primaryLabel", b),
+        primaryHref: s(b.primaryHref),
+        ...load3("secondaryLabel", b),
+        secondaryHref: s(b.secondaryHref),
+        facts: (b.facts ?? []).map((i) => ({ key: newKey("fact"), ...load3("label", i), ...load3("value", i) })),
+      };
+    case "servicesOverview":
+      return {
+        key,
+        type: "servicesOverview",
+        // Only one photo at a time: an uploaded one wins over a built-in one.
+        image: b.image,
+        imageKey: b.image ? null : (b.imageKey ?? null),
+        ...load3("imageAlt", b),
+        ...load3("eyebrow", b),
+        ...load3("title", b),
+        ...load3("lead", b),
+        ...load3("linkLabel", b),
+      };
+    case "slider":
+      return { key, type: "slider" };
+    case "featuredProjects":
+      return { key, type: "featuredProjects", ...load3("eyebrow", b), ...load3("title", b) };
+    case "testimonials":
+      return { key, type: "testimonials", ...load3("eyebrow", b) };
+    case "reviews":
+      return { key, type: "reviews", ...load3("title", b) };
   }
 }
 
@@ -540,6 +658,12 @@ function bodyInput(b: SectionBody): BlockInput {
         docRu: docOrNull(b.docRu),
         ...opt3("quote", b),
         ...opt3("quoteSource", b),
+        // Saved whatever the look, so switching the look back and forth loses nothing.
+        look: b.look,
+        points: b.points.map((i) => ({ ...req3("title", i), ...req3("body", i) })),
+        stats: b.stats.map((i) => ({ ...req3("value", i), ...req3("label", i) })),
+        ...opt3("linkLabel", b),
+        linkHref: orNull(b.linkHref),
       };
     case "points":
       return {
@@ -568,10 +692,49 @@ function bodyInput(b: SectionBody): BlockInput {
       return { type: "team", ...opt3("eyebrow", b), ...req3("title", b) };
     case "servicesList":
       return { type: "servicesList" };
+    case "hero":
+      return {
+        type: "hero",
+        ...req3("title", b),
+        ...opt3("lead", b),
+        ...opt3("primaryLabel", b),
+        primaryHref: orNull(b.primaryHref),
+        ...opt3("secondaryLabel", b),
+        secondaryHref: orNull(b.secondaryHref),
+        facts: b.facts.map((i) => ({ ...req3("label", i), ...req3("value", i) })),
+      };
+    case "servicesOverview":
+      return {
+        type: "servicesOverview",
+        mediaId: b.image?.id ?? null,
+        imageKey: b.image ? null : b.imageKey,
+        ...opt3("imageAlt", b),
+        ...opt3("eyebrow", b),
+        ...req3("title", b),
+        ...opt3("lead", b),
+        ...opt3("linkLabel", b),
+      };
+    case "slider":
+      return { type: "slider" };
+    case "featuredProjects":
+      return { type: "featuredProjects", ...opt3("eyebrow", b), ...req3("title", b) };
+    case "testimonials":
+      return { type: "testimonials", ...opt3("eyebrow", b) };
+    case "reviews":
+      return { type: "reviews", ...req3("title", b) };
   }
 }
 
 const MAP_LINK = /^https:\/\/www\.google\.com\/maps\/embed/i;
+
+/** A link with its own label (both or neither), as the server checks it; the message goes on the link field. */
+function checkLabelledLink(labelKa: string, labelEn: string, labelRu: string, href: string, what: string): string | undefined {
+  const hasLabel = !!(labelKa.trim() || labelEn.trim() || labelRu.trim());
+  const hasHref = !!href.trim();
+  if (hasLabel !== hasHref || (hasHref && !labelKa.trim())) return `Give the ${what} a Georgian label and a link, or leave both empty.`;
+  if (hasHref && !isSafeHref(href.trim())) return "Use a link starting with https://, http://, mailto:, tel: or a site path like /contact.";
+  return undefined;
+}
 
 /** Browser-side checks with the same keys the server uses (`blocks.N.field`). The server checks again. */
 export function validateSection(b: Section, i: number, e: Record<string, string>) {
@@ -649,10 +812,24 @@ function validateBody(b: SectionBody, prefix: string, e: Record<string, string>)
         column.items.forEach((item, j) => validateBody(item, `${prefix}columns.${c}.items.${j}.`, e));
       });
       break;
-    case "feature":
+    case "feature": {
       if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
       if (isEmptyDoc(b.docKa)) e[k("docKa")] = "Georgian text is required.";
+      // The teaser's points, figures and link are saved with either look, so they are always checked.
+      if (b.points.length > 6) e[k("points")] = "At most 6 points.";
+      b.points.forEach((item, j) => {
+        if (!item.titleKa.trim()) e[k(`points.${j}.titleKa`)] = `Point ${j + 1}: Georgian title is required.`;
+        if (!item.bodyKa.trim()) e[k(`points.${j}.bodyKa`)] = `Point ${j + 1}: Georgian text is required.`;
+      });
+      if (b.stats.length > 6) e[k("stats")] = "At most 6 figures.";
+      b.stats.forEach((item, j) => {
+        if (!item.valueKa.trim()) e[k(`stats.${j}.valueKa`)] = `Figure ${j + 1}: Georgian number is required.`;
+        if (!item.labelKa.trim()) e[k(`stats.${j}.labelKa`)] = `Figure ${j + 1}: Georgian label is required.`;
+      });
+      const link = checkLabelledLink(b.linkLabelKa, b.linkLabelEn, b.linkLabelRu, b.linkHref, "link");
+      if (link) e[k("linkHref")] = link;
       break;
+    }
     case "points":
       if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
       if (b.items.length < 1) e[k("items")] = "Add at least one point.";
@@ -691,6 +868,27 @@ function validateBody(b: SectionBody, prefix: string, e: Record<string, string>)
       if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
       break;
     case "servicesList":
+      break;
+    case "hero": {
+      if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
+      const primary = checkLabelledLink(b.primaryLabelKa, b.primaryLabelEn, b.primaryLabelRu, b.primaryHref, "main button");
+      if (primary) e[k("primaryHref")] = primary;
+      const secondary = checkLabelledLink(b.secondaryLabelKa, b.secondaryLabelEn, b.secondaryLabelRu, b.secondaryHref, "second button");
+      if (secondary) e[k("secondaryHref")] = secondary;
+      if (b.facts.length > 4) e[k("facts")] = "At most 4 facts.";
+      b.facts.forEach((item, j) => {
+        if (!item.labelKa.trim()) e[k(`facts.${j}.labelKa`)] = `Fact ${j + 1}: Georgian label is required.`;
+        if (!item.valueKa.trim()) e[k(`facts.${j}.valueKa`)] = `Fact ${j + 1}: Georgian value is required.`;
+      });
+      break;
+    }
+    case "servicesOverview":
+    case "featuredProjects":
+    case "reviews":
+      if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
+      break;
+    case "slider":
+    case "testimonials":
       break;
   }
 }
@@ -738,8 +936,8 @@ export function applyPicked(section: Section, target: PickTarget, images: ApiIma
     } as Partial<Section>;
   }
   if (!images[0]) return null;
-  // A story section's uploaded photo replaces its built-in one.
-  return (section.type === "feature" ? { image: images[0], imageKey: null } : { image: images[0] }) as Partial<Section>;
+  // An uploaded photo replaces a built-in one.
+  return (section.type === "feature" || section.type === "servicesOverview" ? { image: images[0], imageKey: null } : { image: images[0] }) as Partial<Section>;
 }
 
 type EditorProps<T extends Section> = {
@@ -1139,6 +1337,16 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
           <BiRichField label="Text" required ka={b.docKa} en={b.docEn} ru={b.docRu} onKa={(d) => update({ docKa: d })} onEn={(d) => update({ docEn: d })} onRu={(d) => update({ docRu: d })} errorKa={errorFor("docKa")} errorEn={errorFor("docEn")} errorRu={errorFor("docRu")} />
           <BiField label="Quote" multiline rows={3} maxLength={400} hint="Optional" {...bi("quote", b, update, errorFor)} />
           <BiField label="Who said it" maxLength={120} hint="Optional" {...bi("quoteSource", b, update, errorFor)} />
+          <Field label="Look">
+            {(a) => (
+              <Select {...a} value={b.look} onChange={(e) => update({ look: e.target.value as FeatureLook })}>
+                <option value="story">Story (photo beside text)</option>
+                <option value="teaser">Teaser with points and figures</option>
+              </Select>
+            )}
+          </Field>
+          <div className="max-sm:hidden" />
+          {b.look === "teaser" && teaserFields(b, update, errorFor)}
         </>
       );
     }
@@ -1283,7 +1491,153 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
     }
     case "servicesList":
       return <FormNote>The services come from Services in the admin panel.</FormNote>;
+    case "hero":
+      return heroFields(section, update, errorFor);
+    case "servicesOverview": {
+      const b = section;
+      const builtIn = !b.image && b.imageKey ? { key: b.imageKey, src: builtInImage(b.imageKey)?.src ?? "" } : null;
+      return (
+        <>
+          <FormNote>The services listed come from Services in the admin panel.</FormNote>
+          <PhotoSlot
+            label="Photo (optional)"
+            image={b.image}
+            builtIn={builtIn}
+            onPick={() => pick({ key: b.key, kind: "image" })}
+            onClear={() => update({ image: null, imageKey: null })}
+            error={errorFor("mediaId") ?? errorFor("imageKey")}
+          />
+          <BiField label="Photo description" maxLength={200} hint="Only used for the built-in photo. Uploaded photos have their own description." {...bi("imageAlt", b, update, errorFor)} />
+          <BiField label="Small line above the title" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
+          <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
+          <BiField label="Short intro" multiline rows={3} maxLength={400} hint="Optional" {...bi("lead", b, update, errorFor)} />
+          <BiField label="Link label" maxLength={60} hint="Optional. Links to the Services page." {...bi("linkLabel", b, update, errorFor)} />
+        </>
+      );
+    }
+    case "slider":
+      return <FormNote>Slides come from Homepage slider in the admin panel.</FormNote>;
+    case "featuredProjects": {
+      const b = section;
+      return (
+        <>
+          <FormNote>Shows the projects marked as featured in Projects.</FormNote>
+          <BiField label="Small line above the title" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
+          <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
+        </>
+      );
+    }
+    case "testimonials": {
+      const b = section;
+      return (
+        <>
+          <FormNote>Shows the testimonials from Testimonials in the admin panel.</FormNote>
+          <BiField label="Small line above the testimonials" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
+        </>
+      );
+    }
+    case "reviews": {
+      const b = section;
+      return (
+        <>
+          <FormNote>Shows the visitor reviews you approve under Reviews in the admin panel.</FormNote>
+          <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
+        </>
+      );
+    }
   }
+}
+
+type FeatureSection = Extract<Section, { type: "feature" }>;
+
+/** The teaser look's points, figures and link. A plain function. */
+function teaserFields(b: FeatureSection, update: (patch: Partial<FeatureSection>) => void, errorFor: (field: string) => string | undefined): ReactNode {
+  const setPoint = (key: string, patch: Partial<TeaserPoint>) => update({ points: b.points.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
+  const setStat = (key: string, patch: Partial<TeaserStat>) => update({ stats: b.stats.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
+  return (
+    <>
+      <div className="space-y-3 sm:col-span-2">
+        <p className="text-[0.82rem] font-medium text-ink-soft">Points · {b.points.length} (0–6)</p>
+        {b.points.map((item, j) => (
+          <div key={item.key} className="border border-line p-3">
+            <ItemBar name={`point ${j + 1}`} index={j} count={b.points.length} min={0} onMove={(dir) => update({ points: move(b.points, j, dir) })} onRemove={() => update({ points: b.points.filter((x) => x.key !== item.key) })} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <BiField label="Title" required maxLength={120} {...bi("title", item, (p) => setPoint(item.key, p), errorFor, `points.${j}.`)} />
+              <BiField label="Text" required multiline rows={3} maxLength={400} {...bi("body", item, (p) => setPoint(item.key, p), errorFor, `points.${j}.`)} />
+            </div>
+          </div>
+        ))}
+        <Button type="button" variant="ghost" size="sm" disabled={b.points.length >= 6} onClick={() => update({ points: [...b.points, blankTeaserPoint()] })}>
+          <Plus aria-hidden className="size-4" /> Add point ({b.points.length}/6)
+        </Button>
+        {errorFor("points") && <FieldError>{errorFor("points")}</FieldError>}
+      </div>
+      <div className="space-y-3 sm:col-span-2">
+        <p className="text-[0.82rem] font-medium text-ink-soft">Figures · {b.stats.length} (0–6)</p>
+        {b.stats.map((item, j) => (
+          <div key={item.key} className="border border-line p-3">
+            <ItemBar name={`figure ${j + 1}`} index={j} count={b.stats.length} min={0} onMove={(dir) => update({ stats: move(b.stats, j, dir) })} onRemove={() => update({ stats: b.stats.filter((x) => x.key !== item.key) })} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <BiField label="Number" required maxLength={20} hint="e.g. 15+ or 120" {...bi("value", item, (p) => setStat(item.key, p), errorFor, `stats.${j}.`)} />
+              <BiField label="What it counts" required maxLength={80} hint="e.g. Years of work" {...bi("label", item, (p) => setStat(item.key, p), errorFor, `stats.${j}.`)} />
+            </div>
+          </div>
+        ))}
+        <Button type="button" variant="ghost" size="sm" disabled={b.stats.length >= 6} onClick={() => update({ stats: [...b.stats, blankTeaserStat()] })}>
+          <Plus aria-hidden className="size-4" /> Add figure ({b.stats.length}/6)
+        </Button>
+        {errorFor("stats") && <FieldError>{errorFor("stats")}</FieldError>}
+      </div>
+      <BiField label="Link label" maxLength={60} hint="Optional, e.g. More about us" {...bi("linkLabel", b, update, errorFor)} />
+      <div className="sm:col-span-2">
+        <Field label="Link" error={errorFor("linkHref")} hint="A site page like /about, or a full address like https://… (needs a link label)">
+          {(a) => <Input {...a} value={b.linkHref} placeholder="/about" onChange={(e) => update({ linkHref: e.target.value })} />}
+        </Field>
+      </div>
+    </>
+  );
+}
+
+type HeroSection = Extract<Section, { type: "hero" }>;
+
+/** The home page opening: its title (the page's main heading), intro, two buttons and facts. A plain function. */
+function heroFields(b: HeroSection, update: (patch: Partial<HeroSection>) => void, errorFor: (field: string) => string | undefined): ReactNode {
+  const setFact = (key: string, patch: Partial<HeroFact>) => update({ facts: b.facts.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
+  return (
+    <>
+      <FormNote>{FIXED_SECTION_NOTE}</FormNote>
+      <BiField label="Title" required maxLength={200} hint="The main heading of the home page." {...bi("title", b, update, errorFor)} />
+      <BiField label="Short intro" multiline rows={3} maxLength={400} hint="Optional" {...bi("lead", b, update, errorFor)} />
+      <BiField label="Main button label" maxLength={40} hint="Optional" {...bi("primaryLabel", b, update, errorFor)} />
+      <div className="sm:col-span-2">
+        <Field label="Main button link" error={errorFor("primaryHref")} hint="A site page like /contact, or a full address like https://… (needs a button label)">
+          {(a) => <Input {...a} value={b.primaryHref} placeholder="/contact" onChange={(e) => update({ primaryHref: e.target.value })} />}
+        </Field>
+      </div>
+      <BiField label="Second button label" maxLength={40} hint="Optional" {...bi("secondaryLabel", b, update, errorFor)} />
+      <div className="sm:col-span-2">
+        <Field label="Second button link" error={errorFor("secondaryHref")} hint="A site page like /projects, or a full address like https://… (needs a button label)">
+          {(a) => <Input {...a} value={b.secondaryHref} placeholder="/projects" onChange={(e) => update({ secondaryHref: e.target.value })} />}
+        </Field>
+      </div>
+      <div className="space-y-3 sm:col-span-2">
+        <p className="text-[0.82rem] font-medium text-ink-soft">Facts · {b.facts.length} (0–4)</p>
+        {b.facts.map((item, j) => (
+          <div key={item.key} className="border border-line p-3">
+            <ItemBar name={`fact ${j + 1}`} index={j} count={b.facts.length} min={0} onMove={(dir) => update({ facts: move(b.facts, j, dir) })} onRemove={() => update({ facts: b.facts.filter((x) => x.key !== item.key) })} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <BiField label="Label" required maxLength={60} hint="e.g. Founded" {...bi("label", item, (p) => setFact(item.key, p), errorFor, `facts.${j}.`)} />
+              <BiField label="Value" required maxLength={40} hint="e.g. 2010" {...bi("value", item, (p) => setFact(item.key, p), errorFor, `facts.${j}.`)} />
+            </div>
+          </div>
+        ))}
+        <Button type="button" variant="ghost" size="sm" disabled={b.facts.length >= 4} onClick={() => update({ facts: [...b.facts, blankFact()] })}>
+          <Plus aria-hidden className="size-4" /> Add fact ({b.facts.length}/4)
+        </Button>
+        {errorFor("facts") && <FieldError>{errorFor("facts")}</FieldError>}
+      </div>
+    </>
+  );
 }
 
 /** The columns form: the number of columns, then each column's stack of elements. A plain function. */

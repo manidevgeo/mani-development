@@ -8,7 +8,23 @@ import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
 import { BiField } from "@/components/admin/BiField";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { publicPathOf } from "@/components/admin/PagesAdmin";
-import { SectionChooserList, applyPicked, fromBlock, newSection, pickerInitial as initialFor, sectionFields, sectionLabel, toBlockInput, validateSection, type PickTarget, type Section, type SectionType } from "@/components/admin/PageSections";
+import {
+  FIXED_SECTION_NOTE,
+  SectionChooserList,
+  allowedMove,
+  applyPicked,
+  fromBlock,
+  lockedTop,
+  newSection,
+  pickerInitial as initialFor,
+  sectionFields,
+  sectionLabel,
+  toBlockInput,
+  validateSection,
+  type PickTarget,
+  type Section,
+  type SectionType,
+} from "@/components/admin/PageSections";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { PageColorsPanel, SectionStylePanel } from "@/components/admin/StyleControls";
 import { SeoPanel, blankSeo, seoDraftFrom, seoInputFrom, validateSeo, type SeoDraft } from "@/components/admin/SeoPanel";
@@ -176,11 +192,11 @@ export function PageForm({ pageId }: { pageId?: string }) {
   };
   const updateSection = (key: string, patch: Partial<Section>) =>
     setSections((list) => list.map((b) => (b.key === key ? ({ ...b, ...patch } as Section) : b)));
-  const moveSection = (i: number, dir: -1 | 1) =>
+  // The home page opening stays first: it can't move, and nothing moves above it.
+  const moveSection = (from: number, to: number) =>
     setSections((list) => {
-      const next = [...list];
-      [next[i], next[i + dir]] = [next[i + dir]!, next[i]!];
-      return next;
+      const target = allowedMove(list, from, to);
+      return target === null ? list : arrayMove(list, from, target);
     });
   const addSection = (type: SectionType) => {
     setSections((list) => [...list, newSection(type)]);
@@ -239,6 +255,8 @@ export function PageForm({ pageId }: { pageId?: string }) {
   const cancel = () => (dirty ? setConfirmLeave(true) : router.push("/admin/pages"));
   const publicPath = adopted ? publicPathOf({ ...adopted, slug: draft.slug }) : `/${draft.slug || "…"}`;
   const knownTop = new Set(["slug", "titleKa", "titleEn", "titleRu", "eyebrowKa", "eyebrowEn", "eyebrowRu", "headlineKa", "headlineEn", "headlineRu", "introKa", "introEn", "introRu"]);
+  // Home: its opening section stays first (the server checks this too).
+  const top = lockedTop(draft.sections);
   const generalErrors = Object.entries(serverErrors).filter(([k]) => !knownTop.has(k) && !k.startsWith("blocks.") && !k.startsWith("menu") && !k.startsWith("seo."));
 
   return (
@@ -310,8 +328,9 @@ export function PageForm({ pageId }: { pageId?: string }) {
                 No sections yet. Use &ldquo;Add section&rdquo; to add text, photos, a banner, a gallery or cards.
               </p>
             )}
-            <SortableList ids={draft.sections.map((b) => b.key)} onMove={(from, to) => setSections((list) => arrayMove(list, from, to))}>
+            <SortableList ids={draft.sections.map((b) => b.key)} onMove={moveSection}>
             {draft.sections.map((b, i) => {
+              const fixed = i < top;
               const errors = sectionErrors(i);
               const shown = new Set<string>();
               const errorFor = (field: string) => {
@@ -329,26 +348,32 @@ export function PageForm({ pageId }: { pageId?: string }) {
                 <div className="rounded-md border border-line bg-card">
                   <div className="flex items-center justify-between border-b border-line px-2 py-2 sm:px-4">
                     <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        ref={handle.setActivatorNodeRef}
-                        {...handle.attributes}
-                        {...handle.listeners}
-                        aria-label={`Drag to reorder section ${i + 1} (${sectionLabel(b.type)}). With the keyboard: Space to pick up, arrow keys to move, Space to drop.`}
-                        title="Drag to reorder"
-                        className="grid size-8 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 hover:text-ink active:cursor-grabbing"
-                      >
-                        <GripVertical aria-hidden className="size-4" />
-                      </button>
+                      {!fixed && (
+                        <button
+                          type="button"
+                          ref={handle.setActivatorNodeRef}
+                          {...handle.attributes}
+                          {...handle.listeners}
+                          aria-label={`Drag to reorder section ${i + 1} (${sectionLabel(b.type)}). With the keyboard: Space to pick up, arrow keys to move, Space to drop.`}
+                          title="Drag to reorder"
+                          className="grid size-8 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 hover:text-ink active:cursor-grabbing"
+                        >
+                          <GripVertical aria-hidden className="size-4" />
+                        </button>
+                      )}
                       <p className="t-meta text-muted">
                         {i + 1} · {sectionLabel(b.type)}
                       </p>
                     </div>
-                    <div className="flex items-center">
-                      <IconButton label={`Move section ${i + 1} up`} icon={ArrowUp} disabled={i === 0} onClick={() => moveSection(i, -1)} />
-                      <IconButton label={`Move section ${i + 1} down`} icon={ArrowDown} disabled={i === draft.sections.length - 1} onClick={() => moveSection(i, 1)} />
-                      <IconButton label={`Remove section ${i + 1}`} icon={Trash2} tone="danger" onClick={() => setSections((list) => list.filter((x) => x.key !== b.key))} />
-                    </div>
+                    {fixed ? (
+                      <p className="text-[0.8rem] text-muted">{FIXED_SECTION_NOTE}</p>
+                    ) : (
+                      <div className="flex items-center">
+                        <IconButton label={`Move section ${i + 1} up`} icon={ArrowUp} disabled={i - 1 < top} onClick={() => moveSection(i, i - 1)} />
+                        <IconButton label={`Move section ${i + 1} down`} icon={ArrowDown} disabled={i === draft.sections.length - 1} onClick={() => moveSection(i, i + 1)} />
+                        <IconButton label={`Remove section ${i + 1}`} icon={Trash2} tone="danger" onClick={() => setSections((list) => list.filter((x) => x.key !== b.key))} />
+                      </div>
+                    )}
                   </div>
                   <div className="grid gap-4 p-4 sm:grid-cols-2 [&>*]:min-w-0">
                     {editor}

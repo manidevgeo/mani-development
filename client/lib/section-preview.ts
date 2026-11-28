@@ -19,6 +19,12 @@ function pickDoc(lang: Locale, ka: RichTextDoc | null, en: RichTextDoc | null, r
   return lang === "ka" ? k : lang === "en" ? e : (usable(ru) ?? e);
 }
 
+/** A button or link: shown only with both a label (in this language, after fallback) and a link. */
+function labelledLink(label: string, href: string): { label: string; href: string } | null {
+  const h = href.trim();
+  return label && h ? { label, href: h } : null;
+}
+
 /** One simple element (also a whole heading, text, image, button or list section); null when empty. */
 function previewElement(e: Element, lang: Locale): PublicElement | null {
   switch (e.type) {
@@ -114,13 +120,43 @@ export function toPreviewBlock(section: Section, lang: Locale): PublicBlock | nu
         doc: doc ?? { type: "doc", content: [] },
         quote: t(section.quoteKa, section.quoteEn, section.quoteRu),
         quoteSource: t(section.quoteSourceKa, section.quoteSourceEn, section.quoteSourceRu),
-        // Temporary until the editor forms learn the teaser look (next task).
-        look: "story",
-        points: [],
-        stats: [],
-        link: null,
+        look: section.look,
+        points: section.points.map((i) => ({ title: t(i.titleKa, i.titleEn, i.titleRu), body: t(i.bodyKa, i.bodyEn, i.bodyRu) })),
+        stats: section.stats.map((i) => ({ value: t(i.valueKa, i.valueEn, i.valueRu), label: t(i.labelKa, i.labelEn, i.labelRu) })),
+        link: labelledLink(t(section.linkLabelKa, section.linkLabelEn, section.linkLabelRu), section.linkHref),
       };
     }
+    case "hero":
+      return {
+        ...base,
+        type: "hero",
+        title: t(section.titleKa, section.titleEn, section.titleRu),
+        lead: t(section.leadKa, section.leadEn, section.leadRu),
+        primary: labelledLink(t(section.primaryLabelKa, section.primaryLabelEn, section.primaryLabelRu), section.primaryHref),
+        secondary: labelledLink(t(section.secondaryLabelKa, section.secondaryLabelEn, section.secondaryLabelRu), section.secondaryHref),
+        facts: section.facts.map((i) => ({ label: t(i.labelKa, i.labelEn, i.labelRu), value: t(i.valueKa, i.valueEn, i.valueRu) })),
+      };
+    case "servicesOverview":
+      // Live: the website lists the services beside this text; the editor shows a placeholder.
+      return {
+        ...base,
+        type: "servicesOverview",
+        eyebrow: t(section.eyebrowKa, section.eyebrowEn, section.eyebrowRu),
+        title: t(section.titleKa, section.titleEn, section.titleRu),
+        lead: t(section.leadKa, section.leadEn, section.leadRu),
+        linkLabel: t(section.linkLabelKa, section.linkLabelEn, section.linkLabelRu),
+        image: section.image,
+        imageKey: section.image ? null : section.imageKey,
+        imageAlt: t(section.imageAltKa, section.imageAltEn, section.imageAltRu),
+      };
+    case "slider":
+      return { ...base, type: "slider" };
+    case "featuredProjects":
+      return { ...base, type: "featuredProjects", eyebrow: t(section.eyebrowKa, section.eyebrowEn, section.eyebrowRu), title: t(section.titleKa, section.titleEn, section.titleRu) };
+    case "testimonials":
+      return { ...base, type: "testimonials", eyebrow: t(section.eyebrowKa, section.eyebrowEn, section.eyebrowRu) };
+    case "reviews":
+      return { ...base, type: "reviews", title: t(section.titleKa, section.titleEn, section.titleRu) };
     case "points":
       return {
         ...base,

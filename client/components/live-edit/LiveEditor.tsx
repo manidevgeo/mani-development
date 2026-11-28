@@ -4,7 +4,24 @@ import { useEffect, useState, type ReactNode } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
 import { ArrowDown, ArrowUp, Copy, EyeOff, ExternalLink, GripVertical, ImagePlus, Palette, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { ImagePicker } from "@/components/admin/ImagePicker";
-import { SectionChooserList, applyPicked, fromBlock, newKey, newSection, pickerInitial as initialFor, sectionFields, sectionLabel, toBlockInput, validateSection, type PickTarget, type Section, type SectionType } from "@/components/admin/PageSections";
+import {
+  FIXED_SECTION_NOTE,
+  SectionChooserList,
+  allowedMove,
+  applyPicked,
+  fromBlock,
+  lockedTop,
+  newKey,
+  newSection,
+  pickerInitial as initialFor,
+  sectionFields,
+  sectionLabel,
+  toBlockInput,
+  validateSection,
+  type PickTarget,
+  type Section,
+  type SectionType,
+} from "@/components/admin/PageSections";
 import { InlineRichText } from "@/components/admin/RichTextEditor";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { PageColorsPanel, SectionStylePanel } from "@/components/admin/StyleControls";
@@ -174,11 +191,19 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
   const update = (key: string, patch: Partial<Section>) => setDraft((d) => (d ? { ...d, sections: d.sections.map((s) => (s.key === key ? ({ ...s, ...patch } as Section) : s)) } : d));
   const updateStyle = (key: string, patch: Partial<SectionStyle>) =>
     setDraft((d) => (d ? { ...d, sections: d.sections.map((s) => (s.key === key ? { ...s, style: { ...s.style, ...patch } } : s)) } : d));
-  const move = (from: number, to: number) => setSections((list) => arrayMove(list, from, to));
+  // The home page opening stays first: it can't move, and nothing moves above it.
+  const move = (from: number, to: number) =>
+    setSections((list) => {
+      const target = allowedMove(list, from, to);
+      return target === null ? list : arrayMove(list, from, target);
+    });
 
   const insert = (type: SectionType, at: number) => {
     const section = newSection(type);
-    setSections((list) => [...list.slice(0, at), section, ...list.slice(at)]);
+    setSections((list) => {
+      const where = Math.max(at, lockedTop(list));
+      return [...list.slice(0, where), section, ...list.slice(where)];
+    });
     setChooserAt(null);
     // Sections that need a photo open the picker straight away.
     if (type === "image" || type === "banner" || type === "textImage") setPicking({ key: section.key, kind: "image" });
@@ -232,58 +257,62 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
   const editsHeadline = draft.kind === "system" || !!(adopted && [adopted.headlineKa, adopted.headlineEn, adopted.headlineRu].some((v) => v?.trim()));
   const titleIn = (fallback: string) => t(draft.titleKa || fallback, draft.titleEn || draft.titleKa || fallback, draft.titleRu || draft.titleEn || draft.titleKa || fallback);
   const eyebrowHint = "Small line above the heading (optional)";
+  // Home: the opening section holds the page heading, so the website shows no page intro (BuiltInPage).
+  const top = lockedTop(draft.sections);
 
   return (
     <>
       <div style={colors} className={cx("pb-28", colors && "page-has-colors")}>
-        <PageIntro
-          eyebrow={
-            editsHeadline ? (
+        {top === 0 && (
+          <PageIntro
+            eyebrow={
+              editsHeadline ? (
+                <InlineText
+                  value={t(draft.eyebrowKa, draft.eyebrowEn, draft.eyebrowRu)}
+                  placeholder={t(eyebrowHint, draft.eyebrowKa || eyebrowHint, draft.eyebrowEn || draft.eyebrowKa || eyebrowHint)}
+                  label={`Small line above the heading (${LANG_NAME[lang]})`}
+                  maxLength={80}
+                  onChange={(v) => set(lang === "ka" ? { eyebrowKa: v } : lang === "en" ? { eyebrowEn: v } : { eyebrowRu: v })}
+                  {...langProps}
+                />
+              ) : (
+                "MANI DEVELOPMENT"
+              )
+            }
+            title={
+              editsHeadline ? (
+                <InlineText
+                  value={t(draft.headlineKa, draft.headlineEn, draft.headlineRu)}
+                  placeholder={t(titleIn("Page heading"), draft.headlineKa || titleIn("Page heading"), draft.headlineEn || draft.headlineKa || titleIn("Page heading"))}
+                  label={`Page heading (${LANG_NAME[lang]}). Empty = the page title.`}
+                  maxLength={200}
+                  onChange={(v) => set(lang === "ka" ? { headlineKa: v } : lang === "en" ? { headlineEn: v } : { headlineRu: v })}
+                  {...langProps}
+                />
+              ) : (
+                <InlineText
+                  value={t(draft.titleKa, draft.titleEn, draft.titleRu)}
+                  placeholder={t("Page title", draft.titleKa || "Page title", draft.titleEn || draft.titleKa || "Page title")}
+                  label={`Page title (${LANG_NAME[lang]})`}
+                  maxLength={120}
+                  onChange={(v) => set(lang === "ka" ? { titleKa: v } : lang === "en" ? { titleEn: v } : { titleRu: v })}
+                  {...langProps}
+                />
+              )
+            }
+            lead={
               <InlineText
-                value={t(draft.eyebrowKa, draft.eyebrowEn, draft.eyebrowRu)}
-                placeholder={t(eyebrowHint, draft.eyebrowKa || eyebrowHint, draft.eyebrowEn || draft.eyebrowKa || eyebrowHint)}
-                label={`Small line above the heading (${LANG_NAME[lang]})`}
-                maxLength={80}
-                onChange={(v) => set(lang === "ka" ? { eyebrowKa: v } : lang === "en" ? { eyebrowEn: v } : { eyebrowRu: v })}
+                value={t(draft.introKa, draft.introEn, draft.introRu)}
+                placeholder={t("Short intro (optional)", draft.introKa || "Short intro (optional)", draft.introEn || draft.introKa || "Short intro (optional)")}
+                label={`Page intro (${LANG_NAME[lang]})`}
+                maxLength={400}
+                multiline
+                onChange={(v) => set(lang === "ka" ? { introKa: v } : lang === "en" ? { introEn: v } : { introRu: v })}
                 {...langProps}
               />
-            ) : (
-              "MANI DEVELOPMENT"
-            )
-          }
-          title={
-            editsHeadline ? (
-              <InlineText
-                value={t(draft.headlineKa, draft.headlineEn, draft.headlineRu)}
-                placeholder={t(titleIn("Page heading"), draft.headlineKa || titleIn("Page heading"), draft.headlineEn || draft.headlineKa || titleIn("Page heading"))}
-                label={`Page heading (${LANG_NAME[lang]}). Empty = the page title.`}
-                maxLength={200}
-                onChange={(v) => set(lang === "ka" ? { headlineKa: v } : lang === "en" ? { headlineEn: v } : { headlineRu: v })}
-                {...langProps}
-              />
-            ) : (
-              <InlineText
-                value={t(draft.titleKa, draft.titleEn, draft.titleRu)}
-                placeholder={t("Page title", draft.titleKa || "Page title", draft.titleEn || draft.titleKa || "Page title")}
-                label={`Page title (${LANG_NAME[lang]})`}
-                maxLength={120}
-                onChange={(v) => set(lang === "ka" ? { titleKa: v } : lang === "en" ? { titleEn: v } : { titleRu: v })}
-                {...langProps}
-              />
-            )
-          }
-          lead={
-            <InlineText
-              value={t(draft.introKa, draft.introEn, draft.introRu)}
-              placeholder={t("Short intro (optional)", draft.introKa || "Short intro (optional)", draft.introEn || draft.introKa || "Short intro (optional)")}
-              label={`Page intro (${LANG_NAME[lang]})`}
-              maxLength={400}
-              multiline
-              onChange={(v) => set(lang === "ka" ? { introKa: v } : lang === "en" ? { introEn: v } : { introRu: v })}
-              {...langProps}
-            />
-          }
-        />
+            }
+          />
+        )}
         {errors.titleKa && (
           <p role="alert" style={CHROME_STYLE} className="shell mb-4 bg-danger-soft px-3 py-2 text-[0.85rem] text-danger">
             {errors.titleKa}
@@ -291,7 +320,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
         )}
 
         <article>
-          <Inserter onClick={() => setChooserAt(0)} label="Add a section at the top" />
+          {top === 0 && <Inserter onClick={() => setChooserAt(0)} label="Add a section at the top" />}
           <SortableList ids={draft.sections.map((s) => s.key)} onMove={move}>
             {draft.sections.map((s, i) => (
               <SortableItem key={s.key} id={s.key}>
@@ -301,19 +330,22 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
                       section={s}
                       index={i}
                       count={draft.sections.length}
+                      top={top}
                       lang={lang}
                       dragHandle={
-                        <button
-                          type="button"
-                          ref={handle.setActivatorNodeRef}
-                          {...handle.attributes}
-                          {...handle.listeners}
-                          aria-label={`Drag to move section ${i + 1} (${sectionLabel(s.type)}). Keyboard: Space to pick up, arrow keys to move, Space to drop.`}
-                          title="Drag to move"
-                          className="grid size-8 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 active:cursor-grabbing"
-                        >
-                          <GripVertical aria-hidden className="size-4" />
-                        </button>
+                        i < top ? null : (
+                          <button
+                            type="button"
+                            ref={handle.setActivatorNodeRef}
+                            {...handle.attributes}
+                            {...handle.listeners}
+                            aria-label={`Drag to move section ${i + 1} (${sectionLabel(s.type)}). Keyboard: Space to pick up, arrow keys to move, Space to drop.`}
+                            title="Drag to move"
+                            className="grid size-8 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 active:cursor-grabbing"
+                          >
+                            <GripVertical aria-hidden className="size-4" />
+                          </button>
+                        )
                       }
                       selected={panel?.kind === "section" && panel.key === s.key}
                       problems={sectionErrors(i)}
@@ -544,6 +576,12 @@ function SectionSettings({ section, update, pick, errorFor }: { section: Section
     case "faq":
     case "team":
     case "servicesList":
+    case "hero":
+    case "slider":
+    case "servicesOverview":
+    case "featuredProjects":
+    case "testimonials":
+    case "reviews":
       // The side panel is narrow: every field (and each language) gets its own row.
       return <div className="grid gap-4 [&_.grid]:grid-cols-1!">{sectionFields({ section, update, pick, errorFor })}</div>;
     default:
@@ -555,6 +593,8 @@ type LiveSectionProps = {
   section: Section;
   index: number;
   count: number;
+  /** How many sections at the top are fixed (the home page opening): 0 or 1. */
+  top: number;
   lang: Lang;
   /** The drag handle button (built where the sortable item's handle is available). */
   dragHandle: ReactNode;
@@ -570,8 +610,9 @@ type LiveSectionProps = {
 
 /** One section, in its real look, with text editable in place and a small tool bar on hover/focus. */
 function LiveSection(props: LiveSectionProps) {
-  const { section: s, index, count, dragHandle, selected, problems } = props;
+  const { section: s, index, count, top, dragHandle, selected, problems } = props;
   const label = `${index + 1} · ${sectionLabel(s.type)}`;
+  const fixed = index < top;
   return (
     <section
       style={sectionColorStyle(s.style)}
@@ -605,11 +646,17 @@ function LiveSection(props: LiveSectionProps) {
             <EyeOff aria-hidden className="size-3" /> Hidden from visitors
           </span>
         )}
-        <Tool label={`Move section ${index + 1} up`} icon={ArrowUp} disabled={index === 0} onClick={() => props.onMove(-1)} />
-        <Tool label={`Move section ${index + 1} down`} icon={ArrowDown} disabled={index === count - 1} onClick={() => props.onMove(1)} />
+        <Tool label={`Move section ${index + 1} up`} icon={ArrowUp} disabled={fixed || index - 1 < top} onClick={() => props.onMove(-1)} />
+        <Tool label={`Move section ${index + 1} down`} icon={ArrowDown} disabled={fixed || index === count - 1} onClick={() => props.onMove(1)} />
         <Tool label={`Style and settings for section ${index + 1}`} icon={SlidersHorizontal} onClick={props.onStyle} pressed={selected} />
-        <Tool label={`Duplicate section ${index + 1}`} icon={Copy} onClick={props.onDuplicate} />
-        <Tool label={`Delete section ${index + 1}`} icon={Trash2} danger onClick={props.onDelete} />
+        {fixed ? (
+          <span className="px-1.5 text-[0.72rem] text-muted">{FIXED_SECTION_NOTE}</span>
+        ) : (
+          <>
+            <Tool label={`Duplicate section ${index + 1}`} icon={Copy} onClick={props.onDuplicate} />
+            <Tool label={`Delete section ${index + 1}`} icon={Trash2} danger onClick={props.onDelete} />
+          </>
+        )}
       </div>
       {problems.length > 0 && (
         <div style={CHROME_STYLE} role="alert" className="shell mt-10 mb-3 bg-danger-soft px-3 py-2 text-left text-[0.85rem] text-danger">

@@ -5,7 +5,7 @@ import { RichText } from "@/components/RichText";
 import { Gallery } from "@/components/sections/Gallery";
 import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { Img } from "@/components/ui/Img";
-import { isLiveType, type ButtonLook, type PublicBlock, type PublicElement, type Size3 } from "@/lib/api";
+import { isLiveType, type ButtonLook, type LiveType, type PublicBlock, type PublicElement, type Size3 } from "@/lib/api";
 import { isAllowedFrameSrc } from "@/lib/embeds";
 import { cx } from "@/lib/format";
 import { isSafeHref } from "@/lib/richtext";
@@ -135,6 +135,11 @@ export function BlockBody({ block, pageTitle, align, night = false }: BodyProps)
       return HeroSection({ block });
     case "team":
     case "servicesList":
+    case "slider":
+    case "servicesOverview":
+    case "featuredProjects":
+    case "testimonials":
+    case "reviews":
       // On the website, StyledSection hands live sections to the page's live renderer instead.
       return <LivePlaceholder type={block.type} />;
     case "heading":
@@ -262,12 +267,17 @@ export function BlockBody({ block, pageTitle, align, night = false }: BodyProps)
   }
 }
 
-const LIVE_LABEL: Record<"team" | "servicesList", string> = {
+const LIVE_LABEL: Record<LiveType, string> = {
   team: "Team members appear here. Edit them under Team in the admin panel.",
   servicesList: "The services list appears here. Edit it under Services in the admin panel.",
+  slider: "Slides appear here. Edit them under Homepage slider in the admin panel.",
+  servicesOverview: "The services overview appears here. Edit the services under Services in the admin panel.",
+  featuredProjects: "Featured projects appear here. Mark projects as featured under Projects in the admin panel.",
+  testimonials: "Testimonials appear here. Edit them under Testimonials in the admin panel.",
+  reviews: "Visitor reviews appear here, with the form to write one. Approve them under Reviews in the admin panel.",
 };
 
-function LivePlaceholder({ type }: { type: "team" | "servicesList" }) {
+function LivePlaceholder({ type }: { type: LiveType }) {
   return <p className="shell border border-dashed border-line-strong py-10 text-center text-[0.9rem] text-muted">{LIVE_LABEL[type]}</p>;
 }
 
