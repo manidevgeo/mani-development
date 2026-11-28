@@ -581,6 +581,8 @@ function SectionSettings({ section, update, pick, errorFor }: { section: Section
     case "featuredProjects":
     case "testimonials":
     case "reviews":
+    case "projectsExplorer":
+    case "contact":
       // The side panel is narrow: every field (and each language) gets its own row.
       return <div className="grid gap-4 [&_.grid]:grid-cols-1!">{sectionFields({ section, update, pick, errorFor })}</div>;
     default:
@@ -943,7 +945,7 @@ function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSection
  * Built-in section types whose texts are edited in place, inside the website's own layout. Their
  * other settings (photo, look, links, adding or removing items) are in the side panel.
  */
-const EDITED_IN_PLACE = new Set<SectionType>(["hero", "feature", "points", "stats", "steps", "faq", "team", "slider", "servicesOverview", "featuredProjects", "testimonials", "reviews"]);
+const EDITED_IN_PLACE = new Set<SectionType>(["hero", "feature", "points", "stats", "steps", "faq", "team", "slider", "servicesOverview", "featuredProjects", "testimonials", "reviews", "contact"]);
 
 /**
  * A section type edited in the side panel: its real look (or a placeholder for frames) and an edit

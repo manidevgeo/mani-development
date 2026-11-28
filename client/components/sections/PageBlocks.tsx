@@ -73,6 +73,9 @@ export const KIND: Record<PublicBlock["type"], Kind> = {
   featuredProjects: "bleed",
   testimonials: "bleed",
   reviews: "bleed",
+  // Projects and Contact, likewise.
+  projectsExplorer: "bleed",
+  contact: "bleed",
 };
 
 export function containerClass(width: Width, kind: Kind): string {
@@ -144,6 +147,8 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
     case "featuredProjects":
     case "testimonials":
     case "reviews":
+    case "projectsExplorer":
+    case "contact":
       // On the website, StyledSection hands live sections to the page's live renderer instead.
       // While editing, the section's own texts show around the placeholder.
       return ed ? LiveHeadings({ block, ed, placeholder: <LivePlaceholder type={block.type} bare /> }) : <LivePlaceholder type={block.type} />;
@@ -280,6 +285,8 @@ const LIVE_LABEL: Record<LiveType, string> = {
   featuredProjects: "Featured projects appear here. Mark projects as featured under Projects in the admin panel.",
   testimonials: "Testimonials appear here. Edit them under Testimonials in the admin panel.",
   reviews: "Visitor reviews appear here, with the form to write one. Approve them under Reviews in the admin panel.",
+  projectsExplorer: "The project list appears here, with its filters and search. Edit the projects under Projects in the admin panel.",
+  contact: "The contact details, map and form appear here. Edit the details under Settings in the admin panel.",
 };
 
 /** `bare`: inside a layout that has its own page margins. */

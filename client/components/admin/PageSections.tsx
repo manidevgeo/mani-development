@@ -17,12 +17,14 @@ import {
   ImagePlus,
   Images,
   LayoutGrid,
+  LayoutList,
   LayoutPanelLeft,
   List,
   ListChecks,
   MapPin,
   MessageCircleQuestion,
   MessageSquareQuote,
+  Mail,
   Milestone,
   Minus,
   MousePointerClick,
@@ -181,7 +183,9 @@ type SectionBody =
   | { key: string; type: "slider" }
   | ({ key: string; type: "featuredProjects" } & Three<"eyebrow" | "title", string>)
   | ({ key: string; type: "testimonials" } & Three<"eyebrow", string>)
-  | ({ key: string; type: "reviews" } & Three<"title", string>);
+  | ({ key: string; type: "reviews" } & Three<"title", string>)
+  | { key: string; type: "projectsExplorer" }
+  | ({ key: string; type: "contact" } & Three<"detailsLabel" | "formTitle", string>);
 
 /** One section in the editor: its content plus its style. */
 export type Section = SectionBody & { style: SectionStyle };
@@ -227,6 +231,8 @@ export const SECTION_TYPES: { type: SectionType; group: SectionGroup; label: str
   { type: "featuredProjects", group: "Live", label: "Featured projects", description: "The projects marked as featured in Projects, always up to date.", icon: Building2 },
   { type: "testimonials", group: "Live", label: "Testimonials", description: "The testimonials from the admin panel, shown one at a time.", icon: MessageSquareQuote },
   { type: "reviews", group: "Live", label: "Visitor reviews", description: "The visitor reviews you approve, with a form to write one.", icon: Star },
+  { type: "projectsExplorer", group: "Live", label: "Project list", description: "The published projects from Projects, with category filters and search.", icon: LayoutList },
+  { type: "contact", group: "Live", label: "Contact details and form", description: "The contact details, map and channels from Settings, beside the message form.", icon: Mail },
 ];
 
 /** Section types that aren't offered in the chooser, by name. */
@@ -393,6 +399,10 @@ function newBody(type: SectionType): SectionBody {
       return { key, type, ...blank3("eyebrow") };
     case "reviews":
       return { key, type, ...blank3("title") };
+    case "projectsExplorer":
+      return { key, type };
+    case "contact":
+      return { key, type, ...blank3("detailsLabel"), ...blank3("formTitle") };
   }
 }
 
@@ -560,6 +570,10 @@ function bodyFromBlock(b: AdminBlock | AdminElement): SectionBody {
       return { key, type: "testimonials", ...load3("eyebrow", b) };
     case "reviews":
       return { key, type: "reviews", ...load3("title", b) };
+    case "projectsExplorer":
+      return { key, type: "projectsExplorer" };
+    case "contact":
+      return { key, type: "contact", ...load3("detailsLabel", b), ...load3("formTitle", b) };
   }
 }
 
@@ -722,6 +736,10 @@ function bodyInput(b: SectionBody): BlockInput {
       return { type: "testimonials", ...opt3("eyebrow", b) };
     case "reviews":
       return { type: "reviews", ...req3("title", b) };
+    case "projectsExplorer":
+      return { type: "projectsExplorer" };
+    case "contact":
+      return { type: "contact", ...opt3("detailsLabel", b), ...req3("formTitle", b) };
   }
 }
 
@@ -887,8 +905,12 @@ function validateBody(b: SectionBody, prefix: string, e: Record<string, string>)
     case "reviews":
       if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
       break;
+    case "contact":
+      if (!b.formTitleKa.trim()) e[k("formTitleKa")] = "Georgian form title is required.";
+      break;
     case "slider":
     case "testimonials":
+    case "projectsExplorer":
       break;
   }
 }
@@ -1542,6 +1564,18 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
         <>
           <FormNote>Shows the visitor reviews you approve under Reviews in the admin panel.</FormNote>
           <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
+        </>
+      );
+    }
+    case "projectsExplorer":
+      return <FormNote>The projects come from Projects in the admin panel. Visitors can filter them by category and search them.</FormNote>;
+    case "contact": {
+      const b = section;
+      return (
+        <>
+          <FormNote>The contact details, channels and map come from Settings in the admin panel. Messages sent with the form arrive under Inquiries.</FormNote>
+          <BiField label="Form title" required maxLength={150} {...bi("formTitle", b, update, errorFor)} />
+          <BiField label="Name of the details column" maxLength={80} hint="Optional. Not shown: screen readers announce it." {...bi("detailsLabel", b, update, errorFor)} />
         </>
       );
     }

@@ -198,5 +198,15 @@ export function toPreviewBlock(section: Section, lang: Locale, { editing = false
       return { ...base, type: "team", eyebrow: t(section.eyebrowKa, section.eyebrowEn, section.eyebrowRu), title: t(section.titleKa, section.titleEn, section.titleRu) };
     case "servicesList":
       return { ...base, type: "servicesList" };
+    case "projectsExplorer":
+      return { ...base, type: "projectsExplorer" };
+    case "contact":
+      // Live: the website fills in the contact details, map and form; the editor shows a placeholder.
+      return {
+        ...base,
+        type: "contact",
+        detailsLabel: t(section.detailsLabelKa, section.detailsLabelEn, section.detailsLabelRu),
+        formTitle: t(section.formTitleKa, section.formTitleEn, section.formTitleRu),
+      };
   }
 }

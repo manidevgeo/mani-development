@@ -1,5 +1,5 @@
 // The live editor's view of a live section (team, services overview, featured projects,
-// testimonials, reviews, slides): its own texts, editable in place and laid out as the website lays
+// testimonials, reviews, slides, projects, contact): its own texts, editable in place and laid out as the website lays
 // them out, beside a placeholder for the items that come from the admin's lists. The website draws
 // these sections with components/sections/builtin/live.tsx instead. Plain functions (no hooks).
 import type { ReactNode } from "react";
@@ -80,8 +80,18 @@ export function LiveHeadings({ block, ed, placeholder }: { block: PublicBlock; e
           </div>
         </div>
       );
+    case "contact":
+      // The details label is the details column's accessible name, never shown: edited in the side panel.
+      return (
+        <div className="shell grid gap-12 pb-[clamp(4rem,9vw,7rem)] lg:grid-cols-12 lg:gap-14">
+          <div className="lg:order-last lg:col-span-4 lg:col-start-9">{placeholder}</div>
+          <div className="lg:col-span-7 lg:row-start-1">
+            <h2 className="t-h3 mb-6">{ed.text("formTitle", { label: "Form title", maxLength: 150 })}</h2>
+          </div>
+        </div>
+      );
     default:
-      // Slides and the services list have no texts of their own.
+      // Slides, the services list and the project list have no texts of their own.
       return <div className="shell">{placeholder}</div>;
   }
 }

@@ -311,4 +311,11 @@ describe("toPreviewBlock", () => {
     assert.deepEqual(toPreviewBlock({ key: "te", type: "testimonials", eyebrowKa: "შეფასებები", eyebrowEn: "", eyebrowRu: "", style } as Section, "en"), { id: "te", type: "testimonials", eyebrow: "შეფასებები", style });
     assert.deepEqual(toPreviewBlock({ key: "rv", type: "reviews", titleKa: "მიმოხილვები", titleEn: "Reviews", titleRu: "", style } as Section, "ka"), { id: "rv", type: "reviews", title: "მიმოხილვები", style });
   });
+
+  it("previews the project list and the contact section, the contact texts in the edited language", () => {
+    assert.deepEqual(toPreviewBlock({ key: "px", type: "projectsExplorer", style } as Section, "ru"), { id: "px", type: "projectsExplorer", style });
+    const contact = { key: "ct", type: "contact", detailsLabelKa: "კონტაქტი", detailsLabelEn: "Contact information", detailsLabelRu: "", formTitleKa: "მოგვწერეთ", formTitleEn: "", formTitleRu: "Напишите нам", style } as Section;
+    assert.deepEqual(toPreviewBlock(contact, "ru"), { id: "ct", type: "contact", detailsLabel: "Contact information", formTitle: "Напишите нам", style });
+    assert.deepEqual(toPreviewBlock(contact, "en"), { id: "ct", type: "contact", detailsLabel: "Contact information", formTitle: "მოგვწერეთ", style });
+  });
 });

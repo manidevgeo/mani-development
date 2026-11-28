@@ -1,8 +1,13 @@
 // Live sections: their items come from the admin's own lists (team members, services, slides,
-// projects, testimonials, reviews). Server components that read the API, so only the website
+// projects, testimonials, reviews, the project list, and the contact details and form). Server components that read the API, so only the website
 // renders them (never the live editor, which shows a placeholder card instead). Passed to
 // <PageBlocks live={renderLive}>.
 import type { ReactNode } from "react";
+import { ContactChannels } from "@/components/contact/ContactChannels";
+import { ContactDetails } from "@/components/sections/ContactDetails";
+import { ContactForm } from "@/components/sections/ContactForm";
+import { OfficeMap } from "@/components/sections/OfficeMap";
+import { ProjectsExplorer } from "@/components/sections/ProjectsExplorer";
 import { ServicesList } from "@/components/sections/ServicesList";
 import { TeamGrid } from "@/components/sections/TeamGrid";
 import { sectionPhoto } from "@/components/sections/builtin/content";
@@ -42,6 +47,10 @@ export function renderLive(block: PublicBlock, band: SectionBand): ReactNode {
       return <TestimonialsSection block={block} band={band} />;
     case "reviews":
       return <ReviewsSection block={block} band={band} />;
+    case "projectsExplorer":
+      return <ProjectsExplorerSection band={band} />;
+    case "contact":
+      return <ContactSection block={block} band={band} />;
     default:
       return null;
   }
@@ -104,6 +113,38 @@ async function ReviewsSection({ block, band }: { block: Of<"reviews">; band: Sec
   return (
     <section className={band.className} style={band.style}>
       <Reviews title={block.title} items={reviews.map((r) => ({ ...r, dateText: reviewDate.format(new Date(r.createdAt)) }))} />
+    </section>
+  );
+}
+
+// Projects and Contact.
+
+/** The project list with its filters. Read on the server (cached), so the list is in the first HTML. */
+async function ProjectsExplorerSection({ band }: { band: SectionBand }) {
+  const projects = await getProjects(await getLocale());
+  return (
+    <section className={band.className} style={band.style}>
+      <ProjectsExplorer initialProjects={projects} />
+    </section>
+  );
+}
+
+/** The contact details, channels and map beside the form. */
+function ContactSection({ block, band }: { block: Of<"contact">; band: SectionBand }) {
+  return (
+    <section className={band.className} style={band.style}>
+      <section className="shell grid gap-12 pb-[clamp(4rem,9vw,7rem)] lg:grid-cols-12 lg:gap-14">
+        {/* Direct details come first on small screens, where calling is often quicker than a form. */}
+        <aside className="space-y-8 lg:order-last lg:col-span-4 lg:col-start-9" aria-label={block.detailsLabel || undefined}>
+          <ContactDetails />
+          <ContactChannels />
+          <OfficeMap />
+        </aside>
+        <div className="lg:col-span-7 lg:row-start-1">
+          <h2 className="t-h3 mb-6">{block.formTitle}</h2>
+          <ContactForm />
+        </div>
+      </section>
     </section>
   );
 }

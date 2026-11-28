@@ -401,7 +401,9 @@ type BlockInputBase =
   | { type: "servicesOverview"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null; leadKa?: string | null; leadEn?: string | null; leadRu?: string | null; linkLabelKa?: string | null; linkLabelEn?: string | null; linkLabelRu?: string | null; mediaId?: string | null; imageKey?: string | null; imageAltKa?: string | null; imageAltEn?: string | null; imageAltRu?: string | null }
   | { type: "featuredProjects"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null }
   | { type: "testimonials"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null }
-  | { type: "reviews"; titleKa: string; titleEn?: string | null; titleRu?: string | null };
+  | { type: "reviews"; titleKa: string; titleEn?: string | null; titleRu?: string | null }
+  | { type: "projectsExplorer" }
+  | { type: "contact"; detailsLabelKa?: string | null; detailsLabelEn?: string | null; detailsLabelRu?: string | null; formTitleKa: string; formTitleEn?: string | null; formTitleRu?: string | null };
 
 /** "story" = About's story; "teaser" = Home's About part, with points, figures and a link. */
 export type FeatureLook = "story" | "teaser";
@@ -410,7 +412,7 @@ export type FeatureLook = "story" | "teaser";
  * Sections whose items come from the admin's own lists. The website draws them on the server
  * (components/sections/builtin/live.tsx); the live editor shows a placeholder card instead.
  */
-export const LIVE_TYPES = ["team", "servicesList", "slider", "servicesOverview", "featuredProjects", "testimonials", "reviews"] as const;
+export const LIVE_TYPES = ["team", "servicesList", "slider", "servicesOverview", "featuredProjects", "testimonials", "reviews", "projectsExplorer", "contact"] as const;
 export type LiveType = (typeof LIVE_TYPES)[number];
 
 export function isLiveType(type: string): type is LiveType {
@@ -449,7 +451,7 @@ type AdminBlockBase =
   | ({ id: string; images: ApiImage[] } & Extract<BlockInputBase, { type: "gallery" }>)
   | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "textImage" }>)
   | ({ id: string } & Omit<Extract<BlockInputBase, { type: "cards" }>, "items"> & { items: (CardInput & { image: ApiImage | null })[] })
-  | ({ id: string } & Extract<BlockInputBase, { type: "button" | "list" | "quote" | "divider" | "video" | "embed" | "points" | "stats" | "steps" | "faq" | "team" | "servicesList" | "hero" | "slider" | "featuredProjects" | "testimonials" | "reviews" }>)
+  | ({ id: string } & Extract<BlockInputBase, { type: "button" | "list" | "quote" | "divider" | "video" | "embed" | "points" | "stats" | "steps" | "faq" | "team" | "servicesList" | "hero" | "slider" | "featuredProjects" | "testimonials" | "reviews" | "projectsExplorer" | "contact" }>)
   | ({ id: string; image: ApiImage | null } & Omit<Extract<BlockInputBase, { type: "feature" }>, "look" | "points" | "stats"> & Required<Pick<Extract<BlockInputBase, { type: "feature" }>, "look" | "points" | "stats">>)
   | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "servicesOverview" }>)
   | { id: string; type: "columns"; columns: { items: AdminElement[] }[] };
@@ -566,7 +568,9 @@ type PublicBlockBase =
   | { id: string; type: "servicesOverview"; eyebrow: string; title: string; lead: string; linkLabel: string; image: ApiImage | null; imageKey: string | null; imageAlt: string }
   | { id: string; type: "featuredProjects"; eyebrow: string; title: string }
   | { id: string; type: "testimonials"; eyebrow: string }
-  | { id: string; type: "reviews"; title: string };
+  | { id: string; type: "reviews"; title: string }
+  | { id: string; type: "projectsExplorer" }
+  | { id: string; type: "contact"; detailsLabel: string; formTitle: string };
 
 type PublicButton = { type: "button"; items: { label: string; href: string; look: ButtonLook; newTab: boolean }[] };
 type PublicList = { type: "list"; ordered: boolean; items: string[] };
