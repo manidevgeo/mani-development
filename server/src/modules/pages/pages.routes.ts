@@ -61,7 +61,8 @@ const pageTop = (input: z.output<typeof pageInput>) => ({
 function assertHeroRule(systemKey: string | null, blocks: BlockInput[]) {
   const heroes = blocks.flatMap((block, i) => (block.type === "hero" ? [i] : []));
   if (systemKey === "home") {
-    if (heroes.length !== 1 || heroes[0] !== 0) throw fieldError("blocks", "hero_first_on_home");
+    // Shown, too: hidden, the site would fall back to an old heading the editor never shows.
+    if (heroes.length !== 1 || heroes[0] !== 0 || blocks[0]?.style?.hidden) throw fieldError("blocks", "hero_first_on_home");
   } else if (heroes.length) {
     throw fieldError("blocks", "hero_only_on_home");
   }

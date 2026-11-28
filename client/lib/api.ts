@@ -114,6 +114,12 @@ export function describeIssue(issue: FieldIssue): string {
       return "This menu already has 12 entries. Remove one first.";
     case "unsupported_embed":
       return "Paste the map's embed code from Google Maps (Share → Embed a map).";
+    case "hero_first_on_home":
+      return "The opening of the home page must stay first, shown, and only once.";
+    case "hero_only_on_home":
+      return "The home opening can only be on the home page.";
+    case "one_photo_only":
+      return "Choose either an uploaded photo or the built-in one, not both.";
     case "unsupported_video":
       return "Paste a link to one YouTube or Vimeo video.";
     case "invalid_format":

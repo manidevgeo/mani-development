@@ -388,6 +388,11 @@ describe("home sections", () => {
 
     expect((await put([hero, heading(), hero])).status).toBe(400);
 
+    // Hidden, the site would fall back to an old heading the editor never shows.
+    const hidden = await put([{ ...hero, style: { hidden: true } }, heading()]);
+    expect(hidden.status).toBe(400);
+    expect(hidden.body.error.details.fieldErrors.blocks).toEqual([{ code: "hero_first_on_home" }]);
+
     const custom = await send("post", "/api/admin/pages", page([hero]));
     expect(custom.status).toBe(400);
     expect(custom.body.error.details.fieldErrors.blocks).toEqual([{ code: "hero_only_on_home" }]);

@@ -26,3 +26,20 @@ describe("featureColumns", () => {
     }
   });
 });
+
+import { factColumns } from "./builtin-layout.ts";
+
+describe("factColumns", () => {
+  it("keeps today's three facts in one row of three", () => {
+    assert.equal(factColumns(3), "grid-cols-3");
+  });
+
+  it("keeps a fourth fact in the same row instead of wrapping it alone", () => {
+    assert.equal(factColumns(4), "grid-cols-2 sm:grid-cols-4");
+  });
+
+  it("doesn't leave empty columns for one or two facts", () => {
+    assert.equal(factColumns(2), "grid-cols-2");
+    assert.equal(factColumns(1), "grid-cols-1");
+  });
+});

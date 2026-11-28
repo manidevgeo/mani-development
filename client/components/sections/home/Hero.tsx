@@ -4,6 +4,8 @@ import { Trans } from "react-i18next";
 import { HouseViewer } from "@/components/3d/house/HouseViewer";
 import { ButtonLink } from "@/components/ui/Button";
 import { useTranslation } from "@/i18n/client";
+import { factColumns } from "@/lib/builtin-layout";
+import { cx } from "@/lib/format";
 
 /** The hero's editable texts (Home's hero section in the database). */
 export type HeroContent = {
@@ -57,7 +59,7 @@ export function Hero({ content }: { content?: HeroContent } = {}) {
             </div>
           )}
           {facts.length > 0 && (
-            <dl className="mt-10 grid grid-cols-3 gap-x-4 border-t border-line pt-5 sm:gap-x-6">
+            <dl className={cx("mt-10 grid gap-x-4 border-t border-line pt-5 sm:gap-x-6", factColumns(facts.length))}>
               {facts.map(({ label, value }, i) => (
                 <div key={i}>
                   <dt className="t-meta text-muted">{label}</dt>
