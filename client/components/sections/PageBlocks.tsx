@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { RichText } from "@/components/RichText";
+import type { TextEditing } from "@/components/live-edit/TextEditing";
 import { Gallery } from "@/components/sections/Gallery";
 import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { Img } from "@/components/ui/Img";
@@ -10,6 +11,7 @@ import { isAllowedFrameSrc } from "@/lib/embeds";
 import { cx } from "@/lib/format";
 import { isSafeHref } from "@/lib/richtext";
 import { FaqSection, FeatureSection, HeroSection, PointsSection, StatsSection, StepsSection } from "@/components/sections/builtin/content";
+import { LiveHeadings } from "@/components/sections/builtin/live-headings";
 import { ALIGN_CLASS, LINES_CLASS, PADDING_CLASS, SURFACE_CLASS, cleanSectionStyle, sectionColorStyle, type Align, type Width } from "@/lib/style";
 
 /**
@@ -113,26 +115,28 @@ type BodyProps = {
   align: Align;
   /** On the black band: light buttons and muted text. */
   night?: boolean;
+  /** The live editor only: the built-in section types' texts are edited in place. */
+  ed?: TextEditing;
 };
 
 /**
  * A section's content, or null when it has nothing to show. A plain function (no hooks), so the
  * live editor can render the same thing for its previews.
  */
-export function BlockBody({ block, pageTitle, align, night = false }: BodyProps): ReactNode {
+export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyProps): ReactNode {
   switch (block.type) {
     case "feature":
-      return FeatureSection({ block, night });
+      return FeatureSection({ block, night, ed });
     case "points":
-      return PointsSection({ block, night });
+      return PointsSection({ block, night, ed });
     case "stats":
-      return StatsSection({ block, night });
+      return StatsSection({ block, night, ed });
     case "steps":
-      return StepsSection({ block, night });
+      return StepsSection({ block, night, ed });
     case "faq":
-      return FaqSection({ block, night });
+      return FaqSection({ block, night, ed });
     case "hero":
-      return HeroSection({ block });
+      return HeroSection({ block, ed });
     case "team":
     case "servicesList":
     case "slider":
@@ -141,7 +145,8 @@ export function BlockBody({ block, pageTitle, align, night = false }: BodyProps)
     case "testimonials":
     case "reviews":
       // On the website, StyledSection hands live sections to the page's live renderer instead.
-      return <LivePlaceholder type={block.type} />;
+      // While editing, the section's own texts show around the placeholder.
+      return ed ? LiveHeadings({ block, ed, placeholder: <LivePlaceholder type={block.type} bare /> }) : <LivePlaceholder type={block.type} />;
     case "heading":
       if (!block.text) return null;
       return block.level === 2 ? <h2 className="t-h2">{block.text}</h2> : <h3 className="t-h3">{block.text}</h3>;
@@ -277,8 +282,9 @@ const LIVE_LABEL: Record<LiveType, string> = {
   reviews: "Visitor reviews appear here, with the form to write one. Approve them under Reviews in the admin panel.",
 };
 
-function LivePlaceholder({ type }: { type: LiveType }) {
-  return <p className="shell border border-dashed border-line-strong py-10 text-center text-[0.9rem] text-muted">{LIVE_LABEL[type]}</p>;
+/** `bare`: inside a layout that has its own page margins. */
+function LivePlaceholder({ type, bare }: { type: LiveType; bare?: boolean }) {
+  return <p className={cx(!bare && "shell", "border border-dashed border-line-strong py-10 text-center text-[0.9rem] text-muted")}>{LIVE_LABEL[type]}</p>;
 }
 
 const LINE_MARGIN: Record<Size3, string> = { small: "my-2", medium: "my-6", large: "my-12" };

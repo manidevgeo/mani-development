@@ -22,7 +22,6 @@ import {
   type Section,
   type SectionType,
 } from "@/components/admin/PageSections";
-import { InlineRichText } from "@/components/admin/RichTextEditor";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { PageColorsPanel, SectionStylePanel } from "@/components/admin/StyleControls";
 import { BlockBody, KIND, blockAlign, containerClass } from "@/components/sections/PageBlocks";
@@ -32,16 +31,16 @@ import { Field, Input, Select } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
-import { api, errorsFrom, type AdminPage, type ApiImage, type PageInput, type RichTextDoc } from "@/lib/api";
+import { api, errorsFrom, type AdminPage, type ApiImage, type PageInput } from "@/lib/api";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/format";
 import { toPreviewBlock } from "@/lib/section-preview";
 import { ALIGN_CLASS, CHROME_STYLE, PADDING_CLASS, SURFACE_CLASS, cleanPageStyle, pageColorStyle, sectionColorStyle, type PageStyle, type SectionStyle } from "@/lib/style";
 import { InlineText } from "./InlineText";
+import { LANG_NAME, RichField, makeTextEditing } from "./TextEditing";
 
 type Lang = Locale;
 
-const LANG_NAME: Record<Lang, string> = { ka: "Georgian", en: "English", ru: "Russian" };
 /** The Georgian, English or Russian value, for the language being edited. */
 const inLang = <T,>(lang: Lang, ka: T, en: T, ru: T): T => (lang === "ka" ? ka : lang === "en" ? en : ru);
 
@@ -936,21 +935,35 @@ function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSection
       );
     }
     default:
-      return <PreviewSection section={s} lang={lang} onEdit={onStyle} />;
+      return <PreviewSection section={s} lang={lang} update={update} onEdit={onStyle} />;
   }
 }
 
-/** A section type edited in the side panel: its real look (or a placeholder for frames) and an edit button. */
-function PreviewSection({ section: s, lang, onEdit }: { section: Section; lang: Lang; onEdit: () => void }) {
-  const preview = toPreviewBlock(s, lang);
+/**
+ * Built-in section types whose texts are edited in place, inside the website's own layout. Their
+ * other settings (photo, look, links, adding or removing items) are in the side panel.
+ */
+const EDITED_IN_PLACE = new Set<SectionType>(["hero", "feature", "points", "stats", "steps", "faq", "team", "slider", "servicesOverview", "featuredProjects", "testimonials", "reviews"]);
+
+/**
+ * A section type edited in the side panel: its real look (or a placeholder for frames) and an edit
+ * button. The built-in types' texts are edited right in that look.
+ */
+function PreviewSection({ section: s, lang, update, onEdit }: { section: Section; lang: Lang; update: (patch: Partial<Section>) => void; onEdit: () => void }) {
+  const inPlace = EDITED_IN_PLACE.has(s.type);
+  const preview = toPreviewBlock(s, lang, { editing: inPlace });
   const frame = s.type === "video" ? `Video: ${s.url.trim() || "no link yet"}` : s.type === "embed" ? `Map: ${inLang(lang, s.titleKa, s.titleEn || s.titleKa, s.titleRu || s.titleEn || s.titleKa) || "no map yet"}` : null;
-  const body = preview ? BlockBody({ block: preview, pageTitle: "", align: s.style.align, night: s.style.surface === "night" }) : null;
+  const ed = inPlace ? makeTextEditing(s, lang, update) : undefined;
+  const body = preview ? BlockBody({ block: preview, pageTitle: "", align: s.style.align, night: s.style.surface === "night", ed }) : null;
   return (
     <div>
       {frame ? (
         <div className="grid aspect-video place-items-center border border-dashed border-line-strong bg-paper-2 px-4 text-center text-[0.9rem] text-muted">
           <p className="max-w-full truncate">{frame}</p>
         </div>
+      ) : body && ed ? (
+        // Editable in place: its links and buttons are drawn as plain text, so nothing leaves the editor.
+        body
       ) : body ? (
         // A preview only: its links and buttons must not leave the editor (unsaved changes would be lost).
         <div inert className="pointer-events-none select-none">
@@ -967,20 +980,6 @@ function PreviewSection({ section: s, lang, onEdit }: { section: Section; lang: 
       >
         <SlidersHorizontal aria-hidden className="size-4" /> Edit this section
       </button>
-    </div>
-  );
-}
-
-/** Rich text in place, with a note when English or Russian is empty (visitors then see the fallback text). */
-function RichField({ value, onChange, lang, kaEmpty, className }: { value: RichTextDoc | null; onChange: (d: RichTextDoc | null) => void; lang: Lang; kaEmpty: boolean; className: string }) {
-  return (
-    <div>
-      {lang !== "ka" && !value && (
-        <p style={CHROME_STYLE} className="mb-2 inline-block rounded-full bg-paper-2 px-3 py-1 text-[0.75rem] text-muted">
-          {lang === "ru" ? "Empty = English text is shown (or Georgian)." : kaEmpty ? "Empty in both languages" : "English is empty: visitors see the Georgian text"}
-        </p>
-      )}
-      <InlineRichText value={value} onChange={onChange} lang={lang} label={`Text (${LANG_NAME[lang]})`} className={className} />
     </div>
   );
 }

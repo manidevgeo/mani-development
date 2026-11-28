@@ -69,14 +69,15 @@ export function ButtonLink({
   );
 }
 
+/** The look of a TextLink (also used by the live editor for a link's label edited in place). */
+export const textLinkClass = (className?: string) =>
+  cx("inline-flex items-center border-b border-gold pb-1 text-[0.95rem] font-medium transition-colors hover:border-current", className);
+
 /** Understated underlined text link, used in editorial sections. */
 export function TextLink({ className, children, ...rest }: ComponentProps<typeof Link>) {
   return (
     <Link
-      className={cx(
-        "inline-flex items-center border-b border-gold pb-1 text-[0.95rem] font-medium transition-colors hover:border-current",
-        className,
-      )}
+      className={textLinkClass(className)}
       {...rest}
     >
       {children}

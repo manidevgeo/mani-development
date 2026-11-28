@@ -51,10 +51,16 @@ function previewElement(e: Element, lang: Locale): PublicElement | null {
   }
 }
 
-/** What a visitor would see for this section in `lang`, or null (nothing to show, or a video/map frame). */
-export function toPreviewBlock(section: Section, lang: Locale): PublicBlock | null {
+/**
+ * What a visitor would see for this section in `lang`, or null (nothing to show, or a video/map frame).
+ * `editing`: for the live editor's in-place editing of the built-in section types. Nothing is left
+ * out (empty texts, items, links and buttons stay, so they show as placeholders and the items line
+ * up with the editor's), and these types are never null.
+ */
+export function toPreviewBlock(section: Section, lang: Locale, { editing = false }: { editing?: boolean } = {}): PublicBlock | null {
   const base = { id: section.key, style: section.style };
   const t = (ka: string, en: string, ru: string) => pickText(lang, ka, en, ru);
+  const link = (label: string, href: string) => (editing ? { label, href: href.trim() } : labelledLink(label, href));
   switch (section.type) {
     case "heading":
     case "text":
@@ -107,7 +113,7 @@ export function toPreviewBlock(section: Section, lang: Locale): PublicBlock | nu
     case "feature": {
       const doc = pickDoc(lang, section.docKa, section.docEn, section.docRu);
       const title = t(section.titleKa, section.titleEn, section.titleRu);
-      if (!doc && !title) return null;
+      if (!doc && !title && !editing) return null;
       return {
         ...base,
         type: "feature",
@@ -123,7 +129,7 @@ export function toPreviewBlock(section: Section, lang: Locale): PublicBlock | nu
         look: section.look,
         points: section.points.map((i) => ({ title: t(i.titleKa, i.titleEn, i.titleRu), body: t(i.bodyKa, i.bodyEn, i.bodyRu) })),
         stats: section.stats.map((i) => ({ value: t(i.valueKa, i.valueEn, i.valueRu), label: t(i.labelKa, i.labelEn, i.labelRu) })),
-        link: labelledLink(t(section.linkLabelKa, section.linkLabelEn, section.linkLabelRu), section.linkHref),
+        link: link(t(section.linkLabelKa, section.linkLabelEn, section.linkLabelRu), section.linkHref),
       };
     }
     case "hero":
@@ -132,8 +138,8 @@ export function toPreviewBlock(section: Section, lang: Locale): PublicBlock | nu
         type: "hero",
         title: t(section.titleKa, section.titleEn, section.titleRu),
         lead: t(section.leadKa, section.leadEn, section.leadRu),
-        primary: labelledLink(t(section.primaryLabelKa, section.primaryLabelEn, section.primaryLabelRu), section.primaryHref),
-        secondary: labelledLink(t(section.secondaryLabelKa, section.secondaryLabelEn, section.secondaryLabelRu), section.secondaryHref),
+        primary: link(t(section.primaryLabelKa, section.primaryLabelEn, section.primaryLabelRu), section.primaryHref),
+        secondary: link(t(section.secondaryLabelKa, section.secondaryLabelEn, section.secondaryLabelRu), section.secondaryHref),
         facts: section.facts.map((i) => ({ label: t(i.labelKa, i.labelEn, i.labelRu), value: t(i.valueKa, i.valueEn, i.valueRu) })),
       };
     case "servicesOverview":

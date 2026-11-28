@@ -265,6 +265,45 @@ describe("toPreviewBlock", () => {
     assert.deepEqual(preview.link, { label: "More", href: "/about" });
   });
 
+  it("keeps an empty story, its empty link and the hero's empty buttons while editing", () => {
+    const blank = (name: string) => ({ [`${name}Ka`]: "", [`${name}En`]: "", [`${name}Ru`]: "" });
+    const story = {
+      key: "f",
+      type: "feature",
+      image: null,
+      imageKey: null,
+      imageSide: "left",
+      ...blank("imageAlt"),
+      ...blank("eyebrow"),
+      ...blank("title"),
+      docKa: null,
+      docEn: null,
+      docRu: null,
+      ...blank("quote"),
+      ...blank("quoteSource"),
+      look: "teaser",
+      points: [{ key: "p", titleKa: "", titleEn: "", titleRu: "", bodyKa: "", bodyEn: "", bodyRu: "" }],
+      stats: [],
+      ...blank("linkLabel"),
+      linkHref: "",
+      style,
+    } as unknown as Section;
+    assert.equal(toPreviewBlock(story, "en"), null);
+    const editing = toPreviewBlock(story, "en", { editing: true });
+    assert.ok(editing && editing.type === "feature");
+    assert.deepEqual(editing.link, { label: "", href: "" });
+    assert.deepEqual(editing.points, [{ title: "", body: "" }]);
+
+    const hero = { key: "h", type: "hero", ...blank("title"), ...blank("lead"), ...blank("primaryLabel"), primaryHref: "/contact", ...blank("secondaryLabel"), secondaryHref: "", facts: [], style } as unknown as Section;
+    const shown = toPreviewBlock(hero, "ru");
+    assert.ok(shown && shown.type === "hero");
+    assert.equal(shown.primary, null);
+    const edited = toPreviewBlock(hero, "ru", { editing: true });
+    assert.ok(edited && edited.type === "hero");
+    assert.deepEqual(edited.primary, { label: "", href: "/contact" });
+    assert.deepEqual(edited.secondary, { label: "", href: "" });
+  });
+
   it("previews the home live sections so the editor shows their placeholder", () => {
     const featured = { key: "fp", type: "featuredProjects", eyebrowKa: "პროექტები", eyebrowEn: "Projects", eyebrowRu: "", titleKa: "რჩეული", titleEn: "", titleRu: "Избранное", style } as Section;
     assert.deepEqual(toPreviewBlock(featured, "ru"), { id: "fp", type: "featuredProjects", eyebrow: "Projects", title: "Избранное", style });
