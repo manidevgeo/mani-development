@@ -49,9 +49,11 @@ function initials(name: string) {
  * fills while it waits for the next move. Two cards show side by side where there is room and there
  * are at least three reviews, otherwise one wide card. Card widths come from CSS, so the server render
  * (which can't know the screen) already lays out correctly; only the offset uses `visible`.
+ * `title`: the heading from the database; without it, the built-in text.
  */
-export function Reviews({ items }: { items: ReviewItem[] }) {
+export function Reviews({ items, title: titleText }: { items: ReviewItem[]; title?: string }) {
   const { t } = useTranslation("home");
+  const title = titleText ?? t("reviews.title");
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   /** Kept while the dialog is closed, so an accidental Escape or outside click doesn't lose the text. */
@@ -113,7 +115,7 @@ export function Reviews({ items }: { items: ReviewItem[] }) {
       <div className="shell grid gap-10 lg:grid-cols-12 lg:gap-x-10">
         <div className="flex flex-col items-start lg:col-span-4">
           <h2 id="reviews-title" className="t-h2">
-            {t("reviews.title")}
+            {title}
           </h2>
           {count > 0 ? (
             <div className="mt-6 flex items-center gap-4">
@@ -132,7 +134,7 @@ export function Reviews({ items }: { items: ReviewItem[] }) {
         </div>
 
         {count > 0 && (
-          <div className="min-w-0 lg:col-span-8" aria-roledescription={t("reviews.carousel")} aria-label={t("reviews.title")} {...pauseProps}>
+          <div className="min-w-0 lg:col-span-8" aria-roledescription={t("reviews.carousel")} aria-label={title} {...pauseProps}>
             <div
               className={cx(
                 "-mx-2.5 touch-pan-y overflow-hidden",

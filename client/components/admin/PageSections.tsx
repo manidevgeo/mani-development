@@ -439,6 +439,9 @@ function bodyFromBlock(b: AdminBlock | AdminElement): SectionBody {
       return { key, type: "team", ...load3("eyebrow", b), ...load3("title", b) };
     case "servicesList":
       return { key, type: "servicesList" };
+    default:
+      // Temporary: Home's section types get their editor forms in the next task.
+      throw new Error(`No editor for the section type "${b.type}" yet.`);
   }
 }
 

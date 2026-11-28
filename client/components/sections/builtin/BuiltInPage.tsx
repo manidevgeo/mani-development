@@ -10,7 +10,7 @@ import { fetchPage } from "@/lib/public-api";
 import { cleanPageStyle, pageColorStyle } from "@/lib/style";
 
 /**
- * A built-in page (About, Services, …) drawn from its sections in the database, with in-place
+ * A built-in page (Home, About, Services, …) drawn from its sections in the database, with in-place
  * editing for a signed-in admin. When the API can't be reached and no copy of the page is cached
  * yet, the site's error page offers a retry (no second, fixed copy of the layout in code).
  *
@@ -36,8 +36,10 @@ async function BuiltInContent({ slug }: { slug: string }) {
   return (
     <EditablePage pageId={page.id}>
       <div style={colors} className={colors ? "page-has-colors" : undefined}>
-        {/* `||`/`??`: an older API (mid-deploy) has no headline or eyebrow yet. */}
-        <PageIntro eyebrow={page.eyebrow ?? ""} title={page.headline || page.title} lead={page.intro || undefined} />
+        {/* Home opens with its hero, which holds the page's h1. `||`/`??`: an older API (mid-deploy) has no headline or eyebrow yet. */}
+        {page.blocks[0]?.type !== "hero" && (
+          <PageIntro eyebrow={page.eyebrow ?? ""} title={page.headline || page.title} lead={page.intro || undefined} />
+        )}
         <PageBlocks blocks={page.blocks} pageTitle={page.title} flush live={renderLive} />
       </div>
     </EditablePage>

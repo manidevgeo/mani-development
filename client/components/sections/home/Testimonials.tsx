@@ -12,8 +12,9 @@ const controlClass =
  * Published testimonials (read on the server, see the homepage), one at a time. On large screens
  * the label and counter sit top-left with the arrows pinned bottom-left beside the quote; on
  * smaller screens the arrows follow the quote, so it is read before the controls.
+ * `eyebrow`: the label from the database; without it, the built-in text.
  */
-export function Testimonials({ items }: { items: PublicTestimonial[] }) {
+export function Testimonials({ items, eyebrow }: { items: PublicTestimonial[]; eyebrow?: string }) {
   const { t: tr } = useTranslation("home");
   const [index, setIndex] = useState(0);
   if (!items.length) return null;
@@ -26,7 +27,7 @@ export function Testimonials({ items }: { items: PublicTestimonial[] }) {
       <div className="shell grid gap-8 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-8">
         <div className="lg:col-span-3">
           <p className="t-eyebrow text-muted" id="testimonials-title">
-            {tr("testimonials.eyebrow")}
+            {eyebrow ?? tr("testimonials.eyebrow")}
           </p>
           <p className="t-meta mt-4 text-muted tabular-nums" aria-live="polite">
             {i + 1} / {items.length}

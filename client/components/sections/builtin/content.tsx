@@ -4,11 +4,14 @@
 import { Plus } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { RichText } from "@/components/RichText";
+import { AboutSection } from "@/components/sections/home/AboutSection";
+import { Hero } from "@/components/sections/home/Hero";
 import { Img } from "@/components/ui/Img";
-import type { PublicBlock } from "@/lib/api";
+import type { ApiImage, PublicBlock } from "@/lib/api";
 import { builtInImage } from "@/lib/builtin-images";
 import { featureColumns } from "@/lib/builtin-layout";
 import { cx } from "@/lib/format";
+import { isSafeHref } from "@/lib/richtext";
 
 type Of<T extends PublicBlock["type"]> = Extract<PublicBlock, { type: T }>;
 
@@ -18,12 +21,48 @@ function Eyebrow({ text, night }: { text: string; night: boolean }) {
   return text ? <p className={cx("t-eyebrow", night ? "text-night-muted" : "text-muted")}>{text}</p> : null;
 }
 
-/** Story-like section: a photo beside a title, paragraphs and an optional quote (About › Story). */
+/** A section's photo: the uploaded one, else the website's own photo named by its key, else none. */
+export function sectionPhoto(image: ApiImage | null, imageKey: string | null, imageAlt: string): { src: string; alt: string } | null {
+  if (image) return { src: image.src, alt: image.alt };
+  const b = builtInImage(imageKey);
+  return b ? { src: b.src, alt: imageAlt } : null;
+}
+
+/** A link from the database, kept only when its address is on the safe list. */
+const safeLink = (link: { label: string; href: string } | null) => (link && link.label && isSafeHref(link.href) ? link : null);
+
+/** Home's opening (a client component: its 3D house runs in the browser). */
+export function HeroSection({ block }: { block: Of<"hero"> }): ReactNode {
+  return (
+    <Hero
+      content={{ title: block.title, lead: block.lead, primary: safeLink(block.primary), secondary: safeLink(block.secondary), facts: block.facts }}
+    />
+  );
+}
+
+/**
+ * Story-like section: a photo beside a title, paragraphs and an optional quote (About › Story).
+ * The "teaser" look is Home's About part instead, with its points, figures and link.
+ */
 export function FeatureSection({ block, night }: { block: Of<"feature">; night: boolean }): ReactNode {
-  const photo = block.image ? { src: block.image.src, alt: block.image.alt } : (() => {
-    const b = builtInImage(block.imageKey);
-    return b ? { src: b.src, alt: block.imageAlt } : null;
-  })();
+  const photo = sectionPhoto(block.image, block.imageKey, block.imageAlt);
+  if (block.look === "teaser") {
+    return (
+      <AboutSection
+        content={{
+          image: photo,
+          imageSide: block.imageSide,
+          eyebrow: block.eyebrow,
+          title: block.title,
+          doc: block.doc,
+          // `?? []`: an older API (mid-deploy) sends none.
+          points: block.points ?? [],
+          stats: block.stats ?? [],
+          link: safeLink(block.link ?? null),
+        }}
+      />
+    );
+  }
   const columns = featureColumns(photo !== null, block.imageSide);
   return (
     <div className={cx("shell grid gap-10 pb-[clamp(4rem,9vw,7rem)] lg:grid-cols-12")}>

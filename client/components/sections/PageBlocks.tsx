@@ -5,11 +5,11 @@ import { RichText } from "@/components/RichText";
 import { Gallery } from "@/components/sections/Gallery";
 import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { Img } from "@/components/ui/Img";
-import type { ButtonLook, PublicBlock, PublicElement, Size3 } from "@/lib/api";
+import { isLiveType, type ButtonLook, type PublicBlock, type PublicElement, type Size3 } from "@/lib/api";
 import { isAllowedFrameSrc } from "@/lib/embeds";
 import { cx } from "@/lib/format";
 import { isSafeHref } from "@/lib/richtext";
-import { FaqSection, FeatureSection, PointsSection, StatsSection, StepsSection } from "@/components/sections/builtin/content";
+import { FaqSection, FeatureSection, HeroSection, PointsSection, StatsSection, StepsSection } from "@/components/sections/builtin/content";
 import { ALIGN_CLASS, LINES_CLASS, PADDING_CLASS, SURFACE_CLASS, cleanSectionStyle, sectionColorStyle, type Align, type Width } from "@/lib/style";
 
 /**
@@ -64,6 +64,13 @@ export const KIND: Record<PublicBlock["type"], Kind> = {
   faq: "bleed",
   team: "bleed",
   servicesList: "bleed",
+  // Home's sections, likewise.
+  hero: "bleed",
+  slider: "bleed",
+  servicesOverview: "bleed",
+  featuredProjects: "bleed",
+  testimonials: "bleed",
+  reviews: "bleed",
 };
 
 export function containerClass(width: Width, kind: Kind): string {
@@ -87,7 +94,7 @@ function StyledSection({ block, pageTitle, live }: { block: PublicBlock; pageTit
     className: cx(SURFACE_CLASS[style.surface], LINES_CLASS[style.lines], PADDING_CLASS[style.padding], ALIGN_CLASS[style.align]),
     style: sectionColorStyle(style),
   };
-  if (live && (block.type === "team" || block.type === "servicesList")) return live(block, band);
+  if (live && isLiveType(block.type)) return live(block, band);
   const content = BlockBody({ block, pageTitle, align: style.align, night: style.surface === "night" });
   if (content === null) return null;
   return (
@@ -124,6 +131,8 @@ export function BlockBody({ block, pageTitle, align, night = false }: BodyProps)
       return StepsSection({ block, night });
     case "faq":
       return FaqSection({ block, night });
+    case "hero":
+      return HeroSection({ block });
     case "team":
     case "servicesList":
       // On the website, StyledSection hands live sections to the page's live renderer instead.

@@ -114,6 +114,11 @@ export function toPreviewBlock(section: Section, lang: Locale): PublicBlock | nu
         doc: doc ?? { type: "doc", content: [] },
         quote: t(section.quoteKa, section.quoteEn, section.quoteRu),
         quoteSource: t(section.quoteSourceKa, section.quoteSourceEn, section.quoteSourceRu),
+        // Temporary until the editor forms learn the teaser look (next task).
+        look: "story",
+        points: [],
+        stats: [],
+        link: null,
       };
     }
     case "points":
