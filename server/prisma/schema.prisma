@@ -581,6 +581,12 @@ enum BlockType {
   faq
   team
   servicesList @map("services-list")
+  hero
+  slider
+  servicesOverview @map("services-overview")
+  featuredProjects @map("featured-projects")
+  testimonials
+  reviews
 
   @@map("block_type")
 }

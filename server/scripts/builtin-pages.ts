@@ -5,7 +5,9 @@
  * reproduce each built-in page, so the first version stored in the database looks exactly like the
  * fixed page it replaces. Run once per page group to write a migration:
  *
- *   npx tsx scripts/builtin-pages.ts <migration-folder-name>
+ *   npx tsx scripts/builtin-pages.ts [about-services | home] <migration-folder-name>
+ *
+ * The group defaults to about-services (Part A).
  */
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const LOCALES = ["ka", "en", "ru"] as const;
 type Locale = (typeof LOCALES)[number];
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- the language files' own shape
-type Texts = Record<Locale, { about: Json; services: Json; company: Json }>;
+type Texts = Record<Locale, { about: Json; services: Json; company: Json; home: Json }>;
 type Section = Record<string, unknown> & { type: string };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -22,7 +24,9 @@ const LOCALE_DIR = join(HERE, "..", "..", "client", "i18n", "locales");
 
 export function loadLocales(dir = LOCALE_DIR): Texts {
   const read = (locale: Locale, ns: string) => JSON.parse(readFileSync(join(dir, locale, `${ns}.json`), "utf8"));
-  return Object.fromEntries(LOCALES.map((l) => [l, { about: read(l, "about"), services: read(l, "services"), company: read(l, "company") }])) as Texts;
+  return Object.fromEntries(
+    LOCALES.map((l) => [l, { about: read(l, "about"), services: read(l, "services"), company: read(l, "company"), home: read(l, "home") }]),
+  ) as Texts;
 }
 
 /** The website marks a stressed phrase with <em> in some titles; the database stores plain text. */
@@ -148,6 +152,54 @@ export function servicesSections(t: Texts): Section[] {
   ];
 }
 
+/** Home: the hero holds the page's heading, so the page's own top fields stay empty. */
+export function homeSections(t: Texts): Section[] {
+  return [
+    {
+      type: "hero",
+      ...tri("title", t, (x) => x.home.hero.title),
+      ...tri("lead", t, (x) => x.home.hero.lead),
+      ...tri("primaryLabel", t, (x) => x.home.hero.primaryCta),
+      primaryHref: "/contact",
+      ...tri("secondaryLabel", t, (x) => x.home.hero.secondaryCta),
+      secondaryHref: "/projects",
+      facts: list(t, (x) => x.company.heroFacts, (at) => ({ ...triFrom("label", at, "label"), ...triFrom("value", at, "value") })),
+      style: style(),
+    },
+    { type: "slider", style: style() },
+    {
+      type: "servicesOverview",
+      ...tri("eyebrow", t, (x) => x.home.services.eyebrow),
+      ...tri("title", t, (x) => x.home.services.title),
+      ...tri("lead", t, (x) => x.home.services.lead),
+      ...tri("linkLabel", t, (x) => x.home.services.link),
+      imageKey: "villa-modern-white",
+      ...tri("imageAlt", t, (x) => x.home.services.imageAlt),
+      style: style(),
+    },
+    { type: "featuredProjects", ...tri("eyebrow", t, (x) => x.home.featured.eyebrow), ...tri("title", t, (x) => x.home.featured.title), style: style() },
+    {
+      type: "feature",
+      look: "teaser",
+      imageSide: "left",
+      imageKey: "site-team",
+      ...tri("imageAlt", t, (x) => x.home.about.imageAlt),
+      ...tri("eyebrow", t, (x) => x.home.about.eyebrow),
+      ...tri("title", t, (x) => x.home.about.title),
+      docKa: doc([t.ka.home.about.body]),
+      docEn: doc([t.en.home.about.body]),
+      docRu: doc([t.ru.home.about.body]),
+      points: list(t, (x) => x.company.pillars, (at) => ({ ...triFrom("title", at, "title"), ...triFrom("body", at, "body") })),
+      stats: list(t, (x) => x.company.stats, (at) => ({ ...triFrom("value", at, "value"), ...triFrom("label", at, "label") })),
+      ...tri("linkLabel", t, (x) => x.home.about.link),
+      linkHref: "/about",
+      style: style(),
+    },
+    { type: "testimonials", ...tri("eyebrow", t, (x) => x.home.testimonials.eyebrow), style: style() },
+    { type: "reviews", ...tri("title", t, (x) => x.home.reviews.title), style: style() },
+  ];
+}
+
 const sqlText = (value: string) => `'${value.replace(/'/g, "''")}'`;
 const sqlJson = (value: unknown) => `${sqlText(JSON.stringify(value))}::jsonb`;
 
@@ -164,18 +216,26 @@ const COLUMN: Record<string, string> = {
   introRu: "intro_ru",
 };
 
+/** The database names of the section types whose API name differs (schema.prisma, enum BlockType). */
+const DB_TYPE: Record<string, string> = {
+  textImage: "text-image",
+  servicesList: "services-list",
+  servicesOverview: "services-overview",
+  featuredProjects: "featured-projects",
+};
+
 function pageSql(systemKey: string, top: Record<string, string>, sections: Section[]): string {
   const page = `(SELECT "id" FROM "pages" WHERE "system_key" = ${sqlText(systemKey)})`;
   const sets = Object.entries(top).map(([field, value]) => `"${COLUMN[field]}" = ${sqlText(value)}`);
   const lines = [
     `-- ${systemKey}: today's fixed page, as sections.`,
-    `UPDATE "pages" SET ${sets.join(", ")} WHERE "system_key" = ${sqlText(systemKey)};`,
+    ...(sets.length ? [`UPDATE "pages" SET ${sets.join(", ")} WHERE "system_key" = ${sqlText(systemKey)};`] : []),
     // Sections an admin added before this change keep their order, after the new ones.
     `UPDATE "content_blocks" SET "position" = "position" + ${sections.length} WHERE "page_id" = ${page};`,
   ];
   sections.forEach((section, position) => {
     const { type, ...data } = section;
-    const dbType = type === "servicesList" ? "services-list" : type;
+    const dbType = DB_TYPE[type] ?? type;
     lines.push(
       `INSERT INTO "content_blocks" ("id", "page_id", "position", "type", "data") SELECT gen_random_uuid(), "id", ${position}, ${sqlText(dbType)}, ${sqlJson(data)} FROM "pages" WHERE "system_key" = ${sqlText(systemKey)};`,
     );
@@ -188,11 +248,19 @@ export function migrationSql(t: Texts): string {
   return [pageSql("about", aboutTop(t), aboutSections(t)), pageSql("services", servicesTop(t), servicesSections(t))].join("\n\n") + "\n";
 }
 
+/** The migration that fills Home (Part B). Home's own top fields stay empty: the hero holds its heading. */
+export function homeMigrationSql(t: Texts): string {
+  return pageSql("home", {}, homeSections(t)) + "\n";
+}
+
+const GROUPS: Record<string, (t: Texts) => string> = { "about-services": migrationSql, home: homeMigrationSql };
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const name = process.argv[2];
-  if (!name) throw new Error("Give the migration folder name, e.g. 20261128000000_builtin_about_services");
+  const [first, second] = process.argv.slice(2);
+  const [group, name] = first && first in GROUPS ? [first, second] : ["about-services", first];
+  if (!name) throw new Error("Give the page group and the migration folder name, e.g. home 20261128160000_builtin_home");
   const folder = join(HERE, "..", "prisma", "migrations", name);
   mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, "migration.sql"), migrationSql(loadLocales()));
+  writeFileSync(join(folder, "migration.sql"), GROUPS[group]!(loadLocales()));
   console.log(`Wrote ${join(folder, "migration.sql")}`);
 }

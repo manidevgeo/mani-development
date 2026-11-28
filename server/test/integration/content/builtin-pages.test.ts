@@ -36,4 +36,35 @@ describe("built-in pages after the migration", () => {
       expect(page.blocks[1].style).toMatchObject({ surface: "night", padding: "none" });
     }
   });
+
+  it("Home comes from the database, in each language's own words", async () => {
+    for (const locale of ["ka", "en", "ru"]) {
+      const home = json(locale, "home");
+      const company = json(locale, "company");
+      const page = (await request(app).get(`/api/public/pages/home?locale=${locale}`)).body;
+      expect(page.blocks.map((b: { type: string }) => b.type)).toEqual(["hero", "slider", "servicesOverview", "featuredProjects", "feature", "testimonials", "reviews"]);
+      const [hero, , services, featured, about, testimonials, reviews] = page.blocks;
+      expect(hero).toMatchObject({
+        title: plain(home.hero.title),
+        lead: home.hero.lead,
+        primary: { label: home.hero.primaryCta, href: "/contact" },
+        secondary: { label: home.hero.secondaryCta, href: "/projects" },
+        style: { padding: "none" },
+      });
+      expect(hero.facts).toEqual(company.heroFacts.map((f: { label: string; value: string }) => ({ label: f.label, value: f.value })));
+      expect(services).toMatchObject({ title: home.services.title, linkLabel: home.services.link, imageKey: "villa-modern-white", imageAlt: home.services.imageAlt });
+      expect(featured).toMatchObject({ eyebrow: home.featured.eyebrow, title: home.featured.title });
+      expect(about).toMatchObject({ look: "teaser", imageKey: "site-team", title: home.about.title, link: { label: home.about.link, href: "/about" } });
+      expect(about.points.map((p: { title: string }) => p.title)).toEqual(company.pillars.map((p: { title: string }) => p.title));
+      expect(about.stats).toHaveLength(company.stats.length);
+      expect(testimonials).toMatchObject({ eyebrow: home.testimonials.eyebrow });
+      expect(reviews).toMatchObject({ title: home.reviews.title });
+    }
+  });
+
+  it("Home keeps no headline of its own, so the hero holds the page's heading", async () => {
+    const page = (await request(app).get("/api/public/pages/home?locale=ru")).body;
+    expect(page.eyebrow).toBe("");
+    expect(page.headline).toBe(page.title);
+  });
 });

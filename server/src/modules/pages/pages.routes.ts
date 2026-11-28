@@ -8,6 +8,7 @@ import { parse } from "../../lib/validate.js";
 import {
   assertPageSlugAllowed,
   assertReadyImages,
+  fieldError,
   isUniqueViolation,
   localeQuery,
   optionalText,
@@ -19,7 +20,7 @@ import { pageStyle, pageStyleInput } from "../content/style.js";
 import { pick, toImage } from "../media/media.serialize.js";
 import { customPagePath, recordAddressChange } from "../content/redirects.js";
 import { adminSeo, publicSeo, seoColumns, seoInput } from "../content/seo.js";
-import { blockInput, blocksInclude, imageIdsOf, toAdminBlock, toPublicBlock, writeBlocks } from "./blocks.js";
+import { blockInput, blocksInclude, imageIdsOf, toAdminBlock, toPublicBlock, writeBlocks, type BlockInput } from "./blocks.js";
 import { applyMenu, menuInput, readMenu } from "./menu.js";
 
 /** Pages with ordered sections and their menu placement (docs/API_CONTRACTS.md §8.1, §8.3, §8.4). */
@@ -55,6 +56,16 @@ const pageTop = (input: z.output<typeof pageInput>) => ({
   headlineEn: input.headlineEn,
   headlineRu: input.headlineRu,
 });
+
+/** Home's opening (the hero) is always its first section, exactly once, and appears on no other page. */
+function assertHeroRule(systemKey: string | null, blocks: BlockInput[]) {
+  const heroes = blocks.flatMap((block, i) => (block.type === "hero" ? [i] : []));
+  if (systemKey === "home") {
+    if (heroes.length !== 1 || heroes[0] !== 0) throw fieldError("blocks", "hero_first_on_home");
+  } else if (heroes.length) {
+    throw fieldError("blocks", "hero_only_on_home");
+  }
+}
 
 const withBlocks = { blocks: blocksInclude, ogImage: true } satisfies Prisma.PageInclude;
 
@@ -133,6 +144,7 @@ export function adminPageRoutes({ config, prisma }: { config: Config; prisma: Pr
   router.post("/", async (req, res) => {
     const input = parse(pageInput, req.body);
     assertPageSlugAllowed(input.slug);
+    assertHeroRule(null, input.blocks);
     await assertReadyImages(prisma, imagesOf(input));
     try {
       const page = await prisma.$transaction(async (tx) => {
@@ -173,6 +185,7 @@ export function adminPageRoutes({ config, prisma }: { config: Config; prisma: Pr
     const isSystem = existing.kind === "SYSTEM";
     // Built-in pages keep their address and are always published.
     if (!isSystem) assertPageSlugAllowed(input.slug);
+    assertHeroRule(existing.systemKey, input.blocks);
     await assertReadyImages(prisma, imagesOf(input));
     try {
       const page = await prisma.$transaction(async (tx) => {

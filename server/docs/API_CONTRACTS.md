@@ -506,13 +506,21 @@ Admin input uses one field per language (`…Ka` required where marked, `…En` 
 
 | Type | Admin input | Public |
 |---|---|---|
-| `feature` | `imageSide`, `mediaId` or `imageKey` (a `client/data/images.ts` key, `/^[a-z0-9-]{1,60}$/`; not both), `imageAlt…` (200), `eyebrow…` (80), `title…`* (150), `docKa`* / `docEn` / `docRu` (rich text), `quote…` (400), `quoteSource…` (120) | `{ imageSide, image, imageKey, imageAlt, eyebrow, title, doc, quote, quoteSource }` (`imageKey` only when no uploaded photo) |
+| `feature` | `imageSide`, `mediaId` or `imageKey` (a `client/data/images.ts` key, `/^[a-z0-9-]{1,60}$/`; not both), `imageAlt…` (200), `eyebrow…` (80), `title…`* (150), `docKa`* / `docEn` / `docRu` (rich text), `quote…` (400), `quoteSource…` (120), `look: "story" \| "teaser"` = "story", `points`: 0–6 × `{ title…* (120), body…* (400) }`, `stats`: 0–6 × `{ value…* (20), label…* (80) }`, `linkLabel…` (60), `linkHref` (safe link, nullable; label and link both or neither, else `button_needs_label_and_link`) | `{ imageSide, image, imageKey, imageAlt, eyebrow, title, doc, quote, quoteSource, look, points: { title, body }[], stats: { value, label }[], link: { label, href } \| null }` (`imageKey` only when no uploaded photo) |
 | `points` | `eyebrow…`, `title…`*, `lead…` (400), `note…` (300), `layout: "side" \| "stacked"`, `look: "tiles" \| "ruled" \| "cards"`, `items`: 1–12 × `{ title…*, body…* (600), extra… (160) }` | the same, one language |
 | `stats` | `label…` (80, accessible name), `items`: 1–8 × `{ value…* (20), label…*, note… (200) }` | the same |
 | `steps` | `eyebrow…`, `title…`*, `marker: "number" \| "label"`, `items`: 1–12 × `{ label… (20), title…* (120), body… (600) }` | the same |
 | `faq` | `title…`*, `items`: 1–30 × `{ q…* (200), a…* (2000) }` | the same |
 | `team` | `eyebrow…`, `title…`* (live: members come from the Team list) | `{ eyebrow, title }` |
 | `servicesList` | nothing (live: the Services list) | `{}` |
+| `hero` | `title…`* (200), `lead…` (400), `primaryLabel…` (40), `primaryHref` (safe link, nullable), `secondaryLabel…` (40), `secondaryHref`, `facts`: 0–4 × `{ label…* (60), value…* (40) }`. Each button has both a Georgian label and a link, or neither (`button_needs_label_and_link`). Only on Home, always its first section (below). | `{ title, lead, primary: { label, href } \| null, secondary: { label, href } \| null, facts: { label, value }[] }` |
+| `slider` | nothing (live: the homepage slides) | `{}` |
+| `servicesOverview` | `eyebrow…` (80), `title…`* (150), `lead…` (400), `linkLabel…` (60), `mediaId` or `imageKey` (not both), `imageAlt…` (200). The photo is stored at position 0, so it can't be deleted while used. | `{ eyebrow, title, lead, linkLabel, image, imageKey, imageAlt }` (`imageKey` only when no uploaded photo) |
+| `featuredProjects` | `eyebrow…` (80), `title…`* (150) (live: the featured projects) | `{ eyebrow, title }` |
+| `testimonials` | `eyebrow…` (80) (live: the Testimonials list) | `{ eyebrow }` |
+| `reviews` | `title…`* (150) (live: the published reviews) | `{ title }` |
+
+**The hero rule.** On create and update, the `home` built-in page must have exactly one `hero`, at position 0; any other page may have none. A violation is `400 VALIDATION_FAILED` with `fieldErrors.blocks = [{ code: "hero_first_on_home" }]` (Home) or `[{ code: "hero_only_on_home" }]` (any other page).
 
 **Section `style`** (all optional): `background`, `textColor` (`#rrggbb`), `align`, `padding`, `width`, `surface: "default" | "night"` (the site's black band), `hidden: boolean`, `lines: "none" | "top" | "bottom"` (a thin rule). A hidden section is returned to the admin with `style.hidden = true` and never sent to the website.
 

@@ -58,7 +58,7 @@ describe("runSeed", () => {
     });
     expect(first.specs).toBeGreaterThan(0);
     expect(first.gallery).toBeGreaterThan(0);
-    expect(first.blocks).toBe(3 + 10); // the sample page + About (6) and Services (4) from the migration
+    expect(first.blocks).toBe(3 + 10 + 7); // the sample page + About (6), Services (4) and Home (7) from the migrations
   });
 
   it("can run again without errors or duplicates", async () => {

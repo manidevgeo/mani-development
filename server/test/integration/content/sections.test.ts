@@ -256,3 +256,150 @@ describe("content and live sections", () => {
     expect((await send("delete", `/api/admin/media/${photo.id}`)).status).toBe(409);
   });
 });
+
+describe("home sections", () => {
+  const hero = {
+    type: "hero",
+    titleKa: "კერძო სახლები",
+    titleEn: "Private houses",
+    leadKa: "შესავალი",
+    primaryLabelKa: "დაიწყეთ",
+    primaryLabelEn: "Start a project",
+    primaryHref: "/contact",
+    secondaryLabelKa: "პროექტები",
+    secondaryHref: "/projects",
+    facts: [{ labelKa: "დაარსდა", labelEn: "Founded", valueKa: "2009", valueRu: "2009 год" }],
+  };
+  const live = [
+    { type: "slider" },
+    {
+      type: "servicesOverview",
+      eyebrowKa: "სერვისები",
+      titleKa: "ერთი გუნდი",
+      titleEn: "One team",
+      leadKa: "შესავალი",
+      linkLabelKa: "სერვისები",
+      linkLabelRu: "Услуги",
+      imageKey: "villa-modern-white",
+      imageAltKa: "ვილა",
+    },
+    { type: "featuredProjects", eyebrowKa: "პროექტები", titleKa: "სახლები", titleRu: "Дома" },
+    { type: "testimonials", eyebrowKa: "შეფასებები", eyebrowEn: "What clients say" },
+    { type: "reviews", titleKa: "მიმოხილვები", titleRu: "Отзывы" },
+  ];
+
+  async function homePage() {
+    const list = await request(app).get("/api/admin/pages").set("Cookie", cookie);
+    return list.body.items.find((p: { systemKey: string }) => p.systemKey === "home") as { id: string; slug: string; titleKa: string };
+  }
+  const homeBody = (home: { slug: string; titleKa: string }, blocks: object[]) => ({ slug: home.slug, titleKa: home.titleKa, introKa: "", isPublished: true, blocks });
+
+  it("saves the home section types and the site gets one language", async () => {
+    const created = await send("post", "/api/admin/pages", page(live));
+    expect(created.status).toBe(201);
+    expect(created.body.blocks.map((b: { type: string }) => b.type)).toEqual(["slider", "servicesOverview", "featuredProjects", "testimonials", "reviews"]);
+
+    const ru = (await site("ru")).body.blocks;
+    expect(ru[0]).toMatchObject({ type: "slider" });
+    expect(ru[1]).toMatchObject({ type: "servicesOverview", eyebrow: "სერვისები", title: "One team", lead: "შესავალი", linkLabel: "Услуги", image: null, imageKey: "villa-modern-white", imageAlt: "ვილა" });
+    expect(ru[2]).toMatchObject({ type: "featuredProjects", eyebrow: "პროექტები", title: "Дома" });
+    expect(ru[3]).toMatchObject({ type: "testimonials", eyebrow: "What clients say" });
+    expect(ru[4]).toMatchObject({ type: "reviews", title: "Отзывы" });
+
+    const home = await homePage();
+    const saved = await send("put", `/api/admin/pages/${home.id}`, homeBody(home, [hero]));
+    expect(saved.status).toBe(200);
+    const [h] = (await request(app).get("/api/public/pages/home?locale=ru")).body.blocks;
+    expect(h).toMatchObject({
+      type: "hero",
+      title: "Private houses",
+      lead: "შესავალი",
+      primary: { label: "Start a project", href: "/contact" },
+      secondary: { label: "პროექტები", href: "/projects" },
+      facts: [{ label: "Founded", value: "2009 год" }],
+    });
+  });
+
+  it("a services overview takes a built-in or an uploaded photo, not both, and the photo can't be deleted", async () => {
+    const photo = await uploadImage(app, cookie);
+    const base = { type: "servicesOverview", titleKa: "x" };
+    expect((await send("post", "/api/admin/pages", page([{ ...base, imageKey: "drawings", mediaId: photo.id }]))).status).toBe(400);
+
+    const created = await send("post", "/api/admin/pages", page([{ ...base, mediaId: photo.id }]));
+    expect(created.status).toBe(201);
+    expect(created.body.blocks[0]).toMatchObject({ mediaId: photo.id, image: { id: photo.id } });
+    expect((await site("en")).body.blocks[0]).toMatchObject({ imageKey: null, image: { id: photo.id } });
+    expect((await send("delete", `/api/admin/media/${photo.id}`)).status).toBe(409);
+  });
+
+  it("a hero button needs both a label and a link", async () => {
+    const home = await homePage();
+    const noLink = await send("put", `/api/admin/pages/${home.id}`, homeBody(home, [{ ...hero, primaryHref: null }]));
+    expect(noLink.status).toBe(400);
+    expect(noLink.body.error.details.fieldErrors["blocks.0.primaryHref"]).toEqual([{ code: "button_needs_label_and_link" }]);
+    const tooMany = await send("put", `/api/admin/pages/${home.id}`, homeBody(home, [{ ...hero, facts: Array(5).fill(hero.facts[0]) }]));
+    expect(tooMany.status).toBe(400);
+  });
+
+  it("a feature section can be a teaser with points, figures and a link", async () => {
+    const teaser = {
+      type: "feature",
+      imageSide: "left",
+      imageKey: "site-team",
+      titleKa: "მშენებლები",
+      docKa: paragraph("ტექსტი"),
+      look: "teaser",
+      points: [{ titleKa: "დიზაინი", titleRu: "Дизайн", bodyKa: "ტექსტი" }],
+      stats: [{ valueKa: "17", labelKa: "წელი", labelEn: "Years building" }],
+      linkLabelKa: "ჩვენი ისტორია",
+      linkLabelEn: "Our story",
+      linkHref: "/about",
+    };
+    const story = { type: "feature", imageSide: "right", titleKa: "x", docKa: paragraph("y") };
+    const created = await send("post", "/api/admin/pages", page([teaser, story]));
+    expect(created.status).toBe(201);
+    expect(created.body.blocks[1]).toMatchObject({ look: "story", points: [], stats: [] });
+
+    const [t, s] = (await site("ru")).body.blocks;
+    expect(t).toMatchObject({
+      look: "teaser",
+      imageKey: "site-team",
+      points: [{ title: "Дизайн", body: "ტექსტი" }],
+      stats: [{ value: "17", label: "Years building" }],
+      link: { label: "Our story", href: "/about" },
+    });
+    expect(s).toMatchObject({ look: "story", points: [], stats: [], link: null });
+
+    expect((await send("post", "/api/admin/pages", page([{ ...teaser, linkHref: null }]))).status).toBe(400);
+    expect((await send("post", "/api/admin/pages", page([{ ...teaser, look: "poster" }]))).status).toBe(400);
+  });
+
+  it("the hero must be the first section of Home and nowhere else", async () => {
+    const home = await homePage();
+    const put = (blocks: object[]) => send("put", `/api/admin/pages/${home.id}`, homeBody(home, blocks));
+
+    const second = await put([heading(), hero]);
+    expect(second.status).toBe(400);
+    expect(second.body.error.details.fieldErrors.blocks).toEqual([{ code: "hero_first_on_home" }]);
+
+    const none = await put([heading()]);
+    expect(none.status).toBe(400);
+    expect(none.body.error.details.fieldErrors.blocks).toEqual([{ code: "hero_first_on_home" }]);
+
+    expect((await put([hero, heading(), hero])).status).toBe(400);
+
+    const custom = await send("post", "/api/admin/pages", page([hero]));
+    expect(custom.status).toBe(400);
+    expect(custom.body.error.details.fieldErrors.blocks).toEqual([{ code: "hero_only_on_home" }]);
+
+    const list = await request(app).get("/api/admin/pages").set("Cookie", cookie);
+    const about = list.body.items.find((p: { systemKey: string }) => p.systemKey === "about");
+    const onAbout = await send("put", `/api/admin/pages/${about.id}`, { slug: about.slug, titleKa: about.titleKa, introKa: "", isPublished: true, blocks: [hero] });
+    expect(onAbout.status).toBe(400);
+    expect(onAbout.body.error.details.fieldErrors.blocks).toEqual([{ code: "hero_only_on_home" }]);
+
+    const ok = await put([hero, heading()]);
+    expect(ok.status).toBe(200);
+    expect(ok.body.blocks.map((b: { type: string }) => b.type)).toEqual(["hero", "heading"]);
+  });
+});

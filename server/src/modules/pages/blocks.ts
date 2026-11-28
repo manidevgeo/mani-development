@@ -107,6 +107,9 @@ const lang = <K extends string>(name: K, max: number, required = false) => ({
 /** A built-in photo of the website (client/data/images.ts), named by its key. */
 const imageKey = z.string().regex(/^[a-z0-9-]{1,60}$/, "invalid_image_key");
 
+/** An optional link: empty means none. */
+const optionalHref = href.nullish().transform((v) => v || null);
+
 const featureBody = z
   .strictObject({
     style: blockStyleInput.optional(),
@@ -122,8 +125,53 @@ const featureBody = z
     docRu: richTextDoc.nullish(),
     ...lang("quote", 400),
     ...lang("quoteSource", 120),
+    // "teaser" = Home's About part, with its pillars, figures and a link to the About page.
+    look: z.enum(["story", "teaser"]).default("story"),
+    points: z.array(z.strictObject({ ...lang("title", 120, true), ...lang("body", 400, true) })).max(6).default([]),
+    stats: z.array(z.strictObject({ ...lang("value", 20, true), ...lang("label", 80, true) })).max(6).default([]),
+    ...lang("linkLabel", 60),
+    linkHref: optionalHref,
+  })
+  .refine((b) => !(b.mediaId && b.imageKey), { path: ["imageKey"], message: "one_photo_only" })
+  .refine((b) => !b.linkLabelKa === !b.linkHref, { path: ["linkHref"], message: "button_needs_label_and_link" });
+
+// ─── Home (2026-11-28) ──────────────────────────────────────────────────────
+
+/** Home's fixed top part; the page rules (pages.routes.ts) keep it first on Home and off every other page. */
+const heroBody = z
+  .strictObject({
+    style: blockStyleInput.optional(),
+    type: z.literal("hero"),
+    ...lang("title", 200, true),
+    ...lang("lead", 400),
+    ...lang("primaryLabel", 40),
+    primaryHref: optionalHref,
+    ...lang("secondaryLabel", 40),
+    secondaryHref: optionalHref,
+    facts: z.array(z.strictObject({ ...lang("label", 60, true), ...lang("value", 40, true) })).max(4).default([]),
+  })
+  .refine((b) => !b.primaryLabelKa === !b.primaryHref, { path: ["primaryHref"], message: "button_needs_label_and_link" })
+  .refine((b) => !b.secondaryLabelKa === !b.secondaryHref, { path: ["secondaryHref"], message: "button_needs_label_and_link" });
+
+const servicesOverviewBody = z
+  .strictObject({
+    style: blockStyleInput.optional(),
+    type: z.literal("servicesOverview"),
+    ...lang("eyebrow", 80),
+    ...lang("title", 150, true),
+    ...lang("lead", 400),
+    ...lang("linkLabel", 60),
+    mediaId: z.uuid().nullish(),
+    imageKey: imageKey.nullish(),
+    ...lang("imageAlt", 200),
   })
   .refine((b) => !(b.mediaId && b.imageKey), { path: ["imageKey"], message: "one_photo_only" });
+
+// Live sections of Home: their items come from the admin lists (slides, projects, testimonials, reviews).
+const sliderBody = z.strictObject({ type: z.literal("slider") });
+const featuredProjectsBody = z.strictObject({ type: z.literal("featuredProjects"), ...lang("eyebrow", 80), ...lang("title", 150, true) });
+const testimonialsBody = z.strictObject({ type: z.literal("testimonials"), ...lang("eyebrow", 80) });
+const reviewsBody = z.strictObject({ type: z.literal("reviews"), ...lang("title", 150, true) });
 
 const pointsBody = z.strictObject({
   type: z.literal("points"),
@@ -218,6 +266,12 @@ export const blockInput = z.discriminatedUnion("type", [
   faqBody.extend(withStyle),
   teamBody.extend(withStyle),
   servicesListBody.extend(withStyle),
+  heroBody,
+  sliderBody.extend(withStyle),
+  servicesOverviewBody,
+  featuredProjectsBody.extend(withStyle),
+  testimonialsBody.extend(withStyle),
+  reviewsBody.extend(withStyle),
 ]);
 
 export type BlockInput = z.output<typeof blockInput>;
@@ -235,6 +289,7 @@ function mediaOf(block: BlockInput): { mediaId: string; position: number }[] {
     case "cards":
       return block.items.flatMap((item, position) => (item.mediaId ? [{ mediaId: item.mediaId, position }] : []));
     case "feature":
+    case "servicesOverview":
       return block.mediaId ? [{ mediaId: block.mediaId, position: 0 }] : [];
     case "columns":
       return block.columns.flatMap((column, c) =>
@@ -309,9 +364,14 @@ export function toAdminBlock(block: BlockRow, config: Config) {
     case "image":
     case "banner":
     case "textImage":
-    case "feature": {
+    case "servicesOverview": {
       const m = mediaAt(block, 0);
       return { ...base, mediaId: m?.id ?? null, image: img(m) };
+    }
+    case "feature": {
+      const m = mediaAt(block, 0);
+      // Feature sections saved before the teaser look have none of its fields.
+      return { look: "story", points: [], stats: [], ...base, mediaId: m?.id ?? null, image: img(m) };
     }
     case "gallery":
       return { ...base, mediaIds: block.media.map((m) => m.media.id), images: block.media.map((m) => toImage(m.media, config)) };
@@ -379,6 +439,9 @@ export function publicBody(
   const doc = (ka: unknown, en: unknown, ru: unknown) => pickDoc(ka, en, ru, locale);
   const image = imageAt(0);
   const rows = (key: string) => (data[key] as BlockData[] | undefined) ?? [];
+  // Stored links were checked on save; checked again so nothing unsafe ever reaches a page.
+  const link = (href: unknown, label: { ka: unknown; en: unknown; ru: unknown }) =>
+    typeof href === "string" && SAFE_HREF.test(href) ? { label: t(label.ka, label.en, label.ru), href } : null;
   switch (type) {
     case "heading":
       return { level: data.level, text: t(data.textKa, data.textEn, data.textRu) };
@@ -449,8 +512,40 @@ export function publicBody(
         doc: doc(data.docKa, data.docEn, data.docRu),
         quote: t(data.quoteKa, data.quoteEn, data.quoteRu),
         quoteSource: t(data.quoteSourceKa, data.quoteSourceEn, data.quoteSourceRu),
+        look: data.look === "teaser" ? "teaser" : "story",
+        points: rows("points").map((i) => ({ title: t(i.titleKa, i.titleEn, i.titleRu), body: t(i.bodyKa, i.bodyEn, i.bodyRu) })),
+        stats: rows("stats").map((i) => ({ value: t(i.valueKa, i.valueEn, i.valueRu), label: t(i.labelKa, i.labelEn, i.labelRu) })),
+        link: link(data.linkHref, { ka: data.linkLabelKa, en: data.linkLabelEn, ru: data.linkLabelRu }),
       };
     }
+    case "hero":
+      return {
+        title: t(data.titleKa, data.titleEn, data.titleRu),
+        lead: t(data.leadKa, data.leadEn, data.leadRu),
+        primary: link(data.primaryHref, { ka: data.primaryLabelKa, en: data.primaryLabelEn, ru: data.primaryLabelRu }),
+        secondary: link(data.secondaryHref, { ka: data.secondaryLabelKa, en: data.secondaryLabelEn, ru: data.secondaryLabelRu }),
+        facts: rows("facts").map((i) => ({ label: t(i.labelKa, i.labelEn, i.labelRu), value: t(i.valueKa, i.valueEn, i.valueRu) })),
+      };
+    case "slider":
+      return {};
+    case "servicesOverview": {
+      const photo = imageAt(0);
+      return {
+        eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu),
+        title: t(data.titleKa, data.titleEn, data.titleRu),
+        lead: t(data.leadKa, data.leadEn, data.leadRu),
+        linkLabel: t(data.linkLabelKa, data.linkLabelEn, data.linkLabelRu),
+        image: photo,
+        imageKey: photo ? null : ((data.imageKey as string | null | undefined) ?? null),
+        imageAlt: t(data.imageAltKa, data.imageAltEn, data.imageAltRu),
+      };
+    }
+    case "featuredProjects":
+      return { eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu), title: t(data.titleKa, data.titleEn, data.titleRu) };
+    case "testimonials":
+      return { eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu) };
+    case "reviews":
+      return { title: t(data.titleKa, data.titleEn, data.titleRu) };
     case "points":
       return {
         eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu),
