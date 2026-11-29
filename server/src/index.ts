@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import { createApp } from "./app.js";
+import { runBootSteps } from "./boot.js";
 import { ConfigError, loadConfig, type Config } from "./config/env.js";
 import { createMailer } from "./integrations/mailer.js";
 import { startEmailOutbox } from "./jobs/email-outbox.js";
@@ -31,6 +32,8 @@ if (config.mailTransport === "none") {
 const db = createDatabase(config.databaseUrl);
 const tasks = createBackgroundTasks(logger);
 const mailer = createMailer(config, logger);
+// Before taking requests: record any page state not yet in its history (at most 10 seconds).
+await runBootSteps({ prisma: db.prisma, logger, clock: systemClock });
 const server = await startServer({
   app: createApp({ config, logger, db, tasks, mailer }),
   port: config.port,

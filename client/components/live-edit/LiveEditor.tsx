@@ -2,8 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
-import { ArrowDown, ArrowUp, Copy, EyeOff, ExternalLink, GripVertical, ImagePlus, Palette, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, EyeOff, ExternalLink, GripVertical, History, ImagePlus, Palette, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { ImagePicker } from "@/components/admin/ImagePicker";
+import { PageHistory, RestoreNoticeBox } from "@/components/admin/PageHistory";
 import {
   FIXED_SECTION_NOTE,
   SectionChooserList,
@@ -31,9 +32,10 @@ import { Field, Input, Select } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
-import { api, errorsFrom, type AdminPage, type ApiImage, type PageInput } from "@/lib/api";
+import { api, ApiError, errorsFrom, type AdminPage, type ApiImage, type LoadedVersion, type PageInput, type RestoreNotice, type SeoFields } from "@/lib/api";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/format";
+import { applyLoaded, isEmptyNotice, loadedSaveFields } from "@/lib/page-history";
 import { toPreviewBlock } from "@/lib/section-preview";
 import { ALIGN_CLASS, CHROME_STYLE, PADDING_CLASS, SURFACE_CLASS, cleanPageStyle, pageColorStyle, sectionColorStyle, type PageStyle, type SectionStyle } from "@/lib/style";
 import { InlineText } from "./InlineText";
@@ -62,6 +64,10 @@ type Draft = {
   isPublished: boolean;
   sections: Section[];
   style: PageStyle;
+  /** Search-engine fields: null (left as stored) until a version is loaded, then that version's. */
+  seo: SeoFields | null;
+  /** The loaded history entry this draft came from, if any. */
+  restoredFrom: string | null;
 };
 
 function fromPage(p: AdminPage): Draft {
@@ -83,12 +89,17 @@ function fromPage(p: AdminPage): Draft {
     isPublished: p.isPublished,
     sections: p.blocks.map(fromBlock),
     style: cleanPageStyle(p.style),
+    seo: null,
+    restoredFrom: null,
   };
 }
 
 const orNull = (v: string) => (v.trim() ? v.trim() : null);
 
-/** The full save body. The menu is left out, so the page's menu entries stay as they are. */
+/**
+ * The full save body. The menu is left out, so the page's menu entries stay as they are; the
+ * search-engine fields and the restore source go only after a version was loaded.
+ */
 function toInput(d: Draft): PageInput {
   return {
     slug: d.slug,
@@ -107,6 +118,7 @@ function toInput(d: Draft): PageInput {
     isPublished: d.isPublished,
     blocks: d.sections.map(toBlockInput),
     style: d.style,
+    ...loadedSaveFields(d),
   };
 }
 
@@ -142,6 +154,11 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [historyOpen, setHistoryOpen] = useState(false);
+  // What loading a version left out; shown until the next save or load.
+  const [notice, setNotice] = useState<RestoreNotice | null>(null);
+  // Counts loaded versions, so the page's own in-place texts show the loaded text (they re-read only on a new key).
+  const [loads, setLoads] = useState(0);
 
   const dirty = draft !== null && JSON.stringify(draft) !== baseline;
 
@@ -218,6 +235,16 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
     if (patch) update(picking.key, patch);
   };
 
+  // A loaded version replaces the content and SEO; address, publish state and menu stay as they are.
+  const applyVersion = (loadedVersion: LoadedVersion) => {
+    const fields = applyLoaded(loadedVersion, fromBlock);
+    setDraft((d) => (d ? { ...d, ...fields } : d));
+    setNotice(loadedVersion.notice);
+    setLoads((n) => n + 1);
+    setErrors({});
+    setPanel(null);
+  };
+
   async function save() {
     if (!draft) return;
     const problems: Record<string, string> = {};
@@ -238,6 +265,10 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
       setSaving(false);
       const { fields, message } = errorsFrom(error);
       setErrors(fields);
+      if (draft.restoredFrom && error instanceof ApiError && error.code === "INVALID_REFERENCE") {
+        toast({ tone: "error", title: "Could not save", body: "A photo in this version was deleted meanwhile. Open History and load the version again." });
+        return;
+      }
       toast({ tone: "error", title: "Could not save", body: Object.keys(fields).length ? "Some content needs attention (marked in red)." : message });
     }
   }
@@ -250,7 +281,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
   const sectionErrors = (i: number) => Object.entries(errors).filter(([k]) => k.startsWith(`blocks.${i}.`) || k === `blocks.${i}`).map(([, v]) => v);
 
   const t = (ka: string, en: string, ru: string) => inLang(lang, ka, en, ru);
-  const langProps = { lang, resetKey: lang };
+  const langProps = { lang, resetKey: `${lang}-${loads}` };
   // Built-in pages, and pages given their own heading, show the headline (not the title) and the
   // small line above it; decided once from the saved page, so clearing the field doesn't switch modes.
   const editsHeadline = draft.kind === "system" || !!(adopted && [adopted.headlineKa, adopted.headlineEn, adopted.headlineRu].some((v) => v?.trim()));
@@ -311,6 +342,11 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
               />
             }
           />
+        )}
+        {!isEmptyNotice(notice) && (
+          <div style={CHROME_STYLE}>
+            <RestoreNoticeBox notice={notice} className="shell mb-4 border border-warn/40 bg-card px-4 py-3 text-[0.85rem]" />
+          </div>
         )}
         {errors.titleKa && (
           <p role="alert" style={CHROME_STYLE} className="shell mb-4 bg-danger-soft px-3 py-2 text-[0.85rem] text-danger">
@@ -388,6 +424,9 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
           </div>
           <BarButton onClick={() => setPanel({ kind: "page" })} icon={Palette} pressed={panel?.kind === "page"}>
             Page colors
+          </BarButton>
+          <BarButton onClick={() => setHistoryOpen(true)} icon={History} pressed={historyOpen}>
+            History
           </BarButton>
           <span className="flex-1" />
           {dirty ? (
@@ -474,6 +513,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
             setSections((list) => list.filter((s) => s.key !== key));
           }}
         />
+        <PageHistory pageId={pageId} open={historyOpen} onClose={() => setHistoryOpen(false)} dirty={dirty} onLoaded={applyVersion} />
         <ConfirmDialog
           open={confirmCancel}
           onClose={() => setConfirmCancel(false)}

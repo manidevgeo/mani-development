@@ -35,6 +35,7 @@ model AdminUser {
   resetTokens   PasswordResetToken[]
   activity      ActivityLog[]
   uploadedMedia MediaAsset[]
+  pageVersions  PageVersion[]
 
   @@map("admin_users")
 }
@@ -554,9 +555,45 @@ model Page {
   ogImage  MediaAsset?      @relation("PageOgImage", fields: [ogImageId], references: [id], onDelete: SetNull)
   blocks   ContentBlock[]
   navItems NavigationItem[]
+  versions PageVersion[]
 
   @@index([ogImageId])
   @@map("pages")
+}
+
+/// "start": the page as it was before history began (or as changed outside the editors); "save": an admin save.
+enum PageVersionKind {
+  start
+  save
+
+  @@map("page_version_kind")
+}
+
+/// One entry of a page's history: the page's canonical snapshot after a save (docs/DATABASE_DESIGN.md §3.13).
+/// No link to media_assets: a photo named only by history can still be deleted.
+model PageVersion {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  pageId         String          @map("page_id") @db.Uuid
+  /// 1, 2, 3… per page, picked under the page's row lock; the newest has the highest.
+  seq            Int
+  kind           PageVersionKind
+  /// { format, page, style, seo, blocks, media } (server/src/modules/pages/versions.ts).
+  content        Json
+  authorId       String?         @map("author_id") @db.Uuid
+  /// Copied at save time, so the entry keeps it if the account is removed. Null for "start".
+  authorName     String?         @map("author_name") @db.VarChar(100)
+  /// Set on saves made from a loaded version: "version", "original" or "earlier" (CHECK in SQL).
+  restoredFrom   String?         @map("restored_from") @db.VarChar(10)
+  /// The source entry's time; set exactly when restored_from = 'version' (CHECK in SQL).
+  restoredFromAt DateTime?       @map("restored_from_at") @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  page   Page       @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  author AdminUser? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@unique([pageId, seq])
+  @@index([authorId])
+  @@map("page_versions")
 }
 
 enum BlockType {

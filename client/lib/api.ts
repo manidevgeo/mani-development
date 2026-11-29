@@ -118,6 +118,8 @@ export function describeIssue(issue: FieldIssue): string {
       return "The opening of the home page must stay first, shown, and only once.";
     case "hero_only_on_home":
       return "The home opening can only be on the home page.";
+    case "unknown_restore_source":
+      return "The loaded version belongs to another page. Open this page's history and load it again.";
     case "one_photo_only":
       return "Choose either an uploaded photo or the built-in one, not both.";
     case "unsupported_video":
@@ -513,6 +515,58 @@ export type PageInput = {
   style?: PageStyle;
   /** Search-engine overrides; omit to leave unchanged. */
   seo?: SeoFields;
+  /** Set when the editor holds a loaded history entry (its id); only labels the new history entry. */
+  restoredFrom?: string;
+};
+
+// ─── Page history (API_CONTRACTS §8.9) ──────────────────────────────────────
+
+/** Where a saved entry was restored from, if it was. */
+export type RestoredFrom = null | { kind: "version"; at: string } | { kind: "original" } | { kind: "earlier" };
+
+/** One entry of `GET /api/admin/pages/:id/versions`, newest first. */
+export type VersionListItem = {
+  id: string;
+  seq: number;
+  /** "start": the page before history began, or changed outside the editors; "save": an admin save. */
+  kind: "start" | "save";
+  createdAt: string;
+  authorName: string | null;
+  restoredFrom: RestoredFrom;
+};
+
+export type VersionList = { items: VersionListItem[]; hasOriginal: boolean };
+
+/** What loading a version left out or changed (positions are 0-based in the version). */
+export type RestoreNotice = {
+  missingMedia: { id: string; filename: string }[];
+  omitted: { position: number; type: string; reason: "missing_media" | "invalid" }[];
+  trimmed: { position: number; type: string }[];
+};
+
+/** `GET /api/admin/pages/:id/versions/:versionId`: a version ready for the editors. */
+export type LoadedVersion = {
+  source: { kind: "version"; id: string; at: string } | { kind: "original" };
+  content: {
+    titleKa: string;
+    titleEn: string | null;
+    titleRu: string | null;
+    introKa: string;
+    introEn: string | null;
+    introRu: string | null;
+    eyebrowKa: string | null;
+    eyebrowEn: string | null;
+    eyebrowRu: string | null;
+    headlineKa: string | null;
+    headlineEn: string | null;
+    headlineRu: string | null;
+    style: PageStyle;
+    seo: SeoFields;
+    /** Preview of seo.ogImageId. */
+    ogImage: ApiImage | null;
+    blocks: AdminBlock[];
+  };
+  notice: RestoreNotice;
 };
 
 export type PublicBlock = PublicBlockBase & { style?: SectionStyle };

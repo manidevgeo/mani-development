@@ -1,14 +1,16 @@
 import { Router } from "express";
 import { z } from "zod";
 import type { Config } from "../../config/env.js";
-import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
+import type { PrismaClient } from "../../generated/prisma/client.js";
 import { recordActivity } from "../../lib/activity.js";
+import { systemClock, type Clock } from "../../lib/clock.js";
 import { AppError } from "../../lib/errors.js";
 import { parse } from "../../lib/validate.js";
 import {
   assertPageSlugAllowed,
   assertReadyImages,
   fieldError,
+  findReadyImages,
   isUniqueViolation,
   localeQuery,
   optionalText,
@@ -20,10 +22,21 @@ import { pageStyle, pageStyleInput } from "../content/style.js";
 import { pick, toImage } from "../media/media.serialize.js";
 import { customPagePath, recordAddressChange } from "../content/redirects.js";
 import { adminSeo, publicSeo, seoColumns, seoInput } from "../content/seo.js";
-import { blockInput, blocksInclude, imageIdsOf, toAdminBlock, toPublicBlock, writeBlocks, type BlockInput } from "./blocks.js";
-import { applyMenu, menuInput, readMenu } from "./menu.js";
+import { blockInput, imageIdsOf, toAdminBlock, toPublicBlock, writeBlocks, type BlockInput } from "./blocks.js";
+import { applyMenu, followTitle, menuInput, readMenu } from "./menu.js";
+import {
+  loadSnapshot,
+  lockPage,
+  saveActivityMessage,
+  snapshotOf,
+  toVersionItem,
+  withBlocks,
+  writeVersion,
+  type PageRow,
+  type RestoreSource,
+} from "./versions.js";
 
-/** Pages with ordered sections and their menu placement (docs/API_CONTRACTS.md §8.1, §8.3, §8.4). */
+/** Pages with ordered sections and their menu placement (docs/API_CONTRACTS.md §8.1, §8.3, §8.4, §8.9). */
 
 const pageInput = z.strictObject({
   slug: slugField,
@@ -46,6 +59,8 @@ const pageInput = z.strictObject({
   menu: menuInput.optional(),
   /** Omitted = leave the stored search-engine fields as they are. */
   seo: seoInput.optional(),
+  /** Set when the editor holds a loaded history entry: that entry's id. It only labels the new entry. */
+  restoredFrom: z.uuid().optional(),
 });
 
 const pageTop = (input: z.output<typeof pageInput>) => ({
@@ -68,14 +83,10 @@ function assertHeroRule(systemKey: string | null, blocks: BlockInput[]) {
   }
 }
 
-const withBlocks = { blocks: blocksInclude, ogImage: true } satisfies Prisma.PageInclude;
-
 const imagesOf = (input: z.output<typeof pageInput>) => [
   ...imageIdsOf(input.blocks),
   ...(input.seo?.ogImageId ? [input.seo.ogImageId] : []),
 ];
-
-type PageRow = Prisma.PageGetPayload<{ include: typeof withBlocks }>;
 
 const kindOf = (kind: string) => (kind === "SYSTEM" ? "system" : "custom");
 
@@ -109,9 +120,20 @@ function toAdminPage(page: PageRow, config: Config, menu: Awaited<ReturnType<typ
 }
 
 const notFound = () => new AppError(404, "NOT_FOUND", "That page doesn't exist.");
+const versionNotFound = () => new AppError(404, "NOT_FOUND", "That version of the page doesn't exist.");
 const idParam = z.uuid();
 
-export function adminPageRoutes({ config, prisma }: { config: Config; prisma: PrismaClient }) {
+/** Only the page's own address can be "already used"; any other conflict fails the save with a 500. */
+async function slugChecked<T>(write: Promise<T>): Promise<T> {
+  try {
+    return await write;
+  } catch (error) {
+    if (isUniqueViolation(error)) throw slugTaken();
+    throw error;
+  }
+}
+
+export function adminPageRoutes({ config, prisma, clock = systemClock }: { config: Config; prisma: PrismaClient; clock?: Clock }) {
   const router = Router();
 
   router.get("/", async (_req, res) => {
@@ -142,14 +164,45 @@ export function adminPageRoutes({ config, prisma }: { config: Config; prisma: Pr
     res.json(toAdminPage(page, config, await readMenu(prisma, page.id)));
   });
 
+  // History (docs/API_CONTRACTS.md §8.9). Reads only: nothing is written and the website isn't refreshed.
+
+  router.get("/:id/versions", async (req, res) => {
+    const id = parse(idParam, req.params.id);
+    const page = await prisma.page.findUnique({ where: { id }, select: { id: true } });
+    if (!page) throw notFound();
+    const rows = await prisma.pageVersion.findMany({
+      where: { pageId: id },
+      orderBy: { seq: "desc" },
+      // Never the content: the list stays small however large the pages are.
+      select: { id: true, seq: true, kind: true, createdAt: true, authorName: true, restoredFrom: true, restoredFromAt: true },
+    });
+    // Reset to the original launch version comes in a later round; no page offers it yet.
+    res.json({ items: rows.map(toVersionItem), hasOriginal: false });
+  });
+
+  router.get("/:id/versions/:versionId", async (req, res) => {
+    const id = parse(idParam, req.params.id);
+    const versionId = parse(idParam, req.params.versionId);
+    const version = await prisma.pageVersion.findFirst({
+      where: { id: versionId, pageId: id },
+      select: { id: true, createdAt: true, content: true },
+    });
+    if (!version) throw versionNotFound();
+    const loaded = await loadSnapshot(version.content, (ids) => findReadyImages(prisma, ids), config);
+    res.json({ source: { kind: "version", id: version.id, at: version.createdAt.toISOString() }, ...loaded });
+  });
+
   router.post("/", async (req, res) => {
     const input = parse(pageInput, req.body);
+    // A new page has no history to restore from.
+    if (input.restoredFrom !== undefined) throw fieldError("restoredFrom", "not_allowed");
     assertPageSlugAllowed(input.slug);
     assertHeroRule(null, input.blocks);
     await assertReadyImages(prisma, imagesOf(input));
-    try {
-      const page = await prisma.$transaction(async (tx) => {
-        const created = await tx.page.create({
+    const user = req.session!.user;
+    const { page, menu } = await prisma.$transaction(async (tx) => {
+      const created = await slugChecked(
+        tx.page.create({
           data: {
             kind: "CUSTOM",
             slug: input.slug,
@@ -165,32 +218,54 @@ export function adminPageRoutes({ config, prisma }: { config: Config; prisma: Pr
             publishedAt: input.isPublished ? new Date() : null,
             ...(input.seo ? seoColumns(input.seo) : {}),
           },
-        });
-        await writeBlocks(tx, { pageId: created.id }, input.blocks);
-        if (input.menu) await applyMenu(tx, created, input.menu);
-        return tx.page.findUniqueOrThrow({ where: { id: created.id }, include: withBlocks });
-      });
-      await recordActivity(prisma, { kind: "page", message: `Page created: ${page.titleKa}`, actorId: req.session!.user.id });
-      res.status(201).json(toAdminPage(page, config, await readMenu(prisma, page.id)));
-    } catch (error) {
-      if (isUniqueViolation(error)) throw slugTaken();
-      throw error;
-    }
+        }),
+      );
+      await writeBlocks(tx, { pageId: created.id }, input.blocks);
+      if (input.menu) await applyMenu(tx, created, input.menu);
+      const saved = await tx.page.findUniqueOrThrow({ where: { id: created.id }, include: withBlocks });
+      await writeVersion(tx, { pageId: created.id, kind: "save", content: snapshotOf(saved), at: clock.now(), author: user });
+      return { page: saved, menu: await readMenu(tx, created.id) };
+    });
+    // Committed: from here on the answer is success.
+    await recordActivity(prisma, { kind: "page", message: `Page created: ${page.titleKa}`, actorId: user.id }).catch((err: unknown) =>
+      req.log.error({ err }, "activity line for a saved page failed"),
+    );
+    res.status(201).json(toAdminPage(page, config, menu));
   });
 
   router.put("/:id", async (req, res) => {
     const id = parse(idParam, req.params.id);
     const input = parse(pageInput, req.body);
-    const existing = await prisma.page.findUnique({ where: { id } });
-    if (!existing) throw notFound();
-    const isSystem = existing.kind === "SYSTEM";
+    const found = await prisma.page.findUnique({ where: { id }, select: { kind: true, systemKey: true } });
+    if (!found) throw notFound();
+    const isSystem = found.kind === "SYSTEM";
     // Built-in pages keep their address and are always published.
     if (!isSystem) assertPageSlugAllowed(input.slug);
-    assertHeroRule(existing.systemKey, input.blocks);
+    assertHeroRule(found.systemKey, input.blocks);
     await assertReadyImages(prisma, imagesOf(input));
-    try {
-      const page = await prisma.$transaction(async (tx) => {
-        await tx.page.update({
+    const user = req.session!.user;
+
+    const { page, menu, source } = await prisma.$transaction(async (tx) => {
+      // One save of a page at a time; history numbers are picked under this lock.
+      if (!(await lockPage(tx, id))) throw notFound();
+      const before = await tx.page.findUniqueOrThrow({ where: { id }, include: withBlocks });
+
+      // Where a loaded version came from. It only labels the new entry: what's saved is the body.
+      let source: RestoreSource | null = null;
+      if (input.restoredFrom) {
+        const from = await tx.pageVersion.findUnique({ where: { id: input.restoredFrom }, select: { pageId: true, createdAt: true } });
+        if (from && from.pageId !== id) throw fieldError("restoredFrom", "unknown_restore_source");
+        // An entry removed meanwhile can't be told from one that never existed: "an earlier version".
+        source = from ? { restoredFrom: "version", restoredFromAt: from.createdAt } : { restoredFrom: "earlier" };
+      }
+
+      // The first save since history began keeps the state the page had before it.
+      if ((await tx.pageVersion.count({ where: { pageId: id } })) === 0) {
+        await writeVersion(tx, { pageId: id, kind: "start", content: snapshotOf(before), at: clock.now() });
+      }
+
+      await slugChecked(
+        tx.page.update({
           where: { id },
           data: {
             titleKa: input.titleKa,
@@ -207,23 +282,28 @@ export function adminPageRoutes({ config, prisma }: { config: Config; prisma: Pr
               : {
                   slug: input.slug,
                   isPublished: input.isPublished,
-                  publishedAt: input.isPublished ? (existing.publishedAt ?? new Date()) : null,
+                  publishedAt: input.isPublished ? (before.publishedAt ?? new Date()) : null,
                 }),
           },
-        });
-        if (!isSystem && existing.isPublished && existing.slug !== input.slug) {
-          await recordAddressChange(tx, customPagePath(existing.slug), customPagePath(input.slug));
-        }
-        await writeBlocks(tx, { pageId: id }, input.blocks);
-        if (input.menu) await applyMenu(tx, { id, titleKa: input.titleKa, titleEn: input.titleEn, titleRu: input.titleRu }, input.menu);
-        return tx.page.findUniqueOrThrow({ where: { id }, include: withBlocks });
-      });
-      await recordActivity(prisma, { kind: "page", message: `Page updated: ${page.titleKa}`, actorId: req.session!.user.id });
-      res.json(toAdminPage(page, config, await readMenu(prisma, page.id)));
-    } catch (error) {
-      if (isUniqueViolation(error)) throw slugTaken();
-      throw error;
-    }
+        }),
+      );
+      if (!isSystem && before.isPublished && before.slug !== input.slug) {
+        await recordAddressChange(tx, customPagePath(before.slug), customPagePath(input.slug));
+      }
+      await writeBlocks(tx, { pageId: id }, input.blocks);
+      const titles = { titleKa: input.titleKa, titleEn: input.titleEn, titleRu: input.titleRu };
+      if (input.menu) await applyMenu(tx, { id, ...titles }, input.menu);
+      else await followTitle(tx, id, before, titles);
+
+      const saved = await tx.page.findUniqueOrThrow({ where: { id }, include: withBlocks });
+      await writeVersion(tx, { pageId: id, kind: "save", content: snapshotOf(saved), at: clock.now(), author: user, source });
+      return { page: saved, menu: await readMenu(tx, id), source };
+    });
+    // Committed: from here on the answer is success.
+    await recordActivity(prisma, { kind: "page", message: saveActivityMessage(page.titleKa, source), actorId: user.id }).catch(
+      (err: unknown) => req.log.error({ err }, "activity line for a saved page failed"),
+    );
+    res.json(toAdminPage(page, config, menu));
   });
 
   router.delete("/:id", async (req, res) => {

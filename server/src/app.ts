@@ -170,7 +170,7 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
   app.use("/api/admin", adminRoutes());
   app.use("/api/admin/media", mediaRoutes({ config, prisma, storage: storage ?? createMediaStorage(config) }));
   app.use("/api/admin/projects", adminProjectRoutes({ config, prisma }));
-  app.use("/api/admin/pages", adminPageRoutes({ config, prisma }));
+  app.use("/api/admin/pages", adminPageRoutes({ config, prisma, clock }));
   app.use("/api/admin/services", adminServiceRoutes({ config, prisma }));
   app.use("/api/admin/team", adminTeamRoutes({ config, prisma }));
   app.use("/api/admin/testimonials", adminTestimonialRoutes({ prisma }));

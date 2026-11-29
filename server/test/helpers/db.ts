@@ -51,3 +51,32 @@ export async function sql<T extends pg.QueryResultRow>(
     await client.end();
   }
 }
+
+/**
+ * Runs `run` with a test-only trigger on `table`, then drops it (test design TC-2, TC-3). `body`
+ * is the PL/pgSQL body: RAISE to force a database failure inside a save, `PERFORM pg_sleep(…)`
+ * to widen a race window, or change NEW. No production code has a hook for this.
+ */
+export async function withTrigger<T>(
+  table: string,
+  when: "BEFORE INSERT" | "BEFORE UPDATE",
+  body: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  await sql(`CREATE OR REPLACE FUNCTION test_trigger_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN ${body}; END $$`);
+  try {
+    await sql(`CREATE TRIGGER test_trigger ${when} ON "${table}" FOR EACH ROW EXECUTE FUNCTION test_trigger_fn()`);
+    return await run();
+  } finally {
+    await sql(`DROP TRIGGER IF EXISTS test_trigger ON "${table}"`);
+    await sql("DROP FUNCTION IF EXISTS test_trigger_fn()");
+  }
+}
+
+/** Any insert into (or update of) `table` fails while `run` runs. */
+export const withFault = <T>(table: string, run: () => Promise<T>, when: "BEFORE INSERT" | "BEFORE UPDATE" = "BEFORE INSERT") =>
+  withTrigger(table, when, "RAISE EXCEPTION 'forced test failure'", run);
+
+/** Every update of a row in `table` takes `seconds` longer while `run` runs. */
+export const withDelay = <T>(table: string, seconds: number, run: () => Promise<T>) =>
+  withTrigger(table, "BEFORE UPDATE", `PERFORM pg_sleep(${seconds}); RETURN NEW`, run);
