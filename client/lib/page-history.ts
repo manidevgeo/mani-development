@@ -25,6 +25,52 @@ export function versionLabel(item: Pick<VersionListItem, "kind" | "seq" | "resto
   return "Restored from an earlier version";
 }
 
+/** The History panel's entry for a built-in page's original (architecture AD-5, AD-7). */
+export const ORIGINAL_LABEL = "Original launch version";
+
+/** What the History panel loads: a saved version by its id, or a built-in page's original. */
+export type HistoryTarget = { kind: "version"; id: string } | { kind: "original" };
+
+/** The read-only route that returns a target as a `LoadedVersion`. */
+export function loadPath(pageId: string, target: HistoryTarget): string {
+  const page = `/api/admin/pages/${encodeURIComponent(pageId)}`;
+  return target.kind === "original" ? `${page}/original` : `${page}/versions/${encodeURIComponent(target.id)}`;
+}
+
+/**
+ * The toast for a load that failed. `error` is what `api()` threw (an ApiError has `status` and
+ * `code`); `reload` says whether the list should be fetched again.
+ */
+export function loadErrorToast(
+  kind: HistoryTarget["kind"],
+  error: unknown,
+): { title: string; body: string; reload: boolean } {
+  const e = (error && typeof error === "object" ? error : {}) as { status?: unknown; code?: unknown; message?: unknown };
+  const original = kind === "original";
+  if (e.status === 404) {
+    return original
+      ? { title: "The original launch version isn't available", body: "This page, or its original, is no longer there.", reload: true }
+      : { title: "That version is gone", body: "It is no longer in this page's history.", reload: true };
+  }
+  if (e.code === "VERSION_UNREADABLE") {
+    return original
+      ? { title: "The original launch version can't be loaded", body: "It is in a form this site can no longer read.", reload: false }
+      : { title: "This version can't be loaded", body: "It was saved in a form this site can no longer read.", reload: false };
+  }
+  return {
+    title: original ? "Could not load the original launch version" : "Could not load the version",
+    body: typeof e.message === "string" ? e.message : "",
+    reload: false,
+  };
+}
+
+/** The discard prompt before loading over unsaved edits. */
+export function discardPrompt(kind: HistoryTarget["kind"]): { description: string; confirmLabel: string } {
+  return kind === "original"
+    ? { description: "Resetting puts the original launch version in the editor, replacing your unsaved edits.", confirmLabel: "Discard and reset" }
+    : { description: "Loading this version replaces your unsaved edits in the editor.", confirmLabel: "Discard and load" };
+}
+
 /** The line under the label: when, and who saved it. */
 export function versionMeta(item: Pick<VersionListItem, "createdAt" | "authorName">): string {
   const time = historyTime(item.createdAt);

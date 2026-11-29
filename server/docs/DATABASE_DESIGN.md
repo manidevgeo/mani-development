@@ -610,7 +610,7 @@ model PageVersion {
 - **When entries are written:** inside the page's POST/PUT transaction, after `SELECT … FOR UPDATE` on the page row (PUT). The first PUT of a page with no history first records a `start` entry with the state before the save. Then the `save` entry, then everything below the 20th-highest `seq` of that page is deleted (gap-safe). Any failure rolls the save back. At each server start, `runBootSteps` (`src/boot.ts`, at most 10 seconds) adds a `start` entry for every page with no history or whose newest entry differs from it (a content migration, or a save by an older server during a deploy).
 - **No link to media.** History holds photo ids as plain JSON, so a photo used only by old versions can still be deleted; a version loaded later leaves out or empties missing photos and says so (API_CONTRACTS.md §8.9).
 - **Size:** about 20 entries of a few to tens of KB per page in compressed `jsonb`.
-- **Schema evolution rule:** a migration that changes an existing section type's stored fields must, in the same change, either transform `page_versions.content` in SQL or add a loader upgrade step in `loadSnapshot`. A change to the snapshot envelope bumps `format`; the loader keeps reading every older format (an unknown one answers `422 VERSION_UNREADABLE`).
+- **Schema evolution rule:** a migration that changes an existing section type's stored fields must, in the same change, either transform `page_versions.content` in SQL or add a loader upgrade step in `loadSnapshot`. The built-in pages' originals (`src/modules/pages/page-originals.ts`) are code, which SQL can't reach: if the change breaks one, only a loader upgrade step may adapt it (architecture AD-5); the file itself is never edited. A change to the snapshot envelope bumps `format`; the loader keeps reading every older format (an unknown one answers `422 VERSION_UNREADABLE`).
 
 ---
 
@@ -674,7 +674,7 @@ Remote calls (Cloudflare, email) **never** run inside a database transaction, so
 3. Deploy with `prisma migrate deploy` as Render's **pre-deploy command**. This is a paid-plan feature; a failure aborts the deploy (VERIFIED, INTEGRATIONS §4). The old version keeps serving until the migration succeeds.
 4. Use expand/contract for breaking changes: add columns as nullable or with defaults, deploy code that writes both, backfill, then drop in a later release. This keeps a Render rollback safe, because a rollback restores code but **not** the database.
 5. Never edit a migration that has already been applied. Fix problems forward.
-5a. A migration that changes an existing section type's stored fields also transforms `page_versions.content` in SQL, or ships a loader upgrade step, in the same change (§3.13).
+5a. A migration that changes an existing section type's stored fields also transforms `page_versions.content` in SQL, or ships a loader upgrade step, in the same change (§3.13). If it breaks a built-in page's original, only a loader upgrade step adapts it; SQL can't reach the originals file.
 6. CI checks that the schema and migrations agree (Phase 2 defines the exact command for the Prisma version in use).
 
 ## 8. Seeding

@@ -535,6 +535,7 @@ export type VersionListItem = {
   restoredFrom: RestoredFrom;
 };
 
+/** `hasOriginal`: a built-in page, which offers its original launch version (Reset to original). */
 export type VersionList = { items: VersionListItem[]; hasOriginal: boolean };
 
 /** What loading a version left out or changed (positions are 0-based in the version). */
@@ -544,7 +545,7 @@ export type RestoreNotice = {
   trimmed: { position: number; type: string }[];
 };
 
-/** `GET /api/admin/pages/:id/versions/:versionId`: a version ready for the editors. */
+/** `GET /api/admin/pages/:id/versions/:versionId` (a version) or `GET /api/admin/pages/:id/original` (a built-in page's original launch version), ready for the editors. */
 export type LoadedVersion = {
   source: { kind: "version"; id: string; at: string } | { kind: "original" };
   content: {

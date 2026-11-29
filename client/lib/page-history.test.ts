@@ -2,7 +2,20 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AdminBlock, LoadedVersion } from "./api.ts";
-import { applyLoaded, createLoadGate, historyTime, isEmptyNotice, loadedSaveFields, noticeLines, versionLabel, versionMeta } from "./page-history.ts";
+import {
+  applyLoaded,
+  createLoadGate,
+  discardPrompt,
+  historyTime,
+  isEmptyNotice,
+  loadedSaveFields,
+  loadErrorToast,
+  loadPath,
+  noticeLines,
+  ORIGINAL_LABEL,
+  versionLabel,
+  versionMeta,
+} from "./page-history.ts";
 
 const seo = { titleKa: "SEO", titleEn: null, titleRu: null, descriptionKa: "", descriptionEn: null, descriptionRu: null, ogImageId: null, robotsIndex: false, robotsFollow: true };
 
@@ -127,5 +140,41 @@ describe("createLoadGate", () => {
     assert.deepEqual(applied, ["newer"]);
     assert.equal(olderAborted, true);
     assert.equal(newerAborted, false);
+  });
+});
+
+describe("the original launch version", () => {
+  it("loads from the original route; a version from its own", () => {
+    assert.equal(loadPath("p-1", { kind: "original" }), "/api/admin/pages/p-1/original");
+    assert.equal(loadPath("p-1", { kind: "version", id: "v-2" }), "/api/admin/pages/p-1/versions/v-2");
+    assert.equal(ORIGINAL_LABEL, "Original launch version");
+  });
+
+  it("load errors name what was loaded: 404, unreadable and anything else, for a version and the original", () => {
+    const notFound = { status: 404, code: "NOT_FOUND", message: "x" };
+    const unreadable = { status: 422, code: "VERSION_UNREADABLE", message: "x" };
+    const other = new Error("Network down");
+
+    assert.deepEqual(loadErrorToast("version", notFound), { title: "That version is gone", body: "It is no longer in this page's history.", reload: true });
+    assert.deepEqual(loadErrorToast("original", notFound), { title: "The original launch version isn't available", body: "This page, or its original, is no longer there.", reload: true });
+    assert.deepEqual(loadErrorToast("version", unreadable), { title: "This version can't be loaded", body: "It was saved in a form this site can no longer read.", reload: false });
+    assert.deepEqual(loadErrorToast("original", unreadable), { title: "The original launch version can't be loaded", body: "It is in a form this site can no longer read.", reload: false });
+    assert.deepEqual(loadErrorToast("version", other), { title: "Could not load the version", body: "Network down", reload: false });
+    assert.deepEqual(loadErrorToast("original", other), { title: "Could not load the original launch version", body: "Network down", reload: false });
+    assert.deepEqual(loadErrorToast("original", "odd"), { title: "Could not load the original launch version", body: "", reload: false });
+  });
+
+  it("the discard prompt says reset for the original and load for a version", () => {
+    assert.deepEqual(discardPrompt("original"), { description: "Resetting puts the original launch version in the editor, replacing your unsaved edits.", confirmLabel: "Discard and reset" });
+    assert.deepEqual(discardPrompt("version"), { description: "Loading this version replaces your unsaved edits in the editor.", confirmLabel: "Discard and load" });
+  });
+
+  it("a loaded original saves as a restore from the original, labelled so in the list", () => {
+    const original: LoadedVersion = { ...loaded(), source: { kind: "original" } };
+    const fields = applyLoaded(original, (b) => b.id);
+
+    assert.equal(fields.restoredFrom, "original");
+    assert.deepEqual(loadedSaveFields({ seo: fields.seo, restoredFrom: fields.restoredFrom }), { seo, restoredFrom: "original" });
+    assert.equal(versionLabel({ kind: "save", seq: 4, restoredFrom: { kind: "original" } }), "Restored from the original launch version");
   });
 });

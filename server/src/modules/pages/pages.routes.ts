@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import type { Config } from "../../config/env.js";
-import type { PrismaClient } from "../../generated/prisma/client.js";
+import type { PrismaClient, SystemPageKey } from "../../generated/prisma/client.js";
 import { recordActivity } from "../../lib/activity.js";
 import { systemClock, type Clock } from "../../lib/clock.js";
 import { AppError } from "../../lib/errors.js";
@@ -24,6 +24,7 @@ import { customPagePath, recordAddressChange } from "../content/redirects.js";
 import { adminSeo, publicSeo, seoColumns, seoInput } from "../content/seo.js";
 import { blockInput, imageIdsOf, toAdminBlock, toPublicBlock, writeBlocks, type BlockInput } from "./blocks.js";
 import { applyMenu, followTitle, menuInput, readMenu } from "./menu.js";
+import { PAGE_ORIGINALS } from "./page-originals.js";
 import {
   loadSnapshot,
   lockPage,
@@ -59,8 +60,11 @@ const pageInput = z.strictObject({
   menu: menuInput.optional(),
   /** Omitted = leave the stored search-engine fields as they are. */
   seo: seoInput.optional(),
-  /** Set when the editor holds a loaded history entry: that entry's id. It only labels the new entry. */
-  restoredFrom: z.uuid().optional(),
+  /**
+   * Set when the editor holds a loaded history entry: that entry's id, or "original" for a built-in
+   * page's original launch version. It only labels the new entry.
+   */
+  restoredFrom: z.union([z.literal("original"), z.uuid()]).optional(),
 });
 
 const pageTop = (input: z.output<typeof pageInput>) => ({
@@ -89,6 +93,10 @@ const imagesOf = (input: z.output<typeof pageInput>) => [
 ];
 
 const kindOf = (kind: string) => (kind === "SYSTEM" ? "system" : "custom");
+
+/** A built-in page's original launch version (architecture AD-5); custom pages have none. */
+const originalOf = (page: { kind: string; systemKey: SystemPageKey | null }) =>
+  page.kind === "SYSTEM" && page.systemKey ? (PAGE_ORIGINALS[page.systemKey] ?? null) : null;
 
 function toAdminPage(page: PageRow, config: Config, menu: Awaited<ReturnType<typeof readMenu>>) {
   return {
@@ -121,6 +129,7 @@ function toAdminPage(page: PageRow, config: Config, menu: Awaited<ReturnType<typ
 
 const notFound = () => new AppError(404, "NOT_FOUND", "That page doesn't exist.");
 const versionNotFound = () => new AppError(404, "NOT_FOUND", "That version of the page doesn't exist.");
+const originalNotFound = () => new AppError(404, "NOT_FOUND", "Only built-in pages have an original launch version.");
 const idParam = z.uuid();
 
 /** Only the page's own address can be "already used"; any other conflict fails the save with a 500. */
@@ -168,7 +177,7 @@ export function adminPageRoutes({ config, prisma, clock = systemClock }: { confi
 
   router.get("/:id/versions", async (req, res) => {
     const id = parse(idParam, req.params.id);
-    const page = await prisma.page.findUnique({ where: { id }, select: { id: true } });
+    const page = await prisma.page.findUnique({ where: { id }, select: { kind: true, systemKey: true } });
     if (!page) throw notFound();
     const rows = await prisma.pageVersion.findMany({
       where: { pageId: id },
@@ -176,8 +185,17 @@ export function adminPageRoutes({ config, prisma, clock = systemClock }: { confi
       // Never the content: the list stays small however large the pages are.
       select: { id: true, seq: true, kind: true, createdAt: true, authorName: true, restoredFrom: true, restoredFromAt: true },
     });
-    // Reset to the original launch version comes in a later round; no page offers it yet.
-    res.json({ items: rows.map(toVersionItem), hasOriginal: false });
+    res.json({ items: rows.map(toVersionItem), hasOriginal: originalOf(page) !== null });
+  });
+
+  // The original is committed code data, never a database row: loading it reads only the media library.
+  router.get("/:id/original", async (req, res) => {
+    const page = await prisma.page.findUnique({ where: { id: parse(idParam, req.params.id) }, select: { kind: true, systemKey: true } });
+    if (!page) throw notFound();
+    const original = originalOf(page);
+    if (!original) throw originalNotFound();
+    const loaded = await loadSnapshot(original, (ids) => findReadyImages(prisma, ids), config);
+    res.json({ source: { kind: "original" }, ...loaded });
   });
 
   router.get("/:id/versions/:versionId", async (req, res) => {
@@ -239,6 +257,7 @@ export function adminPageRoutes({ config, prisma, clock = systemClock }: { confi
     const found = await prisma.page.findUnique({ where: { id }, select: { kind: true, systemKey: true } });
     if (!found) throw notFound();
     const isSystem = found.kind === "SYSTEM";
+    if (input.restoredFrom === "original" && !originalOf(found)) throw fieldError("restoredFrom", "original_only_built_in");
     // Built-in pages keep their address and are always published.
     if (!isSystem) assertPageSlugAllowed(input.slug);
     assertHeroRule(found.systemKey, input.blocks);
@@ -252,7 +271,9 @@ export function adminPageRoutes({ config, prisma, clock = systemClock }: { confi
 
       // Where a loaded version came from. It only labels the new entry: what's saved is the body.
       let source: RestoreSource | null = null;
-      if (input.restoredFrom) {
+      if (input.restoredFrom === "original") {
+        source = { restoredFrom: "original" };
+      } else if (input.restoredFrom) {
         const from = await tx.pageVersion.findUnique({ where: { id: input.restoredFrom }, select: { pageId: true, createdAt: true } });
         if (from && from.pageId !== id) throw fieldError("restoredFrom", "unknown_restore_source");
         // An entry removed meanwhile can't be told from one that never existed: "an earlier version".
