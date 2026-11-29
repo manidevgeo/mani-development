@@ -37,7 +37,8 @@
     "contact": "კონტაქტი",
     "explore": "ნავიგაცია",
     "follow": "გამოგვყევით",
-    "copyright": "© 2026 {{company}}."
+    "copyright": "© 2026 {{company}}.",
+    "credit": "ვებსაიტის დიზაინი და შემუშავება: Goa Software Development"
   },
   "category": {
     "residential": "კერძო სახლები",
