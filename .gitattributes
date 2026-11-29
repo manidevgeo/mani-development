@@ -1,0 +1,2 @@
+# Shell scripts keep Unix line endings on every checkout (a CRLF script fails in bash, Git Bash included).
+*.sh text eol=lf

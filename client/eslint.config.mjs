@@ -12,8 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // End-to-end test output and the test website's build folder.
-    ".next-e2e/**",
+    // Other build folders (NEXT_DIST_DIR: production builds, QA, the end-to-end test website) and test output.
+    ".next-*/**",
     "playwright-report/**",
     "test-results/**",
   ]),
