@@ -4,3 +4,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-page-version-history.md`
   summary: Add Playwright to client/ with the E2E journeys E-01 to E-08 and a client-ci.yml job (lint, npm test, Playwright), required before merging the page-history branch.
   evidence: User chose on 2026-11-29 to keep round 1 to the feature itself and do the test infrastructure as its own step before merge (test design R-10, TC-5).
+- source_spec: `_bmad-output/implementation-artifacts/spec-page-version-history.md`
+  summary: Add a test proving server/src/index.ts runs runBootSteps before startServer (spawned server against the test database, valid config).
+  evidence: Verification-gap review: deleting the one call in index.ts leaves every test green; runBootSteps itself is covered by I-29 and I-35.
