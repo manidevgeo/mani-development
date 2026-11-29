@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { CRANE, PARTS, SITE, STREET, hookHeight, slewAngle, type Mat, type Motion, type Part, type Shape } from "./model";
@@ -47,40 +47,44 @@ const PALETTE: Record<Mat, { color: string; roughness: number; metalness?: numbe
 
 const NO_CAST = new Set<Mat>(["soil", "lawn", "water", "paving", "asphalt", "glass", "railGlass", "membrane", "deck", "backing"]);
 
-const MOTION_CODE: Record<Motion, number> = { grow: 0, drop: 1, pop: 2, spread: 3 };
+/** Parts grouped by material + shape (one instanced draw each), with per-part rotations precomputed. */
+type Group = { key: string; mat: Mat; shape: Shape; parts: Part[]; quats: THREE.Quaternion[]; ups: THREE.Vector3[]; pads: THREE.Vector3[]; tinted: boolean; covered?: number[] };
 
-/** Parts grouped by material + shape, with per-part transforms precomputed once. */
-type Group = {
-  key: string;
-  mat: Mat;
-  shape: Shape;
-  parts: Part[];
-  quats: THREE.Quaternion[];
-  ups: THREE.Vector3[];
-  tinted: boolean;
+/**
+ * Boxes that continue into a coplanar neighbour are grown 2 mm along that axis, so the shared seam
+ * overlaps instead of leaving a hairline crack where two instances' edges round differently. The
+ * overlap is coplanar, same material and world-projected texture, so it shades identically.
+ */
+const SEAM_PAD = 0.002;
+const padOf = (p: Part) => {
+  const s = p.shape === "box" ? (p.soft ?? 0) : 0;
+  const on = (axis: number) => ((s >> (2 * axis)) & 3 ? SEAM_PAD : 0);
+  return new THREE.Vector3(on(0), on(1), on(2));
 };
 
 const GROUPS: Group[] = (() => {
   const map = new Map<string, Group>();
   const euler = new THREE.Euler();
-  for (const p of PARTS) {
+  const yaw = new THREE.Quaternion();
+  const Y = new THREE.Vector3(0, 1, 0);
+  PARTS.forEach((p, i) => {
     const key = `${p.mat}:${p.shape}`;
     let g = map.get(key);
-    if (!g) {
-      g = { key, mat: p.mat, shape: p.shape, parts: [], quats: [], ups: [], tinted: false };
-      map.set(key, g);
-    }
+    if (!g) map.set(key, (g = { key, mat: p.mat, shape: p.shape, parts: [], quats: [], ups: [], pads: [], tinted: false }));
     const q = new THREE.Quaternion().setFromEuler(euler.set(p.rx, 0, p.rz, "XYZ"));
+    // Foliage masses and trunks share one mesh each: turn every copy so no two look alike.
+    if (p.shape === "leaf" || p.shape === "trunk") q.multiply(yaw.setFromAxisAngle(Y, hash(i) * Math.PI * 2));
     g.parts.push(p);
     g.quats.push(q);
     g.ups.push(new THREE.Vector3(0, 1, 0).applyQuaternion(q));
+    g.pads.push(padOf(p));
+    if (p.shape === "box" && p.coveredBy) (g.covered ??= []).push(g.parts.length - 1);
     if (p.tone !== undefined) g.tinted = true;
-  }
+  });
   return [...map.values()];
 })();
 
-export const PART_COUNT = PARTS.length;
-export const DRAW_GROUPS = GROUPS.length;
+const PART_INDEX = new Map(PARTS.map((p, i) => [p, i]));
 
 const _pos = new THREE.Vector3();
 const _scale = new THREE.Vector3();
@@ -119,20 +123,21 @@ function writeGroup(g: Group, mesh: THREE.InstancedMesh, p: number) {
       _pos.y = part.y - h / 2;
     }
     switch (MOTION_CODE[part.motion]) {
-      case 0: {
-        const e = Math.max(easeOut(v), 1e-4);
+      case 0:
+      case 1: {
+        const e = Math.max(part.motion === "rise" ? v : easeOut(v), 1e-4);
         _scale.set(w, h * e, d);
         _pos.addScaledVector(up, (-h + h * e) / 2);
         break;
       }
-      case 1: {
+      case 2: {
         const e = easeOut(v);
-        const k = 0.94 + 0.06 * e;
+        const k = 0.96 + 0.04 * e;
         _scale.set(w * k, h, d * k);
         _pos.y += (1 - e) * 1.2;
         break;
       }
-      case 2: {
+      case 3: {
         // Overshoot on the way in only; removal shrinks without bounce.
         const e = Math.max(vout > 0 ? easeOut(v) : easeBack(v), 1e-4);
         _scale.set(w * e, h * e, d * e);
@@ -157,15 +162,52 @@ function writeGroup(g: Group, mesh: THREE.InstancedMesh, p: number) {
   return any;
 }
 
-function makeGeometries() {
+// ── Geometry ──────────────────────────────────────────────────────────────────
+/** Smooth 3D value noise for the foliage masses. */
+function noise3(x: number, y: number, z: number) {
+  const h = (i: number, j: number, k: number) => hash(i * 157 + j * 113 + k * 37);
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const s = (t: number) => t * t * (3 - 2 * t);
+  const tx = s(x - xi), ty = s(y - yi), tz = s(z - zi);
+  const l = (a: number, b: number, t: number) => a + (b - a) * t;
+  return l(
+    l(l(h(xi, yi, zi), h(xi + 1, yi, zi), tx), l(h(xi, yi + 1, zi), h(xi + 1, yi + 1, zi), tx), ty),
+    l(l(h(xi, yi, zi + 1), h(xi + 1, yi, zi + 1), tx), l(h(xi, yi + 1, zi + 1), h(xi + 1, yi + 1, zi + 1), tx), ty),
+    tz,
+  );
+}
+
+/** A lumpy foliage mass: a sphere pushed in and out by two octaves of noise, flatter underneath. */
+function makeLeaf(detail: number) {
+  const base = new THREE.IcosahedronGeometry(0.5, detail);
+  base.deleteAttribute("normal");
+  base.deleteAttribute("uv");
+  const g = mergeVertices(base);
+  base.dispose();
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize();
+    const n = noise3(v.x * 2.4 + 5, v.y * 2.4 + 5, v.z * 2.4 + 5) * 0.7 + noise3(v.x * 6 + 9, v.y * 6 + 9, v.z * 6 + 9) * 0.3;
+    const r = 0.5 * (0.84 + 0.3 * n);
+    v.multiplyScalar(r);
+    if (v.y < 0) v.y *= 0.82;
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function makeGeometries(mobile: boolean) {
   const tri = new THREE.Shape([new THREE.Vector2(-0.5, -0.5), new THREE.Vector2(0.5, -0.5), new THREE.Vector2(0, 0.5)]);
   const prism = new THREE.ExtrudeGeometry(tri, { depth: 1, bevelEnabled: false });
   prism.translate(0, 0, -0.5);
   return {
     box: new THREE.BoxGeometry(1, 1, 1),
     prism,
-    tube: new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
-    ico: new THREE.IcosahedronGeometry(0.5, 4),
+    tube: new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
+    trunk: new THREE.CylinderGeometry(0.33, 0.5, 1, 12),
+    leaf: makeLeaf(mobile ? 2 : 3),
   } satisfies Record<Shape, THREE.BufferGeometry>;
 }
 
@@ -181,22 +223,41 @@ function makeMaterials() {
       ...(s.opacity !== undefined && { transparent: true, opacity: s.opacity, depthWrite: false }),
     });
   }
-  return out;
+  if (changed) attr.needsUpdate = true;
 }
 
 /** Soft contact shadow under the ground block, drawn once to a small canvas (no texture download). */
 function makeGroundShadow() {
   const c = document.createElement("canvas");
-  c.width = c.height = 128;
+  c.width = Math.round(w * AO_PX);
+  c.height = Math.round(d * AO_PX);
   const g = c.getContext("2d")!;
-  const grd = g.createRadialGradient(64, 64, 10, 64, 64, 64);
-  grd.addColorStop(0, "rgba(0,0,0,0.42)");
-  grd.addColorStop(0.55, "rgba(0,0,0,0.16)");
-  grd.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 128, 128);
+  const px = (x: number) => (x - PLINTH.x0) * AO_PX;
+  const pz = (z: number) => (z - PLINTH.z0) * AO_PX;
+  // Intensity in the colour channels (alphaMap reads green): white occlusion on black.
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, c.width, c.height);
+  // shadowBlur works in every browser (canvas `filter` does not): draw off-canvas, keep the shadow.
+  const OFF = 10000;
+  g.shadowOffsetX = OFF;
+  draw(
+    (x0, x1, z0, z1, blur, alpha) => {
+      g.shadowBlur = blur * AO_PX;
+      g.shadowColor = `rgba(255,255,255,${alpha})`;
+      g.fillStyle = "#000";
+      g.fillRect(px(x0) - OFF, pz(z0), (x1 - x0) * AO_PX, (z1 - z0) * AO_PX);
+    },
+    (x, z, r, alpha) => {
+      const grd = g.createRadialGradient(px(x), pz(z), 0, px(x), pz(z), r * AO_PX);
+      grd.addColorStop(0, `rgba(255,255,255,${alpha})`);
+      grd.addColorStop(1, "rgba(255,255,255,0)");
+      g.shadowColor = "transparent";
+      g.fillStyle = grd;
+      g.fillRect(px(x - r), pz(z - r), 2 * r * AO_PX, 2 * r * AO_PX);
+    },
+  );
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  t.colorSpace = THREE.NoColorSpace;
   return t;
 }
 
@@ -208,6 +269,11 @@ const BCX = (BASE.x0 + BASE.x1) / 2;
 const BCZ = (BASE.z0 + BASE.z1) / 2;
 /** Dashes of the road centre line. */
 const DASHES = Array.from({ length: Math.floor(BW / 4.5) }, (_, i) => BASE.x0 + 1.5 + i * 4.5);
+
+/** When each ground-occlusion layer fades in (progress units): with the slab, and with the planting. */
+const AO_FADE = { building: [1.45, 1.75], garden: [7.5, 7.8] } as const;
+
+type BuildProgress = { current: { readonly p: number } };
 
 /**
  * The site on its ground block. Reads build progress from a ref every frame and only
@@ -225,35 +291,49 @@ export function HouseModel({ progressRef }: { progressRef: RefObject<number> }) 
       road: new THREE.MeshStandardMaterial({ color: "#4d4f52", roughness: 0.96, envMapIntensity: 0.25 }),
       marking: new THREE.MeshStandardMaterial({ color: "#f2efe8", roughness: 0.8, envMapIntensity: 0.3 }),
       shadow: makeGroundShadow(),
-    }),
-    [],
-  );
+      aoBuilding: buildingAO(),
+      aoGarden: gardenAO(),
+    };
+  }, [anisotropy, mobile]);
   useEffect(
     () => () => {
       Object.values(resources.geos).forEach((g) => g.dispose());
       Object.values(resources.mats).forEach((m) => m.dispose());
       for (const m of [resources.ground, resources.groundEdge, resources.pavement, resources.kerb, resources.road, resources.marking]) m.dispose();
       resources.shadow.dispose();
+      resources.aoBuilding.dispose();
+      resources.aoGarden.dispose();
     },
     [resources],
   );
 
   const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const aoMats = useRef<{ building: THREE.MeshBasicMaterial | null; garden: THREE.MeshBasicMaterial | null }>({ building: null, garden: null });
   const last = useRef(Number.NaN);
 
   useFrame((state) => {
-    const p = progressRef.current ?? 0;
+    const p = buildRef.current.p;
     if (p === last.current) return;
     last.current = p;
     GROUPS.forEach((g, i) => {
       const mesh = meshes.current[i];
-      if (mesh) mesh.visible = writeGroup(g, mesh, p);
+      if (!mesh) return;
+      mesh.visible = writeGroup(g, mesh, p);
+      writeCovered(g, resources.groupGeos[i], p);
     });
+    for (const key of ["building", "garden"] as const) {
+      const m = aoMats.current[key];
+      const [a, b] = AO_FADE[key];
+      if (m) {
+        m.opacity = clamp01((p - a) / (b - a));
+        m.visible = m.opacity > 0;
+      }
+    }
     // Shadow maps are rendered on demand only (autoUpdate is off in the scene).
     state.gl.shadowMap.needsUpdate = true;
   });
 
-  const { geos, mats } = resources;
+  const { geos, groupGeos, materials } = resources;
   return (
     <group>
       {/* Ground block with a darker cut edge, and a soft contact shadow beneath it. */}
@@ -285,7 +365,7 @@ export function HouseModel({ progressRef }: { progressRef: RefObject<number> }) 
               g.parts.forEach((part, k) => m.setColorAt(k, c.setScalar(0.9 + 0.2 * (part.tone ?? 0.5))));
             }
           }}
-          args={[geos[g.shape], mats[g.mat], g.parts.length]}
+          args={[groupGeos[i], materials.mats[g.mat], g.parts.length]}
           castShadow={!NO_CAST.has(g.mat)}
           receiveShadow
           frustumCulled={false}
@@ -293,4 +373,20 @@ export function HouseModel({ progressRef }: { progressRef: RefObject<number> }) 
       ))}
     </group>
   );
+}
+
+/** Soft contact shadow under the plinth, drawn once to a small canvas (no texture download). */
+function makeGroundShadow() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const grd = g.createRadialGradient(64, 64, 10, 64, 64, 64);
+  grd.addColorStop(0, "rgba(0,0,0,0.42)");
+  grd.addColorStop(0.55, "rgba(0,0,0,0.16)");
+  grd.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }

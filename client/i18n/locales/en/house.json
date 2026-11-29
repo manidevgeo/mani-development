@@ -1,10 +1,13 @@
 {
   "stages": [
     {
+      "short": "Site preparation"
+    },
+    {
       "short": "Foundation"
     },
     {
-      "short": "Frame"
+      "short": "Structure"
     },
     {
       "short": "Walls"
@@ -13,10 +16,13 @@
       "short": "Roof"
     },
     {
+      "short": "Windows & doors"
+    },
+    {
       "short": "Facade"
     },
     {
-      "short": "Completed"
+      "short": "Landscaping"
     }
   ],
   "ui": {

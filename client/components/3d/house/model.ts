@@ -44,6 +44,9 @@ export type Part = {
   spin?: boolean; hoist?: boolean; cable?: boolean;
 };
 
+/** Progress value at fraction `f` of construction stage `stage` (1-based). */
+const T = (stage: number, f: number) => stage - 1 + f;
+
 // ── Dimensions ────────────────────────────────────────────────────────────────
 export const PITCH = (38 * Math.PI) / 180;
 const SIN = Math.sin(PITCH);
@@ -52,11 +55,21 @@ const TAN = Math.tan(PITCH);
 
 const WALL = 0.3; // masonry thickness
 const SKIN = 0.03; // render / backing thickness
-const COL = 0.32; // column section: 1 cm proud of the masonry each side
+const STONE = 0.04; // natural-stone slips at the entrance
+const BASE = 0.045; // dark base course, 1.5 cm proud of the render
+const BATTEN = 0.035; // larch batten depth over the backing
+// Column section: 2 mm inside the masonry each side. Proud columns poked into the 3 cm render
+// skin and bled through it as dashed lines along their edges once the facade was finished.
+const COL = 0.296;
+const GROUND = 0.04; // finished lawn level
+const GRAVEL_TOP = 0.16; // drip strips bury the footing ledge
+const FRAME_FACE = -0.08; // window frames sit 8 cm behind the wall face…
+const FRAME_BACK = -0.2; // …and are 12 cm deep
 
 export const LV = {
-  footing: 0.15, // top of exposed strip footings
+  footing: 0.15, // top of strip footings
   slab: 0.4, // ground-floor level
+  baseTop: 0.62, // top of the base course
   f1Under: 3.18, // underside of first-floor slab (also the wing roof slab)
   f1: 3.4, // first-floor level / wing roof level
   ringUnder: 5.85,
@@ -112,6 +125,8 @@ const GF_DOOR = [LV.slab, 2.9] as const;
 const GF_WIN = [1.3, 2.9] as const;
 const FF_TALL = [3.5, 5.6] as const;
 const FF_WIN = [4.3, 5.6] as const;
+/** Guard height of the Juliet railings, which is also the transom of the French windows. */
+const RAIL_TOP = LV.f1 + 1.0;
 
 const o = (a0: number, a1: number, [y0, y1]: readonly [number, number], kind: OpeningKind = "window"): Opening => ({ a0, a1, y0, y1, kind });
 
@@ -121,27 +136,36 @@ type Elevation = {
   at: number;
   out: 1 | -1;
   openings: Opening[];
+  /** Reveal lining for an opening: the finish material and its depth in front of the wall face. */
+  finish: (op: Opening) => { mat: Mat; t: number };
+  wing?: boolean;
 };
+
+const rendered = () => ({ mat: "render" as Mat, t: SKIN });
+const clad = () => ({ mat: "backing" as Mat, t: SKIN + BATTEN });
 
 const FRONT: Elevation = {
   axis: "x", at: MAIN.z1, out: 1,
   openings: [o(-6.2, -3.4, GF_DOOR, "glazedDoor"), o(-2.6, 0.2, GF_DOOR, "glazedDoor"), o(-6.2, -3.4, FF_TALL, "glazedDoor"), o(-2.6, 0.2, FF_TALL, "glazedDoor")],
 };
 const BACK: Elevation = {
-  axis: "x", at: MAIN.z0, out: -1,
+  axis: "x", at: MAIN.z0, out: -1, finish: rendered,
   openings: [o(-5.8, -4.2, GF_WIN), o(-1.8, -0.2, GF_WIN), o(-5.8, -4.2, FF_WIN), o(-1.8, -0.2, FF_WIN)],
 };
 const LEFT: Elevation = {
-  axis: "z", at: MAIN.x0, out: -1,
+  axis: "z", at: MAIN.x0, out: -1, finish: rendered,
   openings: [o(-4.2, -2.8, GF_WIN), o(-0.6, 0.6, GF_WIN), o(2.6, 4.0, GF_WIN), o(-4.2, -2.8, FF_WIN), o(-0.6, 0.6, FF_WIN), o(2.6, 4.0, FF_WIN)],
 };
 const RIGHT: Elevation = {
   axis: "z", at: MAIN.x1, out: 1,
+  // The ground floor beside the wing is the entrance wall, faced in natural stone.
+  finish: (op) => (op.y0 < LV.f1 ? { mat: "stoneclad", t: STONE } : { mat: "render", t: SKIN }),
   openings: [o(2.3, 3.4, GF_DOOR, "entrance"), o(4.0, 4.9, GF_WIN), o(-4.2, -2.8, FF_WIN), o(-0.6, 0.6, FF_WIN), o(2.6, 4.0, FF_WIN)],
 };
-const WING_FRONT: Elevation = { axis: "x", at: WING.z1, out: 1, openings: [o(1.6, 6.4, GF_DOOR, "glazedDoor")] };
-const WING_SIDE: Elevation = { axis: "z", at: WING.x1, out: 1, openings: [o(-3.9, -1.1, GF_WIN)] };
-const WING_BACK: Elevation = { axis: "x", at: WING.z0, out: -1, openings: [o(3.0, 5.4, GF_WIN)] };
+const WING_FRONT: Elevation = { axis: "x", at: WING.z1, out: 1, finish: clad, wing: true, openings: [o(1.6, 6.4, GF_DOOR, "glazedDoor")] };
+const WING_SIDE: Elevation = { axis: "z", at: WING.x1, out: 1, finish: clad, wing: true, openings: [o(-3.9, -1.1, GF_WIN)] };
+const WING_BACK: Elevation = { axis: "x", at: WING.z0, out: -1, finish: clad, wing: true, openings: [o(3.0, 5.4, GF_WIN)] };
+const ELEVATIONS: Elevation[] = [FRONT, BACK, LEFT, RIGHT, WING_FRONT, WING_SIDE, WING_BACK];
 
 // Apartment elevations: the same openings on every floor, balcony doors above the ground floor.
 const aptFloors = (f: (base: number, i: number) => Opening[]) => Array.from({ length: FLOORS }, (_, i) => f(AF(i), i)).flat();
@@ -168,14 +192,14 @@ function build(): Part[] {
   const parts: Part[] = [];
 
   /** Axis-aligned box from extents. */
-  const box = (mat: Mat, [x0, x1]: [number, number], [y0, y1]: [number, number], [z0, z1]: [number, number], t0: number, dur: number, motion: Motion, extra: Extra = {}) =>
+  const box = (mat: Mat, [x0, x1]: Range, [y0, y1]: Range, [z0, z1]: Range, t0: number, dur: number, motion: Motion, extra: Extra = {}) =>
     parts.push({ mat, shape: "box", x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, w: x1 - x0, h: y1 - y0, d: z1 - z0, rx: 0, rz: 0, t0, dur, motion, ...extra });
 
   /** Box positioned on a facade: u along the wall, v vertical, n0/n1 offsets outward from the outer face. */
-  const onWall = (e: Elevation, mat: Mat, u: [number, number], v: [number, number], n0: number, n1: number, t0: number, dur: number, motion: Motion, extra: Extra = {}) => {
+  const onWall = (e: Elevation, mat: Mat, u: Range, v: Range, n0: number, n1: number, t0: number, dur: number, motion: Motion, extra: Extra = {}) => {
     const p0 = e.at + e.out * n0;
     const p1 = e.at + e.out * n1;
-    const n: [number, number] = [Math.min(p0, p1), Math.max(p0, p1)];
+    const n: Range = [Math.min(p0, p1), Math.max(p0, p1)];
     if (e.axis === "x") box(mat, u, v, n, t0, dur, motion, extra);
     else box(mat, n, v, u, t0, dur, motion, extra);
   };
@@ -199,21 +223,30 @@ function build(): Part[] {
   };
 
   /**
-   * Rectangles covering [u0,u1]×[v0,v1] minus the openings that fall inside it.
-   * Each vertical strip between opening edges is either solid, or split above/below one opening.
+   * Rectangles covering [u0,u1]×[v0,v1] minus the openings that fall inside it, as a grid cut at
+   * every opening edge in both directions. Each cell edge is then either a real edge (an opening or
+   * the end of the run) or meets a neighbouring cell along its whole length, which is what lets the
+   * renderer bevel only the real ones. `lintel` marks a cell directly over an opening. With
+   * `columns`, vertically adjacent solid cells are merged (continuous cladding boards).
    */
-  const solidRects = (u0: number, u1: number, v0: number, v1: number, openings: Opening[]) => {
+  const solidRects = (u0: number, u1: number, v0: number, v1: number, openings: Opening[], columns = false) => {
     const inside = openings.filter((op) => op.a1 > u0 && op.a0 < u1 && op.y1 > v0 && op.y0 < v1);
-    const cuts = [...new Set([u0, u1, ...inside.flatMap((op) => [op.a0, op.a1])])].filter((c) => c >= u0 && c <= u1).sort((a, b) => a - b);
-    const out: [number, number, number, number][] = [];
-    for (let i = 0; i < cuts.length - 1; i++) {
-      const a = cuts[i], b = cuts[i + 1];
-      if (b - a < 1e-3) continue;
-      const op = inside.find((q) => q.a0 <= a + 1e-6 && q.a1 >= b - 1e-6);
-      if (!op) out.push([a, b, v0, v1]);
-      else {
-        if (op.y0 - v0 > 1e-3) out.push([a, b, v0, Math.max(v0, op.y0)]);
-        if (v1 - op.y1 > 1e-3) out.push([a, b, Math.min(v1, op.y1), v1]);
+    const cutsOf = (lo: number, hi: number, vals: number[]) =>
+      [lo, hi, ...vals].filter((c) => c >= lo && c <= hi).sort((a, b) => a - b).filter((c, i, arr) => i === 0 || c - arr[i - 1] > 1e-3);
+    const us = cutsOf(u0, u1, inside.flatMap((op) => [op.a0, op.a1]));
+    const vs = cutsOf(v0, v1, inside.flatMap((op) => [op.y0, op.y1]));
+    const open = (a: number, b: number, c: number, d: number) =>
+      inside.some((op) => op.a0 <= a + 1e-6 && op.a1 >= b - 1e-6 && op.y0 <= c + 1e-6 && op.y1 >= d - 1e-6);
+    const out: { u: Range; v: Range; lintel: boolean }[] = [];
+    for (let i = 0; i < us.length - 1; i++) {
+      const [a, b] = [us[i], us[i + 1]];
+      for (let j = 0; j < vs.length - 1; j++) {
+        const [c, d] = [vs[j], vs[j + 1]];
+        if (open(a, b, c, d)) continue;
+        const lintel = j > 0 && open(a, b, vs[j - 1], c);
+        const prev = out[out.length - 1];
+        if (columns && prev && prev.u[0] === a && Math.abs(prev.v[1] - c) < 1e-6 && !lintel) prev.v = [prev.v[0], d];
+        else out.push({ u: [a, b], v: [c, d], lintel });
       }
     }
     return out;
@@ -540,12 +573,12 @@ function build(): Part[] {
     0.3,
   );
   // Gable walls up to the roof line.
-  for (const [z0, z1, t] of [[MAIN.z1 - WALL, MAIN.z1, 2.76], [MAIN.z0, MAIN.z0 + WALL, 2.8]] as const)
+  for (const [z0, z1, t] of [[MAIN.z1 - WALL, MAIN.z1, T(4, 0.8)], [MAIN.z0, MAIN.z0 + WALL, T(4, 0.83)]] as const)
     parts.push({ mat: "block", shape: "prism", x: CX, y: (LV.eave + RIDGE) / 2, z: (z0 + z1) / 2, w: MAIN.x1 - MAIN.x0, h: RIDGE - LV.eave, d: z1 - z0, rx: 0, rz: 0, t0: t, dur: 0.18, motion: "grow" });
   // Wing parapet upstand.
-  box("concrete", [WING.x0, WING.x1], [LV.f1, LV.parapet], [WING.z1 - 0.2, WING.z1], 2.86, 0.12, "grow");
-  box("concrete", [WING.x0, WING.x1], [LV.f1, LV.parapet], [WING.z0, WING.z0 + 0.2], 2.88, 0.12, "grow");
-  box("concrete", [WING.x1 - 0.2, WING.x1], [LV.f1, LV.parapet], [WING.z0 + 0.2, WING.z1 - 0.2], 2.86, 0.12, "grow");
+  box("concrete", [WING.x0, WING.x1], [LV.f1, LV.parapet], [WING.z1 - 0.2, WING.z1], T(4, 0.86), 0.12, "grow");
+  box("concrete", [WING.x0, WING.x1], [LV.f1, LV.parapet], [WING.z0, WING.z0 + 0.2], T(4, 0.88), 0.12, "grow");
+  box("concrete", [WING.x1 - 0.2, WING.x1], [LV.f1, LV.parapet], [WING.z0 + 0.2, WING.z1 - 0.2], T(4, 0.86), 0.12, "grow");
 
   const aptFloorBands: [number, number][] = Array.from({ length: FLOORS }, (_, i) => [AF(i), AF(i + 1) - SLAB_T]);
   masonry(
@@ -575,9 +608,10 @@ function build(): Part[] {
   const onSlope = (side: -1 | 1, off: number): [number, number] =>
     side < 0 ? [lx - SIN * off, yLeft(lx) + COS * off] : [rxm + SIN * off, yRight(rxm) + COS * off];
 
-  box("rafter", [MAIN.x0, MAIN.x0 + 0.16], [LV.eave, LV.eave + 0.14], [MAIN.z0, MAIN.z1], 3.0, 0.1, "drop"); // wall plates
-  box("rafter", [MAIN.x1 - 0.16, MAIN.x1], [LV.eave, LV.eave + 0.14], [MAIN.z0, MAIN.z1], 3.02, 0.1, "drop");
-  box("rafter", [CX - 0.11, CX + 0.11], [RIDGE - 0.05, RIDGE + 0.3], [ROOF_Z0 + 0.05, ROOF_Z1 - 0.05], 3.06, 0.14, "drop"); // ridge beam
+  box("rafter", [MAIN.x0, MAIN.x0 + 0.16], [LV.eave, LV.eave + 0.14], [MAIN.z0, MAIN.z1], T(5, 0.0), 0.1, "drop"); // wall plates
+  box("rafter", [MAIN.x1 - 0.16, MAIN.x1], [LV.eave, LV.eave + 0.14], [MAIN.z0, MAIN.z1], T(5, 0.02), 0.1, "drop");
+  // Ridge beam: kept below the rafter tops and just inside the verge trims, so no end grain shows.
+  box("rafter", [CX - 0.11, CX + 0.11], [RIDGE - 0.15, RIDGE + 0.2], [ROOF_Z0 + 0.08, ROOF_Z1 - 0.08], T(5, 0.06), 0.14, "drop");
   const nRaft = 15;
   for (let i = 0; i < nRaft; i++) {
     const z = ROOF_Z0 + 0.1 + ((ROOF_Z1 - ROOF_Z0 - 0.2) * i) / (nRaft - 1);
@@ -603,22 +637,36 @@ function build(): Part[] {
     }
   }
   const capY = RIDGE + 0.25 / COS;
-  box("roof", [CX - 0.2, CX + 0.2], [capY - 0.04, capY + 0.08], [ROOF_Z0, ROOF_Z1], 3.88, 0.08, "drop");
+  // The cap runs out over the verge trims so it closes their apex joint from above.
+  box("roof", [CX - 0.2, CX + 0.2], [capY - 0.04, capY + 0.08], [ROOF_Z0 - 0.05, ROOF_Z1 + 0.05], T(5, 0.88), 0.08, "drop", { tone: 0.5 });
   for (const z of [ROOF_Z0 - 0.02, ROOF_Z1 + 0.02]) {
     for (const side of [-1, 1] as const) {
       const [cxs, cys] = onSlope(side, 0.12);
       slopeZ("roof", cxs, cys, z - 0.025, z + 0.025, slopeLen + 0.06, 0.32, side < 0 ? PITCH : -PITCH, 3.9, 0.08, "grow", { sketch: true });
     }
+    // Apex block: the two square-cut trims leave a V between their ends where the rafters show.
+    box("roof", [CX - 0.15, CX + 0.15], [RIDGE + 0.03, RIDGE + 0.3], [z - 0.025, z + 0.025], T(5, 0.9), 0.08, "grow", { tone: 0.5 });
   }
   const eaveL = MAIN.x0 - EAVE_OVER;
   const eaveR = MAIN.x1 + EAVE_OVER;
-  box("roof", [eaveL - 0.04, eaveL], [yLeft(eaveL) - 0.12, yLeft(eaveL) + 0.26], [ROOF_Z0, ROOF_Z1], 3.92, 0.08, "grow", { sketch: true });
-  box("roof", [eaveR, eaveR + 0.04], [yRight(eaveR) - 0.12, yRight(eaveR) + 0.26], [ROOF_Z0, ROOF_Z1], 3.92, 0.08, "grow", { sketch: true });
-  box("frame", [eaveL - 0.2, eaveL - 0.04], [yLeft(eaveL) - 0.14, yLeft(eaveL) - 0.02], [ROOF_Z0, ROOF_Z1], 3.95, 0.05, "spread");
-  box("frame", [eaveR + 0.04, eaveR + 0.2], [yRight(eaveR) - 0.14, yRight(eaveR) - 0.02], [ROOF_Z0, ROOF_Z1], 3.95, 0.05, "spread");
+  box("roof", [eaveL - 0.04, eaveL], [yLeft(eaveL) - 0.12, yLeft(eaveL) + 0.26], [ROOF_Z0, ROOF_Z1], T(5, 0.92), 0.08, "grow", { sketch: true, tone: 0.5 });
+  box("roof", [eaveR, eaveR + 0.04], [yRight(eaveR) - 0.12, yRight(eaveR) + 0.26], [ROOF_Z0, ROOF_Z1], T(5, 0.92), 0.08, "grow", { sketch: true, tone: 0.5 });
+  // Half-round gutters hung off the fascia (tube along z).
+  const GUTTER_R = 0.075;
+  const gY = yLeft(eaveL) - 0.03;
+  const gxL = eaveL - 0.04 - GUTTER_R;
+  const gxR = eaveR + 0.04 + GUTTER_R;
+  for (const gx of [gxL, gxR]) tube("frame", gx, gY, (ROOF_Z0 + ROOF_Z1) / 2, ROOF_Z1 - ROOF_Z0, GUTTER_R, Math.PI / 2, 0, T(5, 0.94), 0.06);
   // Soffits under the eaves overhang.
-  box("render", [eaveL, MAIN.x0], [yLeft(eaveL) - 0.02, yLeft(eaveL) + 0.01], [ROOF_Z0, ROOF_Z1], 3.9, 0.08, "spread");
-  box("render", [MAIN.x1, eaveR], [yRight(eaveR) - 0.02, yRight(eaveR) + 0.01], [ROOF_Z0, ROOF_Z1], 3.9, 0.08, "spread");
+  box("render", [eaveL, MAIN.x0], [yLeft(eaveL) - 0.02, yLeft(eaveL) + 0.01], [ROOF_Z0, ROOF_Z1], T(5, 0.9), 0.08, "spread");
+  box("render", [MAIN.x1, eaveR], [yRight(eaveR) - 0.02, yRight(eaveR) + 0.01], [ROOF_Z0, ROOF_Z1], T(5, 0.9), 0.08, "spread");
+  // Verge soffits: the underside of the gable overhangs, lined like the eaves.
+  for (const [z0, z1] of [[MAIN.z1 + SKIN, ROOF_Z1], [ROOF_Z0, MAIN.z0 - SKIN]] as const) {
+    for (const side of [-1, 1] as const) {
+      const [cx, cy] = onSlope(side, -0.0125);
+      slopeZ("render", cx, cy, z0, z1, slopeLen, 0.025, side < 0 ? PITCH : -PITCH, T(5, 0.91), 0.08, "grow");
+    }
+  }
   // Wing flat roof: membrane inside the parapet, metal coping on top.
   box("membrane", [WING.x0, WING.x1 - 0.2], [LV.f1, LV.f1 + 0.03], [WING.z0 + 0.2, WING.z1 - 0.2], 3.2, 0.22, "spread", { sketch: true });
   box("frame", [WING.x0, WING.x1 + 0.06], [LV.parapet, LV.parapet + 0.05], [WING.z1 - 0.24, WING.z1 + 0.06], 3.44, 0.08, "spread", { sketch: true });
@@ -645,14 +693,14 @@ function build(): Part[] {
     ],
     4.02,
   );
-  for (const [z0, z1, t] of [[MAIN.z1, MAIN.z1 + SKIN, 4.12], [MAIN.z0 - SKIN, MAIN.z0, 4.16]] as const)
+  for (const [z0, z1, t] of [[MAIN.z1, MAIN.z1 + SKIN, T(7, 0.14)], [MAIN.z0 - SKIN, MAIN.z0, T(7, 0.18)]] as const)
     parts.push({ mat: "render", shape: "prism", x: CX, y: (LV.eave + RIDGE + 0.02) / 2, z: (z0 + z1) / 2, w: MAIN.x1 - MAIN.x0 + 2 * SKIN, h: RIDGE + 0.02 - LV.eave, d: z1 - z0, rx: 0, rz: 0, t0: t, dur: 0.18, motion: "grow", sketch: true });
   // Balcony edges rendered white to match the facade.
   box("render", [-6.5 - SKIN, 0.5 + SKIN], [LV.f1Under + 0.04, LV.f1], [MAIN.z1 + 1.6, MAIN.z1 + 1.6 + SKIN], 4.14, 0.12, "grow");
   box("render", [-6.5 - SKIN, -6.5], [LV.f1Under + 0.04, LV.f1], [MAIN.z1 + SKIN, MAIN.z1 + 1.6], 4.14, 0.12, "grow");
   box("render", [0.5, 0.5 + SKIN], [LV.f1Under + 0.04, LV.f1], [MAIN.z1 + SKIN, MAIN.z1 + 1.6], 4.14, 0.12, "grow");
 
-  // Wing: dark backing, then vertical timber battens.
+  // Wing: dark backing, then vertical larch battens.
   const wingClad: { e: Elevation; u0: number; u1: number }[] = [
     { e: WING_FRONT, u0: WING.x0, u1: WING.x1 + SKIN + 0.05 },
     { e: WING_SIDE, u0: WING.z0, u1: WING.z1 },
@@ -660,11 +708,14 @@ function build(): Part[] {
   ];
   let batten = 0;
   wingClad.forEach(({ e, u0, u1 }, ci) => {
-    solidRects(u0, u1, LV.slab, LV.parapet, e.openings).forEach(([a, b, c, d]) => {
-      onWall(e, "backing", [a, b], [c, d], 0, SKIN, 4.04 + ci * 0.03, 0.16, "grow", { sketch: true });
+    solidRects(u0, u1, LV.slab, LV.parapet, e.openings).forEach(({ u: [a, b], v: [c, d] }) =>
+      onWall(e, "backing", [a, b], [c, d], 0, SKIN, T(7, 0.06 + ci * 0.03), 0.16, "grow", { sketch: true }),
+    );
+    // Battens run the full height of each column between openings.
+    solidRects(u0, u1, LV.slab, LV.parapet, e.openings, true).forEach(({ u: [a, b], v: [c, d] }) => {
       for (let u = a + 0.05; u + 0.07 <= b + 1e-6; u += 0.13) {
         const tone = ((batten++ * 7919) % 97) / 97;
-        onWall(e, "cladding", [u, u + 0.07], [c, d], SKIN, SKIN + 0.035, 4.22 + ci * 0.06 + (u - a) * 0.012, 0.14, "grow", { tone });
+        onWall(e, "cladding", [u, u + 0.07], [c, d], SKIN, SKIN + BATTEN, T(7, 0.24 + ci * 0.06 + (u - a) * 0.012), 0.14, "grow", { tone });
       }
     });
   });
@@ -775,7 +826,73 @@ function build(): Part[] {
   ];
   trees.forEach(([x, z, s], i) => tree(x, z, s, 5.54 + i * 0.025, (i % 5) / 5));
 
+  markSoftEdges(parts);
   return parts;
+}
+
+/**
+ * Finds axis-aligned boxes of the same material that touch face to face (a wall cell and the cell
+ * beside it, a frame rail and its stile) and flags those sides as soft, so the shader bevel only
+ * rounds edges that are real corners in the finished house. A face that neighbours cover entirely
+ * is also flagged hidden: drawn, its outer edge would z-fight with the neighbour's front face and
+ * show as a dashed line along the seam. Boxes are bucketed by material and boundary plane, so this
+ * stays cheap for a few thousand parts.
+ */
+function markSoftEdges(parts: Part[]) {
+  type Side = { p: Part; axis: number; pos: boolean };
+  const buckets = new Map<string, Side[]>();
+  const lo = (p: Part, a: number) => [p.x - p.w / 2, p.y - p.h / 2, p.z - p.d / 2][a];
+  const hi = (p: Part, a: number) => [p.x + p.w / 2, p.y + p.h / 2, p.z + p.d / 2][a];
+  for (const p of parts) {
+    if (p.shape !== "box" || p.rx !== 0 || p.rz !== 0) continue;
+    for (let a = 0; a < 3; a++) {
+      for (const pos of [false, true]) {
+        const key = `${p.mat}|${a}|${Math.round((pos ? hi(p, a) : lo(p, a)) * 1000)}`;
+        let list = buckets.get(key);
+        if (!list) buckets.set(key, (list = []));
+        list.push({ p, axis: a, pos });
+      }
+    }
+  }
+  /** Contact area of two boxes across a plane normal to `axis` (0 when they do not overlap). */
+  const contact = (a: Part, b: Part, axis: number) => {
+    let area = 1;
+    for (let k = 0; k < 3; k++) {
+      if (k === axis) continue;
+      const o = Math.min(hi(a, k), hi(b, k)) - Math.max(lo(a, k), lo(b, k));
+      if (o <= 1e-4) return 0;
+      area *= o;
+    }
+    return area;
+  };
+  const faceArea = (p: Part, axis: number) => [p.h * p.d, p.w * p.d, p.w * p.h][axis];
+  const covered = new Map<Part, { area: number; by: Part[] }[]>();
+  const cover = (p: Part, bit: number, area: number, by: Part) => {
+    let c = covered.get(p);
+    if (!c) covered.set(p, (c = Array.from({ length: 6 }, () => ({ area: 0, by: [] }))));
+    c[bit].area += area;
+    c[bit].by.push(by);
+    p.soft = (p.soft ?? 0) | (1 << bit);
+  };
+  for (const list of buckets.values()) {
+    if (list.length < 2) continue;
+    for (const A of list) {
+      if (!A.pos) continue;
+      for (const B of list) {
+        if (B.pos || B.p === A.p) continue;
+        const area = contact(A.p, B.p, A.axis);
+        if (area <= 0) continue;
+        cover(A.p, 2 * A.axis + 1, area, B.p);
+        cover(B.p, 2 * A.axis, area, A.p);
+      }
+    }
+  }
+  // Neighbours along one face never overlap each other, so summed contact = covered area.
+  for (const [p, c] of covered) {
+    c.forEach(({ area, by }, bit) => {
+      if (area >= faceArea(p, bit >> 1) * 0.999) (p.coveredBy ??= []).push({ bit, by });
+    });
+  }
 }
 
 export const PARTS: readonly Part[] = build();
