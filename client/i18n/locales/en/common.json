@@ -40,7 +40,8 @@
     "explore": "Explore",
     "follow": "Follow",
     "copyright": "© 2026 {{company}}.",
-    "slogan": "Built to last"
+    "slogan": "Built to last",
+    "credit": "Designed and built by Goa Software Development"
   },
   "category": {
     "residential": "Private houses",

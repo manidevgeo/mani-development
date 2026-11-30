@@ -52,14 +52,14 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 type Shape2D = { depth: number; kind: "poly" | "circle"; d: string; cx?: number; cy?: number; r?: number; tint: "glass" | "roof" | "green" | "plain" };
 
 const TINT: Partial<Record<Part["mat"], Shape2D["tint"]>> = {
-  glass: "glass", railGlass: "glass", water: "glass", roof: "roof", membrane: "roof", backing: "roof", door: "roof",
+  glass: "glass", water: "glass", roof: "roof", membrane: "roof", backing: "roof", door: "roof",
   lawn: "green", hedge: "green", canopy: "green",
 };
 
 const SHAPES: Shape2D[] = PARTS.filter((p) => p.sketch && p.out === undefined).map((p): Shape2D => {
   const depth = dot([p.x, p.y, p.z], toward);
   const tint = TINT[p.mat] ?? "plain";
-  if (p.shape === "ico") {
+  if (p.shape === "leaf") {
     const c = [p.x, p.y, p.z];
     return { depth, kind: "circle", d: "", cx: r2(dot(c, right)), cy: r2(-dot(c, up)), r: r2(p.w / 2), tint };
   }
