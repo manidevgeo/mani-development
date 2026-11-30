@@ -58,13 +58,12 @@ services:
         sync: false
       - key: CLOUDFLARE_IMAGES_ACCOUNT_HASH
         sync: false
-      # Staging sends real email from this account (contact form, password reset).
+      # Email is off on staging for now: the API only logs that an email would be sent.
+      # Contact-form inquiries still reach the admin inbox; reset a password with
+      # `npm run admin:set-password` in the Render Shell. To send real email, change this to
+      # `smtp` and add SMTP_USER (info@manidevelopment.ge) and SMTP_APP_PASSWORD (sync: false).
       - key: MAIL_TRANSPORT
-        value: smtp
-      - key: SMTP_USER
-        value: info@manidevelopment.ge
-      - key: SMTP_APP_PASSWORD
-        sync: false
+        value: none
       # Shared with the Vercel Pre-Production environment. 32+ characters; not the production value.
       - key: REVALIDATE_SECRET
         sync: false
