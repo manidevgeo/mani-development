@@ -52,7 +52,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 type Shape2D = { depth: number; kind: "poly" | "circle"; d: string; cx?: number; cy?: number; r?: number; tint: "glass" | "roof" | "green" | "plain" };
 
 const TINT: Partial<Record<Part["mat"], Shape2D["tint"]>> = {
-  glass: "glass", railGlass: "glass", water: "glass", roof: "roof", membrane: "roof", backing: "roof", door: "roof",
+  glass: "glass", water: "glass", roof: "roof", membrane: "roof", backing: "roof", door: "roof",
   lawn: "green", hedge: "green", canopy: "green",
 };
 

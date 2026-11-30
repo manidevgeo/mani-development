@@ -568,6 +568,8 @@ type PageDetail = { id: string; kind: "system" | "custom"; systemKey: string | n
 | DELETE | `/api/admin/pages/:id` | — | `204`; `409 SYSTEM_PAGE` for system pages. Its navigation items are removed |
 
 - **Errors:** `409 SLUG_TAKEN`; `400` with `code: "reserved_slug"` for a reserved slug; `422 INVALID_REFERENCE` for bad media.
+- **Optional body fields (2026-11-29):** `menu` (omitted = menu entries unchanged; a title change then moves the page's menu labels that followed the old title, §8.4), `seo` (omitted = stored SEO unchanged), and `restoredFrom` (§8.9).
+- **History:** every committed POST and PUT adds one entry to the page's history in the same transaction (§8.9). `409 SLUG_TAKEN` is only the page's own address; any other conflict is a `500` and saves nothing. After the commit the answer is always `2xx`: a failed activity line is logged, not reported.
 
 ### 8.4 Navigation (Phase 8; CR-PW-08, CR-CMS-02)
 
@@ -584,6 +586,7 @@ type NavLink = { label: string; href: string; newTab: boolean };   // public; hr
 | PUT | `/api/admin/navigation/order` | `{ location, ids: string[] }` | `200`; `409 ORDER_MISMATCH` |
 
 - `url` must be an internal path (one leading `/`) or an absolute `https:` URL. Maximum 12 items per location.
+- A page save without `menu` (the live editor) that changes a title also changes the page's own menu labels that equal the old title (first 40 characters), per language, so they keep following it as after a save from the admin form. Custom labels and other pages' entries are left alone.
 
 ### 8.5 Homepage slides (Phase 8; CR-PW-02, CR-CMS-01)
 
@@ -642,3 +645,39 @@ type SitemapEntry = { path: string;              // locale-free, e.g. /projects/
 
 - Drafts are never returned to a browser directly, and never without the internal key.
 - A "Leave preview" button turns Draft Mode off (a `POST`, so link prefetching can't trigger it).
+
+### 8.9 Page version history (2026-11-29; round 1: history, load and restore; round 2: reset to original)
+
+The last 20 saved versions of each page (`server/src/modules/pages/versions.ts`, table in DATABASE_DESIGN.md §3.13). All four routes need an admin session (`401` otherwise). Reads never write and never refresh the website.
+
+```ts
+type VersionListItem = {
+  id: string; seq: number;                 // seq: 1, 2, 3… per page; the list is sorted by seq, newest first
+  kind: "start" | "save";                  // start: the page before history began, or changed outside the editors
+  createdAt: string; authorName: string | null;   // null for "start"
+  restoredFrom: null | { kind: "version"; at: string } | { kind: "original" } | { kind: "earlier" };
+};
+type LoadedVersion = {
+  source: { kind: "version"; id: string; at: string } | { kind: "original" };
+  content: { titleKa…headlineRu; style: PageStyle; seo: SeoInput; ogImage: Image | null;
+             blocks: AdminBlock[] };       // as in GET /api/admin/pages/:id, with fresh ids
+  notice: {
+    missingMedia: { id: string; filename: string }[];
+    omitted: { position: number; type: string; reason: "missing_media" | "invalid" }[];
+    trimmed: { position: number; type: string }[];   // positions: 0-based in the version
+  };
+};
+```
+
+| Method | Path | Success | Errors |
+|---|---|---|---|
+| GET | `/api/admin/pages/:id/versions` | `{ items: VersionListItem[], hasOriginal: boolean }` (never the content); `hasOriginal` is `true` for the five built-in pages | `404` unknown page |
+| GET | `/api/admin/pages/:id/versions/:versionId` | `LoadedVersion` | `400` malformed id; `404 NOT_FOUND` unknown id or another page's version; `422 VERSION_UNREADABLE` unknown snapshot format |
+| GET | `/api/admin/pages/:id/original` | `LoadedVersion` with `source: { kind: "original" }`: the page as a freshly migrated database holds it. The notice is expected to be empty while the originals guard test passes, but that is not guaranteed; clients show any notice as for a version | `400` malformed id; `404 NOT_FOUND` unknown page or a custom page |
+
+- **Labels the editors show:** "Saved" (an ordinary save), "Starting state" (`start`, seq 1), "Site update" (other `start`), "Restored from <time>", "Restored from the original launch version", "Restored from an earlier version"; the original itself is listed after the versions as "Original launch version" with a "Reset to original" button; times as `12 Nov, 14:05` in Asia/Tbilisi.
+- **Missing photos on load** (restore-rules §2): a photo is missing when it no longer exists or isn't a `READY` image. Single photos are emptied (an image, banner or text + photo section then can't stand and is omitted); galleries and column photo elements lose it (a gallery left with fewer than 2 photos, or columns left empty, are omitted; otherwise the section is in `trimmed`); the share image is emptied. Sections today's rules refuse are omitted as `invalid`. Each section is listed at most once.
+- **Saving a loaded version:** the normal `PUT /api/admin/pages/:id` with `restoredFrom: "<version id>"`. It only labels the new entry and the activity line (`Page restored: <title> (from <time>)`); what is saved is the body. A version of this page → `restored_from = version`; an id that no longer exists → `earlier`; another page's version → `400 restoredFrom: unknown_restore_source`; any `restoredFrom` on POST → `400 restoredFrom: not_allowed`. A photo deleted between load and save gives the usual `422 INVALID_REFERENCE`.
+- **Saving the original (reset):** the same `PUT` with `restoredFrom: "original"` → `restored_from = original` (no time) and the activity line `Page restored: <title> (from the original launch version)`. On a custom page → `400 restoredFrom: original_only_built_in`. Menu, address and publish state stay as they are, as with any load.
+- **Where originals come from (architecture AD-5):** `server/src/modules/pages/page-originals.ts`, generated by `npm run originals:write` from a throwaway database that ran every migration (never from the live one), and committed. No table holds them and no route or job changes them; the 20-entry cleanup never touches them. Before launch a guard test keeps the file equal to a freshly migrated database; at launch it is pinned (RUNBOOK §3.1) and from then on the test checks its SHA-256 and the generator refuses to run.
+

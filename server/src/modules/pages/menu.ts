@@ -68,6 +68,28 @@ export async function applyMenu(
   }
 }
 
+type Titles = { titleKa: string; titleEn: string | null; titleRu: string | null };
+
+/**
+ * A save without menu settings (the live editor) that renames the page: its menu labels that
+ * followed the old title follow the new one, as the admin form's save does (architecture AD-14).
+ * Custom labels and other pages' entries stay as they are.
+ */
+export async function followTitle(tx: Prisma.TransactionClient, pageId: string, before: Titles, after: Titles) {
+  const label = (title: string | null) => title?.slice(0, LABEL_MAX) ?? null;
+  const pairs = [
+    ["labelKa", before.titleKa, after.titleKa],
+    ["labelEn", before.titleEn, after.titleEn],
+    ["labelRu", before.titleRu, after.titleRu],
+  ] as const;
+  for (const [field, was, now] of pairs) {
+    if (label(was) === label(now)) continue;
+    // Georgian labels are required, so they always hold some text.
+    if (field === "labelKa" && !label(now)) continue;
+    await tx.navigationItem.updateMany({ where: { pageId, [field]: label(was) }, data: { [field]: label(now) } });
+  }
+}
+
 /**
  * The page's current menu settings, for the admin editor. A label equal to the page title counts
  * as "no custom label" (null), so the editor shows it empty and it follows the page if renamed.

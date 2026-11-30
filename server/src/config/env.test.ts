@@ -48,6 +48,7 @@ describe("loadConfig", () => {
       apiPublicUrl: "http://localhost:4000",
       turnstileSecret: null,
       siteRevalidate: null,
+      adminRateLimit: null,
       smtp: null,
       media: { provider: "local", dir: "uploads" },
     });
@@ -197,6 +198,27 @@ describe("media storage", () => {
 
   it("refuses local photo storage in production", () => {
     expect(problemsOf({ ...valid, NODE_ENV: "production", TRUST_PROXY_HOPS: "1" })[0]).toMatch(/MEDIA_PROVIDER/);
+  });
+});
+
+describe("admin rate limit", () => {
+  it("keeps the built-in limit when ADMIN_RATE_LIMIT is unset", () => {
+    expect(loadConfig(valid).adminRateLimit).toBeNull();
+  });
+
+  it("lets a test stack raise the admin limit (the browser tests run hundreds of admin calls)", () => {
+    expect(loadConfig({ ...valid, ADMIN_RATE_LIMIT: "100000" }).adminRateLimit).toBe(100000);
+  });
+
+  it("rejects a limit that is not a positive whole number", () => {
+    expect(problemsOf({ ...valid, ADMIN_RATE_LIMIT: "0" }).join("\n")).toMatch(/ADMIN_RATE_LIMIT/);
+    expect(problemsOf({ ...valid, ADMIN_RATE_LIMIT: "lots" }).join("\n")).toMatch(/ADMIN_RATE_LIMIT/);
+  });
+
+  it("refuses ADMIN_RATE_LIMIT in production, where the built-in limit protects the admin", () => {
+    const prod = { ...valid, ...cloudflare, ...site, NODE_ENV: "production", TRUST_PROXY_HOPS: "1", ADMIN_RATE_LIMIT: "100000" };
+
+    expect(problemsOf(prod)).toContain("ADMIN_RATE_LIMIT is not allowed in production (it is for test stacks only)");
   });
 });
 

@@ -27,6 +27,7 @@ import {
 } from "@/components/admin/PageSections";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { PageColorsPanel, SectionStylePanel } from "@/components/admin/StyleControls";
+import { HistoryButton, PageHistory, RestoreNoticeBox } from "@/components/admin/PageHistory";
 import { SeoPanel, blankSeo, seoDraftFrom, seoInputFrom, validateSeo, type SeoDraft } from "@/components/admin/SeoPanel";
 import { IconButton, PageHeader } from "@/components/admin/ui";
 import { Button } from "@/components/ui/Button";
@@ -34,8 +35,9 @@ import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Toggle } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
-import { api, errorsFrom, type AdminPage, type ApiImage, type PageInput } from "@/lib/api";
+import { api, ApiError, errorsFrom, type AdminPage, type ApiImage, type LoadedVersion, type PageInput, type RestoreNotice } from "@/lib/api";
 import { slugify } from "@/lib/format";
+import { applyLoaded, loadedSaveFields } from "@/lib/page-history";
 import { DEFAULT_PAGE_STYLE, cleanPageStyle, type PageStyle } from "@/lib/style";
 
 type MenuDraft = {
@@ -46,10 +48,10 @@ type MenuDraft = {
   footer: { show: boolean; position: string };
 };
 
-type Draft = { slug: string; titleKa: string; titleEn: string; titleRu: string; eyebrowKa: string; eyebrowEn: string; eyebrowRu: string; headlineKa: string; headlineEn: string; headlineRu: string; introKa: string; introEn: string; introRu: string; isPublished: boolean; sections: Section[]; menu: MenuDraft; style: PageStyle; seo: SeoDraft };
+type Draft = { slug: string; titleKa: string; titleEn: string; titleRu: string; eyebrowKa: string; eyebrowEn: string; eyebrowRu: string; headlineKa: string; headlineEn: string; headlineRu: string; introKa: string; introEn: string; introRu: string; isPublished: boolean; sections: Section[]; menu: MenuDraft; style: PageStyle; seo: SeoDraft; /** The loaded history entry this draft came from, if any. */ restoredFrom: string | null };
 
 const blankMenu = (): MenuDraft => ({ labelKa: "", labelEn: "", labelRu: "", header: { show: false, position: "" }, footer: { show: false, position: "" } });
-const blank = (): Draft => ({ slug: "", titleKa: "", titleEn: "", titleRu: "", eyebrowKa: "", eyebrowEn: "", eyebrowRu: "", headlineKa: "", headlineEn: "", headlineRu: "", introKa: "", introEn: "", introRu: "", isPublished: false, sections: [], menu: blankMenu(), style: { ...DEFAULT_PAGE_STYLE }, seo: blankSeo() });
+const blank = (): Draft => ({ slug: "", titleKa: "", titleEn: "", titleRu: "", eyebrowKa: "", eyebrowEn: "", eyebrowRu: "", headlineKa: "", headlineEn: "", headlineRu: "", introKa: "", introEn: "", introRu: "", isPublished: false, sections: [], menu: blankMenu(), style: { ...DEFAULT_PAGE_STYLE }, seo: blankSeo(), restoredFrom: null });
 
 function fromPage(p: AdminPage): Draft {
   const m = p.menu;
@@ -71,6 +73,7 @@ function fromPage(p: AdminPage): Draft {
     sections: p.blocks.map(fromBlock),
     style: cleanPageStyle(p.style),
     seo: seoDraftFrom(p.seo),
+    restoredFrom: null,
     menu: m
       ? {
           labelKa: m.labelKa ?? "",
@@ -112,6 +115,8 @@ function toInput(d: Draft): PageInput {
       header: { show: d.menu.header.show, position: d.menu.header.show ? position(d.menu.header.position) : null },
       footer: { show: d.menu.footer.show, position: d.menu.footer.show ? position(d.menu.footer.position) : null },
     },
+    // The search-engine fields above always go; only the restore source comes from a load.
+    ...loadedSaveFields({ restoredFrom: d.restoredFrom }),
   };
 }
 
@@ -152,6 +157,9 @@ export function PageForm({ pageId }: { pageId?: string }) {
   const [chooserOpen, setChooserOpen] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  // What loading a version left out; shown until the next save or load.
+  const [notice, setNotice] = useState<RestoreNotice | null>(null);
 
   const isSystem = adopted?.kind === "system";
   const clientErrors = validate(draft, isSystem);
@@ -216,6 +224,15 @@ export function PageForm({ pageId }: { pageId?: string }) {
     if (patch) updateSection(picking.key, patch);
   };
 
+  // A loaded version replaces the content; address, publish state and menu stay as they are.
+  const applyVersion = (loadedVersion: LoadedVersion) => {
+    const { seo, ...fields } = applyLoaded(loadedVersion, fromBlock);
+    setDraft((d) => ({ ...d, ...fields, seo: seoDraftFrom(seo) }));
+    setNotice(loadedVersion.notice);
+    setServerErrors({});
+    setShowErrors(false);
+  };
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setShowErrors(true);
@@ -238,6 +255,10 @@ export function PageForm({ pageId }: { pageId?: string }) {
       setSaving(false);
       const { fields, message } = errorsFrom(error);
       setServerErrors(fields);
+      if (draft.restoredFrom && error instanceof ApiError && error.code === "INVALID_REFERENCE") {
+        toast({ tone: "error", title: "Could not save", body: "A photo in this version was deleted meanwhile. Open History and load the version again." });
+        return;
+      }
       toast({ tone: "error", title: "Could not save", body: Object.keys(fields).length ? "Check the highlighted fields." : message });
     }
   }
@@ -266,6 +287,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
         description={`Public address: ${publicPath}${draft.isPublished ? "" : " (draft: not shown on the website)"}`}
         actions={
           <>
+            {!isNew && <HistoryButton onClick={() => setHistoryOpen(true)} />}
             {!isNew && !isSystem && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDelete(true)} className="text-danger">
                 <Trash2 aria-hidden className="size-4" /> Delete
@@ -290,6 +312,8 @@ export function PageForm({ pageId }: { pageId?: string }) {
           ))}
         </div>
       )}
+
+      <RestoreNoticeBox notice={notice} />
 
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-6">
@@ -494,6 +518,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
         onSelect={onPicked}
         title={picking?.kind === "gallery" ? "Select gallery photos" : "Choose a photo"}
       />
+      {pageId && <PageHistory pageId={pageId} open={historyOpen} onClose={() => setHistoryOpen(false)} dirty={dirty} onLoaded={applyVersion} />}
       <ConfirmDialog
         open={confirmLeave}
         onClose={() => setConfirmLeave(false)}

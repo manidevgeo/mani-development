@@ -281,10 +281,10 @@ export const blockInput = z.discriminatedUnion("type", [
 ]);
 
 export type BlockInput = z.output<typeof blockInput>;
-type BlockData = Record<string, unknown>;
+export type BlockData = Record<string, unknown>;
 
 /** The photos of a section, in order. For cards, position = card index (cards without a photo have none). */
-function mediaOf(block: BlockInput): { mediaId: string; position: number }[] {
+export function mediaOf(block: BlockInput): { mediaId: string; position: number }[] {
   switch (block.type) {
     case "image":
     case "banner":
@@ -320,7 +320,7 @@ function elementData(item: Element): BlockData {
 export const imageIdsOf = (blocks: BlockInput[]) => blocks.flatMap((b) => mediaOf(b).map((m) => m.mediaId));
 
 /** content_blocks.data: everything but the photo ids. */
-function dataOf(block: BlockInput): BlockData {
+export function dataOf(block: BlockInput): BlockData {
   const rest: BlockData = { ...block };
   delete rest.type;
   delete rest.mediaId;
@@ -355,39 +355,56 @@ export const blocksInclude = {
   include: { media: { orderBy: { position: "asc" }, include: { media: true } } },
 } satisfies Prisma.Page$blocksArgs;
 
-type BlockRow = Prisma.ContentBlockGetPayload<{ include: typeof blocksInclude.include }>;
+export type BlockRow = Prisma.ContentBlockGetPayload<{ include: typeof blocksInclude.include }>;
 type MediaRow = BlockRow["media"][number]["media"];
 
 const mediaAt = (block: BlockRow, position: number): MediaRow | undefined =>
   block.media.find((m) => m.position === position)?.media;
 
 /** For the admin editor: the stored fields in both languages, plus photo ids and previews. */
-export function toAdminBlock(block: BlockRow, config: Config) {
+export function toAdminBlock(block: BlockRow, config: Config): BlockData & { id: string } {
+  return { id: block.id, ...assembled(block, (m) => toImage(m, config)) };
+}
+
+/**
+ * A stored section put back together as the editor sends it: its fields, its photo ids and the full
+ * look, without id or previews. Page history snapshots are built from it (versions.ts).
+ */
+export function storedBlock(block: BlockRow): BlockData {
+  return assembled(block);
+}
+
+/** The stored fields with the photo ids put back in; `preview` adds each photo's preview next to its id. */
+function assembled(block: BlockRow, preview?: (m: MediaRow) => unknown): BlockData {
   const data = block.data as BlockData;
-  const img = (m: MediaRow | undefined) => (m ? toImage(m, config) : null);
-  const base = { id: block.id, type: block.type, ...data, style: blockStyle(data.style) };
+  const img = (key: string, m: MediaRow | undefined): BlockData => (preview ? { [key]: m ? preview(m) : null } : {});
+  const base = { type: block.type, ...data, style: blockStyle(data.style) };
   switch (block.type) {
     case "image":
     case "banner":
     case "textImage":
     case "servicesOverview": {
       const m = mediaAt(block, 0);
-      return { ...base, mediaId: m?.id ?? null, image: img(m) };
+      return { ...base, mediaId: m?.id ?? null, ...img("image", m) };
     }
     case "feature": {
       const m = mediaAt(block, 0);
       // Feature sections saved before the teaser look have none of its fields.
-      return { look: "story", points: [], stats: [], ...base, mediaId: m?.id ?? null, image: img(m) };
+      return { look: "story", points: [], stats: [], ...base, mediaId: m?.id ?? null, ...img("image", m) };
     }
     case "gallery":
-      return { ...base, mediaIds: block.media.map((m) => m.media.id), images: block.media.map((m) => toImage(m.media, config)) };
+      return {
+        ...base,
+        mediaIds: block.media.map((m) => m.media.id),
+        ...(preview ? { images: block.media.map((m) => preview(m.media)) } : {}),
+      };
     case "cards": {
       const items = (data.items as BlockData[] | undefined) ?? [];
       return {
         ...base,
         items: items.map((item, i) => {
           const m = mediaAt(block, i);
-          return { ...item, mediaId: m?.id ?? null, image: img(m) };
+          return { ...item, mediaId: m?.id ?? null, ...img("image", m) };
         }),
       };
     }
@@ -399,7 +416,7 @@ export function toAdminBlock(block: BlockRow, config: Config) {
           items: column.items.map((item, i) => {
             if (item.type !== "image") return item;
             const m = mediaAt(block, elementPosition(c, i));
-            return { ...item, mediaId: m?.id ?? null, image: img(m) };
+            return { ...item, mediaId: m?.id ?? null, ...img("image", m) };
           }),
         })),
       };

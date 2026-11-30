@@ -1,0 +1,253 @@
+# Checks for the website in client/: lint, types, unit tests, translations, and the Playwright
+# end-to-end tests (client/e2e/README.md). Generated with BMad TEA (bmad-testarch-ci) from its
+# GitHub Actions template; server/ keeps its own pipeline (server-ci.yml).
+#
+# The end-to-end tests start the real API from server/ against a throwaway database, so changes
+# under server/ run them too.
+name: client-ci
+
+on:
+  push:
+    paths: ["client/**", "server/**", ".github/workflows/client-ci.yml"]
+  pull_request:
+    paths: ["client/**", "server/**", ".github/workflows/client-ci.yml"]
+  schedule:
+    # Weekly burn-in of the whole end-to-end suite (Sundays, 02:00 UTC).
+    - cron: "0 2 * * 0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  # Lint, types, unit tests and translations. Fast; everything else waits for it.
+  check:
+    name: Lint, types and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: client/.nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      # PageProps / LayoutProps are global types Next.js writes into .next/types. A fresh checkout
+      # has no .next folder, so generate them before type-checking.
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run i18n:check
+
+  # The Playwright suite against a real API and database (test design E-01..E-08).
+  # One machine: the suite takes about a minute and shares one database by design
+  # (playwright.config.ts, workers: 1), so sharding would only add start-up time.
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: check
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        # The port the test stack expects by default (client/e2e/support/env.ts).
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: client/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+
+      - name: Install the API
+        working-directory: server
+        run: |
+          npm ci
+          npx prisma generate
+
+      - name: Install the website
+        working-directory: client
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('client/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
+      - name: Install Chromium
+        working-directory: client
+        run: npx playwright install --with-deps chromium
+
+      # Counted before the run, with only the list reporter: --list would otherwise write a junit.xml
+      # of skipped tests over the real one.
+      - name: Count the discovered tests
+        id: discovered
+        working-directory: client
+        run: |
+          count=$(npx playwright test --list --reporter=list | sed -n 's/^Total: \([0-9][0-9]*\) tests\{0,1\} in .*/\1/p')
+          test -n "$count" || { echo "Could not read the test count from playwright --list"; exit 1; }
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Run the end-to-end tests
+        working-directory: client
+        run: npm run test:e2e
+
+      # The gate must be able to fail: a suite that quietly stops running most of itself fails here.
+      - name: Check that every discovered test ran
+        working-directory: client
+        env:
+          DISCOVERED: ${{ steps.discovered.outputs.count }}
+        run: |
+          executed=$(node -e 'const tag = require("fs").readFileSync("test-results/junit.xml", "utf8").split("<testsuites")[1].split(">")[0]; const n = (a) => Number((tag.match(new RegExp(" " + a + "=\"([0-9]+)\"")) || [])[1]); console.log(n("tests") - n("skipped"))')
+          echo "Discovered $DISCOVERED tests, ran $executed."
+          [ "$executed" = "$DISCOVERED" ] || { echo "Not every discovered test ran."; exit 1; }
+
+      - name: Upload report and failure artifacts
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            client/playwright-report/
+            client/test-results/
+          retention-days: 30
+
+  # Flaky-test detection: on pull requests, every changed spec runs 5 times; weekly, the whole suite 10 times.
+  burn-in:
+    name: Burn-in (flaky detection)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: e2e
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'schedule' }}
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The base branch must be present for --only-changed.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: client/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+
+      - name: Install the API
+        working-directory: server
+        run: |
+          npm ci
+          npx prisma generate
+
+      - name: Install the website
+        working-directory: client
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('client/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
+      - name: Install Chromium
+        working-directory: client
+        run: npx playwright install --with-deps chromium
+
+      - name: Repeat the changed specs (pull request)
+        if: ${{ github.event_name == 'pull_request' }}
+        working-directory: client
+        env:
+          # Security: event values passed through env: to prevent script injection
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: npx playwright test --only-changed="origin/$BASE_REF" --repeat-each=5 --retries=0 --pass-with-no-tests
+
+      - name: Repeat the whole suite (weekly)
+        if: ${{ github.event_name == 'schedule' }}
+        working-directory: client
+        run: npx playwright test --repeat-each=10 --retries=0
+
+      - name: Upload burn-in failures
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: burn-in-failures
+          path: |
+            client/playwright-report/
+            client/test-results/
+          retention-days: 30
+
+  report:
+    name: Summary
+    runs-on: ubuntu-latest
+    needs: [check, e2e, burn-in]
+    if: ${{ always() }}
+    steps:
+      - name: Write the summary
+        env:
+          CHECK: ${{ needs.check.result }}
+          E2E: ${{ needs.e2e.result }}
+          BURN_IN: ${{ needs.burn-in.result }}
+        run: |
+          {
+            echo "## client-ci"
+            echo ""
+            echo "| Job | Result |"
+            echo "| --- | --- |"
+            echo "| Lint, types and unit tests | $CHECK |"
+            echo "| End-to-end (Playwright) | $E2E |"
+            echo "| Burn-in | $BURN_IN |"
+            echo ""
+            if [ "$E2E" = "failure" ]; then echo "Open the **e2e-report** artifact: each failure keeps a trace, a screenshot and a video."; fi
+            if [ "$BURN_IN" = "failure" ]; then echo "A test failed on repetition: it is flaky. See the **burn-in-failures** artifact."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail when a required job failed
+        if: ${{ needs.check.result != 'success' || needs.e2e.result != 'success' || needs.burn-in.result == 'failure' }}
+        run: exit 1

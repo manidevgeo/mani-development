@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Other build folders (NEXT_DIST_DIR: production builds, QA, the end-to-end test website) and test output.
+    ".next-*/**",
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 

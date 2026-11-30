@@ -40,7 +40,8 @@
     "explore": "ნავიგაცია",
     "follow": "გამოგვყევით",
     "copyright": "© 2026 {{company}}.",
-    "slogan": "შექმნილი გამძლეობისთვის"
+    "slogan": "შექმნილი გამძლეობისთვის",
+    "credit": "ვებსაიტის დიზაინი და შემუშავება: Goa Software Development"
   },
   "category": {
     "residential": "კერძო სახლები",

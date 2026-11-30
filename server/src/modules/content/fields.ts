@@ -71,10 +71,21 @@ export function assertPageSlugAllowed(slug: string) {
 export const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
+/**
+ * The photos among `ids` that exist and are fully uploaded images (full rows, so callers can show
+ * them). The one filter for "usable photo": saving checks with it, and loading a page version too.
+ */
+export async function findReadyImages(prisma: Pick<PrismaClient, "mediaAsset">, ids: string[]) {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return [];
+  return prisma.mediaAsset.findMany({ where: { id: { in: unique }, status: "READY", kind: "IMAGE" } });
+}
+
 /** Every referenced photo must exist and be fully uploaded (422 INVALID_REFERENCE otherwise). */
 export async function assertReadyImages(prisma: Pick<PrismaClient, "mediaAsset">, ids: string[]) {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return;
+  // The same filter as findReadyImages; only the number is needed here.
   const found = await prisma.mediaAsset.count({ where: { id: { in: unique }, status: "READY", kind: "IMAGE" } });
   if (found !== unique.length) {
     throw new AppError(422, "INVALID_REFERENCE", "A chosen photo is missing or hasn't finished uploading.");

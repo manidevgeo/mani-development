@@ -587,6 +587,31 @@ model Redirect {
 - **Internal targets only:** `toPath` must start with a single `/`. This rules out open redirects to other sites.
 - All redirects are permanent. How they are served is in SEO_ANALYTICS_PERFORMANCE §6.
 
+### 3.13 Page version history (2026-11-29)
+
+```prisma
+enum PageVersionKind { start  save }
+
+model PageVersion {
+  id             String          @id @db.Uuid              // uuid v7
+  pageId         String          @db.Uuid                  // CASCADE: history goes with its page
+  seq            Int                                       // 1, 2, 3… per page; unique (pageId, seq); CHECK seq >= 1
+  kind           PageVersionKind                           // start: state before history began or changed outside the editors
+  content        Json                                      // canonical snapshot, below
+  authorId       String?         @db.Uuid                  // SET NULL when the admin account is removed
+  authorName     String?         @db.VarChar(100)          // copied at save time; null for "start"
+  restoredFrom   String?         @db.VarChar(10)           // CHECK: null, 'version', 'original' or 'earlier'; only on saves
+  restoredFromAt DateTime?       @db.Timestamptz(3)        // CHECK: set exactly when restoredFrom = 'version'
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)   // display only; order is seq
+}
+```
+
+- **What an entry holds** (`content`, built only by `snapshotOf` in `server/src/modules/pages/versions.ts`): `{ format: 1, page: { titleKa…headlineRu }, style, seo, blocks, media }`. Each block is the stored section put back together (photo ids in place), parsed by today's section rules, with its full look; empty optional fields are left out. A block today's rules refuse is kept as stored so loading can report it. `media` maps every photo id, the share image included, to its file name at save time. Menu entries, slug, published state and times are never in it. "The same page" anywhere in code or tests means deep equality of these snapshots.
+- **When entries are written:** inside the page's POST/PUT transaction, after `SELECT … FOR UPDATE` on the page row (PUT). The first PUT of a page with no history first records a `start` entry with the state before the save. Then the `save` entry, then everything below the 20th-highest `seq` of that page is deleted (gap-safe). Any failure rolls the save back. At each server start, `runBootSteps` (`src/boot.ts`, at most 10 seconds) adds a `start` entry for every page with no history or whose newest entry differs from it (a content migration, or a save by an older server during a deploy).
+- **No link to media.** History holds photo ids as plain JSON, so a photo used only by old versions can still be deleted; a version loaded later leaves out or empties missing photos and says so (API_CONTRACTS.md §8.9).
+- **Size:** about 20 entries of a few to tens of KB per page in compressed `jsonb`.
+- **Schema evolution rule:** a migration that changes an existing section type's stored fields must, in the same change, either transform `page_versions.content` in SQL or add a loader upgrade step in `loadSnapshot`. The built-in pages' originals (`src/modules/pages/page-originals.ts`) are code, which SQL can't reach: if the change breaks one, only a loader upgrade step may adapt it (architecture AD-5); the file itself is never edited. A change to the snapshot envelope bumps `format`; the loader keeps reading every older format (an unknown one answers `422 VERSION_UNREADABLE`).
+
 ---
 
 ## 4. Referential behaviour summary
@@ -604,6 +629,9 @@ model Redirect {
 | ContentBlockMedia, HomeSlide → MediaAsset | **RESTRICT** | Same protection as covers and galleries |
 | Page.ogImage, Project.ogImage, SiteSettings.defaultOgImage → MediaAsset | SET NULL | A social image is optional; the automatic default takes over |
 | NavigationItem → Page | CASCADE | A deleted page disappears from the menus |
+| PageVersion → Page | CASCADE | A page's history goes with it |
+| PageVersion.author → AdminUser | SET NULL | The entry keeps the copied author name |
+| PageVersion → MediaAsset | none (ids in JSON only) | Old versions never stop a photo from being deleted |
 
 ---
 
@@ -612,7 +640,7 @@ model Redirect {
 | Operation | Inside one transaction | After commit |
 |---|---|---|
 | Create/update project | project row + replace specs + replace gallery rows + replace blocks and their media links + redirect row if a published slug changed + activity entry | Frontend cache revalidation (Phase 11) |
-| Create/update page | page row + replace blocks and their media links + redirect row if a published slug changed + activity entry | revalidation |
+| Create/update page | page row lock (update) + `start` history entry if none yet + page row + replace blocks and their media links + redirect row if a published slug changed + menu (or title-following labels) + `save` history entry + pruning to the 20 newest | revalidation; activity entry (a failure is logged, the save still succeeds) |
 | Publish / unpublish | flag + `publishedAt` (first time only) + activity entry | revalidation |
 | Reorder navigation or slides | same as services and team | revalidation |
 | Reorder services or team | verify the submitted ID set equals the stored set; rewrite all positions | revalidation |
@@ -646,6 +674,7 @@ Remote calls (Cloudflare, email) **never** run inside a database transaction, so
 3. Deploy with `prisma migrate deploy` as Render's **pre-deploy command**. This is a paid-plan feature; a failure aborts the deploy (VERIFIED, INTEGRATIONS §4). The old version keeps serving until the migration succeeds.
 4. Use expand/contract for breaking changes: add columns as nullable or with defaults, deploy code that writes both, backfill, then drop in a later release. This keeps a Render rollback safe, because a rollback restores code but **not** the database.
 5. Never edit a migration that has already been applied. Fix problems forward.
+5a. A migration that changes an existing section type's stored fields also transforms `page_versions.content` in SQL, or ships a loader upgrade step, in the same change (§3.13). If it breaks a built-in page's original, only a loader upgrade step adapts it; SQL can't reach the originals file.
 6. CI checks that the schema and migrations agree (Phase 2 defines the exact command for the Prisma version in use).
 
 ## 8. Seeding

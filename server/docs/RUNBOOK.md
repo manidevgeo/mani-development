@@ -102,6 +102,18 @@ Tick each with evidence (a screenshot or the command output).
 - [ ] Analytics (if a Tag Manager ID is set): nothing loads before consent; after Accept, one `page_view`, one `contact_click`, one `generate_lead`
 - [ ] Restore drill done (§5.4)
 - [ ] Uptime monitor on `/api/health/ready` and the homepage
+- [ ] Built-in pages' originals pinned (§3.1)
+
+### 3.1 Pin the built-in pages' originals (once, at launch)
+
+Reset to original (in each built-in page's History) brings a page back to how a freshly installed site has it. That snapshot lives in `server/src/modules/pages/page-originals.ts`. Until launch it follows the migrations; at launch it is frozen, so later migrations can't change what "original" means.
+
+1. On the release commit, with the test database up (`cd server; npm run db:up`), run `npm run originals:write`. It must say the file is already up to date; if it wrote the file, commit that first.
+2. In `page-originals.ts`, change `export const PINNED = false;` to `export const PINNED = true;`. Change nothing else.
+3. Run `npx tsx scripts/page-originals.ts --hash` and paste the printed value into `PINNED_SHA256` in `server/test/integration/content/page-originals.test.ts`.
+4. `npm test` (from PowerShell) must pass. Commit both files together.
+
+From then on `npm run originals:write` refuses to run, and the guard test fails if anyone edits the file. A later change to section rules that would break an original ships a loader upgrade step instead (docs/DATABASE_DESIGN.md, schema evolution).
 
 ---
 

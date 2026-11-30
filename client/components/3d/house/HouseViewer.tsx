@@ -14,9 +14,6 @@ const HouseScene = dynamic(() => import("./HouseScene"), { ssr: false });
 
 type Status = "idle" | "loading" | "ready" | "unsupported" | "error";
 
-/** Time each stage gets during the automatic build: its ~1.9 s animation plus a short pause. */
-const STEP_MS = 2400;
-
 const pad = (n: number) => String(n).padStart(2, "0");
 
 function supportsWebGL() {
@@ -249,18 +246,16 @@ export function HouseViewer({ className }: { className?: string }) {
       <div className="pointer-events-none absolute inset-x-3 bottom-3 sm:inset-x-4 sm:bottom-4">
         <div aria-live="polite">
           {status === "loading" && (
-            <p className="t-meta inline-flex items-center gap-2 bg-night/85 px-3 py-1.5 text-night-ink">
+            <p className="t-meta inline-flex items-center gap-2 rounded-full bg-night/85 px-3 py-1.5 text-night-ink">
               <LoaderCircle aria-hidden className="size-3.5 animate-spin" />
               {t("ui.loading")}
             </p>
           )}
-          {status === "unsupported" && (
-            <p className="t-meta bg-night/85 px-3 py-2 text-night-ink">{t("ui.unsupported")}</p>
-          )}
+          {status === "unsupported" && <p className="t-meta rounded-[3px] bg-night/85 px-3 py-2 text-night-ink">{t("ui.unsupported")}</p>}
           {status === "error" && (
-            <p className="t-meta pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 bg-night/85 px-3 py-2 text-night-ink">
+            <p className="t-meta pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[3px] bg-night/85 px-3 py-2 text-night-ink">
               {t("ui.error")}
-              <button type="button" onClick={retry} className="underline underline-offset-4 hover:text-accent-fg">
+              <button type="button" onClick={retry} className="underline underline-offset-4 hover:text-accent">
                 {t("ui.retry")}
               </button>
             </p>
@@ -268,29 +263,55 @@ export function HouseViewer({ className }: { className?: string }) {
         </div>
 
         {ready && (
-          // Decorative progress readout (the model itself is described by the sr-only text above).
-          <div aria-hidden className="t-meta flex min-w-0 items-center gap-2.5 bg-paper/85 px-3 py-1.5 text-ink-soft">
-            <span className="tabular-nums">
-              <span className="text-ink">{pad(shown)}</span> / {pad(STAGE_COUNT)}
-            </span>
-            <span className="h-px w-10 bg-line-strong sm:w-14">
-              <span className="block h-full bg-accent transition-[width] duration-700" style={{ width: `${(shown / STAGE_COUNT) * 100}%` }} />
-            </span>
-            <span className="truncate text-ink">{labels[shown - 1]?.short}</span>
+          <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-paper/85 p-1 pr-2 shadow-[0_6px_20px_-12px_rgb(0_0_0/0.35)] backdrop-blur-sm sm:gap-1.5 sm:pr-3">
+            <IconButton
+              label={complete ? t("ui.replay") : playing ? t("ui.pause") : t("ui.play")}
+              onClick={togglePlay}
+              className="bg-ink text-paper hover:bg-ink-soft"
+            >
+              {complete ? <RotateCcw aria-hidden /> : playing ? <Pause aria-hidden /> : <Play aria-hidden className="translate-x-px" />}
+            </IconButton>
+            <IconButton label={t("ui.restart")} onClick={restart} className="text-ink hover:bg-ink/8 max-[359px]:hidden">
+              <SkipBack aria-hidden />
+            </IconButton>
+
+            {/* Stage track: eight segments, the built part in accent. The slider on top does the work. */}
+            <div className="relative mx-1.5 h-9 min-w-0 flex-1 rounded-sm has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent">
+              <div aria-hidden className="absolute inset-x-0 top-1/2 flex h-[3px] -translate-y-1/2 gap-[3px] text-line-strong">
+                {segments}
+              </div>
+              <div ref={fillRef} aria-hidden className="absolute inset-x-0 top-1/2 flex h-[3px] -translate-y-1/2 gap-[3px] text-accent" style={{ clipPath: "inset(0 100% 0 0)" }}>
+                {segments}
+              </div>
+              <span ref={knobRef} aria-hidden className="absolute top-1/2 size-2.5 -translate-1/2 rounded-full border-2 border-accent bg-paper" style={{ left: "0%" }} />
+              <input
+                ref={rangeRef}
+                type="range"
+                min={0}
+                max={STAGE_COUNT}
+                step="any"
+                defaultValue={0}
+                aria-label={t("ui.progress")}
+                aria-valuetext={complete ? t("ui.completed") : t("ui.stageValue", { n: stage, total: STAGE_COUNT, name: stageName })}
+                onInput={(e) => seek(Number(e.currentTarget.value))}
+                onKeyDown={onKey}
+                className="absolute inset-0 size-full cursor-pointer opacity-0"
+              />
+            </div>
+
+            <p aria-hidden className="t-meta flex min-w-0 items-baseline gap-2 whitespace-nowrap text-ink-soft">
+              <span className="tabular-nums">
+                <span className="text-ink">{pad(stage)}</span>/{pad(STAGE_COUNT)}
+              </span>
+              <span className="hidden max-w-[11rem] truncate text-ink min-[420px]:inline">{stageName}</span>
+            </p>
+            <IconButton label={t("ui.resetView")} onClick={() => setViewResetToken((n) => n + 1)}>
+              <Focus aria-hidden />
+            </IconButton>
           </div>
         )}
       </div>
 
-      {ready && !animate && !reducedMotion && (
-        <button
-          type="button"
-          onClick={replay}
-          className="absolute top-3 right-3 inline-flex h-10 items-center gap-2 border border-line bg-paper/85 px-3.5 text-[0.82rem] text-ink transition-colors hover:bg-paper sm:top-4 sm:right-4"
-        >
-          <RotateCcw aria-hidden className="size-3.5" />
-          {t("ui.replay")}
-        </button>
-      )}
       {ready && (
         <>
           <p className="t-meta pointer-events-none absolute top-4 left-4 hidden pr-4 text-muted [@media(pointer:fine)]:sm:block">{t("ui.dragHint")}</p>
