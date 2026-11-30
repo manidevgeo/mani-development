@@ -1,0 +1,80 @@
+# Render Blueprint for the MANI DEVELOPMENT *staging* API and database.
+# A copy of render.yaml with its own names, branch and addresses, so staging never touches
+# production data. In Render: New → Blueprint → this repository, branch `staging`,
+# Blueprint file path `render.staging.yaml`.
+#
+# The website for this API is the Vercel "Pre-Production" environment at
+# https://staging.manidevelopment.ge (env: NEXT_PUBLIC_API_URL=https://api-staging.manidevelopment.ge,
+# NEXT_PUBLIC_SITE_URL=https://staging.manidevelopment.ge, SITE_NOINDEX=1, REVALIDATE_SECRET).
+# Both addresses must be on manidevelopment.ge: Safari refuses the sign-in cookie otherwise.
+#
+# Secrets use `sync: false`: Render asks for them once, in its dashboard. They never go into Git.
+
+previews:
+  generation: off
+
+services:
+  - type: web
+    name: mani-api-staging
+    runtime: node
+    rootDir: server
+    region: frankfurt
+    # Same size as production, so speed and memory measured on staging hold for launch.
+    plan: 0.5c-512mb
+    branch: staging
+    # Dev dependencies (Prisma CLI, TypeScript) are needed to build; NODE_ENV=production would skip them.
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    # Runs before each new version goes live; a failed migration cancels the deploy.
+    preDeployCommand: npx prisma migrate deploy
+    startCommand: npm start
+    healthCheckPath: /api/health/ready
+    autoDeployTrigger: commit
+    domains:
+      - api-staging.manidevelopment.ge
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mani-db-staging
+          property: connectionString
+      - key: CORS_ORIGINS
+        value: https://staging.manidevelopment.ge
+      - key: PUBLIC_SITE_URL
+        value: https://staging.manidevelopment.ge
+      - key: API_PUBLIC_URL
+        value: https://api-staging.manidevelopment.ge
+      - key: LOG_LEVEL
+        value: info
+      # Number of proxies in front of the app: start with 1 (Render's proxy) and measure here (R-07).
+      - key: TRUST_PROXY_HOPS
+        sync: false
+      - key: MEDIA_PROVIDER
+        value: cloudflare
+      # Use a separate Cloudflare Images token for staging if possible.
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_IMAGES_API_TOKEN
+        sync: false
+      - key: CLOUDFLARE_IMAGES_ACCOUNT_HASH
+        sync: false
+      # Staging sends real email from this account (contact form, password reset).
+      - key: MAIL_TRANSPORT
+        value: smtp
+      - key: SMTP_USER
+        value: info@manidevelopment.ge
+      - key: SMTP_APP_PASSWORD
+        sync: false
+      # Shared with the Vercel Pre-Production environment. 32+ characters; not the production value.
+      - key: REVALIDATE_SECRET
+        sync: false
+      # Optional, add later in the dashboard if the contact form gets spam: TURNSTILE_SECRET_KEY
+
+databases:
+  - name: mani-db-staging
+    databaseName: mani
+    plan: 0.1c-256mb
+    region: frankfurt
+    postgresMajorVersion: "18"
+    # Only Render's own network may connect.
+    ipAllowList: []
