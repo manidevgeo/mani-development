@@ -33,9 +33,9 @@ export function ContactChannels({ className, tone = "paper" }: { className?: str
             channel={channel}
             href={href}
             className={cx(
-              "inline-flex h-10 items-center gap-2 rounded-[3px] border px-3.5 text-[0.85rem] font-medium transition-colors",
+              "inline-flex h-10 items-center gap-2 border px-3.5 text-[0.85rem] font-medium transition-colors",
               tone === "night"
-                ? "border-white/20 text-night-ink hover:border-night-ink hover:bg-night-ink hover:text-night"
+                ? "border-line-strong text-night-ink hover:border-gold hover:bg-gold hover:text-night"
                 : "border-line-strong text-ink hover:border-ink hover:bg-ink hover:text-paper",
             )}
           >

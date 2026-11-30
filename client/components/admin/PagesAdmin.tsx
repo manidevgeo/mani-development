@@ -85,7 +85,7 @@ export function PagesAdmin() {
                 {pages.map((p) => (
                   <tr key={p.id} className={rowClass}>
                     <td className="px-4 py-3">
-                      <Link href={`/admin/pages/${p.id}/edit`} className="font-medium hover:text-accent">
+                      <Link href={`/admin/pages/${p.id}/edit`} className="font-medium hover:text-accent-fg">
                         {p.titleKa}
                       </Link>
                       {p.titleEn && <span className="block text-[0.8rem] text-muted">{p.titleEn}</span>}
@@ -119,7 +119,7 @@ export function PagesAdmin() {
                           <Link
                             href={publicPathOf(p)}
                             target="_blank"
-                            className="grid size-9 place-items-center rounded-[3px] text-muted hover:bg-paper-2 hover:text-ink"
+                            className="grid size-9 place-items-center text-muted hover:bg-paper-2 hover:text-ink"
                             aria-label={`View ${p.titleKa} on website (new tab)`}
                             title="View on website"
                           >
@@ -128,7 +128,7 @@ export function PagesAdmin() {
                         )}
                         <Link
                           href={`/admin/pages/${p.id}/edit`}
-                          className="grid size-9 place-items-center rounded-[3px] text-muted hover:bg-paper-2 hover:text-ink"
+                          className="grid size-9 place-items-center text-muted hover:bg-paper-2 hover:text-ink"
                           aria-label={`Edit ${p.titleKa}`}
                           title="Edit"
                         >

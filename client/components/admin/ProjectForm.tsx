@@ -314,7 +314,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
       />
 
       {otherServerErrors.length > 0 && (
-        <div role="alert" className="mb-6 rounded-[3px] bg-danger-soft px-4 py-3 text-[0.88rem] text-danger">
+        <div role="alert" className="mb-6 bg-danger-soft px-4 py-3 text-[0.88rem] text-danger">
           {otherServerErrors.map(([k, v]) => (
             <p key={k}>
               {k}: {v}
@@ -412,10 +412,10 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
           <Section title="Images">
             <div className="sm:col-span-2">
               <p className="text-[0.82rem] font-medium text-ink-soft">
-                Cover image <span className="text-accent">*</span>
+                Cover image <span className="text-accent-fg">*</span>
               </p>
               <div className="mt-2 flex flex-wrap items-end gap-4">
-                <div className="relative aspect-[4/3] w-48 overflow-hidden rounded-[3px] border border-line bg-paper-2">
+                <div className="relative aspect-[4/3] w-48 overflow-hidden border border-line bg-paper-2">
                   {draft.cover ? <Img src={draft.cover.src} alt="Selected cover" sizes="192px" /> : <span className="grid h-full place-items-center text-[0.8rem] text-muted">No cover</span>}
                 </div>
                 <Button type="button" variant="outline" size="sm" onClick={() => setPicker("cover")}>
@@ -441,11 +441,11 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
                 </p>
               )}
               {draft.gallery.length === 0 ? (
-                <p className="mt-2 rounded-[3px] border border-dashed border-line-strong px-4 py-6 text-center text-[0.85rem] text-muted">No gallery images. The project page will hide the gallery.</p>
+                <p className="mt-2 border border-dashed border-line-strong px-4 py-6 text-center text-[0.85rem] text-muted">No gallery images. The project page will hide the gallery.</p>
               ) : (
                 <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {draft.gallery.map((img, i) => (
-                    <li key={img.id} className="group relative aspect-square overflow-hidden rounded-[3px]">
+                    <li key={img.id} className="group relative aspect-square overflow-hidden">
                       <Img src={img.src} alt={`Gallery image ${i + 1}`} sizes="140px" />
                       <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-black/60 to-transparent p-1 text-white">
                         <button type="button" aria-label={`Move image ${i + 1} earlier`} disabled={i === 0} onClick={() => set("gallery", move(draft.gallery, i, -1))} className="grid size-7 place-items-center rounded disabled:opacity-30">
@@ -471,7 +471,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
                 const update = (patch: Partial<SpecRow>) => set("specs", draft.specs.map((x) => (x.key === s.key ? { ...x, ...patch } : x)));
                 const rowError = err(`specs.${i}.labelKa`) ?? err(`specs.${i}.valueKa`) ?? err(`specs.${i}.labelEn`) ?? err(`specs.${i}.valueEn`) ?? err(`specs.${i}.labelRu`) ?? err(`specs.${i}.valueRu`);
                 return (
-                  <div key={s.key} className="rounded-[3px] border border-line p-3">
+                  <div key={s.key} className="border border-line p-3">
                     <div className="grid gap-2 sm:grid-cols-2">
                       <SpecInput label={`Specification ${i + 1} label (Georgian)`} placeholder="Label · ქართ." value={s.labelKa} onChange={(v) => update({ labelKa: v })} lang="ka" />
                       <SpecInput label={`Specification ${i + 1} value (Georgian)`} placeholder="Value · ქართ." value={s.valueKa} onChange={(v) => update({ valueKa: v })} lang="ka" />
@@ -521,7 +521,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
           {draft.cover && (
             <div className="rounded-md border border-line bg-card p-5">
               <p className="t-meta mb-3 text-muted">Card preview</p>
-              <div className="relative aspect-[4/3] overflow-hidden rounded-[3px]">
+              <div className="relative aspect-[4/3] overflow-hidden">
                 <Img src={draft.cover.src} alt="" sizes="20rem" />
               </div>
               <p className="mt-3 font-display text-lg leading-tight">{draft.titleKa || "Untitled project"}</p>
@@ -571,7 +571,7 @@ function SpecInput({ label, placeholder, value, onChange, lang }: { label: strin
       value={value}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
-      className="h-10 min-w-0 rounded-[3px] border border-line-strong bg-card px-3 text-[0.88rem] focus:border-ink focus:outline-none"
+      className="h-10 min-w-0 border border-line-strong bg-card px-3 text-[0.88rem] focus:border-ink focus:outline-none"
     />
   );
 }

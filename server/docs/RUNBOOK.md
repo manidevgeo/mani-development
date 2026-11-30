@@ -42,6 +42,8 @@ Both addresses must be on `manidevelopment.ge`: Safari refuses the sign-in cooki
    - `TRUST_PROXY_HOPS`: `1` to start (Render's proxy). Measured on staging before launch (R-07).
    - `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_IMAGES_API_TOKEN`, `CLOUDFLARE_IMAGES_ACCOUNT_HASH`
    - `SMTP_APP_PASSWORD`: the Google app password
+   - `REVALIDATE_SECRET`: a new random value of at least 32 characters (e.g. `openssl rand -hex 32`).
+     The website gets the same value (§2.3); it lets an admin save refresh the site within seconds.
 4. Apply. Render builds, runs the database migrations (`preDeployCommand`), then starts the API.
    It only switches traffic once `GET /api/health/ready` answers 200.
 5. **Create the admin account** (Render → `mani-api` → Shell):
@@ -58,7 +60,12 @@ Both addresses must be on `manidevelopment.ge`: Safari refuses the sign-in cooki
    | `NEXT_PUBLIC_API_URL` | `https://api.manidevelopment.ge` |
    | `NEXT_PUBLIC_SITE_URL` | `https://www.manidevelopment.ge` |
    | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | only if Turnstile is used (§6.3) |
+   | `REVALIDATE_SECRET` | the same value as the API's (§2.2); without it admin changes take about a minute to show |
    Staging only: `SITE_NOINDEX=1` (keeps it out of Google).
+   The API must not sit behind a caching proxy: right after a save the website reads the API again and
+   must get the new answer. DNS (§2.4) points straight at Render, so nothing caches in between. If a
+   proxy such as Cloudflare is ever put in front of the API, set `API_INTERNAL_URL` here to the
+   `onrender.com` address.
 3. Deploy.
 
 ### 2.4 DNS (Route 53)
@@ -85,6 +92,8 @@ Tick each with evidence (a screenshot or the command output).
 - [ ] Flexible variants work: `curl -I https://imagedelivery.net/<account hash>/<image id>/w=640,q=80` → `200` (the site asks for sized copies; without this every uploaded photo falls back to its full-size original)
 - [ ] Rename a published project's address → the old address answers `308` to the new one
 - [ ] An unknown address answers `404`
+- [ ] Instant refresh: in the live editor, change a custom page's title and save, five times in a row. The page must show the new title right after each save, with no manual reload. If it sometimes shows the old title, Vercel finishes the refresh after it answers: tell the developer (a short extra wait after saving fixes it). The API log must show no "website refresh failed" warnings.
+- [ ] Staging with Vercel Deployment Protection: the API's refresh call is refused (401), so changes take about a minute there, and each save logs a "website refresh failed" warning. This is expected on a protected staging site only.
 - [ ] Send the contact form → the inquiry appears in the admin inbox **and** the email arrives at `info@`
 - [ ] The email's "Show original" says **SPF: PASS** and **DKIM: PASS**
 - [ ] "Forgot password?" → the email arrives → the link works once only
@@ -101,12 +110,19 @@ Tick each with evidence (a screenshot or the command output).
 ### 4.1 Deploying
 Merging into `main` deploys both: Vercel builds the website, Render builds the API and runs migrations first.
 Check afterwards: Render → Events shows "Deploy live"; Vercel → Deployments shows "Ready".
+The built-in pages (About, Services, …) are read from the API when a visitor asks, so a website build
+never needs the API. While a release that changes page sections is half-deployed (website live, API
+still on the old version), those pages can show only their title for a minute or two; they are complete
+once Render shows "Deploy live". To avoid that window, let Render finish before Vercel promotes.
 
 ### 4.2 Rolling back
 - **Website:** Vercel → Deployments → previous one → **Instant Rollback**.
 - **API:** Render → `mani-api` → Events → previous deploy → **Rollback**.
 - **Database changes are forward-only.** A rollback returns the code, not the data shape, so every
   migration is written to be safe for the previous code version (add columns before using them; drop later).
+- **Exception (2026-11-28):** the migrations that turn the built-in pages into sections add new section
+  types. An API rolled back to a version before them can't read About and Services (unknown section
+  type). Roll the website back freely; roll the API back only past that release with a database restore.
 
 ### 4.3 A migration failed during deploy
 The deploy stops and the old version keeps running (nothing is broken for visitors).

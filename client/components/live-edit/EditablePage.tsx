@@ -68,7 +68,7 @@ export function EditablePage({ pageId, children }: { pageId: string; children: R
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[0.9rem] font-medium text-paper shadow-card hover:bg-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[0.9rem] font-medium text-paper shadow-card hover:bg-accent focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             <Pencil aria-hidden className="size-4" /> Edit page
           </button>

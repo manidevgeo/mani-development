@@ -43,7 +43,7 @@ const EDITOR_CLASS = [
   "[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:pl-1",
   "[&_ul_ul]:list-[circle] [&_ol_ol]:list-[lower-alpha]",
   "[&_blockquote]:border-l-2 [&_blockquote]:border-accent [&_blockquote]:pl-4 [&_blockquote]:text-ink-soft [&_blockquote]:italic",
-  "[&_a]:text-accent [&_a]:underline [&_a]:underline-offset-2",
+  "[&_a]:text-accent-fg [&_a]:underline [&_a]:underline-offset-2",
 ].join(" ");
 
 type Props = {
@@ -86,7 +86,7 @@ export function InlineRichText({
         "aria-label": label,
         ...(lang ? { lang } : {}),
         class: cx(
-          "min-h-12 cursor-text rounded-[2px] outline-none focus:ring-2 focus:ring-accent/60 focus:ring-offset-4",
+          "min-h-12 cursor-text outline-none focus:ring-2 focus:ring-focus/60 focus:ring-offset-4",
           "[&>*+*]:mt-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul_ul]:list-[circle] [&_li>*+*]:mt-1",
           "[&_blockquote]:border-l-2 [&_blockquote]:border-accent [&_blockquote]:pl-6 [&_blockquote]:font-display [&_blockquote]:text-[1.25rem] [&_blockquote]:leading-snug [&_blockquote]:text-ink",
           "[&_a]:underline [&_a]:underline-offset-2",
@@ -166,14 +166,14 @@ export function RichTextEditor({ value, onChange, label, required, lang, error, 
       <span id={labelId} className="text-[0.82rem] font-medium text-ink-soft">
         {label}
         {required && (
-          <span aria-hidden className="ml-0.5 text-accent">
+          <span aria-hidden className="ml-0.5 text-accent-fg">
             *
           </span>
         )}
       </span>
       <div
         className={cx(
-          "overflow-hidden rounded-[3px] border bg-card transition-[border-color,box-shadow] focus-within:border-ink focus-within:ring-2 focus-within:ring-accent/25",
+          "overflow-hidden border bg-card transition-[border-color,box-shadow] focus-within:border-ink focus-within:ring-2 focus-within:ring-focus/25",
           error ? "border-danger" : "border-line-strong",
         )}
       >
@@ -297,9 +297,9 @@ function LinkField({ editor, initial, hasLink, onClose }: { editor: Editor; init
           setError(null);
         }}
         onKeyDown={onKeyDown}
-        className="h-8 min-w-0 flex-1 rounded-[3px] border border-line-strong bg-card px-2.5 text-[0.85rem] focus:border-ink focus:outline-none"
+        className="h-8 min-w-0 flex-1 border border-line-strong bg-card px-2.5 text-[0.85rem] focus:border-ink focus:outline-none"
       />
-      <button type="button" onClick={apply} className="h-8 rounded-[3px] bg-ink px-3 text-[0.8rem] text-paper hover:bg-accent">
+      <button type="button" onClick={apply} className="h-8 bg-ink px-3 text-[0.8rem] text-paper hover:bg-accent">
         {hasLink ? "Update" : "Add link"}
       </button>
       {hasLink && (
@@ -309,12 +309,12 @@ function LinkField({ editor, initial, hasLink, onClose }: { editor: Editor; init
             editor.chain().focus().extendMarkRange("link").unsetLink().run();
             onClose();
           }}
-          className="h-8 rounded-[3px] px-3 text-[0.8rem] text-danger hover:bg-danger-soft"
+          className="h-8 px-3 text-[0.8rem] text-danger hover:bg-danger-soft"
         >
           Remove link
         </button>
       )}
-      <button type="button" onClick={close} className="h-8 rounded-[3px] px-3 text-[0.8rem] text-muted hover:bg-paper-2">
+      <button type="button" onClick={close} className="h-8 px-3 text-[0.8rem] text-muted hover:bg-paper-2">
         Cancel
       </button>
       {error && (
@@ -354,7 +354,7 @@ function Tool({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cx(
-        "grid size-8 place-items-center rounded-[3px] transition-colors disabled:opacity-30",
+        "grid size-8 place-items-center transition-colors disabled:opacity-30",
         active ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-2 hover:text-ink",
       )}
     >

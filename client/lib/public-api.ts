@@ -2,8 +2,8 @@
 //
 // Every reader is a `use cache` function (Cache Components, node_modules/next/dist/docs/01-app/
 // 01-getting-started/08-caching.md): the result joins the prerendered page and is refreshed in the
-// background about once a minute (`cacheLife`), and each carries a `cacheTag` so a future
-// /api/revalidate handler can refresh it on demand. Nothing here throws: when the API can't be
+// background about once a minute (`cacheLife`), and each carries a `cacheTag` that app/api/revalidate
+// expires the moment an admin saves (the API calls it), so changes show within seconds. Nothing here throws: when the API can't be
 // reached the site renders with empty lists and default settings instead of failing.
 import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
@@ -31,7 +31,7 @@ export const API_BASE = (process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC
 
 /**
  * The server refreshes in the background about once a minute (`revalidate`); never older than an
- * hour. `stale` (how long a browser may reuse it) must stay at 5 minutes or more: Next.js leaves
+ * hour. That is the safety net: an admin save expires the affected tags at once (app/api/revalidate). `stale` (how long a browser may reuse it) must stay at 5 minutes or more: Next.js leaves
  * shorter-lived entries out of the shared page shell and then treats reading them like reading the
  * URL, which blocks metadata ("encountered URL data in generateMetadata()").
  */
@@ -129,21 +129,28 @@ export async function getProject(slug: string, locale: Locale): Promise<ProjectW
 export type PageWithSeo = PublicPage & { seo?: PublicSeo };
 
 /**
- * Uncached page read: custom pages render on each request so admin edits show at once.
- * `cache` shares one read between generateMetadata and the page in the same request (Next.js's own
- * fetch memoization doesn't apply: each call passes a new timeout signal). Measured: two API reads
- * per page view before, one after.
+ * One page built in the admin panel (or a fixed page's record). Cached like everything else and
+ * expired the moment an admin saves (app/api/revalidate). `null` = no such published page.
+ * Throws when the API can't be reached, so a failed refresh keeps the last good copy instead of
+ * saving the failure in its place.
+ */
+export async function getPage(slug: string, locale: Locale): Promise<PageWithSeo | null> {
+  "use cache";
+  cacheLife(LIFE);
+  cacheTag("pages", `page:${slug}`);
+  if (!SLUG_RE.test(slug)) return null;
+  const page = await getJson<PageWithSeo>(`/api/public/pages/${slug}?locale=${locale}`);
+  if (page === undefined) throw new Error("The content server can't be reached.");
+  return page;
+}
+
+/**
+ * `getPage` for the page route: `undefined` when the API failed and no copy exists yet.
+ * `cache` shares one read between generateMetadata and the page in the same request.
  */
 export const fetchPage = cache(async function fetchPage(slug: string, locale: Locale): Promise<PageWithSeo | null | undefined> {
-  if (!SLUG_RE.test(slug)) return null;
   try {
-    const res = await fetch(`${API_BASE}/api/public/pages/${slug}?locale=${locale}`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (res.status === 404) return null;
-    if (!res.ok) return undefined;
-    return (await res.json()) as PageWithSeo;
+    return await getPage(slug, locale);
   } catch {
     return undefined;
   }

@@ -108,7 +108,7 @@ export function InquiriesAdmin() {
                   setPage(1);
                 }}
                 placeholder="Search name, email, subject, message"
-                className="h-9 w-full rounded-[3px] border border-line-strong bg-card pr-3 pl-9 text-[0.85rem] focus:border-ink focus:outline-none"
+                className="h-9 w-full border border-line-strong bg-card pr-3 pl-9 text-[0.85rem] focus:border-ink focus:outline-none"
               />
             </label>
             <FilterTabs
@@ -280,7 +280,7 @@ function InquiryDetail({
         </Button>
       </div>
 
-      <dl className="mt-6 grid gap-3 rounded-[3px] border border-line p-4 text-[0.88rem] sm:grid-cols-3">
+      <dl className="mt-6 grid gap-3 border border-line p-4 text-[0.88rem] sm:grid-cols-3">
         <div>
           <dt className="t-meta text-muted">From</dt>
           <dd className="mt-1 font-medium">{i.name}</dd>
@@ -288,7 +288,7 @@ function InquiryDetail({
         <div className="min-w-0">
           <dt className="t-meta text-muted">Email</dt>
           <dd className="mt-1 truncate">
-            <a href={`mailto:${i.email}`} className="inline-flex items-center gap-1.5 hover:text-accent">
+            <a href={`mailto:${i.email}`} className="inline-flex items-center gap-1.5 hover:text-accent-fg">
               <Mail aria-hidden className="size-3.5 shrink-0" />
               {i.email}
             </a>
@@ -298,7 +298,7 @@ function InquiryDetail({
           <dt className="t-meta text-muted">Phone</dt>
           <dd className="mt-1">
             {i.phone ? (
-              <a href={`tel:${i.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 hover:text-accent">
+              <a href={`tel:${i.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 hover:text-accent-fg">
                 <Phone aria-hidden className="size-3.5" />
                 {i.phone}
               </a>
@@ -315,7 +315,7 @@ function InquiryDetail({
         <p className="t-meta mb-2 text-muted" id="status-label">
           Status
         </p>
-        <div role="radiogroup" aria-labelledby="status-label" className="inline-grid grid-cols-3 gap-1 rounded-[3px] bg-paper-2 p-1">
+        <div role="radiogroup" aria-labelledby="status-label" className="inline-grid grid-cols-3 gap-1 bg-paper-2 p-1">
           {STATUSES.map((s) => (
             <button
               key={s}
@@ -323,7 +323,7 @@ function InquiryDetail({
               role="radio"
               aria-checked={i.status === s}
               onClick={() => i.status !== s && onStatus(s)}
-              className={cx("h-9 rounded-[2px] px-3 text-[0.82rem] sm:px-4", i.status === s ? "bg-card font-medium shadow-sm" : "text-muted hover:text-ink")}
+              className={cx("h-9 px-3 text-[0.82rem] sm:px-4", i.status === s ? "bg-card font-medium shadow-sm" : "text-muted hover:text-ink")}
             >
               {INQUIRY_STATUS_LABEL[s]}
             </button>
@@ -339,7 +339,7 @@ function InquiryDetail({
         {i.notes.length > 0 && (
           <ol className="mt-4 space-y-3">
             {i.notes.map((n) => (
-              <li key={n.id} className="group rounded-[3px] bg-warn-soft/60 px-4 py-3 text-[0.88rem]">
+              <li key={n.id} className="group bg-warn-soft/60 px-4 py-3 text-[0.88rem]">
                 <div className="flex items-start justify-between gap-3">
                   <p className="whitespace-pre-line">{n.text}</p>
                   <button type="button" onClick={() => void removeNote(n)} className="shrink-0 text-[0.75rem] text-muted hover:text-danger" aria-label="Delete note">
@@ -366,7 +366,7 @@ function InquiryDetail({
               if (noteError) setNoteError(null);
             }}
             placeholder="Add a note, e.g. called back, site visit booked…"
-            className="w-full rounded-[3px] border border-line-strong bg-card px-3.5 py-2.5 text-[0.9rem] focus:border-ink focus:outline-none aria-invalid:border-danger"
+            className="w-full border border-line-strong bg-card px-3.5 py-2.5 text-[0.9rem] focus:border-ink focus:outline-none aria-invalid:border-danger"
           />
           {noteError && (
             <p id="note-err" role="alert" className="mt-1 text-[0.8rem] text-danger">

@@ -4,33 +4,44 @@ import { TextLink } from "@/components/ui/Button";
 import { getT } from "@/i18n/server";
 import { cx } from "@/lib/format";
 import { getProjects } from "@/lib/public-api";
+import type { Project } from "@/lib/types";
 
 const MAX = 4;
 
 // Columns for the row under the lead project (at most three).
 const ROW: Record<number, string> = { 0: "", 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3" };
 
-/** Featured projects (the admin "featured" flag), topped up with private houses if fewer than four are flagged. */
-export async function FeaturedProjects() {
-  const { t, locale } = await getT("home");
-  const projects = await getProjects(locale);
-  const featured = [
+/** The projects shown: the flagged ones, topped up with private houses, at most four. */
+export function pickFeatured(projects: Project[]): Project[] {
+  return [
     ...projects.filter((p) => p.featured),
     ...projects.filter((p) => !p.featured && p.category === "residential"),
   ].slice(0, MAX);
+}
+
+/**
+ * Featured projects (the admin "featured" flag), topped up with private houses if fewer than four are flagged.
+ * `texts`: the texts from the database; without them, the built-in texts.
+ */
+export async function FeaturedProjects({ texts }: { texts?: { eyebrow: string; title: string } } = {}) {
+  const { t, locale } = await getT("home");
+  const projects = await getProjects(locale);
+  const featured = pickFeatured(projects);
+  const { eyebrow, title } = texts ?? { eyebrow: t("featured.eyebrow"), title: t("featured.title") };
 
   if (!featured.length) return null;
   const [lead, ...rest] = featured;
 
   return (
-    <section className="border-t border-line py-[clamp(4rem,9vw,7rem)]" aria-labelledby="featured-title">
+    <section className="surface-night py-[clamp(4.5rem,10vw,8rem)]" aria-labelledby="featured-title">
       <div className="shell">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="t-eyebrow text-muted">{t("featured.eyebrow")}</p>
-            <h2 id="featured-title" className="t-h2 mt-4 max-w-[18ch]">
-              {t("featured.title")}
+            {eyebrow && <p className="t-eyebrow text-muted">{eyebrow}</p>}
+            <h2 id="featured-title" className={cx("t-h2", eyebrow && "mt-4", "max-w-[18ch]")}>
+              {title}
             </h2>
+            <hr className="rule-gold mt-7 w-24" />
           </div>
           <TextLink href="/projects" className="self-start md:self-auto">
             {t("featured.allProjects", { count: projects.length })}

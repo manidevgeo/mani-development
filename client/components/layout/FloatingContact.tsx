@@ -10,8 +10,11 @@ import { cx } from "@/lib/format";
 import { contactHref } from "@/lib/public-types";
 import { useSiteSettings } from "./SiteSettings";
 
+// Square, brand black with a gold hairline so the button also reads over the black footer. The
+// channel is recognised by its icon; the brand book allows only the brand colors (p.21).
 const circle =
-  "peer grid size-13 place-items-center rounded-full shadow-card transition-[transform,filter] duration-300 ease-(--ease-arch) hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0";
+  "peer grid size-13 place-items-center border border-gold transition-[background-color,color,transform] duration-300 ease-(--ease-arch) hover:-translate-y-0.5 active:translate-y-0";
+const brand = "bg-[var(--brand-black)] text-[var(--brand-white)] hover:bg-gold hover:text-[var(--brand-black)]";
 
 /**
  * WhatsApp and Messenger buttons fixed to the bottom-right corner of every public page. Each one
@@ -31,8 +34,7 @@ export function FloatingContact() {
       name: "WhatsApp",
       label: t("chat.whatsapp"),
       icon: <WhatsAppIcon className="size-6" strokeWidth={1.75} />,
-      // Darker WhatsApp green keeps the white icon at 4:1 contrast.
-      color: "bg-[#128c7e] text-white",
+      color: brand,
       href: whatsapp && `${whatsapp}?text=${encodeURIComponent(tc("actions.whatsappMessage", { company: settings.companyName }))}`,
     },
     {
@@ -40,7 +42,7 @@ export function FloatingContact() {
       name: "Messenger",
       label: t("chat.messenger"),
       icon: <MessengerIcon className="size-6" strokeWidth={1.75} />,
-      color: "bg-[#0866ff] text-white",
+      color: brand,
       href: contactHref("messenger", settings),
     },
   ];
@@ -63,7 +65,7 @@ export function FloatingContact() {
             // Dev-only placeholder for a channel with no destination yet.
             <span
               title={`Not configured: set ${c.name} in Admin → Settings (hidden in production builds).`}
-              className={cx(circle, "border-2 border-dashed border-line-strong bg-card text-muted")}
+              className={cx(circle, "border-dashed border-line-strong bg-card text-muted")}
             >
               {c.icon}
             </span>
@@ -82,7 +84,7 @@ function Item({ tooltip, children }: { tooltip: string; children: ReactNode }) {
       {children}
       <span
         aria-hidden
-        className="pointer-events-none absolute right-full mr-3 translate-x-1 rounded-[3px] bg-ink px-2.5 py-1.5 text-[0.8rem] whitespace-nowrap text-paper opacity-0 shadow-card transition-[opacity,transform] duration-200 peer-hover:translate-x-0 peer-hover:opacity-100 peer-focus-visible:translate-x-0 peer-focus-visible:opacity-100 max-[480px]:hidden"
+        className="pointer-events-none absolute right-full mr-3 translate-x-1 bg-ink px-2.5 py-1.5 text-[0.8rem] whitespace-nowrap text-paper opacity-0 transition-[opacity,transform] duration-200 peer-hover:translate-x-0 peer-hover:opacity-100 peer-focus-visible:translate-x-0 peer-focus-visible:opacity-100 max-[480px]:hidden"
       >
         {tooltip}
       </span>

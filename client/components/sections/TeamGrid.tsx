@@ -11,7 +11,7 @@ export async function TeamGrid() {
     <ul className="grid grid-cols-2 gap-x-[clamp(0.75rem,2vw,2rem)] gap-y-10 md:grid-cols-3 lg:grid-cols-4">
       {team.map((m, i) => (
         <Reveal as="li" key={m.id} delay={(i % 4) * 70} className="group">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[2px]">
+          <div className="relative aspect-[4/5] overflow-hidden">
             <Img
               src={m.photo.src}
               alt={t("team.portraitAlt", { name: m.name })}

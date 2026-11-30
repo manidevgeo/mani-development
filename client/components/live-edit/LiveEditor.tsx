@@ -2,28 +2,45 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
-import { ArrowDown, ArrowUp, Copy, ExternalLink, GripVertical, ImagePlus, Palette, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, EyeOff, ExternalLink, GripVertical, ImagePlus, Palette, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { ImagePicker } from "@/components/admin/ImagePicker";
-import { SECTION_TYPES, fromBlock, newKey, newSection, sectionLabel, toBlockInput, validateSection, type PickTarget, type Section, type SectionType } from "@/components/admin/PageSections";
-import { InlineRichText } from "@/components/admin/RichTextEditor";
+import {
+  FIXED_SECTION_NOTE,
+  SectionChooserList,
+  allowedMove,
+  applyPicked,
+  fromBlock,
+  lockedTop,
+  newKey,
+  newSection,
+  pickerInitial as initialFor,
+  sectionFields,
+  sectionLabel,
+  toBlockInput,
+  validateSection,
+  type PickTarget,
+  type Section,
+  type SectionType,
+} from "@/components/admin/PageSections";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { PageColorsPanel, SectionStylePanel } from "@/components/admin/StyleControls";
-import { KIND, blockAlign, containerClass } from "@/components/sections/PageBlocks";
+import { BlockBody, KIND, blockAlign, containerClass } from "@/components/sections/PageBlocks";
 import { PageIntro } from "@/components/sections/PageIntro";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
-import { api, errorsFrom, type AdminPage, type ApiImage, type PageInput, type RichTextDoc } from "@/lib/api";
+import { api, errorsFrom, type AdminPage, type ApiImage, type PageInput } from "@/lib/api";
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/format";
-import { ALIGN_CLASS, CHROME_STYLE, PADDING_CLASS, cleanPageStyle, pageColorStyle, sectionColorStyle, type PageStyle, type SectionStyle } from "@/lib/style";
+import { toPreviewBlock } from "@/lib/section-preview";
+import { ALIGN_CLASS, CHROME_STYLE, PADDING_CLASS, SURFACE_CLASS, cleanPageStyle, pageColorStyle, sectionColorStyle, type PageStyle, type SectionStyle } from "@/lib/style";
 import { InlineText } from "./InlineText";
+import { LANG_NAME, RichField, makeTextEditing } from "./TextEditing";
 
 type Lang = Locale;
 
-const LANG_NAME: Record<Lang, string> = { ka: "Georgian", en: "English", ru: "Russian" };
 /** The Georgian, English or Russian value, for the language being edited. */
 const inLang = <T,>(lang: Lang, ka: T, en: T, ru: T): T => (lang === "ka" ? ka : lang === "en" ? en : ru);
 
@@ -33,6 +50,12 @@ type Draft = {
   titleKa: string;
   titleEn: string;
   titleRu: string;
+  eyebrowKa: string;
+  eyebrowEn: string;
+  eyebrowRu: string;
+  headlineKa: string;
+  headlineEn: string;
+  headlineRu: string;
   introKa: string;
   introEn: string;
   introRu: string;
@@ -48,6 +71,12 @@ function fromPage(p: AdminPage): Draft {
     titleKa: p.titleKa,
     titleEn: p.titleEn ?? "",
     titleRu: p.titleRu ?? "",
+    eyebrowKa: p.eyebrowKa ?? "",
+    eyebrowEn: p.eyebrowEn ?? "",
+    eyebrowRu: p.eyebrowRu ?? "",
+    headlineKa: p.headlineKa ?? "",
+    headlineEn: p.headlineEn ?? "",
+    headlineRu: p.headlineRu ?? "",
     introKa: p.introKa,
     introEn: p.introEn ?? "",
     introRu: p.introRu ?? "",
@@ -66,6 +95,12 @@ function toInput(d: Draft): PageInput {
     titleKa: d.titleKa.trim(),
     titleEn: orNull(d.titleEn),
     titleRu: orNull(d.titleRu),
+    eyebrowKa: orNull(d.eyebrowKa),
+    eyebrowEn: orNull(d.eyebrowEn),
+    eyebrowRu: orNull(d.eyebrowRu),
+    headlineKa: orNull(d.headlineKa),
+    headlineEn: orNull(d.headlineEn),
+    headlineRu: orNull(d.headlineRu),
     introKa: d.introKa.trim(),
     introEn: orNull(d.introEn),
     introRu: orNull(d.introRu),
@@ -155,11 +190,19 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
   const update = (key: string, patch: Partial<Section>) => setDraft((d) => (d ? { ...d, sections: d.sections.map((s) => (s.key === key ? ({ ...s, ...patch } as Section) : s)) } : d));
   const updateStyle = (key: string, patch: Partial<SectionStyle>) =>
     setDraft((d) => (d ? { ...d, sections: d.sections.map((s) => (s.key === key ? { ...s, style: { ...s.style, ...patch } } : s)) } : d));
-  const move = (from: number, to: number) => setSections((list) => arrayMove(list, from, to));
+  // The home page opening stays first: it can't move, and nothing moves above it.
+  const move = (from: number, to: number) =>
+    setSections((list) => {
+      const target = allowedMove(list, from, to);
+      return target === null ? list : arrayMove(list, from, target);
+    });
 
   const insert = (type: SectionType, at: number) => {
     const section = newSection(type);
-    setSections((list) => [...list.slice(0, at), section, ...list.slice(at)]);
+    setSections((list) => {
+      const where = Math.max(at, lockedTop(list));
+      return [...list.slice(0, where), section, ...list.slice(where)];
+    });
     setChooserAt(null);
     // Sections that need a photo open the picker straight away.
     if (type === "image" || type === "banner" || type === "textImage") setPicking({ key: section.key, kind: "image" });
@@ -168,21 +211,11 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
 
   // Photo picking for whichever section asked.
   const picked = picking ? draft.sections.find((s) => s.key === picking.key) : undefined;
-  const pickerInitial: ApiImage[] = (() => {
-    if (!picking || !picked) return [];
-    if (picking.kind === "gallery") return picked.type === "gallery" ? picked.images : [];
-    if (picking.kind === "card") {
-      const card = picked.type === "cards" ? picked.items.find((c) => c.key === picking.cardKey) : undefined;
-      return card?.image ? [card.image] : [];
-    }
-    return "image" in picked && picked.image ? [picked.image] : [];
-  })();
+  const pickerInitial: ApiImage[] = picking && picked ? initialFor(picked, picking) : [];
   const onPicked = (images: ApiImage[]) => {
     if (!picking || !picked) return;
-    if (picking.kind === "gallery") update(picking.key, { images });
-    else if (picking.kind === "card" && picked.type === "cards") {
-      update(picking.key, { items: picked.items.map((c) => (c.key === picking.cardKey ? { ...c, image: images[0] ?? null } : c)) });
-    } else if (images[0]) update(picking.key, { image: images[0] } as Partial<Section>);
+    const patch = applyPicked(picked, picking, images);
+    if (patch) update(picking.key, patch);
   };
 
   async function save() {
@@ -218,42 +251,75 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
 
   const t = (ka: string, en: string, ru: string) => inLang(lang, ka, en, ru);
   const langProps = { lang, resetKey: lang };
+  // Built-in pages, and pages given their own heading, show the headline (not the title) and the
+  // small line above it; decided once from the saved page, so clearing the field doesn't switch modes.
+  const editsHeadline = draft.kind === "system" || !!(adopted && [adopted.headlineKa, adopted.headlineEn, adopted.headlineRu].some((v) => v?.trim()));
+  const titleIn = (fallback: string) => t(draft.titleKa || fallback, draft.titleEn || draft.titleKa || fallback, draft.titleRu || draft.titleEn || draft.titleKa || fallback);
+  const eyebrowHint = "Small line above the heading (optional)";
+  // Home: the opening section holds the page heading, so the website shows no page intro (BuiltInPage).
+  const top = lockedTop(draft.sections);
 
   return (
     <>
       <div style={colors} className={cx("pb-28", colors && "page-has-colors")}>
-        <PageIntro
-          eyebrow="MANI DEVELOPMENT"
-          title={
-            <InlineText
-              value={t(draft.titleKa, draft.titleEn, draft.titleRu)}
-              placeholder={t("Page title", draft.titleKa || "Page title", draft.titleEn || draft.titleKa || "Page title")}
-              label={`Page title (${LANG_NAME[lang]})`}
-              maxLength={120}
-              onChange={(v) => set(lang === "ka" ? { titleKa: v } : lang === "en" ? { titleEn: v } : { titleRu: v })}
-              {...langProps}
-            />
-          }
-          lead={
-            <InlineText
-              value={t(draft.introKa, draft.introEn, draft.introRu)}
-              placeholder={t("Short intro (optional)", draft.introKa || "Short intro (optional)", draft.introEn || draft.introKa || "Short intro (optional)")}
-              label={`Page intro (${LANG_NAME[lang]})`}
-              maxLength={400}
-              multiline
-              onChange={(v) => set(lang === "ka" ? { introKa: v } : lang === "en" ? { introEn: v } : { introRu: v })}
-              {...langProps}
-            />
-          }
-        />
+        {top === 0 && (
+          <PageIntro
+            eyebrow={
+              editsHeadline ? (
+                <InlineText
+                  value={t(draft.eyebrowKa, draft.eyebrowEn, draft.eyebrowRu)}
+                  placeholder={t(eyebrowHint, draft.eyebrowKa || eyebrowHint, draft.eyebrowEn || draft.eyebrowKa || eyebrowHint)}
+                  label={`Small line above the heading (${LANG_NAME[lang]})`}
+                  maxLength={80}
+                  onChange={(v) => set(lang === "ka" ? { eyebrowKa: v } : lang === "en" ? { eyebrowEn: v } : { eyebrowRu: v })}
+                  {...langProps}
+                />
+              ) : (
+                "MANI DEVELOPMENT"
+              )
+            }
+            title={
+              editsHeadline ? (
+                <InlineText
+                  value={t(draft.headlineKa, draft.headlineEn, draft.headlineRu)}
+                  placeholder={t(titleIn("Page heading"), draft.headlineKa || titleIn("Page heading"), draft.headlineEn || draft.headlineKa || titleIn("Page heading"))}
+                  label={`Page heading (${LANG_NAME[lang]}). Empty = the page title.`}
+                  maxLength={200}
+                  onChange={(v) => set(lang === "ka" ? { headlineKa: v } : lang === "en" ? { headlineEn: v } : { headlineRu: v })}
+                  {...langProps}
+                />
+              ) : (
+                <InlineText
+                  value={t(draft.titleKa, draft.titleEn, draft.titleRu)}
+                  placeholder={t("Page title", draft.titleKa || "Page title", draft.titleEn || draft.titleKa || "Page title")}
+                  label={`Page title (${LANG_NAME[lang]})`}
+                  maxLength={120}
+                  onChange={(v) => set(lang === "ka" ? { titleKa: v } : lang === "en" ? { titleEn: v } : { titleRu: v })}
+                  {...langProps}
+                />
+              )
+            }
+            lead={
+              <InlineText
+                value={t(draft.introKa, draft.introEn, draft.introRu)}
+                placeholder={t("Short intro (optional)", draft.introKa || "Short intro (optional)", draft.introEn || draft.introKa || "Short intro (optional)")}
+                label={`Page intro (${LANG_NAME[lang]})`}
+                maxLength={400}
+                multiline
+                onChange={(v) => set(lang === "ka" ? { introKa: v } : lang === "en" ? { introEn: v } : { introRu: v })}
+                {...langProps}
+              />
+            }
+          />
+        )}
         {errors.titleKa && (
-          <p role="alert" style={CHROME_STYLE} className="shell mb-4 rounded-[3px] bg-danger-soft px-3 py-2 text-[0.85rem] text-danger">
+          <p role="alert" style={CHROME_STYLE} className="shell mb-4 bg-danger-soft px-3 py-2 text-[0.85rem] text-danger">
             {errors.titleKa}
           </p>
         )}
 
         <article>
-          <Inserter onClick={() => setChooserAt(0)} label="Add a section at the top" />
+          {top === 0 && <Inserter onClick={() => setChooserAt(0)} label="Add a section at the top" />}
           <SortableList ids={draft.sections.map((s) => s.key)} onMove={move}>
             {draft.sections.map((s, i) => (
               <SortableItem key={s.key} id={s.key}>
@@ -263,19 +329,22 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
                       section={s}
                       index={i}
                       count={draft.sections.length}
+                      top={top}
                       lang={lang}
                       dragHandle={
-                        <button
-                          type="button"
-                          ref={handle.setActivatorNodeRef}
-                          {...handle.attributes}
-                          {...handle.listeners}
-                          aria-label={`Drag to move section ${i + 1} (${sectionLabel(s.type)}). Keyboard: Space to pick up, arrow keys to move, Space to drop.`}
-                          title="Drag to move"
-                          className="grid size-8 cursor-grab touch-none place-items-center rounded-[3px] text-muted hover:bg-paper-2 active:cursor-grabbing"
-                        >
-                          <GripVertical aria-hidden className="size-4" />
-                        </button>
+                        i < top ? null : (
+                          <button
+                            type="button"
+                            ref={handle.setActivatorNodeRef}
+                            {...handle.attributes}
+                            {...handle.listeners}
+                            aria-label={`Drag to move section ${i + 1} (${sectionLabel(s.type)}). Keyboard: Space to pick up, arrow keys to move, Space to drop.`}
+                            title="Drag to move"
+                            className="grid size-8 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 active:cursor-grabbing"
+                          >
+                            <GripVertical aria-hidden className="size-4" />
+                          </button>
+                        )
                       }
                       selected={panel?.kind === "section" && panel.key === s.key}
                       problems={sectionErrors(i)}
@@ -335,17 +404,17 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
               {errorCount} problem{errorCount === 1 ? "" : "s"}
             </span>
           )}
-          <a href={`/admin/pages/${pageId}/edit`} className="inline-flex h-9 items-center gap-1.5 rounded-[3px] px-3 text-[0.82rem] text-muted hover:bg-paper-2 hover:text-ink">
+          <a href={`/admin/pages/${pageId}/edit`} className="inline-flex h-9 items-center gap-1.5 px-3 text-[0.82rem] text-muted hover:bg-paper-2 hover:text-ink">
             <ExternalLink aria-hidden className="size-4" /> Open in admin editor
           </a>
-          <button type="button" onClick={cancel} className="h-9 rounded-[3px] border border-line-strong px-4 text-[0.85rem] hover:border-ink">
+          <button type="button" onClick={cancel} className="h-9 border border-line-strong px-4 text-[0.85rem] hover:border-ink">
             Cancel
           </button>
           <button
             type="button"
             onClick={() => void save()}
             disabled={saving || !dirty}
-            className="h-9 rounded-[3px] bg-ink px-5 text-[0.85rem] font-medium text-paper hover:bg-accent disabled:opacity-50"
+            className="h-9 bg-ink px-5 text-[0.85rem] font-medium text-paper hover:bg-accent disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save"}
           </button>
@@ -363,7 +432,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
             <h2 className="text-[0.95rem] font-semibold">
               {panel.kind === "page" ? "Page colors" : panelSection ? `Section ${panelIndex + 1} · ${sectionLabel(panelSection.type)}` : "Section"}
             </h2>
-            <button type="button" onClick={() => setPanel(null)} aria-label="Close panel (Esc)" className="grid size-9 place-items-center rounded-[3px] hover:bg-paper-2">
+            <button type="button" onClick={() => setPanel(null)} aria-label="Close panel (Esc)" className="grid size-9 place-items-center hover:bg-paper-2">
               <X aria-hidden className="size-4" />
             </button>
           </div>
@@ -371,7 +440,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
             {panel.kind === "page" && <PageColorsPanel value={draft.style} onChange={(patch) => setDraft((d) => (d ? { ...d, style: { ...d.style, ...patch } } : d))} />}
             {panelSection && (
               <>
-                <SectionSettings section={panelSection} update={(patch) => update(panelSection.key, patch)} pick={setPicking} />
+                <SectionSettings section={panelSection} update={(patch) => update(panelSection.key, patch)} pick={setPicking} errorFor={(field) => errors[`blocks.${panelIndex}.${field}`]} />
                 <SectionStylePanel bare value={panelSection.style} page={draft.style} onChange={(patch) => updateStyle(panelSection.key, patch)} />
               </>
             )}
@@ -382,23 +451,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
       {/* Dialogs use the editing palette, not the page's colors */}
       <div style={CHROME_STYLE}>
         <Dialog open={chooserAt !== null} onClose={() => setChooserAt(null)} title="Add a section" description="Choose what to add here." size="lg">
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {SECTION_TYPES.map((type) => (
-              <li key={type.type}>
-                <button
-                  type="button"
-                  onClick={() => chooserAt !== null && insert(type.type, chooserAt)}
-                  className="flex h-full w-full items-start gap-3 rounded-[3px] border border-line p-3 text-left hover:border-ink hover:bg-paper-2"
-                >
-                  <type.icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
-                  <span>
-                    <span className="block text-[0.9rem] font-medium">{type.label}</span>
-                    <span className="block text-[0.8rem] text-muted">{type.description}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <SectionChooserList onChoose={(type) => chooserAt !== null && insert(type, chooserAt)} />
         </Dialog>
         <ImagePicker
           open={picking !== null}
@@ -443,7 +496,7 @@ function BarButton({ onClick, icon: Icon, pressed, children }: { onClick: () => 
       type="button"
       onClick={onClick}
       aria-pressed={pressed}
-      className={cx("inline-flex h-9 items-center gap-1.5 rounded-[3px] px-3 text-[0.82rem]", pressed ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-2")}
+      className={cx("inline-flex h-9 items-center gap-1.5 px-3 text-[0.82rem]", pressed ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-2")}
     >
       <Icon aria-hidden className="size-4" /> {children}
     </button>
@@ -468,8 +521,11 @@ function Inserter({ onClick, label }: { onClick: () => void; label: string }) {
   );
 }
 
-/** Settings that aren't text on the page: heading size, button link, photo side, gallery photos. */
-function SectionSettings({ section, update, pick }: { section: Section; update: (patch: Partial<Section>) => void; pick: (t: PickTarget) => void }) {
+/**
+ * Settings that aren't text on the page: heading size, button link, photo side, gallery photos.
+ * The newer section types are edited here in full, with the same form as the admin page form.
+ */
+function SectionSettings({ section, update, pick, errorFor }: { section: Section; update: (patch: Partial<Section>) => void; pick: (t: PickTarget) => void; errorFor: (field: string) => string | undefined }) {
   switch (section.type) {
     case "heading":
       return (
@@ -501,10 +557,34 @@ function SectionSettings({ section, update, pick }: { section: Section; update: 
       );
     case "gallery":
       return (
-        <button type="button" onClick={() => pick({ key: section.key, kind: "gallery" })} className="inline-flex h-9 items-center gap-1.5 rounded-[3px] border border-line-strong px-3 text-[0.85rem] hover:border-ink">
+        <button type="button" onClick={() => pick({ key: section.key, kind: "gallery" })} className="inline-flex h-9 items-center gap-1.5 border border-line-strong px-3 text-[0.85rem] hover:border-ink">
           <ImagePlus aria-hidden className="size-4" /> Choose photos ({section.images.length})
         </button>
       );
+    case "button":
+    case "list":
+    case "quote":
+    case "divider":
+    case "video":
+    case "embed":
+    case "columns":
+    case "feature":
+    case "points":
+    case "stats":
+    case "steps":
+    case "faq":
+    case "team":
+    case "servicesList":
+    case "hero":
+    case "slider":
+    case "servicesOverview":
+    case "featuredProjects":
+    case "testimonials":
+    case "reviews":
+    case "projectsExplorer":
+    case "contact":
+      // The side panel is narrow: every field (and each language) gets its own row.
+      return <div className="grid gap-4 [&_.grid]:grid-cols-1!">{sectionFields({ section, update, pick, errorFor })}</div>;
     default:
       return null;
   }
@@ -514,6 +594,8 @@ type LiveSectionProps = {
   section: Section;
   index: number;
   count: number;
+  /** How many sections at the top are fixed (the home page opening): 0 or 1. */
+  top: number;
   lang: Lang;
   /** The drag handle button (built where the sortable item's handle is available). */
   dragHandle: ReactNode;
@@ -529,16 +611,19 @@ type LiveSectionProps = {
 
 /** One section, in its real look, with text editable in place and a small tool bar on hover/focus. */
 function LiveSection(props: LiveSectionProps) {
-  const { section: s, index, count, dragHandle, selected, problems } = props;
+  const { section: s, index, count, top, dragHandle, selected, problems } = props;
   const label = `${index + 1} · ${sectionLabel(s.type)}`;
+  const fixed = index < top;
   return (
     <section
       style={sectionColorStyle(s.style)}
       className={cx(
         "group/sec relative",
+        SURFACE_CLASS[s.style.surface],
+        s.style.hidden && "opacity-50",
         PADDING_CLASS[s.style.padding],
         ALIGN_CLASS[s.style.align],
-        "outline-2 -outline-offset-2 outline-accent/60 hover:outline-dashed focus-within:outline-dashed",
+        "outline-2 -outline-offset-2 outline-focus/60 hover:outline-dashed focus-within:outline-dashed",
         selected && "outline-solid!",
         problems.length > 0 && "outline-solid! outline-danger!",
       )}
@@ -557,14 +642,25 @@ function LiveSection(props: LiveSectionProps) {
       >
         {dragHandle}
         <span className="px-1.5 text-[0.75rem] text-muted">{label}</span>
-        <Tool label={`Move section ${index + 1} up`} icon={ArrowUp} disabled={index === 0} onClick={() => props.onMove(-1)} />
-        <Tool label={`Move section ${index + 1} down`} icon={ArrowDown} disabled={index === count - 1} onClick={() => props.onMove(1)} />
+        {s.style.hidden && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-paper-2 px-2 py-0.5 text-[0.72rem] text-ink-soft">
+            <EyeOff aria-hidden className="size-3" /> Hidden from visitors
+          </span>
+        )}
+        <Tool label={`Move section ${index + 1} up`} icon={ArrowUp} disabled={fixed || index - 1 < top} onClick={() => props.onMove(-1)} />
+        <Tool label={`Move section ${index + 1} down`} icon={ArrowDown} disabled={fixed || index === count - 1} onClick={() => props.onMove(1)} />
         <Tool label={`Style and settings for section ${index + 1}`} icon={SlidersHorizontal} onClick={props.onStyle} pressed={selected} />
-        <Tool label={`Duplicate section ${index + 1}`} icon={Copy} onClick={props.onDuplicate} />
-        <Tool label={`Delete section ${index + 1}`} icon={Trash2} danger onClick={props.onDelete} />
+        {fixed ? (
+          <span className="px-1.5 text-[0.72rem] text-muted">{FIXED_SECTION_NOTE}</span>
+        ) : (
+          <>
+            <Tool label={`Duplicate section ${index + 1}`} icon={Copy} onClick={props.onDuplicate} />
+            <Tool label={`Delete section ${index + 1}`} icon={Trash2} danger onClick={props.onDelete} />
+          </>
+        )}
       </div>
       {problems.length > 0 && (
-        <div style={CHROME_STYLE} role="alert" className="shell mt-10 mb-3 rounded-[3px] bg-danger-soft px-3 py-2 text-left text-[0.85rem] text-danger">
+        <div style={CHROME_STYLE} role="alert" className="shell mt-10 mb-3 bg-danger-soft px-3 py-2 text-left text-[0.85rem] text-danger">
           {problems.map((p) => (
             <p key={p}>{p}</p>
           ))}
@@ -587,7 +683,7 @@ function Tool({ label, icon: Icon, onClick, disabled, danger, pressed }: { label
       aria-pressed={pressed}
       title={label}
       className={cx(
-        "grid size-8 place-items-center rounded-[3px] disabled:opacity-30",
+        "grid size-8 place-items-center disabled:opacity-30",
         pressed ? "bg-ink text-paper" : danger ? "text-danger hover:bg-danger-soft" : "text-ink-soft hover:bg-paper-2",
       )}
     >
@@ -611,7 +707,7 @@ function PhotoButton({ onClick, label, hasPhoto }: { onClick: () => void; label:
   );
 }
 
-function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
+function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSectionProps) {
   const ka = lang === "ka";
   const who = LANG_NAME[lang];
   // For English, an empty field shows the Georgian text as a hint (that's what visitors would see);
@@ -650,7 +746,7 @@ function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
     case "image":
       return (
         <figure>
-          <div className="relative overflow-hidden rounded-[2px] bg-paper-2" style={{ aspectRatio: s.image ? `${s.image.width} / ${s.image.height}` : "16 / 9" }}>
+          <div className="relative overflow-hidden bg-paper-2" style={{ aspectRatio: s.image ? `${s.image.width} / ${s.image.height}` : "16 / 9" }}>
             {s.image && <Img src={s.image.src} alt={s.image.alt} sizes="(min-width: 768px) 48rem, 100vw" />}
             <PhotoButton hasPhoto={!!s.image} label="Choose the photo for this section" onClick={() => pick({ key: s.key, kind: "image" })} />
           </div>
@@ -694,7 +790,7 @@ function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
               onChange={(v) => update(ka ? { textKa: v } : lang === "en" ? { textEn: v } : { textRu: v })}
               {...common}
             />
-            <span className="mt-8 inline-flex h-13 items-center gap-2 rounded-[3px] bg-white px-7 text-[0.95rem] font-medium text-[#151617]">
+            <span className="mt-8 inline-flex h-13 items-center gap-2 bg-white px-7 text-[0.95rem] font-medium text-[#151617]">
               <InlineText
                 value={inLang(lang, s.buttonLabelKa, s.buttonLabelEn, s.buttonLabelRu)}
                 placeholder={ph(s.buttonLabelKa, s.buttonLabelEn, "Button label (optional)")}
@@ -713,13 +809,13 @@ function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
           {s.images.length ? (
             <ul className="grid grid-cols-2 gap-[clamp(0.5rem,1.2vw,1rem)] md:grid-cols-4">
               {s.images.map((img) => (
-                <li key={img.id} className="relative aspect-[4/3] overflow-hidden rounded-[2px]">
+                <li key={img.id} className="relative aspect-[4/3] overflow-hidden">
                   <Img src={img.src} alt={img.alt} sizes="25vw" />
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="rounded-[2px] border border-dashed border-line-strong py-10 text-center text-muted">No photos yet (choose 2 to 30).</p>
+            <p className="border border-dashed border-line-strong py-10 text-center text-muted">No photos yet (choose 2 to 30).</p>
           )}
           <button
             type="button"
@@ -734,7 +830,7 @@ function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
     case "textImage":
       return (
         <div className="grid items-center gap-[clamp(1.5rem,4vw,4rem)] lg:grid-cols-12">
-          <div className={cx("relative aspect-[4/3] overflow-hidden rounded-[2px] bg-paper-2 lg:col-span-6", s.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
+          <div className={cx("relative aspect-[4/3] overflow-hidden bg-paper-2 lg:col-span-6", s.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
             {s.image && <Img src={s.image.src} alt={s.image.alt} sizes="(min-width: 1024px) 48vw, 100vw" />}
             <PhotoButton hasPhoto={!!s.image} label="Choose the photo for this section" onClick={() => pick({ key: s.key, kind: "image" })} />
           </div>
@@ -779,7 +875,7 @@ function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
           <ul className="mt-10 grid gap-x-[clamp(1rem,2.5vw,2.5rem)] gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {s.items.map((item, j) => (
               <li key={item.key} className="relative border-t border-line pt-5">
-                <div className="relative mb-5 aspect-[4/3] overflow-hidden rounded-[2px] bg-paper-2">
+                <div className="relative mb-5 aspect-[4/3] overflow-hidden bg-paper-2">
                   {item.image && <Img src={item.image.src} alt={item.image.alt} sizes="33vw" />}
                   <PhotoButton hasPhoto={!!item.image} label={`Choose a photo for card ${j + 1} (optional)`} onClick={() => pick({ key: s.key, kind: "card", cardKey: item.key })} />
                   {item.image && (
@@ -840,19 +936,52 @@ function SectionContent({ section: s, lang, update, pick }: LiveSectionProps) {
         </>
       );
     }
+    default:
+      return <PreviewSection section={s} lang={lang} update={update} onEdit={onStyle} />;
   }
 }
 
-/** Rich text in place, with a note when English or Russian is empty (visitors then see the fallback text). */
-function RichField({ value, onChange, lang, kaEmpty, className }: { value: RichTextDoc | null; onChange: (d: RichTextDoc | null) => void; lang: Lang; kaEmpty: boolean; className: string }) {
+/**
+ * Built-in section types whose texts are edited in place, inside the website's own layout. Their
+ * other settings (photo, look, links, adding or removing items) are in the side panel.
+ */
+const EDITED_IN_PLACE = new Set<SectionType>(["hero", "feature", "points", "stats", "steps", "faq", "team", "slider", "servicesOverview", "featuredProjects", "testimonials", "reviews", "contact"]);
+
+/**
+ * A section type edited in the side panel: its real look (or a placeholder for frames) and an edit
+ * button. The built-in types' texts are edited right in that look.
+ */
+function PreviewSection({ section: s, lang, update, onEdit }: { section: Section; lang: Lang; update: (patch: Partial<Section>) => void; onEdit: () => void }) {
+  const inPlace = EDITED_IN_PLACE.has(s.type);
+  const preview = toPreviewBlock(s, lang, { editing: inPlace });
+  const frame = s.type === "video" ? `Video: ${s.url.trim() || "no link yet"}` : s.type === "embed" ? `Map: ${inLang(lang, s.titleKa, s.titleEn || s.titleKa, s.titleRu || s.titleEn || s.titleKa) || "no map yet"}` : null;
+  const ed = inPlace ? makeTextEditing(s, lang, update) : undefined;
+  const body = preview ? BlockBody({ block: preview, pageTitle: "", align: s.style.align, night: s.style.surface === "night", ed }) : null;
   return (
     <div>
-      {lang !== "ka" && !value && (
-        <p style={CHROME_STYLE} className="mb-2 inline-block rounded-full bg-paper-2 px-3 py-1 text-[0.75rem] text-muted">
-          {lang === "ru" ? "Empty = English text is shown (or Georgian)." : kaEmpty ? "Empty in both languages" : "English is empty: visitors see the Georgian text"}
-        </p>
+      {frame ? (
+        <div className="grid aspect-video place-items-center border border-dashed border-line-strong bg-paper-2 px-4 text-center text-[0.9rem] text-muted">
+          <p className="max-w-full truncate">{frame}</p>
+        </div>
+      ) : body && ed ? (
+        // Editable in place: its links and buttons are drawn as plain text, so nothing leaves the editor.
+        body
+      ) : body ? (
+        // A preview only: its links and buttons must not leave the editor (unsaved changes would be lost).
+        <div inert className="pointer-events-none select-none">
+          {body}
+        </div>
+      ) : (
+        <p className="border border-dashed border-line-strong py-8 text-center text-[0.9rem] text-muted">Empty {sectionLabel(s.type).toLowerCase()} section.</p>
       )}
-      <InlineRichText value={value} onChange={onChange} lang={lang} label={`Text (${LANG_NAME[lang]})`} className={className} />
+      <button
+        type="button"
+        style={CHROME_STYLE}
+        onClick={onEdit}
+        className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-3 text-[0.8rem] shadow-card"
+      >
+        <SlidersHorizontal aria-hidden className="size-4" /> Edit this section
+      </button>
     </div>
   );
 }

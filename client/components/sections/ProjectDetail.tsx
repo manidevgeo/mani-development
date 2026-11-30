@@ -53,7 +53,7 @@ export function ProjectDetail({ project: p, related }: { project: Project; relat
           </div>
         </div>
         <div className="shell mt-[clamp(2rem,5vw,3.5rem)]">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-[2px] sm:aspect-[16/9] lg:aspect-[21/9]">
+          <div className="relative aspect-[4/3] overflow-hidden sm:aspect-[16/9] lg:aspect-[21/9]">
             <Img src={p.cover} alt={t("card.imageAlt", { title: p.title, location: p.location })} sizes="100vw" preload quality={80} />
           </div>
         </div>
@@ -96,8 +96,8 @@ export function ProjectDetail({ project: p, related }: { project: Project; relat
               <span className="text-2xl text-muted">%</span>
             </p>
           </div>
-          <div className="mt-8 h-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={p.progress} aria-valuemin={0} aria-valuemax={100} aria-label={t("detail.progress")}>
-            <div className="h-full rounded-full bg-accent transition-[width] duration-1000" style={{ width: `${p.progress}%` }} />
+          <div className="mt-8 h-1 overflow-hidden bg-line" role="progressbar" aria-valuenow={p.progress} aria-valuemin={0} aria-valuemax={100} aria-label={t("detail.progress")}>
+            <div className="h-full bg-gold transition-[width] duration-1000" style={{ width: `${p.progress}%` }} />
           </div>
           <ol className="mt-8 grid gap-4 sm:grid-cols-5">
             {stages.map((s, i) => {
@@ -106,7 +106,7 @@ export function ProjectDetail({ project: p, related }: { project: Project; relat
                 <li key={s} className="flex items-center gap-3 sm:flex-col sm:items-start">
                   <span
                     className={cx(
-                      "grid size-7 shrink-0 place-items-center rounded-full border text-[0.7rem]",
+                      "grid size-7 shrink-0 place-items-center border text-[0.7rem]",
                       st === "done" && "border-ink bg-ink text-paper",
                       // The darker clay keeps the small number at 4.5:1 on the stage band.
                       st === "active" && "border-accent text-accent-hover",
@@ -135,7 +135,7 @@ export function ProjectDetail({ project: p, related }: { project: Project; relat
         </section>
       )}
 
-      <section className="bg-night py-[clamp(3.5rem,8vw,6rem)] text-night-ink">
+      <section className="surface-night construction-lines py-[clamp(3.5rem,8vw,6rem)]">
         <div className="shell flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <h2 className="t-h2 max-w-[18ch]">{t("detail.ctaTitle", { title: p.title })}</h2>
           <ButtonLink
@@ -172,7 +172,7 @@ export function ProjectDetailSkeleton() {
     <div className="shell animate-pulse pt-[calc(var(--header-h)+3rem)] pb-24" aria-busy="true" aria-label={t("detail.loading")}>
       <div className="h-4 w-28 rounded bg-paper-2" />
       <div className="mt-10 h-14 w-2/3 rounded bg-paper-2" />
-      <div className="mt-10 aspect-[21/9] rounded-[2px] bg-paper-2" />
+      <div className="mt-10 aspect-[21/9] bg-paper-2" />
     </div>
   );
 }

@@ -20,7 +20,7 @@ const SWIPE_PX = 40;
 const INTERVAL_MS = 6000;
 
 const controlClass =
-  "grid size-11 place-items-center rounded-full border border-line-strong transition-colors hover:border-ink hover:bg-ink hover:text-paper";
+  "grid size-11 place-items-center border border-line-strong transition-colors hover:border-ink hover:bg-ink hover:text-paper";
 
 /**
  * "4.8" in English, "4,8" in Georgian and Russian. Written by hand rather than with Intl, because
@@ -49,9 +49,11 @@ function initials(name: string) {
  * fills while it waits for the next move. Two cards show side by side where there is room and there
  * are at least three reviews, otherwise one wide card. Card widths come from CSS, so the server render
  * (which can't know the screen) already lays out correctly; only the offset uses `visible`.
+ * `title`: the heading from the database; without it, the built-in text.
  */
-export function Reviews({ items }: { items: ReviewItem[] }) {
+export function Reviews({ items, title: titleText }: { items: ReviewItem[]; title?: string }) {
   const { t } = useTranslation("home");
+  const title = titleText ?? t("reviews.title");
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   /** Kept while the dialog is closed, so an accidental Escape or outside click doesn't lose the text. */
@@ -113,7 +115,7 @@ export function Reviews({ items }: { items: ReviewItem[] }) {
       <div className="shell grid gap-10 lg:grid-cols-12 lg:gap-x-10">
         <div className="flex flex-col items-start lg:col-span-4">
           <h2 id="reviews-title" className="t-h2">
-            {t("reviews.title")}
+            {title}
           </h2>
           {count > 0 ? (
             <div className="mt-6 flex items-center gap-4">
@@ -132,7 +134,7 @@ export function Reviews({ items }: { items: ReviewItem[] }) {
         </div>
 
         {count > 0 && (
-          <div className="min-w-0 lg:col-span-8" aria-roledescription={t("reviews.carousel")} aria-label={t("reviews.title")} {...pauseProps}>
+          <div className="min-w-0 lg:col-span-8" aria-roledescription={t("reviews.carousel")} aria-label={title} {...pauseProps}>
             <div
               className={cx(
                 "-mx-2.5 touch-pan-y overflow-hidden",
@@ -167,7 +169,7 @@ export function Reviews({ items }: { items: ReviewItem[] }) {
                     >
                       {/* Content box sizing: the measured height is the contents only, padding comes on top. */}
                       <figure
-                        className="box-content flex flex-col rounded-[3px] border border-line bg-card p-7 sm:p-9"
+                        className="box-content flex flex-col border border-line bg-card p-7 sm:p-9"
                         style={cardHeight !== null ? { minHeight: cardHeight } : undefined}
                       >
                         <div>
@@ -182,7 +184,7 @@ export function Reviews({ items }: { items: ReviewItem[] }) {
                         </div>
                         <figcaption className="mt-auto pt-7">
                           <div className="flex items-center gap-3.5 border-t border-line pt-5">
-                            <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-paper-2 text-[0.9rem] font-medium text-ink-soft">
+                            <span aria-hidden className="grid size-11 shrink-0 place-items-center bg-paper-2 text-[0.9rem] font-medium text-ink-soft">
                               {initials(r.fullName)}
                             </span>
                             <span className="flex min-w-0 flex-col gap-0.5">
@@ -218,7 +220,7 @@ export function Reviews({ items }: { items: ReviewItem[] }) {
                   )}
                 </div>
                 {/* Where you are in the row; the filled part grows while it waits for the next move. */}
-                <div aria-hidden className="relative h-0.5 flex-1 overflow-hidden rounded-full bg-line">
+                <div aria-hidden className="relative h-px flex-1 overflow-hidden bg-line">
                   <div
                     className={cx("absolute inset-y-0 left-0", !reduced && "transition-transform duration-700 ease-(--ease-arch)")}
                     style={{ width: `${100 / positions}%`, transform: `translateX(${index * 100}%)` }}

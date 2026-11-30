@@ -49,7 +49,7 @@ export function OfficeMap() {
 
   return (
     <>
-      <figure className="overflow-hidden rounded-[3px] border border-line bg-paper-2">
+      <figure className="overflow-hidden border border-line bg-paper-2">
         <iframe
           src={embed}
           title={iframeTitle}
@@ -64,7 +64,7 @@ export function OfficeMap() {
             type="button"
             onClick={() => setOpen(true)}
             aria-haspopup="dialog"
-            className="flex h-11 w-full items-center gap-2 px-4 text-[0.88rem] font-medium transition-colors hover:bg-paper hover:text-accent"
+            className="flex h-11 w-full items-center gap-2 px-4 text-[0.88rem] font-medium transition-colors hover:bg-paper hover:text-accent-fg"
           >
             <Maximize2 aria-hidden strokeWidth={1.75} className="size-4" />
             {t("map.expand")}
@@ -84,7 +84,7 @@ export function OfficeMap() {
         }}
         className="modal m-auto h-[calc(100dvh-2rem)] max-h-[60rem] w-[calc(100%-2rem)] max-w-7xl overflow-visible rounded-md bg-transparent p-0 text-ink"
       >
-        <div className="flex h-full flex-col overflow-hidden rounded-md border border-line bg-card shadow-card">
+        <div className="flex h-full flex-col overflow-hidden border border-line bg-card">
           <header className="flex items-center gap-3 border-b border-line py-2.5 pr-2.5 pl-4 sm:pl-5">
             <div className="min-w-0 flex-1">
               <h2 className="text-[1rem] font-semibold">{t("map.title")}</h2>
@@ -102,7 +102,7 @@ export function OfficeMap() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label={tc("a11y.closeDialog")}
-              className="grid size-11 shrink-0 place-items-center rounded-[3px] text-muted hover:bg-paper-2 hover:text-ink"
+              className="grid size-11 shrink-0 place-items-center text-muted hover:bg-paper-2 hover:text-ink"
             >
               <X aria-hidden className="size-5" />
             </button>

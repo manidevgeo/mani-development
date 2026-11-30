@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { PageIntro } from "@/components/sections/PageIntro";
-import { ProjectsExplorer, ProjectsSummary } from "@/components/sections/ProjectsExplorer";
-import { Trans } from "react-i18next/TransWithoutContext";
-import { getT } from "@/i18n/server";
+import { BuiltInPage } from "@/components/sections/builtin/BuiltInPage";
+import { ProjectsSummary } from "@/components/sections/ProjectsExplorer";
+import { getLocale, getT } from "@/i18n/server";
 import { getPageSeo, getProjects } from "@/lib/public-api";
 import { routeMetadata } from "@/lib/seo/route";
 
@@ -16,19 +15,11 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+// Built from its sections in the database (the project list with its filters, by default); the
+// admin edits them in place or in the admin panel. The summary figures beside the heading are live
+// data, not text, so they come from here.
 export default async function ProjectsPage() {
-  const { t, i18n, locale } = await getT("projects");
-  // Rendered on the server (cached), so the project list is in the first HTML.
-  const projects = await getProjects(locale);
-  return (
-    <>
-      <PageIntro
-        eyebrow={t("page.eyebrow")}
-        title={<Trans t={t} i18n={i18n} i18nKey="page.title" components={{ em: <span /> }} />}
-        lead={t("page.lead")}
-        aside={<ProjectsSummary initialProjects={projects} />}
-      />
-      <ProjectsExplorer initialProjects={projects} />
-    </>
-  );
+  // Read on the server (cached), so the figures are in the first HTML.
+  const projects = await getProjects(await getLocale());
+  return <BuiltInPage slug="projects" aside={<ProjectsSummary initialProjects={projects} />} />;
 }

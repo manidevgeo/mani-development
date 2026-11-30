@@ -6,7 +6,7 @@ import { BiField } from "@/components/admin/BiField";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { LoadError, ServerErrors, without } from "@/components/admin/parts";
 import { PageHeader, Panel } from "@/components/admin/ui";
-import { LogoMark } from "@/components/brand/Logo";
+import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
@@ -284,7 +284,7 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
               <p className="text-[0.82rem] font-medium text-ink-soft">Default share image</p>
               <p className="mt-0.5 text-[0.8rem] text-muted">Shown when a link to the site is shared and the page has no image of its own. Best at 1200×630.</p>
               <div className="mt-2 flex flex-wrap items-end gap-3">
-                <div className="relative aspect-[1200/630] w-48 overflow-hidden rounded-[3px] border border-line bg-paper-2">
+                <div className="relative aspect-[1200/630] w-48 overflow-hidden border border-line bg-paper-2">
                   {d.defaultOgImage && <Img src={d.defaultOgImage.src} alt="Default share image" sizes="192px" />}
                 </div>
                 <Button type="button" variant="outline" size="sm" onClick={() => setPicker(true)}>
@@ -311,16 +311,14 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
           <div className="rounded-md border border-line bg-card p-5">
             <p className="t-meta text-muted">Logo preview</p>
             <div className="mt-4 grid gap-3">
+              {/* The official logo files (public/brand); the company name and tagline above do not change them. */}
               {[
-                { bg: "bg-paper text-ink", label: "On light" },
-                { bg: "bg-night text-night-ink", label: "On dark" },
+                { bg: "bg-paper", tone: "black", label: "On light" },
+                { bg: "bg-night", tone: "white", label: "On dark" },
+                { bg: "bg-night", tone: "gold", label: "Gold on dark" },
               ].map((v) => (
-                <div key={v.label} className={cx("flex items-center gap-2.5 rounded-[3px] px-4 py-5", v.bg)}>
-                  <LogoMark className="size-7" />
-                  <span className="flex min-w-0 flex-col leading-none">
-                    <span className="truncate text-[1.05rem] font-semibold uppercase tracking-[0.2em]">{d.companyName || "Name"}</span>
-                    <span className="mt-1 truncate font-mono text-[0.58rem] uppercase tracking-[0.18em] opacity-60">{d.taglineKa}</span>
-                  </span>
+                <div key={v.label} className={cx("flex items-center px-4 py-5", v.bg)}>
+                  <Logo tone={v.tone as "black" | "white" | "gold"} className="[--h:1.75rem]" />
                   <span className="sr-only">{v.label}</span>
                 </div>
               ))}
@@ -354,7 +352,7 @@ function AppearancePanel() {
             role="radio"
             aria-checked={theme === t.value}
             onClick={() => setTheme(t.value)}
-            className={cx("flex items-center gap-3 rounded-[3px] border p-4 text-left text-[0.88rem] transition-colors", theme === t.value ? "border-ink bg-paper" : "border-line hover:border-line-strong")}
+            className={cx("flex items-center gap-3 border p-4 text-left text-[0.88rem] transition-colors", theme === t.value ? "border-ink bg-paper" : "border-line hover:border-line-strong")}
           >
             <t.icon aria-hidden className="size-4.5" />
             {t.label}
@@ -402,7 +400,7 @@ function PasswordPanel() {
       <Panel title="Change password" bodyClassName="p-5">
         <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-3">
           {errors.general && (
-            <p role="alert" className="rounded-[3px] bg-danger-soft px-3.5 py-2.5 text-[0.88rem] text-danger sm:col-span-3">
+            <p role="alert" className="bg-danger-soft px-3.5 py-2.5 text-[0.88rem] text-danger sm:col-span-3">
               {errors.general}
             </p>
           )}

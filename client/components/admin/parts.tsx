@@ -29,7 +29,7 @@ export function ServerErrors({ message, fields = {}, known }: { message: string;
   const other = Object.entries(fields).filter(([k]) => !known?.has(k));
   const hasFieldErrors = Object.keys(fields).length > 0;
   return (
-    <div role="alert" className="rounded-[3px] bg-danger-soft px-4 py-3 text-[0.88rem] text-danger">
+    <div role="alert" className="bg-danger-soft px-4 py-3 text-[0.88rem] text-danger">
       <p>{hasFieldErrors && other.length === 0 ? "Check the highlighted fields." : message}</p>
       {other.map(([k, v]) => (
         <p key={k}>
@@ -50,7 +50,7 @@ export function DragHandleButton({ attributes, listeners, setActivatorNodeRef, l
       {...listeners}
       aria-label={`${label}. With the keyboard: Space to pick up, arrow keys to move, Space to drop.`}
       title="Drag to reorder"
-      className="grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-[3px] text-muted hover:bg-paper-2 hover:text-ink active:cursor-grabbing"
+      className="grid size-8 shrink-0 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 hover:text-ink active:cursor-grabbing"
     >
       <GripVertical aria-hidden className="size-4" />
     </button>

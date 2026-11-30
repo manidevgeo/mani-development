@@ -8,7 +8,23 @@ import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
 import { BiField } from "@/components/admin/BiField";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { publicPathOf } from "@/components/admin/PagesAdmin";
-import { SECTION_TYPES, sectionFields, fromBlock, newSection, sectionLabel, toBlockInput, validateSection, type PickTarget, type Section, type SectionType } from "@/components/admin/PageSections";
+import {
+  FIXED_SECTION_NOTE,
+  SectionChooserList,
+  allowedMove,
+  applyPicked,
+  fromBlock,
+  lockedTop,
+  newSection,
+  pickerInitial as initialFor,
+  sectionFields,
+  sectionLabel,
+  toBlockInput,
+  validateSection,
+  type PickTarget,
+  type Section,
+  type SectionType,
+} from "@/components/admin/PageSections";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { PageColorsPanel, SectionStylePanel } from "@/components/admin/StyleControls";
 import { SeoPanel, blankSeo, seoDraftFrom, seoInputFrom, validateSeo, type SeoDraft } from "@/components/admin/SeoPanel";
@@ -30,10 +46,10 @@ type MenuDraft = {
   footer: { show: boolean; position: string };
 };
 
-type Draft = { slug: string; titleKa: string; titleEn: string; titleRu: string; introKa: string; introEn: string; introRu: string; isPublished: boolean; sections: Section[]; menu: MenuDraft; style: PageStyle; seo: SeoDraft };
+type Draft = { slug: string; titleKa: string; titleEn: string; titleRu: string; eyebrowKa: string; eyebrowEn: string; eyebrowRu: string; headlineKa: string; headlineEn: string; headlineRu: string; introKa: string; introEn: string; introRu: string; isPublished: boolean; sections: Section[]; menu: MenuDraft; style: PageStyle; seo: SeoDraft };
 
 const blankMenu = (): MenuDraft => ({ labelKa: "", labelEn: "", labelRu: "", header: { show: false, position: "" }, footer: { show: false, position: "" } });
-const blank = (): Draft => ({ slug: "", titleKa: "", titleEn: "", titleRu: "", introKa: "", introEn: "", introRu: "", isPublished: false, sections: [], menu: blankMenu(), style: { ...DEFAULT_PAGE_STYLE }, seo: blankSeo() });
+const blank = (): Draft => ({ slug: "", titleKa: "", titleEn: "", titleRu: "", eyebrowKa: "", eyebrowEn: "", eyebrowRu: "", headlineKa: "", headlineEn: "", headlineRu: "", introKa: "", introEn: "", introRu: "", isPublished: false, sections: [], menu: blankMenu(), style: { ...DEFAULT_PAGE_STYLE }, seo: blankSeo() });
 
 function fromPage(p: AdminPage): Draft {
   const m = p.menu;
@@ -42,6 +58,12 @@ function fromPage(p: AdminPage): Draft {
     titleKa: p.titleKa,
     titleEn: p.titleEn ?? "",
     titleRu: p.titleRu ?? "",
+    eyebrowKa: p.eyebrowKa ?? "",
+    eyebrowEn: p.eyebrowEn ?? "",
+    eyebrowRu: p.eyebrowRu ?? "",
+    headlineKa: p.headlineKa ?? "",
+    headlineEn: p.headlineEn ?? "",
+    headlineRu: p.headlineRu ?? "",
     introKa: p.introKa,
     introEn: p.introEn ?? "",
     introRu: p.introRu ?? "",
@@ -70,6 +92,12 @@ function toInput(d: Draft): PageInput {
     titleKa: d.titleKa.trim(),
     titleEn: orNull(d.titleEn),
     titleRu: orNull(d.titleRu),
+    eyebrowKa: orNull(d.eyebrowKa),
+    eyebrowEn: orNull(d.eyebrowEn),
+    eyebrowRu: orNull(d.eyebrowRu),
+    headlineKa: orNull(d.headlineKa),
+    headlineEn: orNull(d.headlineEn),
+    headlineRu: orNull(d.headlineRu),
     introKa: d.introKa.trim(),
     introEn: orNull(d.introEn),
     introRu: orNull(d.introRu),
@@ -164,11 +192,11 @@ export function PageForm({ pageId }: { pageId?: string }) {
   };
   const updateSection = (key: string, patch: Partial<Section>) =>
     setSections((list) => list.map((b) => (b.key === key ? ({ ...b, ...patch } as Section) : b)));
-  const moveSection = (i: number, dir: -1 | 1) =>
+  // The home page opening stays first: it can't move, and nothing moves above it.
+  const moveSection = (from: number, to: number) =>
     setSections((list) => {
-      const next = [...list];
-      [next[i], next[i + dir]] = [next[i + dir]!, next[i]!];
-      return next;
+      const target = allowedMove(list, from, to);
+      return target === null ? list : arrayMove(list, from, target);
     });
   const addSection = (type: SectionType) => {
     setSections((list) => [...list, newSection(type)]);
@@ -181,21 +209,11 @@ export function PageForm({ pageId }: { pageId?: string }) {
 
   // Photo picking for whichever section asked.
   const pickedSection = picking ? draft.sections.find((b) => b.key === picking.key) : undefined;
-  const pickerInitial: ApiImage[] = (() => {
-    if (!picking || !pickedSection) return [];
-    if (picking.kind === "gallery") return pickedSection.type === "gallery" ? pickedSection.images : [];
-    if (picking.kind === "card") {
-      const card = pickedSection.type === "cards" ? pickedSection.items.find((c) => c.key === picking.cardKey) : undefined;
-      return card?.image ? [card.image] : [];
-    }
-    return "image" in pickedSection && pickedSection.image ? [pickedSection.image] : [];
-  })();
+  const pickerInitial: ApiImage[] = picking && pickedSection ? initialFor(pickedSection, picking) : [];
   const onPicked = (images: ApiImage[]) => {
     if (!picking || !pickedSection) return;
-    if (picking.kind === "gallery") updateSection(picking.key, { images });
-    else if (picking.kind === "card" && pickedSection.type === "cards") {
-      updateSection(picking.key, { items: pickedSection.items.map((c) => (c.key === picking.cardKey ? { ...c, image: images[0] ?? null } : c)) });
-    } else if (images[0]) updateSection(picking.key, { image: images[0] } as Partial<Section>);
+    const patch = applyPicked(pickedSection, picking, images);
+    if (patch) updateSection(picking.key, patch);
   };
 
   async function submit(e: FormEvent) {
@@ -236,7 +254,9 @@ export function PageForm({ pageId }: { pageId?: string }) {
 
   const cancel = () => (dirty ? setConfirmLeave(true) : router.push("/admin/pages"));
   const publicPath = adopted ? publicPathOf({ ...adopted, slug: draft.slug }) : `/${draft.slug || "…"}`;
-  const knownTop = new Set(["slug", "titleKa", "titleEn", "titleRu", "introKa", "introEn", "introRu"]);
+  const knownTop = new Set(["slug", "titleKa", "titleEn", "titleRu", "eyebrowKa", "eyebrowEn", "eyebrowRu", "headlineKa", "headlineEn", "headlineRu", "introKa", "introEn", "introRu"]);
+  // Home: its opening section stays first (the server checks this too).
+  const top = lockedTop(draft.sections);
   const generalErrors = Object.entries(serverErrors).filter(([k]) => !knownTop.has(k) && !k.startsWith("blocks.") && !k.startsWith("menu") && !k.startsWith("seo."));
 
   return (
@@ -262,7 +282,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
       />
 
       {generalErrors.length > 0 && (
-        <div role="alert" className="mb-6 rounded-[3px] bg-danger-soft px-4 py-3 text-[0.88rem] text-danger">
+        <div role="alert" className="mb-6 bg-danger-soft px-4 py-3 text-[0.88rem] text-danger">
           {generalErrors.map(([k, v]) => (
             <p key={k}>
               {k}: {v}
@@ -275,6 +295,8 @@ export function PageForm({ pageId }: { pageId?: string }) {
         <div className="min-w-0 space-y-6">
           <Panel title="Page" description="Georgian is the main language. English and Russian are optional; empty English fields show the Georgian text, empty Russian fields the English (or Georgian) text.">
             <BiField label="Title" required maxLength={120} ka={draft.titleKa} en={draft.titleEn} ru={draft.titleRu} onKa={setTitleKa} onEn={setTitleEn} onRu={setTitleRu} errorKa={err("titleKa")} errorEn={err("titleEn")} errorRu={err("titleRu")} />
+            <BiField label="Small line above the heading" maxLength={80} hint="Optional" ka={draft.eyebrowKa} en={draft.eyebrowEn} ru={draft.eyebrowRu} onKa={(v) => set("eyebrowKa", v)} onEn={(v) => set("eyebrowEn", v)} onRu={(v) => set("eyebrowRu", v)} errorKa={err("eyebrowKa")} errorEn={err("eyebrowEn")} errorRu={err("eyebrowRu")} />
+            <BiField label="Headline" maxLength={200} hint="Optional. The big heading on the page; empty = the page title." ka={draft.headlineKa} en={draft.headlineEn} ru={draft.headlineRu} onKa={(v) => set("headlineKa", v)} onEn={(v) => set("headlineEn", v)} onRu={(v) => set("headlineRu", v)} errorKa={err("headlineKa")} errorEn={err("headlineEn")} errorRu={err("headlineRu")} />
             {!isSystem && (
               <div className="sm:col-span-2">
                 <Field label="URL slug" required error={err("slug")} hint={`/${draft.slug || "your-page"} · Latin letters, numbers and hyphens`}>
@@ -306,8 +328,9 @@ export function PageForm({ pageId }: { pageId?: string }) {
                 No sections yet. Use &ldquo;Add section&rdquo; to add text, photos, a banner, a gallery or cards.
               </p>
             )}
-            <SortableList ids={draft.sections.map((b) => b.key)} onMove={(from, to) => setSections((list) => arrayMove(list, from, to))}>
+            <SortableList ids={draft.sections.map((b) => b.key)} onMove={moveSection}>
             {draft.sections.map((b, i) => {
+              const fixed = i < top;
               const errors = sectionErrors(i);
               const shown = new Set<string>();
               const errorFor = (field: string) => {
@@ -325,26 +348,32 @@ export function PageForm({ pageId }: { pageId?: string }) {
                 <div className="rounded-md border border-line bg-card">
                   <div className="flex items-center justify-between border-b border-line px-2 py-2 sm:px-4">
                     <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        ref={handle.setActivatorNodeRef}
-                        {...handle.attributes}
-                        {...handle.listeners}
-                        aria-label={`Drag to reorder section ${i + 1} (${sectionLabel(b.type)}). With the keyboard: Space to pick up, arrow keys to move, Space to drop.`}
-                        title="Drag to reorder"
-                        className="grid size-8 cursor-grab touch-none place-items-center rounded-[3px] text-muted hover:bg-paper-2 hover:text-ink active:cursor-grabbing"
-                      >
-                        <GripVertical aria-hidden className="size-4" />
-                      </button>
+                      {!fixed && (
+                        <button
+                          type="button"
+                          ref={handle.setActivatorNodeRef}
+                          {...handle.attributes}
+                          {...handle.listeners}
+                          aria-label={`Drag to reorder section ${i + 1} (${sectionLabel(b.type)}). With the keyboard: Space to pick up, arrow keys to move, Space to drop.`}
+                          title="Drag to reorder"
+                          className="grid size-8 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 hover:text-ink active:cursor-grabbing"
+                        >
+                          <GripVertical aria-hidden className="size-4" />
+                        </button>
+                      )}
                       <p className="t-meta text-muted">
                         {i + 1} · {sectionLabel(b.type)}
                       </p>
                     </div>
-                    <div className="flex items-center">
-                      <IconButton label={`Move section ${i + 1} up`} icon={ArrowUp} disabled={i === 0} onClick={() => moveSection(i, -1)} />
-                      <IconButton label={`Move section ${i + 1} down`} icon={ArrowDown} disabled={i === draft.sections.length - 1} onClick={() => moveSection(i, 1)} />
-                      <IconButton label={`Remove section ${i + 1}`} icon={Trash2} tone="danger" onClick={() => setSections((list) => list.filter((x) => x.key !== b.key))} />
-                    </div>
+                    {fixed ? (
+                      <p className="text-[0.8rem] text-muted">{FIXED_SECTION_NOTE}</p>
+                    ) : (
+                      <div className="flex items-center">
+                        <IconButton label={`Move section ${i + 1} up`} icon={ArrowUp} disabled={i - 1 < top} onClick={() => moveSection(i, i - 1)} />
+                        <IconButton label={`Move section ${i + 1} down`} icon={ArrowDown} disabled={i === draft.sections.length - 1} onClick={() => moveSection(i, i + 1)} />
+                        <IconButton label={`Remove section ${i + 1}`} icon={Trash2} tone="danger" onClick={() => setSections((list) => list.filter((x) => x.key !== b.key))} />
+                      </div>
+                    )}
                   </div>
                   <div className="grid gap-4 p-4 sm:grid-cols-2 [&>*]:min-w-0">
                     {editor}
@@ -454,23 +483,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
         description="Choose what to add at the end of the page. You can move it afterwards."
         size="lg"
       >
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {SECTION_TYPES.map((t) => (
-            <li key={t.type}>
-              <button
-                type="button"
-                onClick={() => addSection(t.type)}
-                className="flex h-full w-full items-start gap-3 rounded-[3px] border border-line p-3 text-left hover:border-ink hover:bg-paper-2 focus-visible:border-ink"
-              >
-                <t.icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
-                <span>
-                  <span className="block text-[0.9rem] font-medium">{t.label}</span>
-                  <span className="block text-[0.8rem] text-muted">{t.description}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <SectionChooserList onChoose={addSection} />
       </Dialog>
 
       <ImagePicker

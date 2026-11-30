@@ -109,7 +109,7 @@ export function MediaAdmin() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search by file name or alt text"
-                className="h-9 w-full rounded-[3px] border border-line-strong bg-card pr-3 pl-9 text-[0.85rem] focus:border-ink focus:outline-none"
+                className="h-9 w-full border border-line-strong bg-card pr-3 pl-9 text-[0.85rem] focus:border-ink focus:outline-none"
               />
             </label>
           </div>
@@ -138,7 +138,7 @@ export function MediaAdmin() {
                     onClick={() => setFocusId(m.id)}
                     aria-label={`Details for ${m.filename}`}
                     aria-pressed={focusId === m.id}
-                    className={cx("relative block aspect-square w-full overflow-hidden rounded-[3px] bg-paper-2 ring-offset-2 ring-offset-card", focusId === m.id && "ring-2 ring-ink")}
+                    className={cx("relative block aspect-square w-full overflow-hidden bg-paper-2 ring-offset-2 ring-offset-card", focusId === m.id && "ring-2 ring-ink")}
                   >
                     <Img src={m.src} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 30vw, 45vw" />
                   </button>
@@ -251,7 +251,7 @@ function MediaDetails({
     <div className="rounded-md border border-line bg-card">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
         <h2 className="truncate text-[0.92rem] font-semibold">{asset.filename}</h2>
-        <button type="button" onClick={onClose} className="grid size-8 place-items-center rounded-[3px] text-muted hover:bg-paper-2 hover:text-ink" aria-label="Close details">
+        <button type="button" onClick={onClose} className="grid size-8 place-items-center text-muted hover:bg-paper-2 hover:text-ink" aria-label="Close details">
           <X aria-hidden className="size-4" />
         </button>
       </div>
@@ -316,7 +316,7 @@ function MediaDetails({
             <ul className="mt-1 space-y-1 text-[0.85rem]">
               {usedBy.map((u) => (
                 <li key={`${u.type}:${u.id}`}>
-                  <Link href={u.href} className="underline underline-offset-2 hover:text-accent">
+                  <Link href={u.href} className="underline underline-offset-2 hover:text-accent-fg">
                     {u.label}
                   </Link>{" "}
                   <span className="text-muted">({u.type})</span>

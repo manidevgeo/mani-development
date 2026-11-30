@@ -36,7 +36,7 @@ export async function ServicesList() {
             id={s.slug}
             className="grid scroll-mt-[calc(var(--header-h)+1.5rem)] gap-6 border-b border-line py-10 sm:grid-cols-12 sm:gap-8 md:py-12"
           >
-            <div className="relative aspect-[3/2] overflow-hidden rounded-[2px] sm:col-span-5 sm:aspect-[4/3]">
+            <div className="relative aspect-[3/2] overflow-hidden sm:col-span-5 sm:aspect-[4/3]">
               <Img src={s.image.src} alt={s.image.alt} sizes="(min-width: 1024px) 28vw, (min-width: 640px) 40vw, 100vw" />
             </div>
             <div className="sm:col-span-7">
@@ -47,7 +47,7 @@ export async function ServicesList() {
                 <ul className="mt-5 grid gap-x-6 border-t border-line xl:grid-cols-2">
                   {s.features.map((f) => (
                     <li key={f} className="flex items-center gap-3 border-b border-line py-2.5 text-[0.9rem]">
-                      <span aria-hidden className="size-1.5 shrink-0 rotate-45 bg-muted" />
+                      <span aria-hidden className="size-1.5 shrink-0 bg-gold" />
                       {f}
                     </li>
                   ))}

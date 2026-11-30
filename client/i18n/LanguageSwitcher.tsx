@@ -36,7 +36,7 @@ export function LanguageSwitcher({ variant = "compact", className }: { variant?:
       <ul
         className={cx(
           "flex items-center",
-          variant === "compact" ? "gap-0.5 rounded-[3px] border border-line p-0.5" : "gap-2",
+          variant === "compact" ? "gap-0.5 border border-line p-0.5" : "gap-2",
         )}
       >
         {LOCALES.map((l) => {
@@ -53,17 +53,17 @@ export function LanguageSwitcher({ variant = "compact", className }: { variant?:
                 title={variant === "compact" ? label.native : undefined}
                 onClick={(e) => onClick(e, l)}
                 className={cx(
-                  "inline-flex items-center justify-center rounded-[2px] font-medium transition-colors",
-                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  "inline-flex items-center justify-center font-medium transition-colors",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
                   variant === "compact"
-                    ? "h-8 min-w-9 px-2 font-mono text-[0.72rem] tracking-[0.06em]"
+                    ? "h-8 min-w-9 px-2 text-[0.75rem] tracking-[0.04em]"
                     : "h-11 min-w-11 border px-4 text-[0.95rem]",
                   variant === "compact" &&
                     (active ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-2 hover:text-ink"),
                   variant === "full" &&
                     (active
-                      ? "border-night-ink bg-night-ink text-night"
-                      : "border-white/20 text-night-ink hover:border-white/50"),
+                      ? "border-gold bg-gold text-night"
+                      : "border-line-strong text-night-ink hover:border-night-ink"),
                 )}
               >
                 {variant === "compact" ? label.short : label.native}

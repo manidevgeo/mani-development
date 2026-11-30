@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Trans } from "react-i18next/TransWithoutContext";
-import { LogoMark } from "@/components/brand/Logo";
+import { Logo } from "@/components/brand/Logo";
 import { ButtonLink } from "@/components/ui/Button";
 import { LocaleLink as Link } from "@/i18n/LocaleLink";
 import { getT } from "@/i18n/server";
@@ -16,14 +16,11 @@ export default async function NotFound() {
   const { t: tc, locale } = await getT("common");
   const { companyName } = await getSettings(locale);
   return (
-    <main className="relative isolate flex min-h-dvh flex-col">
-      <div aria-hidden className="drafting-grid absolute inset-0 -z-10 opacity-60 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
+    // A black brand page with the brand book's construction lines (cover and closing page).
+    <main className="surface-night construction-lines flex min-h-dvh flex-col">
       <div className="shell flex h-(--header-h) items-center">
-        <Link href="/" aria-label={tc("brand.home", { name: companyName })} className="inline-flex items-center gap-2.5 text-ink">
-          <LogoMark className="size-7" />
-          <span lang="en" className="text-[1.05rem] font-semibold tracking-[0.2em] uppercase">
-            {companyName}
-          </span>
+        <Link href="/" aria-label={tc("brand.home", { name: companyName })} className="inline-flex">
+          <Logo tone="white" className="[--h:1.85rem] sm:[--h:2.15rem]" />
         </Link>
       </div>
       <div className="shell flex flex-1 flex-col justify-center py-16">
@@ -31,7 +28,8 @@ export default async function NotFound() {
         <h1 className="t-display mt-6 max-w-[14ch]">
           <Trans t={t} i18n={i18n} i18nKey="notFound.title" components={{ em: <span /> }} />
         </h1>
-        <p className="t-lead mt-6 max-w-xl text-ink-soft">{t("notFound.body")}</p>
+        <hr className="rule-gold mt-8 w-24" />
+        <p className="t-lead mt-8 max-w-xl text-ink-soft">{t("notFound.body")}</p>
         <div className="mt-9 flex flex-wrap gap-3">
           <ButtonLink href="/" size="lg">
             {t("notFound.home")}

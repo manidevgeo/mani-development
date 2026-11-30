@@ -108,7 +108,7 @@ export function RedirectsAdmin() {
       <Panel title="Add a redirect" bodyClassName="p-5">
         <form onSubmit={add} noValidate className="grid items-start gap-4 md:grid-cols-[1fr_auto_1fr_auto]">
           {errors.general && (
-            <p role="alert" className="rounded-[3px] bg-danger-soft px-3.5 py-2.5 text-[0.88rem] text-danger md:col-span-4">
+            <p role="alert" className="bg-danger-soft px-3.5 py-2.5 text-[0.88rem] text-danger md:col-span-4">
               {errors.general}
             </p>
           )}
@@ -159,7 +159,7 @@ export function RedirectsAdmin() {
                 setPage(1);
               }}
               placeholder="Search addresses"
-              className="h-9 w-full rounded-[3px] border border-line-strong bg-card pr-3 pl-9 text-[0.85rem] focus:border-ink focus:outline-none"
+              className="h-9 w-full border border-line-strong bg-card pr-3 pl-9 text-[0.85rem] focus:border-ink focus:outline-none"
             />
           </label>
         </div>

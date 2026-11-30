@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { cx } from "@/lib/format";
 
 export const inputClass =
-  "w-full rounded-[3px] border border-line-strong bg-card px-3.5 py-2.5 text-[0.95rem] text-ink placeholder:text-muted transition-[border-color,box-shadow] duration-200 hover:border-ink/40 focus:border-ink focus:outline-none focus:ring-2 focus:ring-accent/25 aria-invalid:border-danger aria-invalid:ring-danger/20 disabled:opacity-60";
+  "w-full border border-line-strong bg-card px-3.5 py-2.5 text-[0.95rem] text-ink placeholder:text-muted transition-[border-color,box-shadow] duration-200 hover:border-ink/40 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink aria-invalid:border-danger aria-invalid:ring-danger/20 disabled:opacity-60";
 
 type FieldProps = {
   label: string;
@@ -93,7 +93,7 @@ export function Toggle({
           disabled={disabled}
           onChange={(e) => onChange(e.target.checked)}
         />
-        <span className="h-6 w-10 rounded-full bg-line-strong transition-colors peer-checked:bg-ok peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-paper" />
+        <span className="h-6 w-10 rounded-full bg-line-strong transition-colors peer-checked:bg-ok peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-paper" />
         <span className="absolute top-1 left-1 size-4 rounded-full bg-white shadow transition-transform duration-200 peer-checked:translate-x-4" />
       </span>
       <span className="flex flex-col">

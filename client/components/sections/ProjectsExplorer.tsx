@@ -85,7 +85,7 @@ export function ProjectsExplorer({ initialProjects }: { initialProjects?: Projec
                 aria-pressed={f.category === c}
                 onClick={() => setF((x) => ({ ...x, category: c }))}
                 className={cx(
-                  "inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[0.88rem] transition-colors",
+                  "inline-flex h-10 shrink-0 items-center gap-2 px-4 text-[0.88rem] transition-colors",
                   f.category === c ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-2 hover:text-ink",
                 )}
               >
@@ -102,7 +102,7 @@ export function ProjectsExplorer({ initialProjects }: { initialProjects?: Projec
               value={f.q}
               onChange={(e) => setF((x) => ({ ...x, q: e.target.value }))}
               placeholder={t("explorer.searchPlaceholder")}
-              className="h-10 w-full rounded-full border border-line-strong bg-card pr-4 pl-9 text-[0.88rem] placeholder:text-muted focus:border-ink focus:outline-none"
+              className="h-10 w-full border border-line-strong bg-card pr-4 pl-9 text-[0.88rem] placeholder:text-muted focus:border-ink focus:outline-none"
             />
           </label>
         </div>
@@ -123,19 +123,19 @@ export function ProjectsExplorer({ initialProjects }: { initialProjects?: Projec
         </div>
 
         {loadError ? (
-          <p role="alert" className="mt-10 rounded-[3px] border border-dashed border-line-strong px-6 py-20 text-center text-muted">
+          <p role="alert" className="mt-10 border border-dashed border-line-strong px-6 py-20 text-center text-muted">
             {loadError}
           </p>
         ) : !loaded ? (
           <div className="mt-6 grid gap-x-[clamp(1rem,2.5vw,2.5rem)] gap-y-12 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="aspect-[4/3] animate-pulse rounded-[2px] bg-paper-2" />
+              <div key={i} className="aspect-[4/3] animate-pulse bg-paper-2" />
             ))}
           </div>
         ) : projects.length === 0 ? (
-          <p className="mt-10 rounded-[3px] border border-dashed border-line-strong px-6 py-20 text-center text-muted">{t("explorer.none")}</p>
+          <p className="mt-10 border border-dashed border-line-strong px-6 py-20 text-center text-muted">{t("explorer.none")}</p>
         ) : results.length === 0 ? (
-          <div className="mt-10 flex flex-col items-center rounded-[3px] border border-dashed border-line-strong px-6 py-20 text-center">
+          <div className="mt-10 flex flex-col items-center border border-dashed border-line-strong px-6 py-20 text-center">
             <p className="font-display text-2xl">{t("explorer.emptyTitle")}</p>
             <p className="mt-2 max-w-sm text-muted">{t("explorer.emptyBody")}</p>
             <Button className="mt-6" variant="outline" onClick={() => setF(DEFAULTS)}>

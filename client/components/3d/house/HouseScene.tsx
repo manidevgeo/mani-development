@@ -5,7 +5,8 @@ import * as THREE from "three";
 import { Canvas, advance, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import { HouseModel } from "./HouseModel";
-import { HOUSE_STAGES, STAGE_COUNT, STAGE_SECONDS, stageAt, type BuildState } from "./stages";
+import { CENTER } from "./model";
+import { HOUSE_STAGES, STAGE_COUNT } from "./stages";
 
 export type HouseSceneProps = {
   /** Shared build progress: the scene advances it while `playing` and renders whatever it holds. */
@@ -25,26 +26,14 @@ export type HouseSceneProps = {
   onError: (reason: string) => void;
 };
 
-const TARGET_X = 0;
-const TARGET_Z = 0.8;
-const BASE_DISTANCE = 44;
+const TARGET_X = CENTER.x;
+const TARGET_Z = CENTER.z;
+const BASE_DISTANCE = 60;
+const MAX_DRAG = 1.3;
 const damp = THREE.MathUtils.damp;
-const TAU = Math.PI * 2;
-
-// ── Free orbit tuning ─────────────────────────────────────────────────────────
-/** Radians turned by dragging across the full canvas width (same scale on both axes). */
-const TURN_PER_WIDTH = Math.PI * 1.15;
-/** How tightly the view follows the pointer (1/s). Smooths input jitter with ~45 ms of lag. */
-const FOLLOW_RATE = 22;
-/** Coasting decay after a flick (1/s): higher stops sooner. */
-const FRICTION = 3.2;
-/** Fastest flick spin, rad/s. */
-const MAX_SPIN = 12;
-/** Pointer samples newer than this (ms) give the release velocity. */
-const VELOCITY_WINDOW = 80;
-/** Zoom limits as multiples of the standard distance: close enough for details, never inside the house. */
-const ZOOM_MIN = 0.42;
-const ZOOM_MAX = 1.5;
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** Mostly linear with soft ends: work on a site proceeds at a steady pace, not in lurches. */
+const buildEase = (t: number) => 0.7 * t + 0.3 * easeInOut(t);
 
 /** Pulls the camera back on narrower viewports so the plot stays in frame. */
 const fitFactor = (aspect: number) => (aspect >= 1.6 ? 1 : Math.pow(1.6 / aspect, 0.8));
@@ -65,25 +54,33 @@ function ProgressDriver({ buildRef, onProgress, reducedMotion }: { buildRef: { c
   const reported = useRef(Number.NaN);
 
   useEffect(() => {
-    const b = buildRef.current;
-    b.invalidate = invalidate;
+    if (replayToken !== lastReplay.current) {
+      lastReplay.current = replayToken;
+      progressRef.current = 0;
+    }
+    const from = progressRef.current;
+    const span = Math.abs(stage - from);
+    tween.current = { from, to: stage, start: -1, dur: reducedMotion ? 0 : Math.min(1.4 + 0.5 * span, 3.2) };
     invalidate();
-    return () => {
-      b.invalidate = () => {};
-    };
-  }, [buildRef, invalidate]);
+  }, [stage, replayToken, reducedMotion, progressRef, invalidate]);
 
-  useFrame((_, rawDelta) => {
-    const b = buildRef.current;
-    const dt = Math.min(rawDelta, 1 / 20);
-    let p = b.p;
-    if (b.target !== null) {
-      const goal = b.target;
-      if (reducedMotion) p = goal;
-      else {
-        // Exponential approach with a minimum speed, so it lands instead of crawling.
-        const step = Math.sign(goal - p) * Math.max(Math.abs(damp(p, goal, 4.5, dt) - p), 0.25 * dt);
-        p = Math.abs(goal - p) <= Math.abs(step) ? goal : p + step;
+  useFrame((state, delta) => {
+    const tw = tween.current;
+    if (progressRef.current === tw.to) return;
+    const t = state.clock.elapsedTime;
+    if (tw.start < 0) tw.start = t;
+    const k = tw.dur > 0 ? Math.min((t - tw.start) / tw.dur, 1) : 1;
+    progressRef.current = k >= 1 ? tw.to : tw.from + (tw.to - tw.from) * buildEase(k);
+    if (k < 1) invalidate();
+    // Adaptive resolution: builds are the only stretches of continuous frames, so measure there.
+    // If the GPU cannot hold ~40 fps at this pixel ratio, render at 1x for the rest of the visit.
+    const m = perf.current;
+    if (!m.done && k > 0 && k < 1) {
+      m.frames++;
+      m.time += delta;
+      if (m.frames >= 60) {
+        m.done = true;
+        if (m.time / m.frames > 1 / 40) setDpr(1);
       }
       if (p === goal) b.target = null;
     } else if (b.playing) {
@@ -469,33 +466,38 @@ function SkyDome() {
 function Lights({ mobile }: { mobile: boolean }) {
   const sun = useRef<THREE.DirectionalLight>(null);
   useEffect(() => {
-    const cam = sun.current?.shadow.camera;
-    if (!cam) return;
-    // Fitted to the plot (25 × 21 m plinth plus tree crowns) as seen from the sun.
-    Object.assign(cam, { left: -17, right: 17, top: 16, bottom: -16, near: 8, far: 75 });
+    const light = sun.current;
+    if (!light) return;
+    const cam = light.shadow.camera;
+    Object.assign(cam, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 140 });
+    // Aim the sun (and so its shadow frustum) at the middle of the site rather than the origin.
+    light.target.position.set(CENTER.x, 0, CENTER.z);
+    light.target.updateMatrixWorld();
     cam.updateProjectionMatrix();
   }, []);
   return (
     <>
-      <hemisphereLight args={["#e9eef5", "#8c8471", 0.55]} />
+      <hemisphereLight args={["#fff6ea", "#a79a86", 0.6]} />
+      {/* Late-afternoon sun from the front left: the street facades are lit, shadows fall behind the buildings. */}
       <directionalLight
         ref={sun}
-        position={SUN}
-        intensity={3.1}
-        color="#fff1df"
+        position={[CENTER.x - 30, 40, CENTER.z + 28]}
+        intensity={3.0}
+        color="#ffeedb"
         castShadow
-        shadow-mapSize={mobile ? [1024, 1024] : [2048, 2048]}
-        shadow-bias={-0.0003}
-        shadow-normalBias={0.025}
-        shadow-radius={mobile ? 2 : 3.5}
+        shadow-mapSize={mobile ? [2048, 2048] : [4096, 4096]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
+        shadow-radius={3}
       />
-      {/* Weak cool bounce from the opposite side keeps shaded facades legible without flattening them. */}
-      <directionalLight position={[16, 7, -10]} intensity={0.32} color="#dbe5f2" />
-      <Environment resolution={mobile ? 128 : 256} frames={1}>
-        <SkyDome />
-        {/* The sun's glint for glass and metal, and a soft bright overcast panel overhead. */}
-        <Lightformer form="circle" intensity={30} color="#fff3e0" position={SUN_GLINT} scale={5} target={[0, 0, 0]} />
-        <Lightformer form="rect" intensity={0.6} position={[0, 40, 0]} rotation-x={Math.PI / 2} scale={[60, 60, 1]} />
+      {/* Cool fill from the opposite side keeps shaded facades legible. */}
+      <directionalLight position={[CENTER.x + 26, 12, CENTER.z - 10]} intensity={0.4} color="#dce6f2" />
+      {/* Procedural studio environment for glass, metal and water reflections: rendered once, no HDRI download. */}
+      <Environment resolution={128} frames={1}>
+        <Lightformer form="rect" intensity={1.6} position={[CENTER.x, 30, CENTER.z]} rotation-x={Math.PI / 2} scale={[60, 60, 1]} />
+        <Lightformer form="rect" intensity={1.3} color="#ffe6cc" position={[CENTER.x - 30, 8, CENTER.z + 18]} rotation-y={Math.PI / 3} scale={[30, 12, 1]} />
+        <Lightformer form="rect" intensity={0.7} color="#dbe6f3" position={[CENTER.x + 30, 6, CENTER.z - 14]} rotation-y={-Math.PI / 2} scale={[28, 10, 1]} />
+        <Lightformer form="rect" intensity={1.1} color="#e8eff6" position={[CENTER.x, 10, CENTER.z + 44]} rotation-y={Math.PI} scale={[70, 16, 1]} />
       </Environment>
     </>
   );
@@ -513,7 +515,7 @@ export default function HouseScene({ buildRef, onProgress, cameraStage, viewRese
       frameloop={active ? "demand" : "never"}
       dpr={dpr}
       shadows="percentage"
-      camera={{ fov: 26, near: 1, far: 200, position: [30, 22, 30] }}
+      camera={{ fov: 26, near: 1, far: 400, position: [60, 40, 60] }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", stencil: false }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.NeutralToneMapping;

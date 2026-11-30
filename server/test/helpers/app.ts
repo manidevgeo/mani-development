@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Logger } from "pino";
 import { inject } from "vitest";
 import { createApp } from "../../src/app.js";
+import type { SiteRevalidator } from "../../src/integrations/site-revalidator.js";
 import type { SpamCheck } from "../../src/integrations/turnstile.js";
 import { loadConfig, type Config } from "../../src/config/env.js";
 import { createFakeMailer, type FakeMailer } from "../../src/integrations/mailer.js";
@@ -56,6 +57,8 @@ export function buildTestApp(
     logger?: Logger;
     /** Contact-form spam check (stands in for Cloudflare Turnstile). */
     spamCheck?: SpamCheck;
+    /** Stands in for the website's refresh endpoint; defaults to doing nothing. */
+    revalidator?: SiteRevalidator;
   } = {},
 ) {
   const config = options.config ?? testConfig();
@@ -64,7 +67,7 @@ export function buildTestApp(
   const mailer = options.mailer ?? createFakeMailer();
   const limits = { ...GENEROUS_LIMITS, ...options.limits };
   const tasks = createBackgroundTasks(logger);
-  const app = createApp({ config, logger, db, mailer, clock: options.clock, limits, tasks, spamCheck: options.spamCheck });
+  const app = createApp({ config, logger, db, mailer, clock: options.clock, limits, tasks, spamCheck: options.spamCheck, revalidator: options.revalidator ?? (async () => {}) });
   return {
     app,
     db,

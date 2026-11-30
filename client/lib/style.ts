@@ -6,12 +6,31 @@ import type { CSSProperties } from "react";
 export type Align = "left" | "center" | "right";
 export type Padding = "none" | "small" | "medium" | "large";
 export type Width = "narrow" | "normal" | "wide" | "full";
+/** "night" = the site's black band (as on the About and Services pages). */
+export type Surface = "default" | "night";
+/** A thin rule above or below a section. */
+export type Lines = "none" | "top" | "bottom";
 
-export type SectionStyle = { background: string | null; textColor: string | null; align: Align; padding: Padding; width: Width };
+export type SectionStyle = {
+  background: string | null;
+  textColor: string | null;
+  align: Align;
+  padding: Padding;
+  width: Width;
+  surface: Surface;
+  /** Kept in the editor, never shown to visitors (the API leaves it out of the website's answer). */
+  hidden: boolean;
+  lines: Lines;
+};
 export type PageStyle = { background: string | null; textColor: string | null; accent: string | null };
 
-export const DEFAULT_SECTION_STYLE: SectionStyle = { background: null, textColor: null, align: "left", padding: "medium", width: "normal" };
+export const DEFAULT_SECTION_STYLE: SectionStyle = { background: null, textColor: null, align: "left", padding: "medium", width: "normal", surface: "default", hidden: false, lines: "none" };
 export const DEFAULT_PAGE_STYLE: PageStyle = { background: null, textColor: null, accent: null };
+
+/** True once anything differs from the site default (the editor then shows the Style panel open). */
+export function isCustomStyle(s: SectionStyle): boolean {
+  return (Object.keys(DEFAULT_SECTION_STYLE) as (keyof SectionStyle)[]).some((k) => s[k] !== DEFAULT_SECTION_STYLE[k]);
+}
 
 export const isHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
 const hexOrNull = (v: unknown) => (isHex(v) ? v.toLowerCase() : null);
@@ -24,6 +43,9 @@ export function cleanSectionStyle(s: Partial<SectionStyle> | null | undefined): 
     align: oneOf(s?.align, ["left", "center", "right"] as const, "left"),
     padding: oneOf(s?.padding, ["none", "small", "medium", "large"] as const, "medium"),
     width: oneOf(s?.width, ["narrow", "normal", "wide", "full"] as const, "normal"),
+    surface: oneOf(s?.surface, ["default", "night"] as const, "default"),
+    hidden: s?.hidden === true,
+    lines: oneOf(s?.lines, ["none", "top", "bottom"] as const, "none"),
   };
 }
 
@@ -31,28 +53,21 @@ export function cleanPageStyle(s: Partial<PageStyle> | null | undefined): PageSt
   return { background: hexOrNull(s?.background), textColor: hexOrNull(s?.textColor), accent: hexOrNull(s?.accent) };
 }
 
-/** The site's own colors (light theme, app/globals.css), offered as presets. */
+/** The brand palette (brand book p.14) plus the site's two derived surfaces, offered as presets. */
 export const PALETTE: { name: string; hex: string }[] = [
-  { name: "Paper", hex: "#f2eee7" },
-  { name: "Card", hex: "#faf8f4" },
-  { name: "Accent soft", hex: "#f1e0d4" },
-  { name: "Sand", hex: "#f2e6cc" },
-  { name: "Green soft", hex: "#dfe9df" },
-  { name: "Blue soft", hex: "#dce5ee" },
-  { name: "Muted", hex: "#6a665f" },
-  { name: "Accent", hex: "#ad4e28" },
-  { name: "Green", hex: "#3a6b4b" },
-  { name: "Blue", hex: "#35577a" },
-  { name: "Ink soft", hex: "#3f4043" },
-  { name: "Ink", hex: "#151617" },
-  { name: "Night", hex: "#131415" },
-  { name: "Night ink", hex: "#ece8e1" },
+  { name: "Black", hex: "#010101" },
   { name: "White", hex: "#ffffff" },
+  { name: "Muted gold", hex: "#b5975b" },
+  { name: "Orange-red", hex: "#ff4403" },
+  { name: "Off-white (page)", hex: "#f2f1ec" },
+  { name: "Off-white, darker", hex: "#e8e6df" },
+  { name: "Grey text", hex: "#5c5b56" },
+  { name: "Dark grey", hex: "#111111" },
 ];
 
 /** Site defaults, used for the contrast check when a color is left empty. */
-export const SITE_BACKGROUND = "#f2eee7";
-export const SITE_TEXT = "#151617";
+export const SITE_BACKGROUND = "#f2f1ec";
+export const SITE_TEXT = "#010101";
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -69,6 +84,8 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 // Fixed classes for the keyword values (never built from user input).
+export const SURFACE_CLASS: Record<Surface, string> = { default: "", night: "surface-night construction-lines" };
+export const LINES_CLASS: Record<Lines, string> = { none: "", top: "border-t border-line", bottom: "border-b border-line" };
 export const ALIGN_CLASS: Record<Align, string> = { left: "text-left", center: "text-center", right: "text-right" };
 export const PADDING_CLASS: Record<Padding, string> = {
   none: "py-0",

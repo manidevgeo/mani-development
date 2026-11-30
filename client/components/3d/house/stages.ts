@@ -8,14 +8,12 @@ export type HouseStage = {
 };
 
 export const HOUSE_STAGES: HouseStage[] = [
-  { pose: [0.62, 0.7, 0.2, 1.12] }, // Site preparation
-  { pose: [0.62, 0.62, 0.4, 1.12] }, // Foundation
-  { pose: [0.78, 0.46, 3.0, 1] }, // Structural frame
-  { pose: [0.38, 0.4, 3.6, 1] }, // Walls
-  { pose: [0.66, 0.58, 4.4, 1] }, // Roof
-  { pose: [0.3, 0.32, 3.4, 0.96] }, // Windows & doors
-  { pose: [0.45, 0.34, 3.4, 0.98] }, // Facade & finishes
-  { pose: [0.56, 0.36, 3.2, 1] }, // Landscaping / completed house
+  { pose: [0.5, 0.6, 2.0, 1.05] }, // Foundation
+  { pose: [0.6, 0.46, 6.0, 1] }, // Structural frame
+  { pose: [0.36, 0.4, 6.5, 1] }, // Walls & envelope
+  { pose: [0.55, 0.52, 7.0, 1] }, // Roof
+  { pose: [0.3, 0.34, 6.0, 0.96] }, // Windows, doors & facade
+  { pose: [0.42, 0.4, 6.5, 1] }, // Completed
 ];
 
 export const STAGE_COUNT = HOUSE_STAGES.length;

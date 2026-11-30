@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "i18n:check": "node scripts/check-i18n.mjs"
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "test": "node --experimental-transform-types --no-warnings --test \"lib/**/*.test.ts\""
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

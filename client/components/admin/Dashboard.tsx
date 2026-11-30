@@ -135,8 +135,8 @@ export function Dashboard() {
 
         <Panel title="Shortcuts" bodyClassName="grid grid-cols-2 gap-2 p-3">
           {shortcuts.map((s) => (
-            <Link key={s.href} href={s.href} className="flex flex-col gap-3 rounded-[3px] border border-line p-4 text-[0.85rem] transition-colors hover:border-ink">
-              <s.icon aria-hidden className="size-5 text-accent" strokeWidth={1.6} />
+            <Link key={s.href} href={s.href} className="flex flex-col gap-3 border border-line p-4 text-[0.85rem] transition-colors hover:border-ink">
+              <s.icon aria-hidden className="size-5 text-accent-fg" strokeWidth={1.6} />
               {s.label}
             </Link>
           ))}

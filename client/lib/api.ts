@@ -113,7 +113,15 @@ export function describeIssue(issue: FieldIssue): string {
     case "menu_full":
       return "This menu already has 12 entries. Remove one first.";
     case "unsupported_embed":
-      return "Not a supported video link.";
+      return "Paste the map's embed code from Google Maps (Share → Embed a map).";
+    case "hero_first_on_home":
+      return "The opening of the home page must stay first, shown, and only once.";
+    case "hero_only_on_home":
+      return "The home opening can only be on the home page.";
+    case "one_photo_only":
+      return "Choose either an uploaded photo or the built-in one, not both.";
+    case "unsupported_video":
+      return "Paste a link to one YouTube or Vimeo video.";
     case "invalid_format":
       return "Invalid format.";
     case "invalid_type":
@@ -348,7 +356,89 @@ type BlockInputBase =
       docEn?: RichTextDoc | null;
       docRu?: RichTextDoc | null;
     }
-  | { type: "cards"; titleKa?: string | null; titleEn?: string | null; titleRu?: string | null; items: CardInput[] };
+  | { type: "cards"; titleKa?: string | null; titleEn?: string | null; titleRu?: string | null; items: CardInput[] }
+  | ButtonBodyInput
+  | ListBodyInput
+  | {
+      type: "quote";
+      textKa: string;
+      textEn?: string | null;
+      textRu?: string | null;
+      sourceKa?: string | null;
+      sourceEn?: string | null;
+      sourceRu?: string | null;
+    }
+  | { type: "divider"; variant: DividerVariant; size: Size3 }
+  | { type: "video"; url: string; captionKa?: string | null; captionEn?: string | null; captionRu?: string | null }
+  | { type: "embed"; url: string; titleKa: string; titleEn?: string | null; titleRu?: string | null; height: Size3 }
+  | { type: "columns"; columns: { items: ElementInput[] }[] }
+  | { type: "feature"; imageSide: "left" | "right"; mediaId?: string | null; imageKey?: string | null; imageAltKa?: string | null; imageAltEn?: string | null; imageAltRu?: string | null; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null; docKa: RichTextDoc; docEn?: RichTextDoc | null; docRu?: RichTextDoc | null; quoteKa?: string | null; quoteEn?: string | null; quoteRu?: string | null; quoteSourceKa?: string | null; quoteSourceEn?: string | null; quoteSourceRu?: string | null; look?: FeatureLook; points?: { titleKa: string; titleEn?: string | null; titleRu?: string | null; bodyKa: string; bodyEn?: string | null; bodyRu?: string | null }[]; stats?: { valueKa: string; valueEn?: string | null; valueRu?: string | null; labelKa: string; labelEn?: string | null; labelRu?: string | null }[]; linkLabelKa?: string | null; linkLabelEn?: string | null; linkLabelRu?: string | null; linkHref?: string | null }
+  | { type: "points"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null; leadKa?: string | null; leadEn?: string | null; leadRu?: string | null; noteKa?: string | null; noteEn?: string | null; noteRu?: string | null; layout: PointsLayout; look: PointsLook; items: { titleKa: string; titleEn?: string | null; titleRu?: string | null; bodyKa: string; bodyEn?: string | null; bodyRu?: string | null; extraKa?: string | null; extraEn?: string | null; extraRu?: string | null }[] }
+  | { type: "stats"; labelKa?: string | null; labelEn?: string | null; labelRu?: string | null; items: { valueKa: string; valueEn?: string | null; valueRu?: string | null; labelKa: string; labelEn?: string | null; labelRu?: string | null; noteKa?: string | null; noteEn?: string | null; noteRu?: string | null }[] }
+  | { type: "steps"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null; marker: StepsMarker; items: { labelKa?: string | null; labelEn?: string | null; labelRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null; bodyKa?: string | null; bodyEn?: string | null; bodyRu?: string | null }[] }
+  | { type: "faq"; titleKa: string; titleEn?: string | null; titleRu?: string | null; items: { qKa: string; qEn?: string | null; qRu?: string | null; aKa: string; aEn?: string | null; aRu?: string | null }[] }
+  | { type: "team"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null }
+  | { type: "servicesList" }
+  | {
+      type: "hero";
+      titleKa: string;
+      titleEn?: string | null;
+      titleRu?: string | null;
+      leadKa?: string | null;
+      leadEn?: string | null;
+      leadRu?: string | null;
+      primaryLabelKa?: string | null;
+      primaryLabelEn?: string | null;
+      primaryLabelRu?: string | null;
+      primaryHref?: string | null;
+      secondaryLabelKa?: string | null;
+      secondaryLabelEn?: string | null;
+      secondaryLabelRu?: string | null;
+      secondaryHref?: string | null;
+      facts: { labelKa: string; labelEn?: string | null; labelRu?: string | null; valueKa: string; valueEn?: string | null; valueRu?: string | null }[];
+    }
+  | { type: "slider" }
+  | { type: "servicesOverview"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null; leadKa?: string | null; leadEn?: string | null; leadRu?: string | null; linkLabelKa?: string | null; linkLabelEn?: string | null; linkLabelRu?: string | null; mediaId?: string | null; imageKey?: string | null; imageAltKa?: string | null; imageAltEn?: string | null; imageAltRu?: string | null }
+  | { type: "featuredProjects"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null }
+  | { type: "testimonials"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null }
+  | { type: "reviews"; titleKa: string; titleEn?: string | null; titleRu?: string | null }
+  | { type: "projectsExplorer" }
+  | { type: "contact"; detailsLabelKa?: string | null; detailsLabelEn?: string | null; detailsLabelRu?: string | null; formTitleKa: string; formTitleEn?: string | null; formTitleRu?: string | null };
+
+/** "story" = About's story; "teaser" = Home's About part, with points, figures and a link. */
+export type FeatureLook = "story" | "teaser";
+
+/**
+ * Sections whose items come from the admin's own lists. The website draws them on the server
+ * (components/sections/builtin/live.tsx); the live editor shows a placeholder card instead.
+ */
+export const LIVE_TYPES = ["team", "servicesList", "slider", "servicesOverview", "featuredProjects", "testimonials", "reviews", "projectsExplorer", "contact"] as const;
+export type LiveType = (typeof LIVE_TYPES)[number];
+
+export function isLiveType(type: string): type is LiveType {
+  return (LIVE_TYPES as readonly string[]).includes(type);
+}
+
+export type PointsLayout = "side" | "stacked";
+export type PointsLook = "tiles" | "ruled" | "cards";
+export type StepsMarker = "number" | "label";
+export type Size3 = "small" | "medium" | "large";
+export type DividerVariant = "line" | "space";
+export type ButtonLook = "primary" | "secondary" | "link";
+export type ButtonItemInput = { labelKa: string; labelEn?: string | null; labelRu?: string | null; href: string; look: ButtonLook; newTab: boolean };
+type ButtonBodyInput = { type: "button"; items: ButtonItemInput[] };
+type ListBodyInput = { type: "list"; ordered: boolean; items: { textKa: string; textEn?: string | null; textRu?: string | null }[] };
+
+/** One element inside a columns section: a simple section body without a look of its own. */
+export type ElementInput =
+  | Extract<BlockInputBase, { type: "heading" }>
+  | Extract<BlockInputBase, { type: "text" }>
+  | Extract<BlockInputBase, { type: "image" }>
+  | ButtonBodyInput
+  | ListBodyInput;
+
+/** A column element as the admin API returns it (image elements carry their preview). */
+export type AdminElement = Exclude<ElementInput, { type: "image" }> | (Extract<ElementInput, { type: "image" }> & { image: ApiImage | null });
 
 /** Saved sections as the admin API returns them: the input fields, image previews and the full style. */
 export type AdminBlock = AdminBlockBase & { style?: SectionStyle };
@@ -360,7 +450,11 @@ type AdminBlockBase =
   | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "banner" }>)
   | ({ id: string; images: ApiImage[] } & Extract<BlockInputBase, { type: "gallery" }>)
   | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "textImage" }>)
-  | ({ id: string } & Omit<Extract<BlockInputBase, { type: "cards" }>, "items"> & { items: (CardInput & { image: ApiImage | null })[] });
+  | ({ id: string } & Omit<Extract<BlockInputBase, { type: "cards" }>, "items"> & { items: (CardInput & { image: ApiImage | null })[] })
+  | ({ id: string } & Extract<BlockInputBase, { type: "button" | "list" | "quote" | "divider" | "video" | "embed" | "points" | "stats" | "steps" | "faq" | "team" | "servicesList" | "hero" | "slider" | "featuredProjects" | "testimonials" | "reviews" | "projectsExplorer" | "contact" }>)
+  | ({ id: string; image: ApiImage | null } & Omit<Extract<BlockInputBase, { type: "feature" }>, "look" | "points" | "stats"> & Required<Pick<Extract<BlockInputBase, { type: "feature" }>, "look" | "points" | "stats">>)
+  | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "servicesOverview" }>)
+  | { id: string; type: "columns"; columns: { items: AdminElement[] }[] };
 
 export type PageSummary = {
   id: string;
@@ -383,6 +477,14 @@ export type AdminPage = PageSummary & {
   introKa: string;
   introEn: string | null;
   introRu: string | null;
+  /** The small line above the heading. */
+  eyebrowKa: string | null;
+  eyebrowEn: string | null;
+  eyebrowRu: string | null;
+  /** The visible heading when it differs from the page title. */
+  headlineKa: string | null;
+  headlineEn: string | null;
+  headlineRu: string | null;
   blocks: AdminBlock[];
   menu?: { labelKa: string | null; labelEn: string | null; labelRu: string | null; header: { show: boolean; position: number | null }; footer: { show: boolean; position: number | null } };
   style?: PageStyle;
@@ -397,6 +499,12 @@ export type PageInput = {
   introKa?: string;
   introEn?: string | null;
   introRu?: string | null;
+  eyebrowKa?: string | null;
+  eyebrowEn?: string | null;
+  eyebrowRu?: string | null;
+  headlineKa?: string | null;
+  headlineEn?: string | null;
+  headlineRu?: string | null;
   isPublished: boolean;
   blocks: BlockInput[];
   /** Omit to leave the page's menu entries unchanged. */
@@ -416,9 +524,78 @@ type PublicBlockBase =
   | { id: string; type: "banner"; image: ApiImage; title: string; text: string; button: { label: string; href: string } | null }
   | { id: string; type: "gallery"; images: ApiImage[] }
   | { id: string; type: "textImage"; image: ApiImage; imageSide: "left" | "right"; title: string; doc: RichTextDoc }
-  | { id: string; type: "cards"; title: string; items: { title: string; text: string; image: ApiImage | null }[] };
+  | { id: string; type: "cards"; title: string; items: { title: string; text: string; image: ApiImage | null }[] }
+  | ({ id: string } & PublicButton)
+  | ({ id: string } & PublicList)
+  | { id: string; type: "quote"; text: string; source: string }
+  | { id: string; type: "divider"; variant: DividerVariant; size: Size3 }
+  | { id: string; type: "video"; src: string; caption: string }
+  | { id: string; type: "embed"; src: string; title: string; height: Size3 }
+  | { id: string; type: "columns"; columns: { items: PublicElement[] }[] }
+  | {
+      id: string;
+      type: "feature";
+      imageSide: "left" | "right";
+      image: ApiImage | null;
+      imageKey: string | null;
+      imageAlt: string;
+      eyebrow: string;
+      title: string;
+      doc: RichTextDoc;
+      quote: string;
+      quoteSource: string;
+      look: FeatureLook;
+      points: { title: string; body: string }[];
+      stats: { value: string; label: string }[];
+      link: { label: string; href: string } | null;
+    }
+  | { id: string; type: "points"; eyebrow: string; title: string; lead: string; note: string; layout: PointsLayout; look: PointsLook; items: { title: string; body: string; extra: string }[] }
+  | { id: string; type: "stats"; label: string; items: { value: string; label: string; note: string }[] }
+  | { id: string; type: "steps"; eyebrow: string; title: string; marker: StepsMarker; items: { label: string; title: string; body: string }[] }
+  | { id: string; type: "faq"; title: string; items: { q: string; a: string }[] }
+  | { id: string; type: "team"; eyebrow: string; title: string }
+  | { id: string; type: "servicesList" }
+  | {
+      id: string;
+      type: "hero";
+      title: string;
+      lead: string;
+      primary: { label: string; href: string } | null;
+      secondary: { label: string; href: string } | null;
+      facts: { label: string; value: string }[];
+    }
+  | { id: string; type: "slider" }
+  | { id: string; type: "servicesOverview"; eyebrow: string; title: string; lead: string; linkLabel: string; image: ApiImage | null; imageKey: string | null; imageAlt: string }
+  | { id: string; type: "featuredProjects"; eyebrow: string; title: string }
+  | { id: string; type: "testimonials"; eyebrow: string }
+  | { id: string; type: "reviews"; title: string }
+  | { id: string; type: "projectsExplorer" }
+  | { id: string; type: "contact"; detailsLabel: string; formTitle: string };
 
-export type PublicPage = { id: string; slug: string; title: string; intro: string; blocks: PublicBlock[]; updatedAt: string; style?: PageStyle };
+type PublicButton = { type: "button"; items: { label: string; href: string; look: ButtonLook; newTab: boolean }[] };
+type PublicList = { type: "list"; ordered: boolean; items: string[] };
+
+/** One element inside a columns section, as the website gets it. */
+export type PublicElement =
+  | { type: "heading"; level: 2 | 3; text: string }
+  | { type: "text"; doc: RichTextDoc }
+  | { type: "image"; image: ApiImage; caption: string }
+  | PublicButton
+  | PublicList;
+
+export type PublicPage = {
+  id: string;
+  slug: string;
+  title: string;
+  intro: string;
+  /** The small line above the heading ("" when none). */
+  eyebrow: string;
+  /** The visible heading: the page title unless the admin wrote another. */
+  headline: string;
+  blocks: PublicBlock[];
+  updatedAt: string;
+  style?: PageStyle;
+};
 
 // ─── Admin: session, overview ───────────────────────────────────────────────
 

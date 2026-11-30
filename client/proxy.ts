@@ -29,7 +29,7 @@ const resolve = createResolver(RESOLVE_API_BASE);
  * Every redirect target is handled by a non-redirecting branch, so there are no loops.
  *
  * Dynamic addresses (`/<slug>`, `/projects/<slug>`, in either language) are looked up first
- * (lib/public-resolve.ts, cached 60 s), so the status code is right before rendering starts:
+ * (lib/public-resolve.ts, remembered for a few seconds), so the status code is right before rendering starts:
  *  - a live page or project → served as usual;
  *  - a renamed address      → 308 to the new one, in the same language;
  *  - nothing there          → the not-found page with a real 404 status.

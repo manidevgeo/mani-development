@@ -65,7 +65,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
         }}
       >
         <div
-          className="relative aspect-[4/3] touch-pan-y overflow-hidden rounded-[2px] bg-paper-2 sm:aspect-[16/10]"
+          className="relative aspect-[4/3] touch-pan-y overflow-hidden bg-paper-2 sm:aspect-[16/10]"
           onPointerDown={(e) => {
             if (many && e.pointerType !== "mouse") swipe.current = { x: e.clientX, moved: false };
           }}
@@ -103,7 +103,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
               quality={80}
               imgClassName="zoom-media group-hover:scale-[1.02]"
             />
-            <span className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-card/90 text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            <span className="absolute top-3 right-3 grid size-10 place-items-center bg-card/90 text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               <Expand aria-hidden className="size-4" />
             </span>
           </button>
@@ -112,7 +112,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
             <>
               <SlideButton side="left" label={t("gallery.previous")} onClick={() => step(-1)} />
               <SlideButton side="right" label={t("gallery.next")} onClick={() => step(1)} />
-              <p aria-live="polite" className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-card/90 px-3 py-1 text-[0.82rem] tabular-nums text-ink">
+              <p aria-live="polite" className="pointer-events-none absolute bottom-3 left-3 bg-card/90 px-3 py-1 text-[0.82rem] tabular-nums text-ink">
                 {current + 1} / {total}
               </p>
             </>
@@ -129,7 +129,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
                   aria-current={i === current ? "true" : undefined}
                   aria-label={t("gallery.show", { n: i + 1, total })}
                   className={cx(
-                    "relative block aspect-[4/3] w-20 overflow-hidden rounded-[2px] outline-offset-2 transition-opacity sm:w-28",
+                    "relative block aspect-[4/3] w-20 overflow-hidden outline-offset-2 transition-opacity sm:w-28",
                     i === current ? "opacity-100 ring-2 ring-ink ring-offset-2 ring-offset-paper" : "opacity-60 hover:opacity-100",
                   )}
                 >
@@ -164,7 +164,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
                   {current + 1} / {total}
                 </span>
               </p>
-              <button type="button" onClick={close} className="grid size-11 place-items-center rounded-full hover:bg-white/10" aria-label={t("gallery.close")}>
+              <button type="button" onClick={close} className="grid size-11 place-items-center hover:bg-white/10" aria-label={t("gallery.close")}>
                 <X aria-hidden className="size-5" />
               </button>
             </div>
@@ -173,10 +173,10 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
             </div>
             {many && (
               <div className="flex justify-center gap-2 py-4">
-                <button type="button" onClick={() => step(-1)} className="grid size-12 place-items-center rounded-full border border-white/25 hover:bg-white/10" aria-label={t("gallery.previous")}>
+                <button type="button" onClick={() => step(-1)} className="grid size-12 place-items-center border border-white/25 hover:bg-white/10" aria-label={t("gallery.previous")}>
                   <ChevronLeft aria-hidden className="size-5" />
                 </button>
-                <button type="button" onClick={() => step(1)} className="grid size-12 place-items-center rounded-full border border-white/25 hover:bg-white/10" aria-label={t("gallery.next")}>
+                <button type="button" onClick={() => step(1)} className="grid size-12 place-items-center border border-white/25 hover:bg-white/10" aria-label={t("gallery.next")}>
                   <ChevronRight aria-hidden className="size-5" />
                 </button>
               </div>
@@ -196,7 +196,7 @@ function SlideButton({ side, label, onClick }: { side: "left" | "right"; label: 
       onClick={onClick}
       aria-label={label}
       className={cx(
-        "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-card/90 text-ink shadow-sm transition-colors hover:bg-card",
+        "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center bg-card/90 text-ink transition-colors hover:bg-card",
         side === "left" ? "left-3" : "right-3",
       )}
     >

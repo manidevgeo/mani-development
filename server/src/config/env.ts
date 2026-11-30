@@ -71,6 +71,9 @@ const schema = z
     // Cloudflare Turnstile secret for the contact form. Unset = no spam check beyond the honeypot
     // and the rate limits (docs/SECURITY_PLAN.md §9).
     TURNSTILE_SECRET_KEY: z.string().min(10).optional(),
+    // Shared with the website's REVALIDATE_SECRET: lets this API tell the website which cached
+    // content an admin save changed. A secret: only in .env files, Render and Vercel, never in Git or chat.
+    REVALIDATE_SECRET: z.string().min(32, "must be at least 32 characters").optional(),
   });
 
 /**
@@ -96,6 +99,9 @@ function environmentProblems(source: Record<string, string | undefined>): string
   }
   if (source.MAIL_TRANSPORT === "console" && source.NODE_ENV !== "development") {
     problems.push("MAIL_TRANSPORT=console is only allowed in development (it prints password-reset links)");
+  }
+  if (source.NODE_ENV === "production" && !source.REVALIDATE_SECRET) {
+    problems.push("REVALIDATE_SECRET is required in production (the website's instant refresh)");
   }
   return problems;
 }
@@ -123,6 +129,8 @@ export type Config = {
   apiPublicUrl: string;
   /** Contact-form spam check (Cloudflare Turnstile); null = off. */
   turnstileSecret: string | null;
+  /** Where to tell the website that an admin save changed cached content; null = off (no secret set). */
+  siteRevalidate: { url: string; secret: string } | null;
   media:
     | { provider: "local"; dir: string }
     | { provider: "cloudflare"; accountId: string; apiToken: string; accountHash: string };
@@ -180,6 +188,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     sessionCookie: secureCookie ? { name: "__Host-sid", secure: true } : { name: "sid", secure: false },
     apiPublicUrl: env.API_PUBLIC_URL ?? `http://localhost:${env.PORT ?? 4000}`,
     turnstileSecret: env.TURNSTILE_SECRET_KEY ?? null,
+    siteRevalidate: env.REVALIDATE_SECRET ? { url: `${env.PUBLIC_SITE_URL}/api/revalidate`, secret: env.REVALIDATE_SECRET } : null,
     media:
       env.MEDIA_PROVIDER === "cloudflare"
         ? {

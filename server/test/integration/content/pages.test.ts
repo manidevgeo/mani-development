@@ -269,13 +269,13 @@ describe("page and section styling", () => {
 
     expect(created.status).toBe(201);
     expect(created.body.style).toEqual({ background: "#faf7f2", textColor: "#222222", accent: "#c8102e" });
-    expect(created.body.blocks[0].style).toEqual({ ...styled, background: "#1f2a44" });
+    expect(created.body.blocks[0].style).toEqual({ ...styled, background: "#1f2a44", surface: "default", hidden: false, lines: "none" });
 
     const pub = await request(app).get("/api/public/pages/warranty");
     expect(pub.body.style).toEqual({ background: "#faf7f2", textColor: "#222222", accent: "#c8102e" });
-    expect(pub.body.blocks[0].style).toEqual({ ...styled, background: "#1f2a44" });
+    expect(pub.body.blocks[0].style).toEqual({ ...styled, background: "#1f2a44", surface: "default", hidden: false, lines: "none" });
     // A section without its own look gets the defaults.
-    expect(pub.body.blocks[1].style).toEqual({ background: null, textColor: null, align: "left", padding: "medium", width: "normal" });
+    expect(pub.body.blocks[1].style).toEqual({ background: null, textColor: null, align: "left", padding: "medium", width: "normal", surface: "default", hidden: false, lines: "none" });
   });
 
   it("starts a page with no colors of its own", async () => {

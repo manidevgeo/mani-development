@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Config } from "../../config/env.js";
 import type { BlockType, Prisma } from "../../generated/prisma/client.js";
 import { optionalText, requiredText } from "../content/fields.js";
+import { embedSrc, parseVideoUrl, videoEmbedSrc } from "../content/embeds.js";
 import { richTextDoc, SAFE_HREF } from "../content/rich-text.js";
 import { blockStyle, blockStyleInput } from "../content/style.js";
 import { pick, pickDoc, toImage, type Locale } from "../media/media.serialize.js";
@@ -28,17 +29,195 @@ const card = z.strictObject({
   mediaId: z.uuid().nullish(),
 });
 
-export const blockInput = z.discriminatedUnion("type", [
-  z.strictObject({
+// Section bodies without their look. Columns (below) reuse the simple ones for their elements.
+export const headingBody = z.strictObject({
+  type: z.literal("heading"),
+  level: z.union([z.literal(2), z.literal(3)]),
+  textKa: requiredText(150),
+  textEn: optionalText(150),
+  textRu: optionalText(150),
+});
+export const textBody = z.strictObject({ type: z.literal("text"), docKa: richTextDoc, docEn: richTextDoc.nullish(), docRu: richTextDoc.nullish() });
+export const imageBody = z.strictObject({ type: z.literal("image"), mediaId: z.uuid(), captionKa: optionalText(200), captionEn: optionalText(200), captionRu: optionalText(200) });
+
+const buttonItem = z.strictObject({
+  labelKa: requiredText(40),
+  labelEn: optionalText(40),
+  labelRu: optionalText(40),
+  href,
+  look: z.enum(["primary", "secondary", "link"]).default("primary"),
+  newTab: z.boolean().default(false),
+});
+export const buttonBody = z.strictObject({ type: z.literal("button"), items: z.array(buttonItem).min(1).max(3) });
+
+const listItem = z.strictObject({ textKa: requiredText(300), textEn: optionalText(300), textRu: optionalText(300) });
+export const listBody = z.strictObject({ type: z.literal("list"), ordered: z.boolean(), items: z.array(listItem).min(1).max(30) });
+
+const quoteBody = z.strictObject({
+  type: z.literal("quote"),
+  textKa: requiredText(500),
+  textEn: optionalText(500),
+  textRu: optionalText(500),
+  sourceKa: optionalText(120),
+  sourceEn: optionalText(120),
+  sourceRu: optionalText(120),
+});
+const dividerBody = z.strictObject({ type: z.literal("divider"), variant: z.enum(["line", "space"]), size: z.enum(["small", "medium", "large"]) });
+
+// A YouTube or Vimeo link; the frame address is rebuilt from it (content/embeds.ts).
+const videoBody = z.strictObject({
+  type: z.literal("video"),
+  url: z.string().trim().max(500).refine((v) => parseVideoUrl(v) !== null, "unsupported_video"),
+  captionKa: optionalText(200),
+  captionEn: optionalText(200),
+  captionRu: optionalText(200),
+});
+// A Google Maps embed address (or a video link); the title names the frame for screen readers.
+const embedBody = z.strictObject({
+  type: z.literal("embed"),
+  url: z.string().trim().max(2000).refine((v) => embedSrc(v) !== null, "unsupported_embed"),
+  titleKa: requiredText(120),
+  titleEn: optionalText(120),
+  titleRu: optionalText(120),
+  height: z.enum(["small", "medium", "large"]),
+});
+
+// Columns hold short stacks of simple elements (no look of their own, no columns inside columns).
+const element = z.discriminatedUnion("type", [headingBody, textBody, imageBody, buttonBody, listBody]);
+const columnsBody = z.strictObject({
+  type: z.literal("columns"),
+  columns: z
+    .array(z.strictObject({ items: z.array(element).max(8) }))
+    .min(2)
+    .max(3),
+});
+type Element = z.output<typeof element>;
+
+/** A column photo's place in content_block_media: column 1, item 3 → 103. */
+const elementPosition = (column: number, item: number) => column * 100 + item;
+
+// ─── Sections that rebuild the built-in pages (2026-11-28) ─────────────────
+
+const lang = <K extends string>(name: K, max: number, required = false) => ({
+  [`${name}Ka`]: required ? requiredText(max) : optionalText(max),
+  [`${name}En`]: optionalText(max),
+  [`${name}Ru`]: optionalText(max),
+}) as unknown as Record<`${K}Ka` | `${K}En` | `${K}Ru`, z.ZodType<string | null>>;
+
+/** A built-in photo of the website (client/data/images.ts), named by its key. */
+const imageKey = z.string().regex(/^[a-z0-9-]{1,60}$/, "invalid_image_key");
+
+/** An optional link: empty means none. */
+const optionalHref = href.nullish().transform((v) => v || null);
+
+const featureBody = z
+  .strictObject({
     style: blockStyleInput.optional(),
-    type: z.literal("heading"),
-    level: z.union([z.literal(2), z.literal(3)]),
-    textKa: requiredText(150),
-    textEn: optionalText(150),
-    textRu: optionalText(150),
-  }),
-  z.strictObject({ style: blockStyleInput.optional(), type: z.literal("text"), docKa: richTextDoc, docEn: richTextDoc.nullish(), docRu: richTextDoc.nullish() }),
-  z.strictObject({ style: blockStyleInput.optional(), type: z.literal("image"), mediaId: z.uuid(), captionKa: optionalText(200), captionEn: optionalText(200), captionRu: optionalText(200) }),
+    type: z.literal("feature"),
+    imageSide: z.enum(["left", "right"]),
+    mediaId: z.uuid().nullish(),
+    imageKey: imageKey.nullish(),
+    ...lang("imageAlt", 200),
+    ...lang("eyebrow", 80),
+    ...lang("title", 150, true),
+    docKa: richTextDoc,
+    docEn: richTextDoc.nullish(),
+    docRu: richTextDoc.nullish(),
+    ...lang("quote", 400),
+    ...lang("quoteSource", 120),
+    // "teaser" = Home's About part, with its pillars, figures and a link to the About page.
+    look: z.enum(["story", "teaser"]).default("story"),
+    points: z.array(z.strictObject({ ...lang("title", 120, true), ...lang("body", 400, true) })).max(6).default([]),
+    stats: z.array(z.strictObject({ ...lang("value", 20, true), ...lang("label", 80, true) })).max(6).default([]),
+    ...lang("linkLabel", 60),
+    linkHref: optionalHref,
+  })
+  .refine((b) => !(b.mediaId && b.imageKey), { path: ["imageKey"], message: "one_photo_only" })
+  .refine((b) => !b.linkLabelKa === !b.linkHref, { path: ["linkHref"], message: "button_needs_label_and_link" });
+
+// ─── Home (2026-11-28) ──────────────────────────────────────────────────────
+
+/** Home's fixed top part; the page rules (pages.routes.ts) keep it first on Home and off every other page. */
+const heroBody = z
+  .strictObject({
+    style: blockStyleInput.optional(),
+    type: z.literal("hero"),
+    ...lang("title", 200, true),
+    ...lang("lead", 400),
+    ...lang("primaryLabel", 40),
+    primaryHref: optionalHref,
+    ...lang("secondaryLabel", 40),
+    secondaryHref: optionalHref,
+    facts: z.array(z.strictObject({ ...lang("label", 60, true), ...lang("value", 40, true) })).max(4).default([]),
+  })
+  .refine((b) => !b.primaryLabelKa === !b.primaryHref, { path: ["primaryHref"], message: "button_needs_label_and_link" })
+  .refine((b) => !b.secondaryLabelKa === !b.secondaryHref, { path: ["secondaryHref"], message: "button_needs_label_and_link" });
+
+const servicesOverviewBody = z
+  .strictObject({
+    style: blockStyleInput.optional(),
+    type: z.literal("servicesOverview"),
+    ...lang("eyebrow", 80),
+    ...lang("title", 150, true),
+    ...lang("lead", 400),
+    ...lang("linkLabel", 60),
+    mediaId: z.uuid().nullish(),
+    imageKey: imageKey.nullish(),
+    ...lang("imageAlt", 200),
+  })
+  .refine((b) => !(b.mediaId && b.imageKey), { path: ["imageKey"], message: "one_photo_only" });
+
+// Live sections of Home: their items come from the admin lists (slides, projects, testimonials, reviews).
+const sliderBody = z.strictObject({ type: z.literal("slider") });
+const featuredProjectsBody = z.strictObject({ type: z.literal("featuredProjects"), ...lang("eyebrow", 80), ...lang("title", 150, true) });
+const testimonialsBody = z.strictObject({ type: z.literal("testimonials"), ...lang("eyebrow", 80) });
+const reviewsBody = z.strictObject({ type: z.literal("reviews"), ...lang("title", 150, true) });
+
+const pointsBody = z.strictObject({
+  type: z.literal("points"),
+  ...lang("eyebrow", 80),
+  ...lang("title", 150, true),
+  ...lang("lead", 400),
+  ...lang("note", 300),
+  layout: z.enum(["side", "stacked"]),
+  look: z.enum(["tiles", "ruled", "cards"]),
+  items: z.array(z.strictObject({ ...lang("title", 120, true), ...lang("body", 600, true), ...lang("extra", 160) })).min(1).max(12),
+});
+
+const statsBody = z.strictObject({
+  type: z.literal("stats"),
+  ...lang("label", 80),
+  items: z.array(z.strictObject({ ...lang("value", 20, true), ...lang("label", 80, true), ...lang("note", 200) })).min(1).max(8),
+});
+
+const stepsBody = z.strictObject({
+  type: z.literal("steps"),
+  ...lang("eyebrow", 80),
+  ...lang("title", 150, true),
+  marker: z.enum(["number", "label"]),
+  items: z.array(z.strictObject({ ...lang("label", 20), ...lang("title", 120, true), ...lang("body", 600) })).min(1).max(12),
+});
+
+const faqBody = z.strictObject({
+  type: z.literal("faq"),
+  ...lang("title", 150, true),
+  items: z.array(z.strictObject({ ...lang("q", 200, true), ...lang("a", 2000, true) })).min(1).max(30),
+});
+
+// Live sections: their items come from the admin's own lists (team members, services).
+const teamBody = z.strictObject({ type: z.literal("team"), ...lang("eyebrow", 80), ...lang("title", 150, true) });
+const servicesListBody = z.strictObject({ type: z.literal("servicesList") });
+
+// Live sections of Projects and Contact: the project list, and the contact details, map and form.
+const projectsExplorerBody = z.strictObject({ type: z.literal("projectsExplorer") });
+const contactBody = z.strictObject({ type: z.literal("contact"), ...lang("detailsLabel", 80), ...lang("formTitle", 150, true) });
+
+const withStyle = { style: blockStyleInput.optional() };
+
+export const blockInput = z.discriminatedUnion("type", [
+  headingBody.extend(withStyle),
+  textBody.extend(withStyle),
+  imageBody.extend(withStyle),
   z
     .strictObject({
       style: blockStyleInput.optional(),
@@ -77,6 +256,28 @@ export const blockInput = z.discriminatedUnion("type", [
     titleRu: optionalText(120),
     items: z.array(card).min(1).max(12),
   }),
+  buttonBody.extend(withStyle),
+  listBody.extend(withStyle),
+  quoteBody.extend(withStyle),
+  dividerBody.extend(withStyle),
+  videoBody.extend(withStyle),
+  embedBody.extend(withStyle),
+  columnsBody.extend(withStyle),
+  featureBody,
+  pointsBody.extend(withStyle),
+  statsBody.extend(withStyle),
+  stepsBody.extend(withStyle),
+  faqBody.extend(withStyle),
+  teamBody.extend(withStyle),
+  servicesListBody.extend(withStyle),
+  heroBody,
+  sliderBody.extend(withStyle),
+  servicesOverviewBody,
+  featuredProjectsBody.extend(withStyle),
+  testimonialsBody.extend(withStyle),
+  reviewsBody.extend(withStyle),
+  projectsExplorerBody.extend(withStyle),
+  contactBody.extend(withStyle),
 ]);
 
 export type BlockInput = z.output<typeof blockInput>;
@@ -93,9 +294,27 @@ function mediaOf(block: BlockInput): { mediaId: string; position: number }[] {
       return block.mediaIds.map((mediaId, position) => ({ mediaId, position }));
     case "cards":
       return block.items.flatMap((item, position) => (item.mediaId ? [{ mediaId: item.mediaId, position }] : []));
+    case "feature":
+    case "servicesOverview":
+      return block.mediaId ? [{ mediaId: block.mediaId, position: 0 }] : [];
+    case "columns":
+      return block.columns.flatMap((column, c) =>
+        column.items.flatMap((item, i) => (item.type === "image" ? [{ mediaId: item.mediaId, position: elementPosition(c, i) }] : [])),
+      );
     default:
       return [];
   }
+}
+
+/** A column element as stored: no photo id (it is in content_block_media), missing translations as null. */
+function elementData(item: Element): BlockData {
+  const rest: BlockData = { ...item };
+  delete rest.mediaId;
+  if (item.type === "text") {
+    rest.docEn = item.docEn ?? null;
+    rest.docRu = item.docRu ?? null;
+  }
+  return rest;
 }
 
 export const imageIdsOf = (blocks: BlockInput[]) => blocks.flatMap((b) => mediaOf(b).map((m) => m.mediaId));
@@ -106,11 +325,12 @@ function dataOf(block: BlockInput): BlockData {
   delete rest.type;
   delete rest.mediaId;
   delete rest.mediaIds;
-  if (block.type === "text" || block.type === "textImage") {
+  if (block.type === "text" || block.type === "textImage" || block.type === "feature") {
     rest.docEn = block.docEn ?? null;
     rest.docRu = block.docRu ?? null;
   }
   if (block.type === "cards") rest.items = block.items.map(({ mediaId: _m, ...item }) => item);
+  if (block.type === "columns") rest.columns = block.columns.map((column) => ({ items: column.items.map(elementData) }));
   return rest;
 }
 
@@ -149,9 +369,15 @@ export function toAdminBlock(block: BlockRow, config: Config) {
   switch (block.type) {
     case "image":
     case "banner":
-    case "textImage": {
+    case "textImage":
+    case "servicesOverview": {
       const m = mediaAt(block, 0);
       return { ...base, mediaId: m?.id ?? null, image: img(m) };
+    }
+    case "feature": {
+      const m = mediaAt(block, 0);
+      // Feature sections saved before the teaser look have none of its fields.
+      return { look: "story", points: [], stats: [], ...base, mediaId: m?.id ?? null, image: img(m) };
     }
     case "gallery":
       return { ...base, mediaIds: block.media.map((m) => m.media.id), images: block.media.map((m) => toImage(m.media, config)) };
@@ -165,53 +391,85 @@ export function toAdminBlock(block: BlockRow, config: Config) {
         }),
       };
     }
+    case "columns": {
+      const columns = (data.columns as { items: BlockData[] }[] | undefined) ?? [];
+      return {
+        ...base,
+        columns: columns.map((column, c) => ({
+          items: column.items.map((item, i) => {
+            if (item.type !== "image") return item;
+            const m = mediaAt(block, elementPosition(c, i));
+            return { ...item, mediaId: m?.id ?? null, image: img(m) };
+          }),
+        })),
+      };
+    }
     default:
       return base;
   }
 }
 
-/** For the website: one language (Russian → English → Georgian fallback). Broken sections are dropped. */
+/** For the website: one language (Russian → English → Georgian fallback). Hidden and broken sections are dropped. */
 export function toPublicBlock(block: BlockRow, config: Config, locale: Locale) {
+  const style = blockStyle((block.data as BlockData).style);
+  if (style.hidden) return null;
   const out = publicContent(block, config, locale);
-  return out ? { ...out, style: blockStyle((block.data as BlockData).style) } : null;
+  return out ? { ...out, style } : null;
 }
 
+type PublicImage = ReturnType<typeof toImage>;
+
 function publicContent(block: BlockRow, config: Config, locale: Locale) {
-  const data = block.data as BlockData;
-  const t = (ka: unknown, en: unknown, ru: unknown) =>
-    pick(String(ka ?? ""), (en as string | null) ?? null, (ru as string | null) ?? null, locale);
-  const doc = (ka: unknown, en: unknown, ru: unknown) => pickDoc(ka, en, ru, locale);
-  const image = (position: number) => {
+  const imageAt = (position: number) => {
     const m = mediaAt(block, position);
     return m ? toImage(m, config, locale) : null;
   };
-  const id = block.id;
-  switch (block.type) {
+  const gallery = () => block.media.map((m) => toImage(m.media, config, locale));
+  const body = publicBody(block.type, block.data as BlockData, imageAt, locale, gallery);
+  return body && { id: block.id, type: block.type, ...body };
+}
+
+/**
+ * The website fields of one section (or one element inside columns) in one language, without its
+ * id and look; null when it has nothing to show. `imageAt` gives the photo stored at a position.
+ */
+export function publicBody(
+  type: string,
+  data: BlockData,
+  imageAt: (position: number) => PublicImage | null,
+  locale: Locale,
+  gallery: () => PublicImage[] = () => [],
+): BlockData | null {
+  const t = (ka: unknown, en: unknown, ru: unknown) =>
+    pick(String(ka ?? ""), (en as string | null) ?? null, (ru as string | null) ?? null, locale);
+  const doc = (ka: unknown, en: unknown, ru: unknown) => pickDoc(ka, en, ru, locale);
+  const image = imageAt(0);
+  const rows = (key: string) => (data[key] as BlockData[] | undefined) ?? [];
+  // Stored links were checked on save; checked again so nothing unsafe ever reaches a page.
+  const link = (href: unknown, label: { ka: unknown; en: unknown; ru: unknown }) =>
+    typeof href === "string" && SAFE_HREF.test(href) ? { label: t(label.ka, label.en, label.ru), href } : null;
+  switch (type) {
     case "heading":
-      return { id, type: "heading", level: data.level, text: t(data.textKa, data.textEn, data.textRu) };
+      return { level: data.level, text: t(data.textKa, data.textEn, data.textRu) };
     case "text":
-      return { id, type: "text", doc: doc(data.docKa, data.docEn, data.docRu) };
+      return { doc: doc(data.docKa, data.docEn, data.docRu) };
     case "image":
-      return image(0) && { id, type: "image", image: image(0), caption: t(data.captionKa, data.captionEn, data.captionRu) };
+      return image && { image, caption: t(data.captionKa, data.captionEn, data.captionRu) };
     case "banner":
       return (
-        image(0) && {
-          id,
-          type: "banner",
-          image: image(0),
+        image && {
+          image,
           title: t(data.titleKa, data.titleEn, data.titleRu),
           text: t(data.textKa, data.textEn, data.textRu),
           button: data.buttonHref ? { label: t(data.buttonLabelKa, data.buttonLabelEn, data.buttonLabelRu), href: data.buttonHref } : null,
         }
       );
     case "gallery":
-      return { id, type: "gallery", images: block.media.map((m) => toImage(m.media, config, locale)) };
+      return { images: gallery() };
     case "textImage":
       return (
-        image(0) && {
-          id,
-          type: "textImage",
-          image: image(0),
+        image && {
+          image,
           imageSide: data.imageSide,
           title: t(data.titleKa, data.titleEn, data.titleRu),
           doc: doc(data.docKa, data.docEn, data.docRu),
@@ -219,15 +477,124 @@ function publicContent(block: BlockRow, config: Config, locale: Locale) {
       );
     case "cards":
       return {
-        id,
-        type: "cards",
         title: t(data.titleKa, data.titleEn, data.titleRu),
-        items: ((data.items as BlockData[] | undefined) ?? []).map((item, i) => ({
+        items: rows("items").map((item, i) => ({
           title: t(item.titleKa, item.titleEn, item.titleRu),
           text: t(item.textKa, item.textEn, item.textRu),
-          image: image(i),
+          image: imageAt(i),
         })),
       };
+    case "button": {
+      // Stored links were checked on save; checked again so nothing unsafe ever reaches a page.
+      const items = rows("items")
+        .filter((item) => typeof item.href === "string" && SAFE_HREF.test(item.href))
+        .map((item) => ({ label: t(item.labelKa, item.labelEn, item.labelRu), href: item.href, look: item.look ?? "primary", newTab: item.newTab === true }));
+      return items.length ? { items } : null;
+    }
+    case "list":
+      return { ordered: data.ordered === true, items: rows("items").map((item) => t(item.textKa, item.textEn, item.textRu)) };
+    case "quote":
+      return { text: t(data.textKa, data.textEn, data.textRu), source: t(data.sourceKa, data.sourceEn, data.sourceRu) };
+    case "divider":
+      return { variant: data.variant, size: data.size };
+    case "video": {
+      const video = typeof data.url === "string" ? parseVideoUrl(data.url) : null;
+      return video && { src: videoEmbedSrc(video), caption: t(data.captionKa, data.captionEn, data.captionRu) };
+    }
+    case "embed": {
+      const src = typeof data.url === "string" ? embedSrc(data.url) : null;
+      return src ? { src, title: t(data.titleKa, data.titleEn, data.titleRu), height: data.height } : null;
+    }
+    case "feature": {
+      const photo = imageAt(0);
+      return {
+        imageSide: data.imageSide,
+        image: photo,
+        // A built-in photo is used only when no uploaded one is set.
+        imageKey: photo ? null : ((data.imageKey as string | null | undefined) ?? null),
+        imageAlt: t(data.imageAltKa, data.imageAltEn, data.imageAltRu),
+        eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu),
+        title: t(data.titleKa, data.titleEn, data.titleRu),
+        doc: doc(data.docKa, data.docEn, data.docRu),
+        quote: t(data.quoteKa, data.quoteEn, data.quoteRu),
+        quoteSource: t(data.quoteSourceKa, data.quoteSourceEn, data.quoteSourceRu),
+        look: data.look === "teaser" ? "teaser" : "story",
+        points: rows("points").map((i) => ({ title: t(i.titleKa, i.titleEn, i.titleRu), body: t(i.bodyKa, i.bodyEn, i.bodyRu) })),
+        stats: rows("stats").map((i) => ({ value: t(i.valueKa, i.valueEn, i.valueRu), label: t(i.labelKa, i.labelEn, i.labelRu) })),
+        link: link(data.linkHref, { ka: data.linkLabelKa, en: data.linkLabelEn, ru: data.linkLabelRu }),
+      };
+    }
+    case "hero":
+      return {
+        title: t(data.titleKa, data.titleEn, data.titleRu),
+        lead: t(data.leadKa, data.leadEn, data.leadRu),
+        primary: link(data.primaryHref, { ka: data.primaryLabelKa, en: data.primaryLabelEn, ru: data.primaryLabelRu }),
+        secondary: link(data.secondaryHref, { ka: data.secondaryLabelKa, en: data.secondaryLabelEn, ru: data.secondaryLabelRu }),
+        facts: rows("facts").map((i) => ({ label: t(i.labelKa, i.labelEn, i.labelRu), value: t(i.valueKa, i.valueEn, i.valueRu) })),
+      };
+    case "slider":
+      return {};
+    case "servicesOverview": {
+      const photo = imageAt(0);
+      return {
+        eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu),
+        title: t(data.titleKa, data.titleEn, data.titleRu),
+        lead: t(data.leadKa, data.leadEn, data.leadRu),
+        linkLabel: t(data.linkLabelKa, data.linkLabelEn, data.linkLabelRu),
+        image: photo,
+        imageKey: photo ? null : ((data.imageKey as string | null | undefined) ?? null),
+        imageAlt: t(data.imageAltKa, data.imageAltEn, data.imageAltRu),
+      };
+    }
+    case "featuredProjects":
+      return { eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu), title: t(data.titleKa, data.titleEn, data.titleRu) };
+    case "testimonials":
+      return { eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu) };
+    case "reviews":
+      return { title: t(data.titleKa, data.titleEn, data.titleRu) };
+    case "points":
+      return {
+        eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu),
+        title: t(data.titleKa, data.titleEn, data.titleRu),
+        lead: t(data.leadKa, data.leadEn, data.leadRu),
+        note: t(data.noteKa, data.noteEn, data.noteRu),
+        layout: data.layout,
+        look: data.look,
+        items: rows("items").map((i) => ({ title: t(i.titleKa, i.titleEn, i.titleRu), body: t(i.bodyKa, i.bodyEn, i.bodyRu), extra: t(i.extraKa, i.extraEn, i.extraRu) })),
+      };
+    case "stats":
+      return {
+        label: t(data.labelKa, data.labelEn, data.labelRu),
+        items: rows("items").map((i) => ({ value: t(i.valueKa, i.valueEn, i.valueRu), label: t(i.labelKa, i.labelEn, i.labelRu), note: t(i.noteKa, i.noteEn, i.noteRu) })),
+      };
+    case "steps":
+      return {
+        eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu),
+        title: t(data.titleKa, data.titleEn, data.titleRu),
+        marker: data.marker,
+        items: rows("items").map((i) => ({ label: t(i.labelKa, i.labelEn, i.labelRu), title: t(i.titleKa, i.titleEn, i.titleRu), body: t(i.bodyKa, i.bodyEn, i.bodyRu) })),
+      };
+    case "faq":
+      return { title: t(data.titleKa, data.titleEn, data.titleRu), items: rows("items").map((i) => ({ q: t(i.qKa, i.qEn, i.qRu), a: t(i.aKa, i.aEn, i.aRu) })) };
+    case "team":
+      return { eyebrow: t(data.eyebrowKa, data.eyebrowEn, data.eyebrowRu), title: t(data.titleKa, data.titleEn, data.titleRu) };
+    case "servicesList":
+    case "projectsExplorer":
+      return {};
+    case "contact":
+      return { detailsLabel: t(data.detailsLabelKa, data.detailsLabelEn, data.detailsLabelRu), formTitle: t(data.formTitleKa, data.formTitleEn, data.formTitleRu) };
+    case "columns": {
+      const columns = ((data.columns as { items: BlockData[] }[] | undefined) ?? []).map((column, c) => ({
+        items: column.items.flatMap((item, i) => {
+          const type = String(item.type);
+          // Elements are simple types only; a stored "columns" inside columns is never shown.
+          if (type === "columns") return [];
+          const body = publicBody(type, item, (p) => imageAt(elementPosition(c, i) + p), locale);
+          return body ? [{ type, ...body }] : [];
+        }),
+      }));
+      return columns.some((column) => column.items.length) ? { columns } : null;
+    }
     default:
       return null;
   }

@@ -6,7 +6,7 @@ const TONE: Record<ProjectStatus | InquiryStatus, string> = {
   resolved: "bg-ok-soft text-ok",
   "in-progress": "bg-warn-soft text-warn",
   planning: "bg-info-soft text-info",
-  new: "bg-accent-soft text-accent",
+  new: "bg-accent-soft text-accent-fg",
   "on-hold": "bg-paper-2 text-muted",
 };
 
@@ -29,7 +29,7 @@ export function StatusBadge({
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.75rem] leading-none font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 px-2.5 py-1 text-[0.75rem] leading-none font-medium whitespace-nowrap",
         TONE[status],
         className,
       )}

@@ -22,7 +22,7 @@ function RatingStars({ rating }: { rating: number }) {
   return (
     <span role="img" aria-label={`${rating} out of 5 stars`} className="flex gap-0.5">
       {[1, 2, 3, 4, 5].map((n) => (
-        <Star key={n} aria-hidden className={cx("size-4", n <= rating ? "fill-accent text-accent" : "text-line-strong")} />
+        <Star key={n} aria-hidden className={cx("size-4", n <= rating ? "fill-accent text-accent-fg" : "text-line-strong")} />
       ))}
     </span>
   );

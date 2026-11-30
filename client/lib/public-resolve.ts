@@ -19,14 +19,17 @@ export function isDynamicPath(path: string): boolean {
 /** Server-to-API address (same rule as lib/public-api.ts). */
 export const RESOLVE_API_BASE = (process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/+$/, "");
 
-const TTL_MS = 60_000;
+// Short on purpose: publishing, renaming or adding a redirect in the admin must show within seconds,
+// and this memory can't be cleared on save (app/api/revalidate doesn't reach Proxy). It still spares
+// the API a burst of requests for the same address.
+const TTL_MS = 2_500;
 const MAX_ENTRIES = 1000;
 const TIMEOUT_MS = 1500;
 
 type Entry = { value: Resolution; expires: number };
 
 /**
- * A resolver with a 60-second in-memory cache (hits and misses alike). Returns `null` when the
+ * A resolver with a few-seconds in-memory cache (hits and misses alike). Returns `null` when the
  * API can't answer (unreachable, slow, error status, unexpected body): the caller then lets the
  * request through, and the page decides (fail open). Failures are not cached.
  */

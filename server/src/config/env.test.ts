@@ -15,6 +15,9 @@ const cloudflare = {
   CLOUDFLARE_IMAGES_ACCOUNT_HASH: "AbCdEf123456",
 };
 
+/** Production also needs the website's refresh secret. */
+const site = { REVALIDATE_SECRET: "r".repeat(32) };
+
 function problemsOf(source: Record<string, string | undefined>): string[] {
   try {
     loadConfig(source);
@@ -44,6 +47,7 @@ describe("loadConfig", () => {
       sessionCookie: { name: "sid", secure: false },
       apiPublicUrl: "http://localhost:4000",
       turnstileSecret: null,
+      siteRevalidate: null,
       smtp: null,
       media: { provider: "local", dir: "uploads" },
     });
@@ -51,7 +55,7 @@ describe("loadConfig", () => {
 
   it("uses a Secure __Host- cookie everywhere except development", () => {
     for (const NODE_ENV of ["test", "production"]) {
-      const config = loadConfig({ ...valid, ...cloudflare, NODE_ENV, TRUST_PROXY_HOPS: "1" });
+      const config = loadConfig({ ...valid, ...cloudflare, ...site, NODE_ENV, TRUST_PROXY_HOPS: "1" });
 
       expect(config.sessionCookie).toEqual({ name: "__Host-sid", secure: true });
     }
@@ -146,10 +150,30 @@ describe("loadConfig", () => {
   });
 
   it("accepts a production environment with TRUST_PROXY_HOPS set", () => {
-    const config = loadConfig({ ...valid, ...cloudflare, NODE_ENV: "production", TRUST_PROXY_HOPS: "2", PORT: "10000" });
+    const config = loadConfig({ ...valid, ...cloudflare, ...site, NODE_ENV: "production", TRUST_PROXY_HOPS: "2", PORT: "10000" });
 
     expect(config.trustProxyHops).toBe(2);
     expect(config.port).toBe(10000);
+  });
+});
+
+describe("website refresh", () => {
+  it("builds the site refresh target from PUBLIC_SITE_URL and REVALIDATE_SECRET", () => {
+    const config = loadConfig({ ...valid, REVALIDATE_SECRET: "x".repeat(32) });
+    expect(config.siteRevalidate).toEqual({ url: "http://localhost:3000/api/revalidate", secret: "x".repeat(32) });
+  });
+
+  it("leaves the site refresh off when REVALIDATE_SECRET is unset outside production", () => {
+    expect(loadConfig(valid).siteRevalidate).toBeNull();
+  });
+
+  it("rejects a short REVALIDATE_SECRET", () => {
+    expect(problemsOf({ ...valid, REVALIDATE_SECRET: "short" }).join(" | ")).toMatch(/REVALIDATE_SECRET/);
+  });
+
+  it("requires REVALIDATE_SECRET in production", () => {
+    const prod = { ...valid, ...cloudflare, NODE_ENV: "production", TRUST_PROXY_HOPS: "1" };
+    expect(problemsOf(prod)).toContain("REVALIDATE_SECRET is required in production (the website's instant refresh)");
   });
 });
 

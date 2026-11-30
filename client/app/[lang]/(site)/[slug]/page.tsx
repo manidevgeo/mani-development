@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PageIntro } from "@/components/sections/PageIntro";
 import { EditablePage } from "@/components/live-edit/EditablePage";
 import { PageBlocks } from "@/components/sections/PageBlocks";
+import { renderLive } from "@/components/sections/builtin/live";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { hasLocale } from "@/i18n/config";
 import { getT } from "@/i18n/server";
@@ -15,8 +16,8 @@ import { cleanPageStyle, pageColorStyle } from "@/lib/style";
 /**
  * Pages created in the admin panel, at /<slug> (English) and /ka/<slug> (Georgian).
  * Fixed routes (/about, /projects, …) take precedence; proxy.ts answers unknown or renamed slugs
- * with a real 404 or a 308 before this page runs. Rendered on the server on each request, so
- * changes show at once.
+ * with a real 404 or a 308 before this page runs. The page data is cached and expired the moment an
+ * admin saves (lib/public-api.ts getPage), so changes show within seconds.
  */
 // Cache Components needs one sample param to prerender the route's shell (header, footer).
 // The placeholder is not a valid slug, so it renders the not-found page; real slugs render on request.
@@ -69,9 +70,10 @@ async function PageContent({ lang, slug }: { lang: string; slug: string }) {
       <EditablePage pageId={page.id}>
         {/* Page colors (validated hex values only) apply to the page body; header and footer keep the site's. */}
         <div style={colors} className={colors ? "page-has-colors" : undefined}>
-          <PageIntro eyebrow={settings.companyName} title={page.title} lead={page.intro || undefined} />
+          {/* The admin may write the line above the heading and the heading itself; else the company name and the title. */}
+          <PageIntro eyebrow={page.eyebrow || settings.companyName} title={page.headline || page.title} lead={page.intro || undefined} />
           <article>
-            <PageBlocks blocks={page.blocks} pageTitle={page.title} />
+            <PageBlocks blocks={page.blocks} pageTitle={page.title} live={renderLive} />
           </article>
         </div>
       </EditablePage>

@@ -153,7 +153,7 @@ export function ReviewForm({
     <form ref={form} onSubmit={onSubmit} noValidate className="grid gap-5">
       {turnstileOn && <Script src={TURNSTILE_SCRIPT_SRC} strategy="afterInteractive" onReady={onScriptLoad} />}
       {problem && (
-        <div role="alert" className="flex items-start gap-3 rounded-[3px] border border-danger/30 bg-danger-soft px-4 py-3 text-[0.9rem] text-danger">
+        <div role="alert" className="flex items-start gap-3 border border-danger/30 bg-danger-soft px-4 py-3 text-[0.9rem] text-danger">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           {t(`reviews.form.errors.${problem}`)}
         </div>
@@ -163,7 +163,7 @@ export function ReviewForm({
       <fieldset aria-describedby={ratingError ? `${ratingId}-msg` : undefined}>
         <legend className="text-[0.82rem] font-medium text-ink-soft">
           {t("reviews.form.rating")}
-          <span aria-hidden className="ml-0.5 text-accent">
+          <span aria-hidden className="ml-0.5 text-accent-fg">
             *
           </span>
         </legend>
@@ -171,7 +171,7 @@ export function ReviewForm({
           {[1, 2, 3, 4, 5].map((n) => (
             <label
               key={n}
-              className="grid size-10 cursor-pointer place-items-center rounded-[3px] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
+              className="grid size-10 cursor-pointer place-items-center has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus"
               onMouseEnter={() => setHover(n)}
             >
               <input
@@ -189,7 +189,7 @@ export function ReviewForm({
               <Star
                 aria-hidden
                 strokeWidth={1.5}
-                className={cx("size-7 transition-colors", n <= shown ? "fill-accent text-accent" : "text-line-strong")}
+                className={cx("size-7 transition-colors", n <= shown ? "fill-gold text-gold" : "text-line-strong")}
               />
             </label>
           ))}

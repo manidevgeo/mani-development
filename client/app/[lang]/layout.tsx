@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Newsreader, Noto_Sans_Georgian, Noto_Serif_Georgian, Source_Serif_4 } from "next/font/google";
+import { Arimo, Noto_Sans_Georgian } from "next/font/google";
+import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 import { lang as rootLang } from "next/root-params";
 import { SiteSettingsProvider } from "@/components/layout/SiteSettings";
@@ -14,47 +15,30 @@ import { getSettings } from "@/lib/public-api";
 import { SITE_NOINDEX, SITE_URL } from "@/lib/seo/metadata";
 import "../globals.css";
 
-// Upright only: a preloaded italic file (about 147 KB) downloaded on every visit, and nothing on the
-// site sets Newsreader in italics except an italic word inside an admin-written quote, which the
-// browser now slants itself. Russian quotes keep real italics from Source Serif 4 below.
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
-  subsets: ["latin"],
-  axes: ["opsz"],
-  display: "swap",
-});
-
-// Geist covers Cyrillic itself, so Russian body text needs no companion face.
-const geist = Geist({ variable: "--font-geist", subsets: ["latin", "cyrillic"], display: "swap" });
-// Only the language switcher uses the mono face, so it isn't preloaded: the browser fetches just the
-// part it draws, after the fonts the page's text needs.
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin", "cyrillic"], display: "swap", preload: false });
-
-// Georgian companions for the Latin faces. They only cover the Georgian block (unicode-range), so
-// the browser downloads them only when Georgian text is on the page. No metric fallback face is
-// generated, otherwise its local() font would also claim Latin glyphs ahead of Newsreader/Geist.
-const kaSerif = Noto_Serif_Georgian({
-  variable: "--font-ka-serif",
-  subsets: ["georgian"],
+// Brand book p.17: AR Archy is the Georgian heading face. Limited to the Georgian block, so Latin
+// letters and digits in a heading fall through to Arial. Self-hosted from the client's font files.
+const archy = localFont({
+  variable: "--font-archy",
+  src: [
+    { path: "../fonts/ar-archy-200.woff2", weight: "200", style: "normal" },
+    { path: "../fonts/ar-archy-400.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/ar-archy-600.woff2", weight: "600", style: "normal" },
+  ],
+  declarations: [{ prop: "unicode-range", value: "U+10A0-10FF, U+1C90-1CBF, U+2D00-2D2F" }],
   display: "swap",
   preload: false,
   adjustFontFallback: false,
 });
+
+// Arial is the brand's Latin and Cyrillic face and is used from the system. Arimo has the same
+// metrics and only downloads where Arial is missing (Android, Linux), so it is never preloaded.
+const arimo = Arimo({ variable: "--font-arimo", subsets: ["latin", "cyrillic"], display: "swap", preload: false });
+
+// Arial has no Georgian letters: Georgian running text uses Noto Sans Georgian. It covers only the
+// Georgian block (unicode-range), so it downloads only when Georgian text is on the page.
 const kaSans = Noto_Sans_Georgian({
   variable: "--font-ka-sans",
   subsets: ["georgian"],
-  display: "swap",
-  preload: false,
-  adjustFontFallback: false,
-});
-
-// Russian companion for Newsreader, which has no Cyrillic: same approach as the Georgian faces
-// (Cyrillic block only, not preloaded). Source Serif 4 has an optical-size axis like Newsreader.
-const ruSerif = Source_Serif_4({
-  variable: "--font-ru-serif",
-  subsets: ["cyrillic"],
-  style: ["normal", "italic"],
-  axes: ["opsz"],
   display: "swap",
   preload: false,
   adjustFontFallback: false,
@@ -81,8 +65,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2eee7" },
-    { media: "(prefers-color-scheme: dark)", color: "#121314" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f1ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#010101" },
   ],
 };
 
@@ -101,7 +85,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       lang={LOCALE_LABELS[lang].htmlLang}
       data-theme="light"
       suppressHydrationWarning
-      className={`${newsreader.variable} ${geist.variable} ${geistMono.variable} ${kaSerif.variable} ${kaSans.variable} ${ruSerif.variable} antialiased`}
+      className={`${archy.variable} ${arimo.variable} ${kaSans.variable} antialiased`}
     >
       <head>
         <InlineScript html={themeScript} />

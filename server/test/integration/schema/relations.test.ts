@@ -20,13 +20,14 @@ describe("CASCADE: owned rows disappear with their owner", () => {
     const image = await make.media(prisma);
     await prisma.projectSpec.create({ data: { projectId: p.id, position: 0, labelKa: "ფართი", valueKa: "100 მ²" } });
     await prisma.projectImage.create({ data: { projectId: p.id, mediaId: image.id, position: 0 } });
-    await prisma.contentBlock.create({ data: { projectId: p.id, position: 0, type: "heading", data: {} } });
+    const block = await prisma.contentBlock.create({ data: { projectId: p.id, position: 0, type: "heading", data: {} } });
 
     await prisma.project.delete({ where: { id: p.id } });
 
     expect(await prisma.projectSpec.count()).toBe(0);
     expect(await prisma.projectImage.count()).toBe(0);
-    expect(await prisma.contentBlock.count()).toBe(0);
+    // Only this block: the migrations add sections to the built-in pages.
+    expect(await prisma.contentBlock.count({ where: { id: block.id } })).toBe(0);
     expect(await prisma.mediaAsset.count()).toBe(2); // media itself stays
   });
 
@@ -39,8 +40,8 @@ describe("CASCADE: owned rows disappear with their owner", () => {
 
     await prisma.page.delete({ where: { id: pg.id } });
 
-    expect(await prisma.contentBlock.count()).toBe(0);
-    expect(await prisma.contentBlockMedia.count()).toBe(0);
+    expect(await prisma.contentBlock.count({ where: { id: block.id } })).toBe(0);
+    expect(await prisma.contentBlockMedia.count({ where: { blockId: block.id } })).toBe(0);
     expect(await prisma.navigationItem.count({ where: { pageId: pg.id } })).toBe(0);
   });
 

@@ -162,7 +162,7 @@ export function SlidesAdmin() {
                     {(handle) => (
                       <div className={cx("flex items-center gap-3 bg-card px-3 py-3 sm:gap-4 sm:px-4", !s.isPublished && "bg-paper/50")}>
                         <DragHandleButton {...handle} label={`Drag to reorder slide ${i + 1}`} />
-                        <div className={cx("relative aspect-[16/9] w-20 shrink-0 overflow-hidden rounded-[3px] sm:w-28", !s.isPublished && "opacity-50")}>
+                        <div className={cx("relative aspect-[16/9] w-20 shrink-0 overflow-hidden sm:w-28", !s.isPublished && "opacity-50")}>
                           <Img src={s.image.src} alt="" sizes="112px" />
                         </div>
                         <div className="min-w-0 flex-1">
@@ -275,11 +275,11 @@ function SlideEditor({ item, onClose, onSaved }: { item: AdminSlide | null; onCl
           {general && <ServerErrors message={general} fields={server} known={KNOWN} />}
           <div>
             <p className="text-[0.82rem] font-medium text-ink-soft">
-              Image <span className="text-accent">*</span>
+              Image <span className="text-accent-fg">*</span>
             </p>
             <p className="mt-0.5 text-[0.8rem] text-muted">A wide photo, at least 1920 pixels across.</p>
             <div className="mt-2 flex items-end gap-4">
-              <div className="relative aspect-[16/9] w-48 overflow-hidden rounded-[3px] border border-line bg-paper-2">{d.image && <Img src={d.image.src} alt="Selected slide image" sizes="192px" />}</div>
+              <div className="relative aspect-[16/9] w-48 overflow-hidden border border-line bg-paper-2">{d.image && <Img src={d.image.src} alt="Selected slide image" sizes="192px" />}</div>
               <Button type="button" variant="outline" size="sm" onClick={() => setPicker(true)}>
                 <ImagePlus aria-hidden className="size-4" /> {d.image ? "Change" : "Choose image"}
               </Button>

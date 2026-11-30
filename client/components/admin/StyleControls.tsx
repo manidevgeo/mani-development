@@ -2,8 +2,9 @@
 
 import { useId } from "react";
 import { AlignCenter, AlignLeft, AlignRight, Ban, TriangleAlert } from "lucide-react";
+import { Toggle } from "@/components/ui/Field";
 import { cx } from "@/lib/format";
-import { PALETTE, SITE_BACKGROUND, SITE_TEXT, contrastRatio, isHex, type Align, type PageStyle, type Padding, type SectionStyle, type Width } from "@/lib/style";
+import { PALETTE, SITE_BACKGROUND, SITE_TEXT, contrastRatio, isCustomStyle, isHex, type Align, type PageStyle, type Padding, type SectionStyle, type Surface, type Width } from "@/lib/style";
 
 /** A color: none (site default), one of the site's colors, or any color from the picker. */
 export function ColorField({ label, value, onChange }: { label: string; value: string | null; onChange: (hex: string | null) => void }) {
@@ -20,7 +21,7 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
           title="None (site default)"
           className={cx(
             "grid size-7 place-items-center rounded-full border border-line-strong bg-card text-muted",
-            value === null && "ring-2 ring-accent ring-offset-2 ring-offset-card",
+            value === null && "ring-2 ring-focus ring-offset-2 ring-offset-card",
           )}
         >
           <Ban aria-hidden className="size-3.5" />
@@ -33,7 +34,7 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
             aria-pressed={value === c.hex}
             aria-label={`${label}: ${c.name}`}
             title={c.name}
-            className={cx("size-7 rounded-full border border-black/15", value === c.hex && "ring-2 ring-accent ring-offset-2 ring-offset-card")}
+            className={cx("size-7 rounded-full border border-black/15", value === c.hex && "ring-2 ring-focus ring-offset-2 ring-offset-card")}
             style={{ backgroundColor: c.hex }}
           />
         ))}
@@ -60,7 +61,7 @@ export function ContrastWarning({ text, background }: { text: string; background
   const ratio = contrastRatio(text, background);
   if (ratio >= 4.5) return null;
   return (
-    <p role="status" className="flex items-start gap-1.5 rounded-[3px] bg-warn-soft px-2.5 py-1.5 text-[0.78rem] text-warn">
+    <p role="status" className="flex items-start gap-1.5 bg-warn-soft px-2.5 py-1.5 text-[0.78rem] text-warn">
       <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
       Low contrast ({ratio.toFixed(1)}:1). Text may be hard to read; aim for at least 4.5:1.
     </p>
@@ -71,7 +72,7 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
   return (
     <fieldset className="min-w-0">
       <legend className="text-[0.82rem] font-medium text-ink-soft">{label}</legend>
-      <div className="mt-2 inline-flex flex-wrap gap-1 rounded-[3px] bg-paper-2 p-1">
+      <div className="mt-2 inline-flex flex-wrap gap-1 bg-paper-2 p-1">
         {options.map((o) => (
           <button
             key={o.value}
@@ -80,7 +81,7 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
             aria-label={o.icon ? `${label}: ${o.label}` : undefined}
             title={o.label}
             onClick={() => onChange(o.value)}
-            className={cx("inline-flex h-8 items-center gap-1 rounded-[2px] px-2.5 text-[0.78rem]", value === o.value ? "bg-card shadow-sm" : "text-muted hover:text-ink")}
+            className={cx("inline-flex h-8 items-center gap-1 px-2.5 text-[0.78rem]", value === o.value ? "bg-card shadow-sm" : "text-muted hover:text-ink")}
           >
             {o.icon ? <o.icon aria-hidden className="size-4" /> : o.label}
           </button>
@@ -101,6 +102,10 @@ const PADDING_OPTIONS: { value: Padding; label: string }[] = [
   { value: "medium", label: "Medium" },
   { value: "large", label: "Large" },
 ];
+const SURFACE_OPTIONS: { value: Surface; label: string }[] = [
+  { value: "default", label: "Site default" },
+  { value: "night", label: "Dark band" },
+];
 const WIDTH_OPTIONS: { value: Width; label: string }[] = [
   { value: "narrow", label: "Narrow" },
   { value: "normal", label: "Normal" },
@@ -112,15 +117,18 @@ const WIDTH_OPTIONS: { value: Width; label: string }[] = [
 /** Changes are sent as patches (only the field that changed), so quick successive clicks never overwrite each other. */
 export function SectionStylePanel({ value, onChange, page, bare }: { value: SectionStyle; onChange: (patch: Partial<SectionStyle>) => void; page: PageStyle; /** Always open, without the collapsible header (e.g. in a side panel). */ bare?: boolean }) {
   const set = <K extends keyof SectionStyle>(k: K, v: SectionStyle[K]) => onChange({ [k]: v } as Partial<SectionStyle>);
-  const changed = JSON.stringify(value) !== JSON.stringify({ background: null, textColor: null, align: "left", padding: "medium", width: "normal" });
+  const changed = isCustomStyle(value);
   if (bare) return <StyleFields value={value} set={set} page={page} />;
   return (
-    <details className="group rounded-[3px] border border-line sm:col-span-2" open={changed || undefined}>
+    <details className="group border border-line sm:col-span-2" open={changed || undefined}>
       <summary className="cursor-pointer list-none px-3 py-2 text-[0.82rem] font-medium text-ink-soft select-none hover:text-ink">
         <span aria-hidden className="mr-1.5 inline-block transition-transform group-open:rotate-90">▸</span>
         Style{changed ? " · customised" : ""}
       </summary>
       <div className="grid gap-4 border-t border-line p-3 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <HideAndBand value={value} set={set} />
+        </div>
         <ColorField label="Background" value={value.background} onChange={(v) => set("background", v)} />
         <ColorField label="Text color" value={value.textColor} onChange={(v) => set("textColor", v)} />
         <div className="sm:col-span-2">
@@ -153,9 +161,22 @@ export function PageColorsPanel({ value, onChange }: { value: PageStyle; onChang
   );
 }
 
-function StyleFields({ value, set, page }: { value: SectionStyle; set: <K extends keyof SectionStyle>(k: K, v: SectionStyle[K]) => void; page: PageStyle }) {
+type SetStyle = <K extends keyof SectionStyle>(k: K, v: SectionStyle[K]) => void;
+
+/** Hiding a section and its band: the first two settings in both editors. */
+function HideAndBand({ value, set }: { value: SectionStyle; set: SetStyle }) {
   return (
     <div className="grid gap-4">
+      <Toggle label="Hide this section from visitors" description="It stays here, so you can show it again later." checked={value.hidden} onChange={(v) => set("hidden", v)} />
+      <Choice label="Band" value={value.surface} options={SURFACE_OPTIONS} onChange={(v) => set("surface", v)} />
+    </div>
+  );
+}
+
+function StyleFields({ value, set, page }: { value: SectionStyle; set: SetStyle; page: PageStyle }) {
+  return (
+    <div className="grid gap-4">
+      <HideAndBand value={value} set={set} />
       <ColorField label="Background" value={value.background} onChange={(v) => set("background", v)} />
       <ColorField label="Text color" value={value.textColor} onChange={(v) => set("textColor", v)} />
       <ContrastWarning text={value.textColor ?? page.textColor ?? SITE_TEXT} background={value.background ?? page.background ?? SITE_BACKGROUND} />
