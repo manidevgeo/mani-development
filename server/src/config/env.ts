@@ -74,6 +74,9 @@ const schema = z
     // Shared with the website's REVALIDATE_SECRET: lets this API tell the website which cached
     // content an admin save changed. A secret: only in .env files, Render and Vercel, never in Git or chat.
     REVALIDATE_SECRET: z.string().min(32, "must be at least 32 characters").optional(),
+    // Raises the per-IP limit on /api/auth and /api/admin for a test stack: the website's browser
+    // tests make hundreds of admin calls from one address. Refused in production.
+    ADMIN_RATE_LIMIT: integerString(1, 1_000_000).optional(),
   });
 
 /**
@@ -103,6 +106,9 @@ function environmentProblems(source: Record<string, string | undefined>): string
   if (source.NODE_ENV === "production" && !source.REVALIDATE_SECRET) {
     problems.push("REVALIDATE_SECRET is required in production (the website's instant refresh)");
   }
+  if (source.NODE_ENV === "production" && source.ADMIN_RATE_LIMIT !== undefined) {
+    problems.push("ADMIN_RATE_LIMIT is not allowed in production (it is for test stacks only)");
+  }
   return problems;
 }
 
@@ -131,6 +137,8 @@ export type Config = {
   turnstileSecret: string | null;
   /** Where to tell the website that an admin save changed cached content; null = off (no secret set). */
   siteRevalidate: { url: string; secret: string } | null;
+  /** Requests per 15 minutes per IP on /api/auth and /api/admin; null = the built-in limit. Test stacks only. */
+  adminRateLimit: number | null;
   media:
     | { provider: "local"; dir: string }
     | { provider: "cloudflare"; accountId: string; apiToken: string; accountHash: string };
@@ -189,6 +197,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     apiPublicUrl: env.API_PUBLIC_URL ?? `http://localhost:${env.PORT ?? 4000}`,
     turnstileSecret: env.TURNSTILE_SECRET_KEY ?? null,
     siteRevalidate: env.REVALIDATE_SECRET ? { url: `${env.PUBLIC_SITE_URL}/api/revalidate`, secret: env.REVALIDATE_SECRET } : null,
+    adminRateLimit: env.ADMIN_RATE_LIMIT ?? null,
     media:
       env.MEDIA_PROVIDER === "cloudflare"
         ? {

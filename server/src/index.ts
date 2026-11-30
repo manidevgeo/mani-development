@@ -9,6 +9,7 @@ import { createBackgroundTasks } from "./lib/background.js";
 import { systemClock } from "./lib/clock.js";
 import { createDatabase } from "./lib/db.js";
 import { createLogger } from "./lib/logger.js";
+import { DEFAULT_RATE_LIMITS } from "./middleware/rate-limits.js";
 import { startServer } from "./server.js";
 
 // Local development reads .env; on Render the variables are real environment variables.
@@ -35,7 +36,14 @@ const mailer = createMailer(config, logger);
 // Before taking requests: record any page state not yet in its history (at most 10 seconds).
 await runBootSteps({ prisma: db.prisma, logger, clock: systemClock });
 const server = await startServer({
-  app: createApp({ config, logger, db, tasks, mailer }),
+  app: createApp({
+    config,
+    logger,
+    db,
+    tasks,
+    mailer,
+    limits: config.adminRateLimit ? { admin: { ...DEFAULT_RATE_LIMITS.admin, limit: config.adminRateLimit } } : {},
+  }),
   port: config.port,
   logger,
   db,

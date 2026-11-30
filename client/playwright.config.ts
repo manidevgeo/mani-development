@@ -68,6 +68,9 @@ export default defineConfig({
         MAIL_TRANSPORT: "none",
         LOG_LEVEL: "warn",
         REVALIDATE_SECRET: E2E.revalidateSecret,
+        // Every test call comes from one address; burn-in (5-10 repeats) passes the normal
+        // 600-per-15-minutes admin limit and would get "429 Too Many Requests".
+        ADMIN_RATE_LIMIT: "100000",
         E2E_ADMIN_EMAIL: E2E.adminEmail,
         E2E_ADMIN_PASSWORD: E2E.adminPassword,
       },
