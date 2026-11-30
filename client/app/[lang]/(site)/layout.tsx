@@ -1,3 +1,4 @@
+import { CloudflareAnalytics } from "@/components/analytics/CloudflareAnalytics";
 import { TagManager } from "@/components/analytics/TagManager";
 import { ConsentBanner } from "@/components/consent/ConsentBanner";
 import { FloatingContact } from "@/components/layout/FloatingContact";
@@ -21,6 +22,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/[lang]">) {
       {/* Public pages only: the admin lives outside this layout. Both render nothing without a container ID. */}
       <ConsentBanner enabled={analytics} />
       <TagManager containerId={settings.gtmContainerId} />
+      <CloudflareAnalytics />
       <FloatingContact />
     </>
   );

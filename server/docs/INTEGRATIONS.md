@@ -347,6 +347,7 @@ All variables are validated at startup with Zod. **The process exits with a clea
 | `REVALIDATE_SECRET` | 11 | **yes** | checks the API's cache-refresh calls |
 | `NEXT_PUBLIC_CF_IMAGES_HASH`, `NEXT_PUBLIC_CF_STREAM_CODE` | 11 | no | image and video delivery addresses |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | 11 | no | contact form widget |
+| `NEXT_PUBLIC_CF_ANALYTICS_TOKEN` | 11 | no | Cloudflare Web Analytics beacon on public pages (cookieless, no consent needed) |
 | `SITE_NOINDEX` | 11 | no | `true` on every non-production deployment: adds `X-Robots-Tag: noindex, nofollow` |
 
 The Tag Manager ID and the Search Console token are **not** environment variables. They are settings the client edits (DATABASE_DESIGN §3.8).

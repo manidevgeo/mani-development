@@ -60,6 +60,7 @@ Both addresses must be on `manidevelopment.ge`: Safari refuses the sign-in cooki
    | `NEXT_PUBLIC_API_URL` | `https://api.manidevelopment.ge` |
    | `NEXT_PUBLIC_SITE_URL` | `https://www.manidevelopment.ge` |
    | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | only if Turnstile is used (§6.3) |
+   | `NEXT_PUBLIC_CF_ANALYTICS_TOKEN` | Cloudflare → Web Analytics → the site's token (the `token` in its snippet); unset = no visit counting |
    | `REVALIDATE_SECRET` | the same value as the API's (§2.2); without it admin changes take about a minute to show |
    Staging only: `SITE_NOINDEX=1` (keeps it out of Google).
    The API must not sit behind a caching proxy: right after a save the website reads the API again and
