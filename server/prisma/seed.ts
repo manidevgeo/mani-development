@@ -337,6 +337,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   dotenv.config({ quiet: true });
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is required to seed");
+  // Demo content only: never on a deployed database (staging or production).
+  const host = new URL(url).hostname;
+  if (process.env.NODE_ENV === "production" || !["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) {
+    throw new Error(`Refusing to seed: demo data is only for a local database (host "${host}", NODE_ENV "${process.env.NODE_ENV ?? ""}").`);
+  }
   const db = createDatabase(url);
   try {
     await runSeed(db.prisma);

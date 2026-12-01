@@ -94,6 +94,8 @@ export function describeIssue(issue: FieldIssue): string {
       return "A live page or project uses this address. Only addresses that no longer exist can redirect.";
     case "same_as_from":
       return "Must be different from the old address.";
+    case "redirects_on":
+      return "This address already redirects elsewhere. Point to its final address instead.";
     case "page_or_link_required":
       return "Enter a link.";
     case "invalid_image":

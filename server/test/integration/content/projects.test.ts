@@ -86,7 +86,9 @@ describe("admin projects", () => {
     const missing = await send("put", "/api/admin/projects/order", { ids: [a] });
     const repeated = await send("put", "/api/admin/projects/order", { ids: [a, a] });
 
-    expect(missing.status).toBe(400);
+    // A stale list (one missing) is the same conflict as on the other lists; a repeat is bad input.
+    expect(missing.status).toBe(409);
+    expect(missing.body.error.code).toBe("ORDER_MISMATCH");
     expect(repeated.status).toBe(400);
     const list = await request(app).get("/api/admin/projects").set("Cookie", cookie);
     expect(list.body.items.map((p: { id: string }) => p.id)).toEqual([a, b]);

@@ -3,9 +3,13 @@
 // Every reader is a `use cache` function (Cache Components, node_modules/next/dist/docs/01-app/
 // 01-getting-started/08-caching.md): the result joins the prerendered page and is refreshed in the
 // background about once a minute (`cacheLife`), and each carries a `cacheTag` that app/api/revalidate
-// expires the moment an admin saves (the API calls it), so changes show within seconds. Nothing here throws: when the API can't be
-// reached the site renders with empty lists and default settings instead of failing.
+// expires the moment an admin saves (the API calls it), so changes show within seconds.
+//
+// When the API can't be reached at run time, the cached reader throws, so the failure is never saved in place
+// of the last good copy, and a later visit tries again. The exported readers catch that and fall
+// back to empty lists and default settings only when no good copy exists yet.
 import { cacheLife, cacheTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import type { ProjectCard, ProjectDetail, PublicPage } from "./api";
 import {
@@ -50,16 +54,72 @@ async function getJson<T>(path: string): Promise<T | null | undefined> {
   }
 }
 
+const UNREACHABLE = "The content server can't be reached.";
+
+/**
+ * During `next build` an error inside a cached function fails the whole build, even when the caller
+ * catches it. So at build time a failure still falls back to empty content (and the API being down
+ * can't block a website deploy); at run time it throws, so a failed refresh keeps the last good copy.
+ */
+const BUILDING = process.env.NEXT_PHASE === "phase-production-build";
+
+class Unreachable extends Error {
+  constructor() {
+    super(UNREACHABLE);
+  }
+}
+
+/** `getJson` for cached readers: a failure throws (see above); 404 stays `null`. */
+async function getJsonOrThrow<T>(path: string): Promise<T | null> {
+  const data = await getJson<T>(path);
+  if (data === undefined) throw new Unreachable();
+  return data;
+}
+
+/** Inside a cached reader: `fallback` at build time, a throw at run time (see BUILDING). */
+async function orBuildFallback<T>(read: Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await read;
+  } catch (error) {
+    if (BUILDING && error instanceof Unreachable) return fallback;
+    throw error;
+  }
+}
+
 async function getItems<T>(path: string): Promise<T[]> {
-  const data = await getJson<{ items?: T[] }>(path);
+  const data = await orBuildFallback(getJsonOrThrow<{ items?: T[] }>(path), null);
   return Array.isArray(data?.items) ? data.items : [];
 }
 
-export async function getSettings(locale: Locale): Promise<PublicSettings> {
+/** Runs a cached reader; when it throws (API unreachable, no good copy yet) returns `fallback`. */
+async function orFallback<T>(read: Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await read;
+  } catch (error) {
+    unstable_rethrow(error);
+    return fallback;
+  }
+}
+
+export const getSettings = (locale: Locale) => orFallback(cachedSettings(locale), EMPTY_SETTINGS);
+export const getServices = (locale: Locale) => orFallback(cachedServices(locale), []);
+export const getTeam = (locale: Locale) => orFallback(cachedTeam(locale), []);
+export const getTestimonials = (locale: Locale) => orFallback(cachedTestimonials(locale), []);
+/** Approved visitor reviews, newest first (at most 30). Shown as written, so no locale. */
+export const getReviews = () => orFallback(cachedReviews(), []);
+export const getSlides = (locale: Locale) => orFallback(cachedSlides(locale), []);
+/** Published projects, newest first, mapped for the website components. */
+export const getProjects = (locale: Locale) => orFallback(cachedProjects(locale), []);
+/** The two menus; `null` falls back to the built-in links. */
+export const getNavigation = (locale: Locale) => orFallback(cachedNavigation(locale), null);
+/** Every indexable published address; `undefined` when the API failed. */
+export const getSitemap = () => orFallback<SitemapEntry[] | undefined>(cachedSitemap(), undefined);
+
+async function cachedSettings(locale: Locale): Promise<PublicSettings> {
   "use cache";
   cacheLife(LIFE);
   cacheTag("settings");
-  const data = await getJson<Partial<PublicSettings>>(`/api/public/settings?locale=${locale}`);
+  const data = await orBuildFallback(getJsonOrThrow<Partial<PublicSettings>>(`/api/public/settings?locale=${locale}`), null);
   if (!data) return EMPTY_SETTINGS;
   const merged = { ...EMPTY_SETTINGS };
   for (const key of Object.keys(EMPTY_SETTINGS) as (keyof PublicSettings)[]) {
@@ -70,36 +130,35 @@ export async function getSettings(locale: Locale): Promise<PublicSettings> {
   return merged;
 }
 
-export async function getServices(locale: Locale): Promise<PublicService[]> {
+async function cachedServices(locale: Locale): Promise<PublicService[]> {
   "use cache";
   cacheLife(LIFE);
   cacheTag("services");
   return getItems<PublicService>(`/api/public/services?locale=${locale}`);
 }
 
-export async function getTeam(locale: Locale): Promise<PublicTeamMember[]> {
+async function cachedTeam(locale: Locale): Promise<PublicTeamMember[]> {
   "use cache";
   cacheLife(LIFE);
   cacheTag("team");
   return getItems<PublicTeamMember>(`/api/public/team?locale=${locale}`);
 }
 
-export async function getTestimonials(locale: Locale): Promise<PublicTestimonial[]> {
+async function cachedTestimonials(locale: Locale): Promise<PublicTestimonial[]> {
   "use cache";
   cacheLife(LIFE);
   cacheTag("testimonials");
   return getItems<PublicTestimonial>(`/api/public/testimonials?locale=${locale}`);
 }
 
-/** Approved visitor reviews, newest first (at most 30). Shown as written, so no locale. */
-export async function getReviews(): Promise<PublicReview[]> {
+async function cachedReviews(): Promise<PublicReview[]> {
   "use cache";
   cacheLife(LIFE);
   cacheTag("reviews");
   return getItems<PublicReview>("/api/public/reviews");
 }
 
-export async function getSlides(locale: Locale): Promise<PublicSlide[]> {
+async function cachedSlides(locale: Locale): Promise<PublicSlide[]> {
   "use cache";
   cacheLife(LIFE);
   cacheTag("slides");
@@ -107,8 +166,7 @@ export async function getSlides(locale: Locale): Promise<PublicSlide[]> {
   return slides.map((s) => ({ ...s, cta: s.cta && isSafeLink(s.cta.href) ? s.cta : null }));
 }
 
-/** Published projects, newest first, mapped for the website components. */
-export async function getProjects(locale: Locale): Promise<Project[]> {
+async function cachedProjects(locale: Locale): Promise<Project[]> {
   "use cache";
   cacheLife(LIFE);
   cacheTag("projects");
@@ -118,12 +176,15 @@ export async function getProjects(locale: Locale): Promise<Project[]> {
 export type ProjectWithSeo = ProjectDetail & { seo?: PublicSeo };
 
 /** One published project: `null` when it doesn't exist, `undefined` when the API failed. */
-export async function getProject(slug: string, locale: Locale): Promise<ProjectWithSeo | null | undefined> {
+export const getProject = (slug: string, locale: Locale) =>
+  orFallback<ProjectWithSeo | null | undefined>(cachedProject(slug, locale), undefined);
+
+async function cachedProject(slug: string, locale: Locale): Promise<ProjectWithSeo | null | undefined> {
   "use cache";
   cacheLife(LIFE);
   cacheTag("projects", `project:${slug}`);
   if (!SLUG_RE.test(slug)) return null;
-  return getJson<ProjectWithSeo>(`/api/public/projects/${slug}?locale=${locale}`);
+  return orBuildFallback<ProjectWithSeo | null | undefined>(getJsonOrThrow(`/api/public/projects/${slug}?locale=${locale}`), undefined);
 }
 
 export type PageWithSeo = PublicPage & { seo?: PublicSeo };
@@ -139,47 +200,46 @@ export async function getPage(slug: string, locale: Locale): Promise<PageWithSeo
   cacheLife(LIFE);
   cacheTag("pages", `page:${slug}`);
   if (!SLUG_RE.test(slug)) return null;
-  const page = await getJson<PageWithSeo>(`/api/public/pages/${slug}?locale=${locale}`);
-  if (page === undefined) throw new Error("The content server can't be reached.");
-  return page;
+  return getJsonOrThrow<PageWithSeo>(`/api/public/pages/${slug}?locale=${locale}`);
 }
 
 /**
  * `getPage` for the page route: `undefined` when the API failed and no copy exists yet.
  * `cache` shares one read between generateMetadata and the page in the same request.
  */
-export const fetchPage = cache(async function fetchPage(slug: string, locale: Locale): Promise<PageWithSeo | null | undefined> {
-  try {
-    return await getPage(slug, locale);
-  } catch {
-    return undefined;
-  }
+export const fetchPage = cache(function fetchPage(slug: string, locale: Locale): Promise<PageWithSeo | null | undefined> {
+  return orFallback<PageWithSeo | null | undefined>(getPage(slug, locale), undefined);
 });
 
-/** Search fields of a page record (the fixed pages have one too: home, services, projects…). */
-export async function getPageSeo(slug: string, locale: Locale): Promise<PublicSeo | null> {
+/**
+ * Search fields of a page record (the fixed pages have one too: home, services, projects…).
+ * A separate entry from `getPage`: metadata is built ahead (see BUILDING) while page content is
+ * read at request time, and a build-time fallback must never stand in for the page itself.
+ */
+export const getPageSeo = (slug: string, locale: Locale) => orFallback(cachedPageSeo(slug, locale), null);
+
+async function cachedPageSeo(slug: string, locale: Locale): Promise<PublicSeo | null> {
   "use cache";
   cacheLife(LIFE);
   cacheTag("pages", `page:${slug}`);
   if (!SLUG_RE.test(slug)) return null;
-  const page = await getJson<PageWithSeo>(`/api/public/pages/${slug}?locale=${locale}`);
+  const page = await orBuildFallback(getJsonOrThrow<PageWithSeo>(`/api/public/pages/${slug}?locale=${locale}`), null);
   return page?.seo ?? null;
 }
 
-export async function getNavigation(locale: Locale): Promise<Menus | null> {
+async function cachedNavigation(locale: Locale): Promise<Menus | null> {
   "use cache";
   cacheLife(LIFE);
   cacheTag("navigation");
-  const data = await getJson<Menus>(`/api/public/navigation?locale=${locale}`);
+  const data = await orBuildFallback(getJsonOrThrow<Menus>(`/api/public/navigation?locale=${locale}`), null);
   if (!data || !Array.isArray(data.header) || !Array.isArray(data.footer)) return null;
   return { header: data.header.filter((l) => isSafeLink(l.href)), footer: data.footer.filter((l) => isSafeLink(l.href)) };
 }
 
-/** Every indexable published address; `undefined` when the API failed. */
-export async function getSitemap(): Promise<SitemapEntry[] | undefined> {
+async function cachedSitemap(): Promise<SitemapEntry[] | undefined> {
   "use cache";
   cacheLife(LIFE);
   cacheTag("sitemap", "pages", "projects");
-  const data = await getJson<{ items?: SitemapEntry[] }>("/api/public/sitemap");
+  const data = await orBuildFallback(getJsonOrThrow<{ items?: SitemapEntry[] }>("/api/public/sitemap"), null);
   return Array.isArray(data?.items) ? data.items : undefined;
 }

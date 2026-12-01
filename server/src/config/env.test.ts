@@ -15,8 +15,13 @@ const cloudflare = {
   CLOUDFLARE_IMAGES_ACCOUNT_HASH: "AbCdEf123456",
 };
 
-/** Production also needs the website's refresh secret. */
-const site = { REVALIDATE_SECRET: "r".repeat(32) };
+/** Production also needs the website's refresh secret, https addresses and a stated mail transport. */
+const site = {
+  REVALIDATE_SECRET: "r".repeat(32),
+  CORS_ORIGINS: "https://www.manidevelopment.ge",
+  PUBLIC_SITE_URL: "https://www.manidevelopment.ge",
+  MAIL_TRANSPORT: "none",
+};
 
 function problemsOf(source: Record<string, string | undefined>): string[] {
   try {
@@ -156,6 +161,27 @@ describe("loadConfig", () => {
     expect(config.trustProxyHops).toBe(2);
     expect(config.port).toBe(10000);
   });
+
+  it("refuses TRUST_PROXY_HOPS=0 in production, where a proxy is always in front", () => {
+    const problems = problemsOf({ ...valid, ...cloudflare, ...site, NODE_ENV: "production", TRUST_PROXY_HOPS: "0" });
+
+    expect(problems).toEqual(["TRUST_PROXY_HOPS must be at least 1 in production (the app always runs behind a proxy)"]);
+  });
+
+  it.each([
+    { PUBLIC_SITE_URL: "http://www.manidevelopment.ge" },
+    { CORS_ORIGINS: "https://www.manidevelopment.ge, http://staging.manidevelopment.ge" },
+  ])("refuses a plain http:// address in production (%o)", (override) => {
+    const problems = problemsOf({ ...valid, ...cloudflare, ...site, ...override, NODE_ENV: "production", TRUST_PROXY_HOPS: "1" });
+
+    expect(problems).toEqual(["PUBLIC_SITE_URL and CORS_ORIGINS must use https:// in production"]);
+  });
+
+  it("requires MAIL_TRANSPORT to be stated in production, so email can't be off by accident", () => {
+    const problems = problemsOf({ ...valid, ...cloudflare, ...site, MAIL_TRANSPORT: undefined, NODE_ENV: "production", TRUST_PROXY_HOPS: "1" });
+
+    expect(problems).toEqual(["MAIL_TRANSPORT is required in production (smtp, or none to send no email)"]);
+  });
 });
 
 describe("website refresh", () => {
@@ -197,7 +223,7 @@ describe("media storage", () => {
   });
 
   it("refuses local photo storage in production", () => {
-    expect(problemsOf({ ...valid, NODE_ENV: "production", TRUST_PROXY_HOPS: "1" })[0]).toMatch(/MEDIA_PROVIDER/);
+    expect(problemsOf({ ...valid, ...site, NODE_ENV: "production", TRUST_PROXY_HOPS: "1" })[0]).toMatch(/MEDIA_PROVIDER/);
   });
 });
 

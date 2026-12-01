@@ -47,14 +47,15 @@ describe("console mailer (development only)", () => {
 });
 
 describe("disabled mailer (no transport yet)", () => {
-  it("logs the recipient and subject but never the body", async () => {
+  it("logs the recipient but never the subject or body (an inquiry's subject is visitor text)", async () => {
     const { lines, logger } = captureLogger();
     const mailer = createDisabledMailer(logger);
 
     await mailer.send(message);
 
     const output = lines.join("");
-    expect(output).toContain("Reset your password");
+    expect(output).toContain(message.to);
+    expect(output).not.toContain("Reset your password");
     expect(output).not.toContain("SECRET");
   });
 });

@@ -23,7 +23,14 @@ function toAppError(error: unknown): AppError | undefined {
   }
   const type = (error as BodyParserError | undefined)?.type;
   const known = type ? BODY_PARSER_ERRORS[type] : undefined;
-  return known ? new AppError(known.status, known.code, known.message) : undefined;
+  if (known) return new AppError(known.status, known.code, known.message);
+  // Express marks client mistakes it finds itself with a 4xx status, e.g. a broken %-escape in the
+  // address (URIError, 400). Those are the caller's fault, not a server failure.
+  const status = (error as BodyParserError | undefined)?.status;
+  if (typeof status === "number" && status >= 400 && status < 500) {
+    return new AppError(status, "BAD_REQUEST", "The request is not valid.");
+  }
+  return undefined;
 }
 
 /**

@@ -1,7 +1,7 @@
 // Run with `npm test`.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createResolver } from "./public-resolve.ts";
+import { PAUSE_AFTER_FAILURE_MS, createResolver } from "./public-resolve.ts";
 
 /** A fake API that gives `answers` in turn (then repeats the last), and a clock the test moves. */
 function setup(answers: object[]) {
@@ -33,5 +33,27 @@ describe("createResolver", () => {
     await t.resolve("/old");
     t.tick(3_000);
     assert.deepEqual(await t.resolve("/old"), { kind: "redirect", to: "/new" });
+  });
+
+  it("after a failure, answers null at once for a few seconds, then asks the API again", async () => {
+    let clock = 0;
+    let calls = 0;
+    let down = true;
+    const fetchImpl = (async () => {
+      calls++;
+      if (down) throw new TypeError("fetch failed");
+      return Response.json({ kind: "page" });
+    }) as typeof fetch;
+    const resolve = createResolver("http://api.test", fetchImpl, () => clock);
+
+    assert.equal(await resolve("/a"), null);
+    clock += 1_000;
+    assert.equal(await resolve("/b"), null);
+    assert.equal(calls, 1, "no second wait while the API is known to be down");
+
+    down = false;
+    clock += PAUSE_AFTER_FAILURE_MS;
+    assert.deepEqual(await resolve("/a"), { kind: "page" });
+    assert.equal(calls, 2);
   });
 });

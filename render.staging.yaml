@@ -28,7 +28,8 @@ services:
     preDeployCommand: npx prisma migrate deploy
     startCommand: npm start
     healthCheckPath: /api/health/ready
-    autoDeployTrigger: commit
+    # Deploy only after the branch's GitHub checks pass; a commit that starts no check needs "Manual Deploy".
+    autoDeployTrigger: checksPass
     domains:
       - api-staging.manidevelopment.ge
     envVars:
@@ -58,8 +59,9 @@ services:
         sync: false
       - key: CLOUDFLARE_IMAGES_ACCOUNT_HASH
         sync: false
-      # Email is off on staging for now: the API only logs that an email would be sent.
-      # Contact-form inquiries still reach the admin inbox; reset a password with
+      # Email is off on staging for now. Contact-form inquiries still reach the admin inbox; their
+      # notification emails wait in the queue and all go out once email is switched on (delete test
+      # inquiries first if those emails aren't wanted). Password-reset emails are only logged; reset with
       # `npm run admin:set-password` in the Render Shell. To send real email, change this to
       # `smtp` and add SMTP_USER (info@manidevelopment.ge) and SMTP_APP_PASSWORD (sync: false).
       - key: MAIL_TRANSPORT

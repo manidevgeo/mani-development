@@ -11,7 +11,9 @@ const ROOT = "_root";
  * Codes (not sentences) let the frontend show its own translated messages.
  */
 export function toFieldErrors(error: z.ZodError): FieldErrors {
-  const fieldErrors: FieldErrors = {};
+  // No prototype: an unknown field named "constructor" or "__proto__" must get its own entry
+  // instead of finding the inherited member.
+  const fieldErrors = Object.create(null) as FieldErrors;
   const add = (path: string, issue: FieldIssue) => {
     (fieldErrors[path] ??= []).push(issue);
   };

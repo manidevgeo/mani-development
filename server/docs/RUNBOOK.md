@@ -188,3 +188,9 @@ Add the URL-prefix property `https://www.manidevelopment.ge/`, choose "HTML tag"
 Only if spam arrives despite the hidden trap field and rate limits (5 per hour, 20 per day per address).
 Cloudflare → Turnstile → add the site → put the **site key** in Vercel (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`)
 and the **secret key** in Render (`TURNSTILE_SECRET_KEY`).
+
+**Order matters.** The API refuses every form without a valid token once the secret is set, and the
+website only shows the check if its key was there at build time. So:
+1. Vercel: add the site key, then **redeploy** the website and confirm the check appears on Contact.
+2. Only then Render: add the secret key (the API restarts).
+3. Send a test message. To switch Turnstile off again, go in reverse: remove the Render secret first.
