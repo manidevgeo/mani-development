@@ -110,7 +110,7 @@ Set-Cookie: __Host-sid=<token>; Path=/; Secure; HttpOnly; SameSite=Strict; Max-A
 
 | Control | Setting |
 |---|---|
-| Per-IP limit on login | 10 **failed** attempts / 15 min → `429` with `Retry-After`. Successful sign-ins don't count; wrong current passwords on `POST /api/auth/password` do (as built) |
+| Per-IP limit on login | 5 **failed** attempts / 15 min → `429` with `Retry-After` (below the 10-failure account lock, so one address alone can't lock the admin out; changed 2026-12-01, audit SEC-02). Successful sign-ins don't count; wrong current passwords on `POST /api/auth/password` do (as built) |
 | Per-account lock | After 10 consecutive failures, `lockedUntil = now + 15 min`; reset on success |
 | Response on lock | Same generic `401 INVALID_CREDENTIALS` as a wrong password, so attackers can't confirm the account exists. The real reason goes to the activity log (`auth` kind) |
 | Timing | If the email doesn't exist, still verify against a fixed dummy Argon2id hash, so response time doesn't reveal valid emails |
@@ -229,7 +229,7 @@ Set-Cookie: __Host-sid=<token>; Path=/; Secure; HttpOnly; SameSite=Strict; Max-A
 
 | Route | Limit (PROPOSED) | Key |
 |---|---|---|
-| `POST /api/auth/login` | 10 / 15 min | client IP |
+| `POST /api/auth/login` | 5 failed / 15 min | client IP |
 | `POST /api/auth/password-reset/request` | 3 / hour per IP **and** 3 / hour per email | client IP; normalized email |
 | `POST /api/auth/password-reset/confirm` | 10 / hour | client IP |
 | `POST /api/public/inquiries` | 5 / hour and 20 / day | client IP |

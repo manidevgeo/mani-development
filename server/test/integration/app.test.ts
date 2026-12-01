@@ -119,6 +119,59 @@ describe("error envelope", () => {
     expect(res.body.error.code).toBe("PAYLOAD_TOO_LARGE");
   });
 
+  it("gives admin saves room for long texts in three languages (up to 1 MB)", async () => {
+    const res = await request(app)
+      .post("/api/admin/does-not-exist")
+      .set("Origin", ALLOWED_ORIGIN)
+      .set("Content-Type", "application/json")
+      .send(JSON.stringify({ text: "ა".repeat(100_000) })); // about 300 kB
+
+    // Parsed, then refused by the sign-in guard, not by the size limit.
+    expect(res.status).toBe(401);
+  });
+
+  it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
+    "answers an unknown field named %s with 400, like any other unknown field",
+    async (key) => {
+      const res = await request(app)
+        .post("/api/auth/login")
+        .set("Origin", ALLOWED_ORIGIN)
+        .set("Content-Type", "application/json")
+        .send(`{"email":"a@b.ge","password":"x","${key}":1}`);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("VALIDATION_FAILED");
+      expect(res.body.error.details.fieldErrors[key]).toEqual([{ code: "unrecognized_key" }]);
+    },
+  );
+
+  it("answers a broken %-escape in the address with 400, not 500", async () => {
+    const res = await request(app).get("/api/public/pages/%E0%A4%A");
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("BAD_REQUEST");
+  });
+
+  it.each(["/api/public/projects/%00?locale=en", "/api/public/resolve?path=/a%00b"])(
+    "refuses a NUL character in the address (%s) with 400",
+    async (path) => {
+      const res = await request(app).get(path);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("BAD_REQUEST");
+    },
+  );
+
+  it("refuses a NUL character in a JSON body with 400 (PostgreSQL can't store it)", async () => {
+    const res = await request(app)
+      .post("/api/public/inquiries")
+      .set("Content-Type", "application/json")
+      .send({ name: "Nino\u0000", email: "nino@example.test", subject: "Hello there", message: "A message long enough." });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("BAD_REQUEST");
+  });
+
   it("answers a non-JSON body on an unsafe method with 415 UNSUPPORTED_MEDIA_TYPE", async () => {
     const res = await request(app).post("/api/does-not-exist").set("Content-Type", "text/plain").send("hello");
 

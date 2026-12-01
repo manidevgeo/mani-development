@@ -8,6 +8,8 @@ import { AppError } from "../../lib/errors.js";
 import { parse } from "../../lib/validate.js";
 import {
   assertReadyImages,
+  assertSameItems,
+  fieldError,
   fromDate,
   isoDate,
   isUniqueViolation,
@@ -17,6 +19,7 @@ import {
   slugField,
   slugTaken,
   toDate,
+  writePositions,
 } from "../content/fields.js";
 import { projectPath, recordAddressChange } from "../content/redirects.js";
 import { adminSeo, publicSeo, seoColumns, seoInput } from "../content/seo.js";
@@ -254,15 +257,16 @@ export function adminProjectRoutes({ config, prisma }: { config: Config; prisma:
 
   router.put("/order", async (req, res) => {
     const { ids } = parse(orderInput, req.body);
-    const existing = await prisma.project.findMany({ select: { id: true } });
-    const wanted = new Set(ids);
-    // A partial list would leave two projects on the same place; usually it means another tab changed the list.
-    if (existing.length !== ids.length || existing.some((p) => !wanted.has(p.id))) {
-      throw new AppError(400, "VALIDATION_ERROR", "The order must list every project exactly once.", {
-        fieldErrors: { ids: [{ code: "mismatch" }] },
-      });
-    }
-    await prisma.$transaction(ids.map((id, position) => prisma.project.update({ where: { id }, data: { position } })));
+    // Checked and written in one transaction: a partial or stale list (another tab changed it)
+    // answers 409 like the other lists, and a project deleted meanwhile can't cause a 500.
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.project.findMany({ select: { id: true } });
+      assertSameItems(
+        existing.map((p) => p.id),
+        ids,
+      );
+      await writePositions(ids, (id, position) => tx.project.update({ where: { id }, data: { position } }));
+    });
     await recordActivity(prisma, { kind: "project", message: "Project order changed", actorId: req.session!.user.id });
     const projects = await prisma.project.findMany({ include: withMedia, orderBy: listOrder });
     res.json({ items: projects.map((p) => toAdminProject(p, config)) });
@@ -337,13 +341,18 @@ export function adminProjectRoutes({ config, prisma }: { config: Config; prisma:
     if (!existing) throw notFound();
     const status = body.status ? projectStatus.fromApi(body.status)! : existing.status;
     const completed = status === "completed";
+    const today = toDate(new Date().toISOString().slice(0, 10));
+    // Completing now sets today as the completion date, which can't be before the start date.
+    if (completed && !existing.completionDate && today < existing.startDate) {
+      throw fieldError("status", "before_start");
+    }
     const project = await prisma.project.update({
       where: { id },
       data: {
         status,
         // A completed project is at 100% and has a completion date (the form's rules).
         progress: completed ? 100 : (body.progress ?? existing.progress),
-        ...(completed && !existing.completionDate ? { completionDate: toDate(new Date().toISOString().slice(0, 10)) } : {}),
+        ...(completed && !existing.completionDate ? { completionDate: today } : {}),
         ...(body.featured !== undefined ? { featured: body.featured } : {}),
         ...(body.isPublished !== undefined
           ? { isPublished: body.isPublished, publishedAt: body.isPublished ? (existing.publishedAt ?? new Date()) : null }

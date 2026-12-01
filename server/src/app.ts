@@ -13,6 +13,8 @@ import type { Database } from "./lib/db.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { notFound } from "./middleware/not-found.js";
 import { originCheck } from "./middleware/origin-check.js";
+import { rejectNul } from "./middleware/reject-nul.js";
+import { setActivityErrorLogger } from "./lib/activity.js";
 import { createRateLimiters, DEFAULT_RATE_LIMITS, type RateLimits } from "./middleware/rate-limits.js";
 import { requestContext } from "./middleware/request-context.js";
 import { requireAdmin } from "./middleware/require-admin.js";
@@ -102,6 +104,7 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
     tasks: tasks ?? createBackgroundTasks(logger),
   });
 
+  setActivityErrorLogger(logger);
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxyHops);
 
@@ -122,7 +125,12 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
     }),
   );
   app.use(requireJsonBody);
-  app.use(express.json({ limit: "100kb", strict: true }));
+  // Admin saves may carry long texts in three languages (Georgian is 3 bytes a character), so they
+  // get more room than the public forms.
+  const smallJson = express.json({ limit: "100kb", strict: true });
+  const adminJson = express.json({ limit: "1mb", strict: true });
+  app.use((req, res, next) => (req.path.startsWith("/api/admin/") ? adminJson : smallJson)(req, res, next));
+  app.use(rejectNul);
 
   app.use("/api/health", healthRoutes(db));
 

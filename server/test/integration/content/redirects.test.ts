@@ -129,10 +129,30 @@ describe("admin redirects", () => {
       { fromPath: "/x", toPath: "/x" },
       { fromPath: "/x", toPath: "https://evil.example.com" },
       { fromPath: "/x", toPath: "//evil.example.com" },
+      { fromPath: "/x", toPath: "/\\evil.example.com" },
     ];
     for (const body of cases) {
       expect((await api(app, "post", "/api/admin/redirects", cookie, body)).status).toBe(400);
     }
+  });
+
+  it("refuses a target that redirects on, so two redirects can never loop", async () => {
+    expect((await api(app, "post", "/api/admin/redirects", cookie, { fromPath: "/a", toPath: "/b" })).status).toBe(201);
+
+    const loop = await api(app, "post", "/api/admin/redirects", cookie, { fromPath: "/b", toPath: "/a" });
+
+    expect(loop.status).toBe(400);
+    expect(loop.body.error.details.fieldErrors.toPath).toEqual([{ code: "redirects_on" }]);
+    expect(await resolve("/a")).toEqual({ kind: "redirect", to: "/b" });
+  });
+
+  it("points older redirects straight at the new target instead of chaining", async () => {
+    await api(app, "post", "/api/admin/redirects", cookie, { fromPath: "/old", toPath: "/middle" });
+
+    expect((await api(app, "post", "/api/admin/redirects", cookie, { fromPath: "/middle", toPath: "/about" })).status).toBe(201);
+
+    expect(await resolve("/old")).toEqual({ kind: "redirect", to: "/about" });
+    expect(await resolve("/middle")).toEqual({ kind: "redirect", to: "/about" });
   });
 });
 

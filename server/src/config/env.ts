@@ -88,6 +88,21 @@ function environmentProblems(source: Record<string, string | undefined>): string
   if (source.NODE_ENV === "production" && source.TRUST_PROXY_HOPS === undefined) {
     problems.push("TRUST_PROXY_HOPS is required in production (number of proxies in front of the app)");
   }
+  // 0 behind Render's proxy would make every visitor share the proxy's address, so one person
+  // could use up the contact form and sign-in limits for everyone.
+  if (source.NODE_ENV === "production" && source.TRUST_PROXY_HOPS === "0") {
+    problems.push("TRUST_PROXY_HOPS must be at least 1 in production (the app always runs behind a proxy)");
+  }
+  if (source.NODE_ENV === "production") {
+    const addresses = [source.PUBLIC_SITE_URL ?? "", ...(source.CORS_ORIGINS ?? "").split(",")]
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (addresses.some((value) => !value.startsWith("https://"))) problems.push("PUBLIC_SITE_URL and CORS_ORIGINS must use https:// in production");
+    // Say it on purpose: an unset value would silently send no email at all.
+    if (source.MAIL_TRANSPORT === undefined) {
+      problems.push("MAIL_TRANSPORT is required in production (smtp, or none to send no email)");
+    }
+  }
   if (source.MEDIA_PROVIDER === "cloudflare") {
     for (const name of ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_IMAGES_API_TOKEN", "CLOUDFLARE_IMAGES_ACCOUNT_HASH"]) {
       if (!source[name]) problems.push(`${name} is required when MEDIA_PROVIDER=cloudflare`);

@@ -111,6 +111,16 @@ describe("PATCH /api/admin/projects/:id", () => {
     expect(done.body).toMatchObject({ status: "completed", progress: 100, completionDate: expect.any(String) });
   });
 
+  it("refuses to complete a project that hasn't started yet, with a field error instead of a 500", async () => {
+    const future = projectInput(imageId, { startDate: "2099-01-01", estimatedCompletion: "2099-12-31" });
+    const created = (await api(app, "post", "/api/admin/projects", cookie, future)).body;
+
+    const done = await api(app, "patch", `/api/admin/projects/${created.id}`, cookie, { status: "completed" });
+
+    expect(done.status).toBe(400);
+    expect(done.body.error.details.fieldErrors.status).toEqual([{ code: "before_start" }]);
+  });
+
   it("refuses an empty body and unknown fields", async () => {
     const created = (await api(app, "post", "/api/admin/projects", cookie, projectInput(imageId))).body;
     expect((await api(app, "patch", `/api/admin/projects/${created.id}`, cookie, {})).status).toBe(400);

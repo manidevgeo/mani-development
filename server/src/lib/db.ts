@@ -15,6 +15,9 @@ export function createDatabase(databaseUrl: string): Database {
     max: 10,
     // Give up on a connection attempt that hangs, so a stuck database can't pile up sockets.
     connectionTimeoutMillis: 5_000,
+    // A stuck query or a transaction left open can't hold one of the 10 connections forever.
+    statement_timeout: 15_000,
+    idle_in_transaction_session_timeout: 30_000,
   });
   const prisma = new PrismaClient({ adapter });
 

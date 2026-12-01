@@ -25,22 +25,27 @@ export const RESOLVE_API_BASE = (process.env.API_INTERNAL_URL || process.env.NEX
 const TTL_MS = 2_500;
 const MAX_ENTRIES = 1000;
 const TIMEOUT_MS = 1500;
+/** After a failed lookup, skip the API for this long, so an outage doesn't add 1.5 s to every visit. */
+export const PAUSE_AFTER_FAILURE_MS = 5_000;
 
 type Entry = { value: Resolution; expires: number };
 
 /**
  * A resolver with a few-seconds in-memory cache (hits and misses alike). Returns `null` when the
  * API can't answer (unreachable, slow, error status, unexpected body): the caller then lets the
- * request through, and the page decides (fail open). Failures are not cached.
+ * request through, and the page decides (fail open). Failures are not cached per address, but
+ * after one the resolver answers `null` at once for a few seconds instead of waiting again.
  */
 export function createResolver(apiBase: string, fetchImpl: typeof fetch = fetch, now: () => number = Date.now) {
   const cache = new Map<string, Entry>();
+  let pausedUntil = 0;
 
   return async function resolve(path: string): Promise<Resolution | null> {
     const t = now();
     const hit = cache.get(path);
     if (hit && hit.expires > t) return hit.value;
     if (hit) cache.delete(path);
+    if (t < pausedUntil) return null;
 
     let value: Resolution | null = null;
     try {
@@ -52,7 +57,10 @@ export function createResolver(apiBase: string, fetchImpl: typeof fetch = fetch,
     } catch {
       value = null;
     }
-    if (!value) return null;
+    if (!value) {
+      pausedUntil = t + PAUSE_AFTER_FAILURE_MS;
+      return null;
+    }
 
     if (cache.size >= MAX_ENTRIES) {
       // Oldest first (Map keeps insertion order).

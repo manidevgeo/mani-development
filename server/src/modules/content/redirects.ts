@@ -17,7 +17,8 @@ export const sitePath = z
   .string()
   .trim()
   .max(300)
-  .regex(/^\/(?!\/)[^\s?#]*$/, "invalid_path")
+  // No backslash either: browsers read "/\host" as "//host", another site.
+  .regex(/^\/(?!\/)[^\s?#\\]*$/, "invalid_path")
   .refine((p) => !p.includes("//"), { message: "invalid_path" })
   .transform((p) => (p.length > 1 ? p.replace(/\/+$/, "") : p));
 
@@ -138,8 +139,17 @@ export function adminRedirectRoutes({ prisma }: { prisma: PrismaClient }) {
     const input = parse(redirectInput, req.body);
     if (input.fromPath === input.toPath) throw fieldError("toPath", "same_as_from");
     if (await liveKind(prisma, input.fromPath)) throw fieldError("fromPath", "live_address");
+    // The target must be where visitors end up: if it redirects on, the two would chain or loop.
+    if (await prisma.redirect.findUnique({ where: { fromPath: input.toPath }, select: { id: true } })) {
+      throw fieldError("toPath", "redirects_on");
+    }
     try {
-      const created = await prisma.redirect.create({ data: input });
+      const created = await prisma.$transaction(async (tx) => {
+        // Redirects that led to the old address now lead straight to the new one (no chains),
+        // as recordAddressChange does after a rename.
+        await tx.redirect.updateMany({ where: { toPath: input.fromPath }, data: { toPath: input.toPath } });
+        return tx.redirect.create({ data: input });
+      });
       await recordActivity(prisma, { kind: "redirect", message: `Redirect added: ${input.fromPath} → ${input.toPath}`, actorId: actor(req) });
       res.status(201).json(toRedirect(created));
     } catch (error) {

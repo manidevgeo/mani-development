@@ -27,7 +27,9 @@ export type RateLimits = {
 const MINUTE = 60_000;
 
 export const DEFAULT_RATE_LIMITS: RateLimits = {
-  login: { limit: 10, windowMs: 15 * MINUTE },
+  // Below the account lock (10 failures, modules/auth/auth.service.ts), so one address alone can
+  // never lock the admin out.
+  login: { limit: 5, windowMs: 15 * MINUTE },
   resetRequestPerIp: { limit: 3, windowMs: 60 * MINUTE },
   resetRequestPerEmail: { limit: 3, windowMs: 60 * MINUTE },
   resetConfirm: { limit: 10, windowMs: 60 * MINUTE },

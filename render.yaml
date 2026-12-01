@@ -23,7 +23,10 @@ services:
     preDeployCommand: npx prisma migrate deploy
     startCommand: npm start
     healthCheckPath: /api/health/ready
-    autoDeployTrigger: commit
+    # Deploy only after the branch's GitHub checks pass (server-ci, client-ci), so a red commit never
+    # goes live (docs/TESTING_STRATEGY.md §7). A commit that starts no check (e.g. only docs) is not
+    # deployed either; use "Manual Deploy" in Render for those.
+    autoDeployTrigger: checksPass
     domains:
       - api.manidevelopment.ge
     envVars:

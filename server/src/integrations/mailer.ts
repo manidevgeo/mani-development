@@ -34,7 +34,8 @@ export function createDisabledMailer(logger: Logger): Mailer {
   return {
     async send(message) {
       assertSafeHeaders(message);
-      logger.warn({ to: message.to, subject: message.subject }, "email not sent: no mail transport configured");
+      // Not the subject: for an inquiry it holds what the visitor typed.
+      logger.warn({ to: message.to }, "email not sent: no mail transport configured");
     },
   };
 }

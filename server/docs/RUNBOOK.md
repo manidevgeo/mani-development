@@ -60,6 +60,7 @@ Both addresses must be on `manidevelopment.ge`: Safari refuses the sign-in cooki
    | `NEXT_PUBLIC_API_URL` | `https://api.manidevelopment.ge` |
    | `NEXT_PUBLIC_SITE_URL` | `https://www.manidevelopment.ge` |
    | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | only if Turnstile is used (§6.3) |
+   | `NEXT_PUBLIC_CF_ANALYTICS_TOKEN` | Cloudflare → Web Analytics → the site's token (the `token` in its snippet); unset = no visit counting |
    | `REVALIDATE_SECRET` | the same value as the API's (§2.2); without it admin changes take about a minute to show |
    Staging only: `SITE_NOINDEX=1` (keeps it out of Google).
    The API must not sit behind a caching proxy: right after a save the website reads the API again and
@@ -187,3 +188,9 @@ Add the URL-prefix property `https://www.manidevelopment.ge/`, choose "HTML tag"
 Only if spam arrives despite the hidden trap field and rate limits (5 per hour, 20 per day per address).
 Cloudflare → Turnstile → add the site → put the **site key** in Vercel (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`)
 and the **secret key** in Render (`TURNSTILE_SECRET_KEY`).
+
+**Order matters.** The API refuses every form without a valid token once the secret is set, and the
+website only shows the check if its key was there at build time. So:
+1. Vercel: add the site key, then **redeploy** the website and confirm the check appears on Contact.
+2. Only then Render: add the secret key (the API restarts).
+3. Send a test message. To switch Turnstile off again, go in reverse: remove the Render secret first.

@@ -28,7 +28,7 @@ try {
 
 const logger = createLogger(config.logLevel);
 if (config.mailTransport === "none") {
-  logger.warn("MAIL_TRANSPORT=none: password-reset and notice emails are logged, not sent");
+  logger.warn("MAIL_TRANSPORT=none: password-reset emails are logged, not sent; notice emails wait in the queue");
 }
 const db = createDatabase(config.databaseUrl);
 const tasks = createBackgroundTasks(logger);
@@ -55,7 +55,12 @@ const stopTokenCleanup = startTokenCleanup({
   clock: systemClock,
   sessionIdleMinutes: config.sessionIdleMinutes,
 });
-const stopEmailOutbox = startEmailOutbox({ prisma: db.prisma, mailer, clock: systemClock, logger, config });
+// With no mail transport the queue is left alone: queued emails stay pending and go out once
+// MAIL_TRANSPORT=smtp is set, instead of being marked sent without leaving.
+const stopEmailOutbox =
+  config.mailTransport === "none"
+    ? async () => {}
+    : startEmailOutbox({ prisma: db.prisma, mailer, clock: systemClock, logger, config });
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
