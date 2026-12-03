@@ -5,7 +5,7 @@ import { api, ApiError, type MediaAsset } from "./api";
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"] as const;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
-type UploadTicket = { id: string; uploadUrl: string; uploadMethod: "raw" | "multipart" };
+type UploadTicket = { id: string; uploadUrl: string; uploadMethod: "raw" | "put" };
 
 async function dimensionsOf(file: File): Promise<{ width: number; height: number }> {
   const bitmap = await createImageBitmap(file);
@@ -17,7 +17,7 @@ async function dimensionsOf(file: File): Promise<{ width: number; height: number
 }
 
 /**
- * Uploads one image: the server hands out a one-time upload address (Cloudflare, or the API
+ * Uploads one image: the server hands out a short-lived upload address (the R2 bucket, or the API
  * itself in local development), the browser sends the file there, then tells the server it's done.
  */
 export async function uploadImage(file: File): Promise<MediaAsset> {
@@ -38,10 +38,14 @@ export async function uploadImage(file: File): Promise<MediaAsset> {
 
   let res: Response;
   try {
-    if (ticket.uploadMethod === "multipart") {
-      const form = new FormData();
-      form.append("file", file);
-      res = await fetch(ticket.uploadUrl, { method: "POST", body: form, credentials: "omit" });
+    if (ticket.uploadMethod === "put") {
+      // The address is signed for this exact type, so the Content-Type must match it.
+      res = await fetch(ticket.uploadUrl, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type },
+        credentials: "omit",
+      });
     } else {
       res = await fetch(ticket.uploadUrl, {
         method: "POST",

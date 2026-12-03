@@ -8,11 +8,13 @@ const valid = {
   PUBLIC_SITE_URL: "http://localhost:3000",
 };
 
-const cloudflare = {
-  MEDIA_PROVIDER: "cloudflare",
-  CLOUDFLARE_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
-  CLOUDFLARE_IMAGES_API_TOKEN: "test-token-0123456789abcdef",
-  CLOUDFLARE_IMAGES_ACCOUNT_HASH: "AbCdEf123456",
+const r2 = {
+  MEDIA_PROVIDER: "r2",
+  R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+  R2_ACCESS_KEY_ID: "0123456789abcdef0123456789abcdef",
+  R2_SECRET_ACCESS_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  R2_BUCKET: "mani-media",
+  R2_PUBLIC_URL: "https://media.manidevelopment.ge",
 };
 
 /** Production also needs the website's refresh secret, https addresses and a stated mail transport. */
@@ -61,7 +63,7 @@ describe("loadConfig", () => {
 
   it("uses a Secure __Host- cookie everywhere except development", () => {
     for (const NODE_ENV of ["test", "production"]) {
-      const config = loadConfig({ ...valid, ...cloudflare, ...site, NODE_ENV, TRUST_PROXY_HOPS: "1" });
+      const config = loadConfig({ ...valid, ...r2, ...site, NODE_ENV, TRUST_PROXY_HOPS: "1" });
 
       expect(config.sessionCookie).toEqual({ name: "__Host-sid", secure: true });
     }
@@ -156,14 +158,14 @@ describe("loadConfig", () => {
   });
 
   it("accepts a production environment with TRUST_PROXY_HOPS set", () => {
-    const config = loadConfig({ ...valid, ...cloudflare, ...site, NODE_ENV: "production", TRUST_PROXY_HOPS: "2", PORT: "10000" });
+    const config = loadConfig({ ...valid, ...r2, ...site, NODE_ENV: "production", TRUST_PROXY_HOPS: "2", PORT: "10000" });
 
     expect(config.trustProxyHops).toBe(2);
     expect(config.port).toBe(10000);
   });
 
   it("refuses TRUST_PROXY_HOPS=0 in production, where a proxy is always in front", () => {
-    const problems = problemsOf({ ...valid, ...cloudflare, ...site, NODE_ENV: "production", TRUST_PROXY_HOPS: "0" });
+    const problems = problemsOf({ ...valid, ...r2, ...site, NODE_ENV: "production", TRUST_PROXY_HOPS: "0" });
 
     expect(problems).toEqual(["TRUST_PROXY_HOPS must be at least 1 in production (the app always runs behind a proxy)"]);
   });
@@ -172,13 +174,13 @@ describe("loadConfig", () => {
     { PUBLIC_SITE_URL: "http://www.manidevelopment.ge" },
     { CORS_ORIGINS: "https://www.manidevelopment.ge, http://staging.manidevelopment.ge" },
   ])("refuses a plain http:// address in production (%o)", (override) => {
-    const problems = problemsOf({ ...valid, ...cloudflare, ...site, ...override, NODE_ENV: "production", TRUST_PROXY_HOPS: "1" });
+    const problems = problemsOf({ ...valid, ...r2, ...site, ...override, NODE_ENV: "production", TRUST_PROXY_HOPS: "1" });
 
     expect(problems).toEqual(["PUBLIC_SITE_URL and CORS_ORIGINS must use https:// in production"]);
   });
 
   it("requires MAIL_TRANSPORT to be stated in production, so email can't be off by accident", () => {
-    const problems = problemsOf({ ...valid, ...cloudflare, ...site, MAIL_TRANSPORT: undefined, NODE_ENV: "production", TRUST_PROXY_HOPS: "1" });
+    const problems = problemsOf({ ...valid, ...r2, ...site, MAIL_TRANSPORT: undefined, NODE_ENV: "production", TRUST_PROXY_HOPS: "1" });
 
     expect(problems).toEqual(["MAIL_TRANSPORT is required in production (smtp, or none to send no email)"]);
   });
@@ -199,27 +201,33 @@ describe("website refresh", () => {
   });
 
   it("requires REVALIDATE_SECRET in production", () => {
-    const prod = { ...valid, ...cloudflare, NODE_ENV: "production", TRUST_PROXY_HOPS: "1" };
+    const prod = { ...valid, ...r2, NODE_ENV: "production", TRUST_PROXY_HOPS: "1" };
     expect(problemsOf(prod)).toContain("REVALIDATE_SECRET is required in production (the website's instant refresh)");
   });
 });
 
 describe("media storage", () => {
-  it("uses Cloudflare Images when its three settings are given", () => {
-    expect(loadConfig({ ...valid, ...cloudflare }).media).toEqual({
-      provider: "cloudflare",
-      accountId: cloudflare.CLOUDFLARE_ACCOUNT_ID,
-      apiToken: cloudflare.CLOUDFLARE_IMAGES_API_TOKEN,
-      accountHash: cloudflare.CLOUDFLARE_IMAGES_ACCOUNT_HASH,
+  it("uses the R2 bucket when its settings are given", () => {
+    expect(loadConfig({ ...valid, ...r2 }).media).toEqual({
+      provider: "r2",
+      accountId: r2.R2_ACCOUNT_ID,
+      accessKeyId: r2.R2_ACCESS_KEY_ID,
+      secretAccessKey: r2.R2_SECRET_ACCESS_KEY,
+      bucket: r2.R2_BUCKET,
+      publicUrl: r2.R2_PUBLIC_URL,
     });
   });
 
-  it("names each missing Cloudflare setting", () => {
-    const problems = problemsOf({ ...valid, MEDIA_PROVIDER: "cloudflare" });
-    const all = problems.join(" | ");
-    expect(all).toMatch(/CLOUDFLARE_ACCOUNT_ID/);
-    expect(all).toMatch(/CLOUDFLARE_IMAGES_API_TOKEN/);
-    expect(all).toMatch(/CLOUDFLARE_IMAGES_ACCOUNT_HASH/);
+  it("names each missing R2 setting", () => {
+    const all = problemsOf({ ...valid, MEDIA_PROVIDER: "r2" }).join(" | ");
+    for (const name of ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET", "R2_PUBLIC_URL"]) {
+      expect(all).toContain(`${name} is required when MEDIA_PROVIDER=r2`);
+    }
+  });
+
+  it("wants the photos' public address on https in production", () => {
+    const prod = { ...valid, ...r2, ...site, NODE_ENV: "production", TRUST_PROXY_HOPS: "1", R2_PUBLIC_URL: "http://media.manidevelopment.ge" };
+    expect(problemsOf(prod)).toContain("R2_PUBLIC_URL must use https:// in production");
   });
 
   it("refuses local photo storage in production", () => {
@@ -242,7 +250,7 @@ describe("admin rate limit", () => {
   });
 
   it("refuses ADMIN_RATE_LIMIT in production, where the built-in limit protects the admin", () => {
-    const prod = { ...valid, ...cloudflare, ...site, NODE_ENV: "production", TRUST_PROXY_HOPS: "1", ADMIN_RATE_LIMIT: "100000" };
+    const prod = { ...valid, ...r2, ...site, NODE_ENV: "production", TRUST_PROXY_HOPS: "1", ADMIN_RATE_LIMIT: "100000" };
 
     expect(problemsOf(prod)).toContain("ADMIN_RATE_LIMIT is not allowed in production (it is for test stacks only)");
   });
