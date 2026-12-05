@@ -14,7 +14,6 @@ import { useLocale, useTranslation } from "@/i18n/client";
 import { track } from "@/lib/analytics";
 import { api, ApiError } from "@/lib/api";
 import type { PublicContactField, PublicContactSettings } from "@/lib/public-types";
-import { cx } from "@/lib/format";
 
 /**
  * The contact form (POST /api/public/inquiries, API_CONTRACTS §5). Its fields are the admin's
@@ -125,9 +124,8 @@ export function ContactForm({ fields: given, settings, preview }: Props) {
   const [projectSubject, setProjectSubject] = useState("");
   const form = useRef<HTMLFormElement>(null);
 
-  const turnstile = useTurnstile(locale);
-  const turnstileOn = turnstile.enabled && !preview;
-  const subjectField = fields.find((f) => f.key === "subject");
+  const { enabled: turnstileEnabled, token: turnstileToken, widgetRef, reset: resetTurnstile, onScriptLoad } = useTurnstile(locale);
+  const turnstileOn = turnstileEnabled && !preview;
 
   // Prefill the subject when arriving from a project page (?subject=...).
   useEffect(() => {
@@ -207,7 +205,7 @@ export function ContactForm({ fields: given, settings, preview }: Props) {
       preview.onSubmit();
       return;
     }
-    if (turnstileOn && !turnstile.token) {
+    if (turnstileOn && !turnstileToken) {
       setStatus("verify");
       return;
     }
@@ -232,12 +230,12 @@ export function ContactForm({ fields: given, settings, preview }: Props) {
           answers,
           locale,
           website,
-          ...(turnstile.token ? { turnstileToken: turnstile.token } : {}),
+          ...(turnstileToken ? { turnstileToken } : {}),
         },
       });
     } catch (error) {
       // A Turnstile token works once: get a fresh one for the next attempt.
-      turnstile.reset();
+      resetTurnstile();
       if (error instanceof ApiError && error.status === 400 && Object.keys(error.fieldErrors).length) {
         const rejected: Errors = {};
         for (const k of visibleKeys) if (error.fieldErrors[k]?.length) rejected[k] = true;
@@ -449,7 +447,7 @@ export function ContactForm({ fields: given, settings, preview }: Props) {
 
   return (
     <form ref={form} onSubmit={onSubmit} noValidate className="grid gap-5 sm:grid-cols-2" aria-describedby="form-note">
-      {turnstileOn && <Script src={TURNSTILE_SCRIPT_SRC} strategy="afterInteractive" onReady={turnstile.onScriptLoad} />}
+      {turnstileOn && <Script src={TURNSTILE_SCRIPT_SRC} strategy="afterInteractive" onReady={onScriptLoad} />}
       {problem && (
         <div role="alert" className="flex items-start gap-3 border border-danger/30 bg-danger-soft px-4 py-3 text-[0.9rem] text-danger sm:col-span-2">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -468,7 +466,7 @@ export function ContactForm({ fields: given, settings, preview }: Props) {
         </label>
       </div>
 
-      {turnstileOn && <div ref={turnstile.widgetRef} className="min-h-[65px] sm:col-span-2" />}
+      {turnstileOn && <div ref={widgetRef} className="min-h-[65px] sm:col-span-2" />}
 
       <div className="flex flex-col gap-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
         <p id="form-note" className="max-w-sm text-[0.8rem] text-muted">
