@@ -173,7 +173,7 @@ export function NavigationAdmin() {
                                     <IconButton label={`Move ${item.labelKa} down`} icon={ArrowDown} disabled={idx === list.length - 1} onClick={() => void move(location, idx, idx + 1)} />
                                   </span>
                                   <IconButton label={item.visible ? `Hide ${item.labelKa}` : `Show ${item.labelKa}`} icon={item.visible ? Eye : EyeOff} onClick={() => void toggleVisible(item)} />
-                                  <IconButton label={`Edit ${item.labelKa}`} icon={Pencil} onClick={() => setEditing({ item, location, key: Date.now() })} />
+                                  <IconButton viewSafe label={`Edit ${item.labelKa}`} icon={Pencil} onClick={() => setEditing({ item, location, key: Date.now() })} />
                                   <IconButton label={`Remove ${item.labelKa} from the menu`} icon={Trash2} tone="danger" onClick={() => setToDelete(item)} />
                                 </div>
                               </div>
@@ -203,7 +203,8 @@ export function NavigationAdmin() {
             else if (before.location === saved.location) update((d) => ({ ...d, [saved.location]: d[saved.location].map((x) => (x.id === saved.id ? saved : x)) }));
             else reload(); // moved to the other menu: both lists were renumbered
             toast({ tone: "success", title: isNew ? "Link added" : "Menu item saved", body: saved.labelKa });
-            setEditing(null);
+            // Stay in the editor: it now edits the saved item, so the next save updates it.
+            setEditing((e) => (e ? { ...e, item: saved, location: saved.location } : e));
           }}
         />
       )}
@@ -276,6 +277,7 @@ function ItemEditor({
         ? await api<AdminNavItem>(`/api/admin/navigation/${item.id}`, { method: "PUT", body })
         : await api<AdminNavItem>("/api/admin/navigation", { method: "POST", body });
       onSaved(saved, !item);
+      setSaving(false);
     } catch (e) {
       setServer(fieldErrorsFrom(e));
       setGeneral(errorMessage(e));
@@ -292,7 +294,7 @@ function ItemEditor({
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {item ? "Close" : "Cancel"}
           </Button>
           <Button size="sm" loading={saving} onClick={() => void save()}>
             {item ? "Save" : "Add link"}

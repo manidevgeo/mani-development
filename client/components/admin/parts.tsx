@@ -3,6 +3,7 @@
 // Small pieces shared by the API-backed admin screens.
 import { GripVertical } from "lucide-react";
 import type { DragHandle } from "@/components/admin/SortableList";
+import { useReadOnly } from "@/components/admin/access";
 import { Button } from "@/components/ui/Button";
 
 /** A copy of `obj` without `key` (to clear one server error when its field is edited). */
@@ -42,9 +43,12 @@ export function ServerErrors({ message, fields = {}, known }: { message: string;
 
 /** Use as `<DragHandleButton {...handle} label="…" />` inside a SortableItem. */
 export function DragHandleButton({ attributes, listeners, setActivatorNodeRef, label }: DragHandle & { label: string }) {
+  // Nothing moves in a view-only area.
+  const readOnly = useReadOnly();
   return (
     <button
       type="button"
+      disabled={readOnly}
       ref={setActivatorNodeRef}
       {...attributes}
       {...listeners}

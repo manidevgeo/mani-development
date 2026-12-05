@@ -1,3 +1,7 @@
+import { randomBytes } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Logger } from "pino";
 import type { Config } from "../config/env.js";
 import { createSmtpMailer } from "./smtp-mailer.js";
@@ -7,8 +11,23 @@ import { createSmtpMailer } from "./smtp-mailer.js";
  * in development, or only logged when no transport is set (docs/INTEGRATIONS.md §3).
  * Emails are plain text, so no HTML escaping is needed.
  */
-/** `replyTo` lets the company answer an inquiry straight to the visitor. */
-export type EmailMessage = { to: string; subject: string; text: string; replyTo?: string };
+/** An image shipped inside the email and shown with `<img src="cid:…">` (the logo). */
+export type InlineImage = { cid: string; filename: string; contentType: string; content: Buffer };
+
+/**
+ * `text` is always sent; `html` (with its `images`) is the designed version mail apps show when
+ * they can. `replyTo` lets the company answer an inquiry straight to the visitor.
+ */
+export type EmailMessage = { to: string; subject: string; text: string; html?: string; images?: InlineImage[]; replyTo?: string };
+
+/** The HTML version with its images embedded, so it can be opened as a file (development previews). */
+export function htmlPreview(message: EmailMessage): string | null {
+  if (!message.html) return null;
+  return (message.images ?? []).reduce(
+    (html, image) => html.split(`cid:${image.cid}`).join(`data:${image.contentType};base64,${image.content.toString("base64")}`),
+    message.html,
+  );
+}
 
 export type Mailer = { send(message: EmailMessage): Promise<void> };
 
@@ -19,14 +38,28 @@ function assertSafeHeaders({ to, subject, replyTo }: EmailMessage) {
   }
 }
 
-/** Prints the full email, reset links included. Allowed in development only (enforced by config). */
-export function createConsoleMailer(print: (text: string) => void = console.log): Mailer {
+/**
+ * Prints the full email, reset links included. Allowed in development only (enforced by config).
+ * `saveHtml`, when given, stores the designed version and returns where, so it can be opened in a browser.
+ */
+export function createConsoleMailer(print: (text: string) => void = console.log, saveHtml?: (html: string) => string): Mailer {
   return {
     async send(message) {
       assertSafeHeaders(message);
-      print(`\n──── email (development) ────\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n─────────────────────────────\n`);
+      const preview = saveHtml ? htmlPreview(message) : null;
+      const where = preview ? `\nDesigned version: ${saveHtml!(preview)}` : "";
+      print(`\n──── email (development) ────\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}${where}\n─────────────────────────────\n`);
     },
   };
+}
+
+/** Development: writes each designed email to the system temp folder. */
+function saveToTempFolder(html: string): string {
+  const folder = join(tmpdir(), "mani-emails");
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, `${new Date().toISOString().replace(/[:.]/g, "-")}-${randomBytes(3).toString("hex")}.html`);
+  writeFileSync(file, html);
+  return file;
 }
 
 /** Logs that an email would be sent, without its body (which may hold a reset link). */
@@ -66,5 +99,5 @@ export function createFakeMailer(): FakeMailer {
 /** The transport named by MAIL_TRANSPORT (docs/INTEGRATIONS.md §3). */
 export function createMailer(config: Pick<Config, "mailTransport" | "smtp">, logger: Logger): Mailer {
   if (config.mailTransport === "smtp" && config.smtp) return createSmtpMailer(config.smtp);
-  return config.mailTransport === "console" ? createConsoleMailer() : createDisabledMailer(logger);
+  return config.mailTransport === "console" ? createConsoleMailer(console.log, saveToTempFolder) : createDisabledMailer(logger);
 }

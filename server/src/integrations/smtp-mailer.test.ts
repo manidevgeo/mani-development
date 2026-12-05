@@ -80,6 +80,26 @@ describe("SMTP mailer", () => {
     expect(mail!.raw).toMatch(/^Subject: =\?UTF-8\?/m);
   });
 
+  it("sends the designed version alongside the text one, with the logo embedded inline", async () => {
+    const { port, received } = await startSink();
+
+    await mailerFor(port).send({
+      to: "natia@example.com",
+      subject: "We received your message",
+      text: "Thank you",
+      html: '<p>Thank you</p><img src="cid:logo@manidevelopment.ge">',
+      images: [{ cid: "logo@manidevelopment.ge", filename: "mani-development.png", contentType: "image/png", content: Buffer.from("png") }],
+    });
+
+    const raw = received[0]!.raw;
+    expect(raw).toMatch(/^Content-Type: multipart\/related/m);
+    expect(raw).toMatch(/^Content-Type: multipart\/alternative/m);
+    expect(raw).toMatch(/^Content-Type: text\/plain/m);
+    expect(raw).toMatch(/^Content-Type: text\/html/m);
+    expect(raw).toMatch(/^Content-ID: <logo@manidevelopment\.ge>/m);
+    expect(raw).toMatch(/^Content-Disposition: inline/m);
+  });
+
   it("explains a refused sign-in without revealing the password", async () => {
     const { port } = await startSink("a-different-password");
 

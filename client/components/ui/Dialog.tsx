@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "./Button";
 import { useTranslation } from "react-i18next";
+import { useReadOnly } from "@/components/admin/access";
 import { cx } from "@/lib/format";
 
 type DialogProps = {
@@ -25,6 +26,9 @@ export function Dialog({ open, onClose, title, description, children, footer, si
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
   const titleId = useId();
+  // In a view-only admin area the dialog shows its content with every field switched off, and
+  // the only action is Close.
+  const readOnly = useReadOnly();
 
   useEffect(() => {
     const el = ref.current;
@@ -79,10 +83,26 @@ export function Dialog({ open, onClose, title, description, children, footer, si
             <X className="size-4.5" aria-hidden />
           </button>
         </header>
-        {children && <div className="overflow-y-auto px-5 py-5 sm:px-6">{children}</div>}
+        {children && (
+          <div className="overflow-y-auto px-5 py-5 sm:px-6">
+            {readOnly ? (
+              <fieldset disabled className="m-0 min-w-0 border-0 p-0">
+                {children}
+              </fieldset>
+            ) : (
+              children
+            )}
+          </div>
+        )}
         {footer && (
           <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-paper/60 px-5 py-3.5 sm:px-6">
-            {footer}
+            {readOnly ? (
+              <Button variant="ghost" size="sm" onClick={onClose}>
+                Close
+              </Button>
+            ) : (
+              footer
+            )}
           </footer>
         )}
       </div>

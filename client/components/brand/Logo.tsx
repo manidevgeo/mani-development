@@ -2,14 +2,14 @@
 
 import Image from "next/image";
 import type { CSSProperties } from "react";
-import { useLocale } from "@/i18n/client";
+import { useSiteSettings } from "@/components/layout/SiteSettings";
+import type { ApiImage } from "@/lib/api";
 import { cx } from "@/lib/format";
 
 /**
  * The MANI DEVELOPMENT logo, drawn only from the client's official PNG files (public/brand, copied
  * unchanged from "MANI DEVELOPMENT LOGO/"). Brand book p.16–17 and p.23: never redraw, recolor,
- * stretch or re-space it; use the approved Georgian or Latin version, with the symbol beside or
- * above the name.
+ * stretch or re-space it; the Latin version, with the symbol beside or above the name.
  *
  * Each source file is a 1400×1400 canvas with the artwork in the middle. The artwork's box is
  * measured once (CROPS) and the rest of the canvas is clipped in CSS, so the image itself is never
@@ -66,7 +66,11 @@ function Toned({ part, tone, maxHeight }: { part: Part; tone: LogoTone; maxHeigh
   );
 }
 
-const lang = (locale: string) => (locale === "ka" ? "ka" : "en");
+/**
+ * Every language shows the Latin logo, so the brand looks the same whichever language a visitor
+ * picks (the client's decision, 2026-12-03). The Georgian files stay in public/brand.
+ */
+const LOGO_LANG = "en";
 
 /** The symbol alone ("M – Monolith"). */
 export function LogoMark({ className, tone = "auto", title, style }: { className?: string; tone?: LogoTone; title?: string; style?: CSSProperties }) {
@@ -84,29 +88,26 @@ export function LogoMark({ className, tone = "auto", title, style }: { className
 }
 
 /**
- * Horizontal lockup (brand book p.16): Latin version with the symbol on the left, Georgian version
- * with the symbol on the right, symbol and name at the same height. Georgian pages show the Georgian
- * logo; English and Russian pages show the Latin one. Set the height with `--h` in className.
+ * Horizontal lockup (brand book p.16): the symbol on the left, the Latin name beside it, at the same
+ * height. The same logo in every language. Set the height with `--h` in className.
  */
-export function Logo({ className, tone = "auto", title }: { className?: string; tone?: LogoTone; title?: string }) {
-  const l = lang(useLocale());
+export function Logo({ className, tone = "auto", title, style }: { className?: string; tone?: LogoTone; title?: string; style?: CSSProperties }) {
   return (
     <span
-      className={cx("inline-flex items-center [--h:2.25rem]", l === "en" ? "gap-[calc(var(--h)*0.12)]" : "gap-[calc(var(--h)*0.2)]", className)}
+      className={cx("inline-flex items-center gap-[calc(var(--h)*0.12)] [--h:2.25rem]", className)}
+      style={style}
       role={title ? "img" : undefined}
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
-      {l === "en" && <Toned part="symbol" tone={tone} maxHeight={48} />}
-      <Toned part={`wordmark-${l}`} tone={tone} maxHeight={48} />
-      {l === "ka" && <Toned part="symbol" tone={tone} maxHeight={48} />}
+      <Toned part="symbol" tone={tone} maxHeight={48} />
+      <Toned part={`wordmark-${LOGO_LANG}`} tone={tone} maxHeight={48} />
     </span>
   );
 }
 
 /** Stacked logo (symbol above the name), as on the brand book's closing page. */
 export function LogoStacked({ className, tone = "auto", title }: { className?: string; tone?: LogoTone; title?: string }) {
-  const l = lang(useLocale());
   return (
     <span
       className={cx("inline-flex [--h:7rem]", className)}
@@ -114,7 +115,68 @@ export function LogoStacked({ className, tone = "auto", title }: { className?: s
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
-      <Toned part={`logo-${l}`} tone={tone} maxHeight={160} />
+      <Toned part={`logo-${LOGO_LANG}`} tone={tone} maxHeight={160} />
+    </span>
+  );
+}
+
+/** The client's own logo files (Admin › Settings › Logo): for light backgrounds and for dark ones. */
+export type CustomLogo = { onLight: ApiImage | null; onDark: ApiImage | null };
+
+/** One uploaded logo file, as tall as --h; its width follows the file (capped, so a very wide file stays in the header). */
+function Upload({ image, className }: { image: ApiImage; className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a small uploaded file, served by the API/CDN at its own size
+    <img
+      src={image.src}
+      alt=""
+      width={image.width}
+      height={image.height}
+      draggable={false}
+      decoding="async"
+      className={cx("block shrink-0 object-contain object-left select-none", className)}
+      style={{ height: "var(--h)", width: "auto", maxWidth: "calc(var(--h) * 7)" }}
+    />
+  );
+}
+
+/**
+ * The logo with the website's own choices applied: the files uploaded in Admin › Settings › Logo
+ * (the official logo while there are none) at the size set there. `className` sets the standard
+ * height as --logo-h (it may change per breakpoint); `scale` is the admin's size in percent.
+ * `logos` overrides the saved files (the settings form's preview).
+ */
+export function BrandLogo({
+  className,
+  tone = "auto",
+  title,
+  scale = 100,
+  logos,
+}: {
+  className?: string;
+  tone?: LogoTone;
+  title?: string;
+  scale?: number;
+  logos?: CustomLogo;
+}) {
+  const settings = useSiteSettings();
+  const files = logos ?? { onLight: settings.logoOnLight, onDark: settings.logoOnDark };
+  // Inline, so it wins over the standard height the logo's own classes set.
+  const style = { "--h": `calc(var(--logo-h, 2.25rem) * ${scale / 100})` } as CSSProperties;
+  // With one file only, it serves both backgrounds.
+  const light = files.onLight ?? files.onDark;
+  const dark = files.onDark ?? files.onLight;
+  if (!light || !dark) return <Logo className={className} tone={tone} title={title} style={style} />;
+  return (
+    <span className={cx("inline-flex items-center", className)} style={style} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      {tone === "auto" ? (
+        <>
+          <Upload image={light} className="dark:hidden" />
+          <Upload image={dark} className="hidden dark:block" />
+        </>
+      ) : (
+        <Upload image={tone === "black" ? light : dark} />
+      )}
     </span>
   );
 }

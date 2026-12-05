@@ -20,6 +20,8 @@ import { requestContext } from "./middleware/request-context.js";
 import { requireAdmin } from "./middleware/require-admin.js";
 import { requireJsonBody } from "./middleware/require-json-body.js";
 import { revalidateAfterWrite } from "./middleware/revalidate-after-write.js";
+import { requireArea, requireMediaAccess, requireOwner } from "./modules/access/permissions.js";
+import { adminAccessRoutes } from "./modules/access/access.routes.js";
 import { adminRoutes } from "./modules/admin/admin.routes.js";
 import { activityRoutes, dashboardRoutes, notificationRoutes, searchRoutes } from "./modules/admin/overview.routes.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
@@ -27,6 +29,7 @@ import { createAuthService } from "./modules/auth/auth.service.js";
 import { adminRedirectRoutes, publicPathRoutes } from "./modules/content/redirects.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { adminInquiryRoutes, publicInquiryRoutes } from "./modules/inquiries/inquiries.routes.js";
+import { adminContactFormRoutes, publicContactFormRoutes } from "./modules/inquiries/contact-form.routes.js";
 import { mediaRoutes } from "./modules/media/media.routes.js";
 import { publicNavigationRoutes } from "./modules/pages/menu.js";
 import { adminPageRoutes, publicPageRoutes } from "./modules/pages/pages.routes.js";
@@ -157,6 +160,7 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
   app.use("/api/public/testimonials", publicTestimonialRoutes({ prisma }));
   app.use("/api/public/slides", publicSlideRoutes({ config, prisma }));
   app.use("/api/public/settings", publicSettingsRoutes({ config, prisma }));
+  app.use("/api/public/contact-form", publicContactFormRoutes({ prisma }));
   // One spam check shared by the contact form and the review form.
   const formSpamCheck =
     spamCheck !== undefined ? spamCheck : config.turnstileSecret ? createTurnstileCheck(config.turnstileSecret, logger) : null;
@@ -170,24 +174,30 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
   );
 
   app.use(COOKIE_ROUTES, noStore, originCheck(config.corsOrigins), limiters.admin);
-  app.use("/api/auth", authRoutes({ config, prisma, auth, requireAdmin: guard, limiters }));
+  app.use("/api/auth", authRoutes({ config, prisma, auth, requireAdmin: guard, limiters, clock }));
   // Every admin route sits behind the guard, so a new one can't accidentally be public.
   app.use("/api/admin", guard);
   // After a successful save, the website refreshes what changed before the admin gets the answer.
   app.use("/api/admin", revalidateAfterWrite(revalidator ?? createSiteRevalidator(config.siteRevalidate, logger)));
   app.use("/api/admin", adminRoutes());
-  app.use("/api/admin/media", mediaRoutes({ config, prisma, storage: storage ?? createMediaStorage(config) }));
-  app.use("/api/admin/projects", adminProjectRoutes({ config, prisma }));
-  app.use("/api/admin/pages", adminPageRoutes({ config, prisma, clock }));
-  app.use("/api/admin/services", adminServiceRoutes({ config, prisma }));
-  app.use("/api/admin/team", adminTeamRoutes({ config, prisma }));
-  app.use("/api/admin/testimonials", adminTestimonialRoutes({ prisma }));
-  app.use("/api/admin/reviews", adminReviewRoutes({ prisma, clock }));
-  app.use("/api/admin/slides", adminSlideRoutes({ config, prisma }));
-  app.use("/api/admin/navigation", adminNavigationRoutes({ prisma }));
-  app.use("/api/admin/settings", adminSettingsRoutes({ config, prisma }));
-  app.use("/api/admin/inquiries", adminInquiryRoutes({ prisma }));
-  app.use("/api/admin/redirects", adminRedirectRoutes({ prisma }));
+  // Each area checks the signed-in person's role: reads need "view", changes need "edit"
+  // (modules/access/permissions.ts). People and roles are for Owners only.
+  app.use("/api/admin/media", requireMediaAccess(), mediaRoutes({ config, prisma, storage: storage ?? createMediaStorage(config) }));
+  app.use("/api/admin/projects", requireArea("projects", { alsoReadableWith: ["testimonials"] }), adminProjectRoutes({ config, prisma }));
+  app.use("/api/admin/pages", requireArea("pages"), adminPageRoutes({ config, prisma, clock }));
+  app.use("/api/admin/services", requireArea("services"), adminServiceRoutes({ config, prisma }));
+  app.use("/api/admin/team", requireArea("team"), adminTeamRoutes({ config, prisma }));
+  app.use("/api/admin/testimonials", requireArea("testimonials"), adminTestimonialRoutes({ prisma }));
+  app.use("/api/admin/reviews", requireArea("reviews"), adminReviewRoutes({ prisma, clock }));
+  app.use("/api/admin/slides", requireArea("slider"), adminSlideRoutes({ config, prisma }));
+  app.use("/api/admin/navigation", requireArea("navigation"), adminNavigationRoutes({ prisma }));
+  app.use("/api/admin/settings", requireArea("settings"), adminSettingsRoutes({ config, prisma }));
+  app.use("/api/admin/inquiries", requireArea("inquiries"), adminInquiryRoutes({ prisma }));
+  // The contact form's fields belong to the inquiries area: whoever handles the messages shapes the form.
+  app.use("/api/admin/contact-form", requireArea("inquiries"), adminContactFormRoutes({ prisma }));
+  app.use("/api/admin/redirects", requireArea("redirects"), adminRedirectRoutes({ prisma }));
+  app.use("/api/admin/access", requireOwner(), adminAccessRoutes({ config, prisma, clock, auth }));
+  // Shown to everyone signed in, each limited to the areas the role may see.
   app.use("/api/admin/notifications", notificationRoutes({ prisma }));
   app.use("/api/admin/activity", activityRoutes({ prisma }));
   app.use("/api/admin/dashboard", dashboardRoutes({ prisma, clock }));

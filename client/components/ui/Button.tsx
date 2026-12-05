@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import { cx } from "@/lib/format";
 
-type Variant = "primary" | "accent" | "outline" | "ghost" | "light" | "danger";
+type Variant = "primary" | "accent" | "outline" | "ghost" | "light" | "onPhoto" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const base =
@@ -17,6 +17,8 @@ const variants: Record<Variant, string> = {
   ghost: "text-ink hover:bg-paper-2",
   // For black bands (surface-night): off-white button, gold on hover.
   light: "bg-night-ink text-night hover:bg-gold hover:text-[var(--brand-black)]",
+  // A secondary action over a photograph: a white hairline that fills white on hover.
+  onPhoto: "border border-white/60 text-white hover:border-white hover:bg-white hover:text-[var(--brand-black)]",
   danger: "bg-danger text-white hover:brightness-110",
 };
 

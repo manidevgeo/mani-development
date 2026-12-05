@@ -61,7 +61,7 @@ async function usageOf(prisma: PrismaClient, mediaId: string): Promise<Usage[]> 
       where: { mediaId },
       select: { block: { select: { page: { select: { id: true, titleKa: true } }, project: { select: { id: true, titleKa: true } } } } },
     }),
-    prisma.siteSettings.count({ where: { defaultOgImageId: mediaId } }),
+    prisma.siteSettings.findUnique({ where: { id: 1 }, select: { defaultOgImageId: true, logoOnLightId: true, logoOnDarkId: true } }),
   ]);
   const found = new Map<string, Usage>();
   const add = (u: Usage) => found.set(`${u.type}:${u.id}`, u);
@@ -74,7 +74,10 @@ async function usageOf(prisma: PrismaClient, mediaId: string): Promise<Usage[]> 
     if (block.page) add({ type: "page", id: block.page.id, label: block.page.titleKa, href: `/admin/pages/${block.page.id}/edit` });
     if (block.project) add({ type: "project", id: block.project.id, label: block.project.titleKa, href: `/admin/projects/${block.project.id}/edit` });
   }
-  if (settings > 0) add({ type: "settings", id: "settings", label: "Site settings (default share image)", href: "/admin/settings" });
+  if (settings?.defaultOgImageId === mediaId) add({ type: "settings", id: "settings", label: "Site settings (default share image)", href: "/admin/settings" });
+  if (settings?.logoOnLightId === mediaId || settings?.logoOnDarkId === mediaId) {
+    add({ type: "settings", id: "settings-logo", label: "Site settings (logo)", href: "/admin/settings" });
+  }
   return [...found.values()];
 }
 

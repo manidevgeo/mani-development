@@ -22,6 +22,16 @@ export const changePasswordBody = z.strictObject({
 
 export const resetRequestBody = z.strictObject({ email });
 
+const inviteToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+export const inviteCheckBody = z.strictObject({ token: inviteToken });
+
+export const inviteAcceptBody = z.strictObject({
+  token: inviteToken,
+  name: z.string().trim().min(1).max(100),
+  newPassword,
+});
+
 export const resetConfirmBody = z.strictObject({
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   newPassword,

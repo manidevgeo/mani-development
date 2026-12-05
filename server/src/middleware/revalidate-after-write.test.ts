@@ -6,11 +6,12 @@ describe("tagsForAdminWrite", () => {
     expect(tagsForAdminWrite("PUT", "/settings")).toEqual(["settings"]);
     expect(tagsForAdminWrite("DELETE", "/pages/abc")).toEqual(["pages", "navigation", "sitemap"]);
     expect(tagsForAdminWrite("PUT", "/projects/order")).toEqual(["projects", "sitemap"]);
+    expect(tagsForAdminWrite("PUT", "/contact-form")).toEqual(["contact-form"]);
   });
 
   it("refreshes everything when a photo's description changes (it can show anywhere)", () => {
     expect(tagsForAdminWrite("PATCH", "/media/abc")).toEqual([...PUBLIC_TAGS]);
-    expect(PUBLIC_TAGS).toHaveLength(10);
+    expect(PUBLIC_TAGS).toHaveLength(11);
   });
 
   it("refreshes nothing for uploads, reads, or admin-only data", () => {

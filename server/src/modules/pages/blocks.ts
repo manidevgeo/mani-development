@@ -83,13 +83,19 @@ const embedBody = z.strictObject({
 });
 
 // Columns hold short stacks of simple elements (no look of their own, no columns inside columns).
+// One column is the "Free section": any mix of headings, text, photos, buttons and lists in one
+// stack, up to 20 of them; side-by-side columns (2 or 3) hold up to 8 each.
 const element = z.discriminatedUnion("type", [headingBody, textBody, imageBody, buttonBody, listBody]);
+export const FREE_SECTION_MAX_ITEMS = 20;
 const columnsBody = z.strictObject({
   type: z.literal("columns"),
-  columns: z
-    .array(z.strictObject({ items: z.array(element).max(8) }))
-    .min(2)
-    .max(3),
+  columns: z.union([
+    z.tuple([z.strictObject({ items: z.array(element).max(FREE_SECTION_MAX_ITEMS) })]),
+    z
+      .array(z.strictObject({ items: z.array(element).max(8) }))
+      .min(2)
+      .max(3),
+  ]),
 });
 type Element = z.output<typeof element>;
 

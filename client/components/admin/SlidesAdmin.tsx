@@ -182,7 +182,7 @@ export function SlidesAdmin() {
                             <IconButton label={`Move slide ${i + 1} down`} icon={ArrowDown} disabled={i === slides.length - 1} onClick={() => void move(i, i + 1)} />
                           </span>
                           <IconButton label={s.isPublished ? `Hide slide ${i + 1}` : `Publish slide ${i + 1}`} icon={s.isPublished ? Eye : EyeOff} onClick={() => void togglePublished(s)} />
-                          <IconButton label={`Edit slide ${i + 1}`} icon={Pencil} onClick={() => setEditing({ item: s, key: Date.now() })} />
+                          <IconButton viewSafe label={`Edit slide ${i + 1}`} icon={Pencil} onClick={() => setEditing({ item: s, key: Date.now() })} />
                           <IconButton label={`Delete slide ${i + 1}`} icon={Trash2} tone="danger" onClick={() => setToDelete(s)} />
                         </div>
                       </div>
@@ -203,7 +203,8 @@ export function SlidesAdmin() {
           onSaved={(saved, isNew) => {
             update((d) => ({ items: isNew ? [...d.items, saved] : d.items.map((x) => (x.id === saved.id ? saved : x)) }));
             toast({ tone: "success", title: isNew ? "Slide added" : "Slide saved", body: saved.headingKa });
-            setEditing(null);
+            // Stay in the editor: it now edits the saved item, so the next save updates it.
+            setEditing((e) => (e ? { ...e, item: saved } : e));
           }}
         />
       )}
@@ -246,6 +247,7 @@ function SlideEditor({ item, onClose, onSaved }: { item: AdminSlide | null; onCl
         ? await api<AdminSlide>(`/api/admin/slides/${item.id}`, { method: "PUT", body })
         : await api<AdminSlide>("/api/admin/slides", { method: "POST", body });
       onSaved(saved, !item);
+      setSaving(false);
     } catch (e) {
       setServer(fieldErrorsFrom(e));
       setGeneral(errorMessage(e));
@@ -263,7 +265,7 @@ function SlideEditor({ item, onClose, onSaved }: { item: AdminSlide | null; onCl
         footer={
           <>
             <Button variant="ghost" size="sm" onClick={onClose}>
-              Cancel
+              {item ? "Close" : "Cancel"}
             </Button>
             <Button size="sm" loading={saving} onClick={() => void save()}>
               {item ? "Save" : "Add slide"}

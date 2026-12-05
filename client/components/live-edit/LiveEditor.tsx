@@ -8,6 +8,8 @@ import { PageHistory, RestoreNoticeBox } from "@/components/admin/PageHistory";
 import {
   FIXED_SECTION_NOTE,
   SectionChooserList,
+  sectionName,
+  type SectionPreset,
   allowedMove,
   applyPicked,
   fromBlock,
@@ -16,7 +18,6 @@ import {
   newSection,
   pickerInitial as initialFor,
   sectionFields,
-  sectionLabel,
   toBlockInput,
   validateSection,
   type PickTarget,
@@ -132,7 +133,7 @@ function duplicate(s: Section): Section {
 
 type Panel = { kind: "section"; key: string } | { kind: "page" } | null;
 
-/** Edit the page in place, in its real look. `onClose(true)` after a successful save. */
+/** Edit the page in place, in its real look. Saving keeps the editor open; `onClose(true)` when anything was saved. */
 export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (saved: boolean) => void }) {
   const toast = useToast();
   const { data: loaded, error: loadError } = useApiData<AdminPage>(`/api/admin/pages/${pageId}`);
@@ -153,6 +154,8 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
   const [toDelete, setToDelete] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Saved at least once since opening: closing the editor then shows the page as saved.
+  const [savedOnce, setSavedOnce] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [historyOpen, setHistoryOpen] = useState(false);
   // What loading a version left out; shown until the next save or load.
@@ -214,8 +217,8 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
       return target === null ? list : arrayMove(list, from, target);
     });
 
-  const insert = (type: SectionType, at: number) => {
-    const section = newSection(type);
+  const insert = (type: SectionType, at: number, preset?: SectionPreset) => {
+    const section = newSection(type, preset);
     setSections((list) => {
       const where = Math.max(at, lockedTop(list));
       return [...list.slice(0, where), section, ...list.slice(where)];
@@ -258,9 +261,14 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
     setSaving(true);
     try {
       await api<AdminPage>(`/api/admin/pages/${pageId}`, { method: "PUT", body: toInput(draft) });
-      setBaseline(JSON.stringify(draft));
+      // Stay in the editor. The saved draft is the new starting point; a version loaded from
+      // History is now simply the saved page. Edits made while saving stay unsaved.
+      const saved = { ...draft, restoredFrom: null };
+      setBaseline(JSON.stringify(saved));
+      setDraft((d) => (d ? { ...d, restoredFrom: null } : d));
+      setSavedOnce(true);
+      setSaving(false);
       toast({ tone: "success", title: "Page saved", body: draft.isPublished || draft.kind === "system" ? "The changes are live." : "Saved as a draft." });
-      onClose(true);
     } catch (error) {
       setSaving(false);
       const { fields, message } = errorsFrom(error);
@@ -273,7 +281,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
     }
   }
 
-  const cancel = () => (dirty ? setConfirmCancel(true) : onClose(false));
+  const cancel = () => (dirty ? setConfirmCancel(true) : onClose(savedOnce));
   const panelSection = panel?.kind === "section" ? draft.sections.find((s) => s.key === panel.key) : undefined;
   const panelIndex = panelSection ? draft.sections.indexOf(panelSection) : -1;
   const colors = pageColorStyle(draft.style);
@@ -374,7 +382,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
                             ref={handle.setActivatorNodeRef}
                             {...handle.attributes}
                             {...handle.listeners}
-                            aria-label={`Drag to move section ${i + 1} (${sectionLabel(s.type)}). Keyboard: Space to pick up, arrow keys to move, Space to drop.`}
+                            aria-label={`Drag to move section ${i + 1} (${sectionName(s)}). Keyboard: Space to pick up, arrow keys to move, Space to drop.`}
                             title="Drag to move"
                             className="grid size-8 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 active:cursor-grabbing"
                           >
@@ -447,7 +455,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
             <ExternalLink aria-hidden className="size-4" /> Open in admin editor
           </a>
           <button type="button" onClick={cancel} className="h-9 border border-line-strong px-4 text-[0.85rem] hover:border-ink">
-            Cancel
+            {dirty ? "Cancel" : "Close editor"}
           </button>
           <button
             type="button"
@@ -469,7 +477,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <h2 className="text-[0.95rem] font-semibold">
-              {panel.kind === "page" ? "Page colors" : panelSection ? `Section ${panelIndex + 1} · ${sectionLabel(panelSection.type)}` : "Section"}
+              {panel.kind === "page" ? "Page colors" : panelSection ? `Section ${panelIndex + 1} · ${sectionName(panelSection)}` : "Section"}
             </h2>
             <button type="button" onClick={() => setPanel(null)} aria-label="Close panel (Esc)" className="grid size-9 place-items-center hover:bg-paper-2">
               <X aria-hidden className="size-4" />
@@ -490,7 +498,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
       {/* Dialogs use the editing palette, not the page's colors */}
       <div style={CHROME_STYLE}>
         <Dialog open={chooserAt !== null} onClose={() => setChooserAt(null)} title="Add a section" description="Choose what to add here." size="lg">
-          <SectionChooserList onChoose={(type) => chooserAt !== null && insert(type, chooserAt)} />
+          <SectionChooserList onChoose={(type, preset) => chooserAt !== null && insert(type, chooserAt, preset)} />
         </Dialog>
         <ImagePicker
           open={picking !== null}
@@ -522,7 +530,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
           confirmLabel="Discard changes"
           onConfirm={() => {
             setConfirmCancel(false);
-            onClose(false);
+            onClose(savedOnce);
           }}
         />
       </div>
@@ -652,7 +660,7 @@ type LiveSectionProps = {
 /** One section, in its real look, with text editable in place and a small tool bar on hover/focus. */
 function LiveSection(props: LiveSectionProps) {
   const { section: s, index, count, top, dragHandle, selected, problems } = props;
-  const label = `${index + 1} · ${sectionLabel(s.type)}`;
+  const label = `${index + 1} · ${sectionName(s)}`;
   const fixed = index < top;
   return (
     <section
@@ -1012,7 +1020,7 @@ function PreviewSection({ section: s, lang, update, onEdit }: { section: Section
           {body}
         </div>
       ) : (
-        <p className="border border-dashed border-line-strong py-8 text-center text-[0.9rem] text-muted">Empty {sectionLabel(s.type).toLowerCase()} section.</p>
+        <p className="border border-dashed border-line-strong py-8 text-center text-[0.9rem] text-muted">Empty {sectionName(s).toLowerCase()} section.</p>
       )}
       <button
         type="button"

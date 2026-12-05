@@ -54,6 +54,18 @@ export function createSmtpMailer(options: SmtpOptions): Mailer {
           ...(message.replyTo ? { replyTo: message.replyTo } : {}),
           subject: message.subject,
           text: message.text,
+          ...(message.html ? { html: message.html } : {}),
+          ...(message.images?.length
+            ? {
+                attachments: message.images.map((image) => ({
+                  filename: image.filename,
+                  content: image.content,
+                  contentType: image.contentType,
+                  cid: image.cid,
+                  contentDisposition: "inline" as const,
+                })),
+              }
+            : {}),
         });
       } catch (error) {
         throw describe(error);

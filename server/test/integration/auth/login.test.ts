@@ -28,7 +28,9 @@ describe("POST /api/auth/login", () => {
     const res = await post(app, "/api/auth/login", { email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ user: { id: expect.any(String), name: "Site Admin", email: ADMIN_EMAIL } });
+    expect(res.body).toEqual({
+      user: { id: expect.any(String), name: "Site Admin", email: ADMIN_EMAIL, role: expect.objectContaining({ name: "Owner", isOwner: true }) },
+    });
     const cookie = ([] as string[]).concat(res.headers["set-cookie"] ?? [])[0]!;
     expect(cookie).toMatch(/^__Host-sid=[A-Za-z0-9_-]{43};/);
     expect(cookie).toContain("Path=/");

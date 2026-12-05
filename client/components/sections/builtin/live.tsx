@@ -19,7 +19,7 @@ import { Testimonials } from "@/components/sections/home/Testimonials";
 import { getLocale } from "@/i18n/server";
 import type { SectionBand } from "@/components/sections/PageBlocks";
 import type { PublicBlock } from "@/lib/api";
-import { getProjects, getReviews, getServices, getSlides, getTeam, getTestimonials } from "@/lib/public-api";
+import { fetchPage, getContactForm, getProjects, getReviews, getServices, getSlides, getTeam, getTestimonials } from "@/lib/public-api";
 
 type Of<T extends PublicBlock["type"]> = Extract<PublicBlock, { type: T }>;
 
@@ -71,13 +71,22 @@ async function SliderSection({ band }: { band: SectionBand }) {
   );
 }
 
-/** What the company offers, each service linking to its detail on /services. */
+/**
+ * What the company offers, each service linking to its detail on /services, followed by how it
+ * works: the Services page's numbered steps section, read from that page (cached), so the process
+ * is told the same way on both pages. Left out when the Services page has no such section.
+ */
 async function ServicesOverviewSection({ block, band }: { block: Of<"servicesOverview">; band: SectionBand }) {
-  if (!(await getServices(await getLocale())).length) return null;
+  const locale = await getLocale();
+  if (!(await getServices(locale)).length) return null;
   const image = sectionPhoto(block.image, block.imageKey, block.imageAlt);
+  const steps = (await fetchPage("services", locale))?.blocks.find((b): b is Of<"steps"> => b.type === "steps" && b.marker === "number");
   return (
     <section className={band.className} style={band.style}>
-      <ServicesOverview texts={{ eyebrow: block.eyebrow, title: block.title, lead: block.lead, linkLabel: block.linkLabel, image }} />
+      <ServicesOverview
+        texts={{ eyebrow: block.eyebrow, title: block.title, lead: block.lead, linkLabel: block.linkLabel, image }}
+        process={steps ? { eyebrow: steps.eyebrow, title: steps.title, items: steps.items } : null}
+      />
     </section>
   );
 }
@@ -129,8 +138,9 @@ async function ProjectsExplorerSection({ band }: { band: SectionBand }) {
   );
 }
 
-/** The contact details, channels and map beside the form. */
-function ContactSection({ block, band }: { block: Of<"contact">; band: SectionBand }) {
+/** The contact details, channels and map beside the form. The form's fields are the admin's (Inquiries › Contact form). */
+async function ContactSection({ block, band }: { block: Of<"contact">; band: SectionBand }) {
+  const form = await getContactForm(await getLocale());
   return (
     <section className={band.className} style={band.style}>
       <section className="shell grid gap-12 pb-[clamp(4rem,9vw,7rem)] lg:grid-cols-12 lg:gap-14">
@@ -142,7 +152,7 @@ function ContactSection({ block, band }: { block: Of<"contact">; band: SectionBa
         </aside>
         <div className="lg:col-span-7 lg:row-start-1">
           <h2 className="t-h3 mb-6">{block.formTitle}</h2>
-          <ContactForm />
+          <ContactForm fields={form?.fields} settings={form?.settings ?? undefined} />
         </div>
       </section>
     </section>

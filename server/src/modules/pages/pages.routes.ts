@@ -1,3 +1,4 @@
+import { can, forbidden, type SessionRole } from "../access/permissions.js";
 import { Router } from "express";
 import { z } from "zod";
 import type { Config } from "../../config/env.js";
@@ -66,6 +67,11 @@ const pageInput = z.strictObject({
    */
   restoredFrom: z.union([z.literal("original"), z.uuid()]).optional(),
 });
+
+/** A page's menu entries are part of the menus: changing them from the page also needs "edit" on Menus. */
+function assertMenuAllowed(role: SessionRole, menu: unknown) {
+  if (menu !== undefined && !can(role, "navigation", "edit")) throw forbidden("Your role can't change the menus. Save the page without its menu settings.");
+}
 
 const pageTop = (input: z.output<typeof pageInput>) => ({
   eyebrowKa: input.eyebrowKa,
@@ -212,6 +218,7 @@ export function adminPageRoutes({ config, prisma, clock = systemClock }: { confi
 
   router.post("/", async (req, res) => {
     const input = parse(pageInput, req.body);
+    assertMenuAllowed(req.session!.user.role, input.menu);
     // A new page has no history to restore from.
     if (input.restoredFrom !== undefined) throw fieldError("restoredFrom", "not_allowed");
     assertPageSlugAllowed(input.slug);
@@ -254,6 +261,7 @@ export function adminPageRoutes({ config, prisma, clock = systemClock }: { confi
   router.put("/:id", async (req, res) => {
     const id = parse(idParam, req.params.id);
     const input = parse(pageInput, req.body);
+    assertMenuAllowed(req.session!.user.role, input.menu);
     const found = await prisma.page.findUnique({ where: { id }, select: { kind: true, systemKey: true } });
     if (!found) throw notFound();
     const isSystem = found.kind === "SYSTEM";

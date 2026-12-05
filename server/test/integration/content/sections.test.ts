@@ -188,13 +188,22 @@ describe("columns", () => {
 
   const heading = { type: "heading", level: 3, textKa: "x" };
   it.each([
-    ["one column", { type: "columns", columns: [{ items: [] }] }],
+    ["no columns", { type: "columns", columns: [] }],
+    ["a free section with 21 items", { type: "columns", columns: [{ items: Array(21).fill(heading) }] }],
     ["four columns", { type: "columns", columns: Array(4).fill({ items: [] }) }],
     ["nine items", { type: "columns", columns: [{ items: Array(9).fill(heading) }, { items: [] }] }],
     ["columns inside columns", { type: "columns", columns: [{ items: [{ type: "columns", columns: [{ items: [] }, { items: [] }] }] }, { items: [] }] }],
     ["a styled element", { type: "columns", columns: [{ items: [{ ...heading, style: { surface: "night" } }] }, { items: [] }] }],
   ])("refuses %s", async (_label, block) => {
     expect((await send("post", "/api/admin/pages", page([block]))).status).toBe(400);
+  });
+
+  it("accepts a free section: one column of up to 20 mixed items", async () => {
+    const items = [...Array(19).fill(heading), { type: "list", ordered: false, items: [{ textKa: "x" }] }];
+    const res = await send("post", "/api/admin/pages", page([{ type: "columns", columns: [{ items }] }]));
+    expect(res.status).toBe(201);
+    expect(res.body.blocks[0].columns).toHaveLength(1);
+    expect(res.body.blocks[0].columns[0].items).toHaveLength(20);
   });
 });
 

@@ -53,7 +53,14 @@
     "email": "Enter a valid email address, like name@example.com.",
     "phone": "Use digits, spaces and + ( ) - only, at least 7 digits.",
     "subject": "Choose what you’re planning.",
-    "message": "Tell us a little more (at least 20 characters, {{length}} so far)."
+    "message": "Tell us a little more (at least 20 characters, {{length}} so far).",
+    "required": "Please fill in this field.",
+    "choose": "Please choose an option.",
+    "chooseOne": "Choose at least one option.",
+    "tick": "Please tick this box to continue.",
+    "number": "Enter a number, like 120 or 85.5.",
+    "date": "Enter a valid date.",
+    "invalid": "Please check this field."
   },
   "toast": {
     "failedTitle": "Message not sent",
@@ -65,7 +72,12 @@
     "title": "Thank you, {{name}}.",
     "body": "Your message on “<strong>{{subject}}</strong>” has been recorded.",
     "note": "We’ll reply to the email address you gave us. If it’s urgent, please call us.",
-    "again": "Send another message"
+    "again": "Send another message",
+    "bodyPlain": "Your message has been recorded."
+  },
+  "closed": {
+    "title": "The form is paused for now",
+    "body": "We’re not taking messages through the website at the moment. Please call or email us instead: our details are on this page."
   },
   "channels": {
     "label": "Ways to reach us",

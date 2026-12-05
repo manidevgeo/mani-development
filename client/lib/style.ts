@@ -84,7 +84,7 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 // Fixed classes for the keyword values (never built from user input).
-export const SURFACE_CLASS: Record<Surface, string> = { default: "", night: "surface-night construction-lines" };
+export const SURFACE_CLASS: Record<Surface, string> = { default: "", night: "surface-night" };
 export const LINES_CLASS: Record<Lines, string> = { none: "", top: "border-t border-line", bottom: "border-b border-line" };
 export const ALIGN_CLASS: Record<Align, string> = { left: "text-left", center: "text-center", right: "text-right" };
 export const PADDING_CLASS: Record<Padding, string> = {

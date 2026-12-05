@@ -13,6 +13,7 @@ import {
   GalleryHorizontalEnd,
   Image as ImageIcon,
   Inbox,
+  ClipboardList,
   KeyRound,
   LayoutDashboard,
   ListTree,
@@ -28,9 +29,16 @@ import {
   Signpost,
   Star,
   Sun,
+  UserCog,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
+import {
+  NoAccess,
+  ReadOnlyBanner,
+  ReadOnlyScope,
+} from "@/components/admin/access";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { Popover } from "@/components/ui/Popover";
 import { useToast } from "@/components/ui/Toast";
@@ -39,25 +47,114 @@ import { signOut, useAdminSession } from "@/hooks/useAdminSession";
 import { useDebounced } from "@/hooks/useDebounced";
 import { useNow } from "@/hooks/useNow";
 import { useStoredPref } from "@/hooks/useStoredPref";
-import { useApplyTheme, useThemePref, type ThemePreference } from "@/hooks/useThemePref";
-import { api, errorMessage, type InquiryList, type NotificationList, type ReviewList, type SearchResult } from "@/lib/api";
+import {
+  useApplyTheme,
+  useThemePref,
+  type ThemePreference,
+} from "@/hooks/useThemePref";
+import { AREAS, areaOfPath, can, levelAt } from "@/lib/access";
+import {
+  api,
+  errorMessage,
+  type AccessArea,
+  type InquiryList,
+  type NotificationList,
+  type ReviewList,
+  type SearchResult,
+} from "@/lib/api";
 import { cx, timeAgo } from "@/lib/format";
+import type { SessionRole } from "@/lib/api";
 
-const NAV = [
+type NavItem = {
+  href: string;
+  label: string;
+  icon: typeof Bell;
+  exact?: boolean;
+  badge?: "inquiries" | "reviews";
+  /** Shown only to roles that may at least view this area (none: everyone; "owner": Owners). */
+  area?: AccessArea | "owner";
+};
+
+const NAV: NavItem[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
-  { href: "/admin/projects", label: "Projects", icon: Building2 },
-  { href: "/admin/pages", label: "Pages", icon: FileText },
-  { href: "/admin/slider", label: "Homepage slider", icon: GalleryHorizontalEnd },
-  { href: "/admin/navigation", label: "Menus", icon: ListTree },
-  { href: "/admin/services", label: "Services", icon: Briefcase },
-  { href: "/admin/inquiries", label: "Inquiries", icon: Inbox, badge: "inquiries" as const },
-  { href: "/admin/testimonials", label: "Testimonials", icon: MessageSquareQuote },
-  { href: "/admin/reviews", label: "Reviews", icon: Star, badge: "reviews" as const },
-  { href: "/admin/team", label: "Team", icon: Users },
-  { href: "/admin/media", label: "Media", icon: ImageIcon },
-  { href: "/admin/redirects", label: "Redirects", icon: Signpost },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+  {
+    href: "/admin/projects",
+    label: "Projects",
+    icon: Building2,
+    area: "projects",
+  },
+  { href: "/admin/pages", label: "Pages", icon: FileText, area: "pages" },
+  {
+    href: "/admin/slider",
+    label: "Homepage slider",
+    icon: GalleryHorizontalEnd,
+    area: "slider",
+  },
+  {
+    href: "/admin/navigation",
+    label: "Menus",
+    icon: ListTree,
+    area: "navigation",
+  },
+  {
+    href: "/admin/services",
+    label: "Services",
+    icon: Briefcase,
+    area: "services",
+  },
+  {
+    href: "/admin/inquiries",
+    label: "Inquiries",
+    icon: Inbox,
+    badge: "inquiries",
+    area: "inquiries",
+    // The contact form has its own item below.
+    exact: true,
+  },
+  {
+    href: "/admin/inquiries/form",
+    label: "Contact form",
+    icon: ClipboardList,
+    area: "inquiries",
+  },
+  {
+    href: "/admin/testimonials",
+    label: "Testimonials",
+    icon: MessageSquareQuote,
+    area: "testimonials",
+  },
+  {
+    href: "/admin/reviews",
+    label: "Reviews",
+    icon: Star,
+    badge: "reviews",
+    area: "reviews",
+  },
+  { href: "/admin/team", label: "Team", icon: Users, area: "team" },
+  { href: "/admin/media", label: "Media", icon: ImageIcon, area: "media" },
+  {
+    href: "/admin/redirects",
+    label: "Redirects",
+    icon: Signpost,
+    area: "redirects",
+  },
+  {
+    href: "/admin/settings",
+    label: "Settings",
+    icon: Settings,
+    area: "settings",
+  },
+  {
+    href: "/admin/users",
+    label: "Users & roles",
+    icon: UserCog,
+    area: "owner",
+  },
 ];
+
+const visibleTo = (role: SessionRole | undefined, item: NavItem) =>
+  !item.area ||
+  (item.area === "owner" ? !!role?.isOwner : can(role, item.area, "view"));
 
 const SEGMENT_LABEL: Record<string, string> = {
   admin: "Admin",
@@ -67,12 +164,15 @@ const SEGMENT_LABEL: Record<string, string> = {
   navigation: "Menus",
   services: "Services",
   inquiries: "Inquiries",
+  form: "Contact form",
   testimonials: "Testimonials",
   reviews: "Reviews",
   team: "Team",
   media: "Media",
   redirects: "Redirects",
   settings: "Settings",
+  users: "Users & roles",
+  account: "Your account",
   new: "New",
   edit: "Edit",
 };
@@ -95,12 +195,25 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, [session]);
 
   const signedIn = !!session;
-  const inbox = useAdminPoll<InquiryList>(signedIn ? "/api/admin/inquiries?status=new&pageSize=1" : null, { refreshKey: pathname });
+  const role = session?.role;
+  // Badges only for areas the role may see (the API would refuse the rest).
+  const inbox = useAdminPoll<InquiryList>(
+    can(role, "inquiries")
+      ? "/api/admin/inquiries?status=new&pageSize=1"
+      : null,
+    { refreshKey: pathname },
+  );
   const newInquiries = inbox.data?.counts.new ?? 0;
-  const reviewsPoll = useAdminPoll<ReviewList>(signedIn ? "/api/admin/reviews?status=pending&pageSize=1" : null, { refreshKey: pathname });
+  const reviewsPoll = useAdminPoll<ReviewList>(
+    can(role, "reviews")
+      ? "/api/admin/reviews?status=pending&pageSize=1"
+      : null,
+    { refreshKey: pathname },
+  );
   const pendingReviews = reviewsPoll.data?.counts.pending ?? 0;
 
-  const toggleCollapsed = () => setSidebarPref(collapsed ? "open" : "collapsed");
+  const toggleCollapsed = () =>
+    setSidebarPref(collapsed ? "open" : "collapsed");
 
   useEffect(() => {
     const d = drawer.current;
@@ -119,13 +232,26 @@ export function AdminShell({ children }: { children: ReactNode }) {
   // it stays hidden and inert until the server has confirmed the session.
   const gated = !session;
 
+  // What the role may do on this page: nothing (a notice instead of the page), view only (a banner,
+  // and every control that changes something switched off), or edit.
+  const level = session ? levelAt(session.role, pathname) : "edit";
+  const area = areaOfPath(pathname);
+  const areaLabel =
+    area === "owner"
+      ? "people and roles"
+      : (AREAS.find((a) => a.key === area)?.label ?? "this page");
+
   return (
     <>
       {gated && (
         <div className="grid min-h-dvh place-items-center" aria-busy="true">
           <div className="flex flex-col items-center gap-4 text-muted">
             <LogoMark className="animate-pulse [--h:2.5rem]" />
-            <p className="t-meta">{session === null ? "Redirecting to sign in…" : "Checking your session…"}</p>
+            <p className="t-meta">
+              {session === null
+                ? "Redirecting to sign in…"
+                : "Checking your session…"}
+            </p>
           </div>
         </div>
       )}
@@ -137,14 +263,24 @@ export function AdminShell({ children }: { children: ReactNode }) {
           )}
           aria-label="Admin navigation"
         >
-          <SidebarContent collapsed={collapsed} pathname={pathname} newInquiries={newInquiries} pendingReviews={pendingReviews} />
+          <SidebarContent
+            role={role}
+            collapsed={collapsed}
+            pathname={pathname}
+            newInquiries={newInquiries}
+            pendingReviews={pendingReviews}
+          />
           <button
             type="button"
             onClick={toggleCollapsed}
             className="mx-3 mb-3 flex h-10 items-center gap-3 px-3 text-[0.85rem] text-muted hover:bg-paper-2 hover:text-ink"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
-            {collapsed ? <PanelLeftOpen aria-hidden className="size-4.5" /> : <PanelLeftClose aria-hidden className="size-4.5" />}
+            {collapsed ? (
+              <PanelLeftOpen aria-hidden className="size-4.5" />
+            ) : (
+              <PanelLeftClose aria-hidden className="size-4.5" />
+            )}
             {!collapsed && "Collapse"}
           </button>
         </aside>
@@ -170,7 +306,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <X aria-hidden className="size-5" />
               </button>
             </div>
-            <SidebarContent collapsed={false} pathname={pathname} newInquiries={newInquiries} pendingReviews={pendingReviews} />
+            <SidebarContent
+              role={role}
+              collapsed={false}
+              pathname={pathname}
+              newInquiries={newInquiries}
+              pendingReviews={pendingReviews}
+            />
           </div>
         </dialog>
 
@@ -181,9 +323,25 @@ export function AdminShell({ children }: { children: ReactNode }) {
             email={session?.email ?? ""}
             name={session?.name ?? ""}
             signedIn={signedIn}
+            notifications={can(role, "inquiries")}
           />
-          <main id="admin-main" className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            {children}
+          <main
+            id="admin-main"
+            className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+          >
+            {level === "none" ? (
+              <NoAccess area={areaLabel} role={session?.role.name ?? ""} />
+            ) : (
+              <ReadOnlyScope readOnly={level === "view"}>
+                {level === "view" && (
+                  <ReadOnlyBanner
+                    area={areaLabel}
+                    role={session?.role.name ?? ""}
+                  />
+                )}
+                {children}
+              </ReadOnlyScope>
+            )}
           </main>
         </div>
       </div>
@@ -191,19 +349,47 @@ export function AdminShell({ children }: { children: ReactNode }) {
   );
 }
 
-function SidebarContent({ collapsed, pathname, newInquiries, pendingReviews }: { collapsed: boolean; pathname: string; newInquiries: number; pendingReviews: number }) {
+function SidebarContent({
+  role,
+  collapsed,
+  pathname,
+  newInquiries,
+  pendingReviews,
+}: {
+  role: SessionRole | undefined;
+  collapsed: boolean;
+  pathname: string;
+  newInquiries: number;
+  pendingReviews: number;
+}) {
   return (
     <>
-      <div className={cx("flex h-16 items-center border-b border-line", collapsed ? "justify-center" : "px-5")}>
+      <div
+        className={cx(
+          "flex h-16 items-center border-b border-line",
+          collapsed ? "justify-center" : "px-5",
+        )}
+      >
         <Link href="/admin" aria-label="Admin overview">
-          {collapsed ? <LogoMark className="[--h:1.6rem]" /> : <Logo className="[--h:1.6rem]" />}
+          {collapsed ? (
+            <LogoMark className="[--h:1.6rem]" />
+          ) : (
+            <Logo className="[--h:1.6rem]" />
+          )}
         </Link>
       </div>
       <nav className="flex-1 overflow-y-auto p-3">
         <ul className="space-y-0.5">
-          {NAV.map((item) => {
-            const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const count = item.badge === "inquiries" ? newInquiries : item.badge === "reviews" ? pendingReviews : 0;
+          {NAV.filter((item) => visibleTo(role, item)).map((item) => {
+            const active = item.exact
+              ? pathname === item.href
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const count =
+              item.badge === "inquiries"
+                ? newInquiries
+                : item.badge === "reviews"
+                  ? pendingReviews
+                  : 0;
             const badge = count > 0 ? count : null;
             return (
               <li key={item.href}>
@@ -214,16 +400,23 @@ function SidebarContent({ collapsed, pathname, newInquiries, pendingReviews }: {
                   className={cx(
                     "relative flex h-10 items-center gap-3 text-[0.9rem] transition-colors",
                     collapsed ? "justify-center" : "px-3",
-                    active ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-2 hover:text-ink",
+                    active
+                      ? "bg-ink text-paper"
+                      : "text-ink-soft hover:bg-paper-2 hover:text-ink",
                   )}
                 >
                   <item.icon aria-hidden className="size-4.5 shrink-0" />
-                  {collapsed ? <span className="sr-only">{item.label}</span> : <span className="flex-1">{item.label}</span>}
+                  {collapsed ? (
+                    <span className="sr-only">{item.label}</span>
+                  ) : (
+                    <span className="flex-1">{item.label}</span>
+                  )}
                   {badge !== null && (
                     <span
                       className={cx(
                         "grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[0.7rem] font-semibold text-accent-ink tabular-nums",
-                        collapsed && "absolute top-1 right-1 h-4 min-w-4 px-1 text-[0.6rem]",
+                        collapsed &&
+                          "absolute top-1 right-1 h-4 min-w-4 px-1 text-[0.6rem]",
                       )}
                     >
                       {badge}
@@ -247,7 +440,11 @@ function SidebarContent({ collapsed, pathname, newInquiries, pendingReviews }: {
           )}
         >
           <ExternalLink aria-hidden className="size-4.5 shrink-0" />
-          {collapsed ? <span className="sr-only">View website (new tab)</span> : "View website"}
+          {collapsed ? (
+            <span className="sr-only">View website (new tab)</span>
+          ) : (
+            "View website"
+          )}
         </Link>
       </div>
     </>
@@ -258,7 +455,11 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
   const parts = pathname.split("/").filter(Boolean);
   // Record ids (in edit addresses) have no label of their own and are left out.
   const crumbs = parts
-    .map((seg, i) => ({ seg, href: "/" + parts.slice(0, i + 1).join("/"), label: SEGMENT_LABEL[seg] }))
+    .map((seg, i) => ({
+      seg,
+      href: "/" + parts.slice(0, i + 1).join("/"),
+      label: SEGMENT_LABEL[seg],
+    }))
     .filter((c): c is { seg: string; href: string; label: string } => !!c.label)
     .map((c) => ({ ...c, linkable: c.seg !== "edit" && c.seg !== "new" }));
   return (
@@ -267,17 +468,37 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
         {crumbs.map((c, i) => {
           const last = i === crumbs.length - 1;
           return (
-            <li key={c.href} className={cx("flex min-w-0 items-center gap-1.5", !last && i < crumbs.length - 2 && "max-sm:hidden")}>
+            <li
+              key={c.href}
+              className={cx(
+                "flex min-w-0 items-center gap-1.5",
+                !last && i < crumbs.length - 2 && "max-sm:hidden",
+              )}
+            >
               {last || !c.linkable ? (
-                <span aria-current={last ? "page" : undefined} className={cx("truncate", last ? "font-medium text-ink" : "text-muted")}>
+                <span
+                  aria-current={last ? "page" : undefined}
+                  className={cx(
+                    "truncate",
+                    last ? "font-medium text-ink" : "text-muted",
+                  )}
+                >
                   {c.label}
                 </span>
               ) : (
-                <Link href={c.href} className="truncate text-muted hover:text-ink">
+                <Link
+                  href={c.href}
+                  className="truncate text-muted hover:text-ink"
+                >
                   {c.label}
                 </Link>
               )}
-              {!last && <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted" />}
+              {!last && (
+                <ChevronRight
+                  aria-hidden
+                  className="size-3.5 shrink-0 text-muted"
+                />
+              )}
             </li>
           );
         })}
@@ -286,7 +507,22 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
   );
 }
 
-function Topbar({ onMenu, pathname, email, name, signedIn }: { onMenu: () => void; pathname: string; email: string; name: string; signedIn: boolean }) {
+function Topbar({
+  onMenu,
+  pathname,
+  email,
+  name,
+  signedIn,
+  notifications,
+}: {
+  onMenu: () => void;
+  pathname: string;
+  email: string;
+  name: string;
+  signedIn: boolean;
+  /** The bell lists new inquiries: only for roles that may see them. */
+  notifications: boolean;
+}) {
   const [mobileSearch, setMobileSearch] = useState(false);
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-md">
@@ -314,7 +550,9 @@ function Topbar({ onMenu, pathname, email, name, signedIn }: { onMenu: () => voi
         >
           <Search aria-hidden className="size-4.5" />
         </button>
-        <Notifications signedIn={signedIn} pathname={pathname} />
+        {notifications && (
+          <Notifications signedIn={signedIn} pathname={pathname} />
+        )}
         <ProfileMenu email={email} name={name} />
       </div>
       {mobileSearch && (
@@ -326,14 +564,29 @@ function Topbar({ onMenu, pathname, email, name, signedIn }: { onMenu: () => voi
   );
 }
 
-const RESULT_GROUP: Record<SearchResult["type"], string> = { project: "Project", inquiry: "Inquiry", service: "Service", team: "Team" };
+const RESULT_GROUP: Record<SearchResult["type"], string> = {
+  project: "Project",
+  inquiry: "Inquiry",
+  service: "Service",
+  team: "Team",
+};
 
-function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; onNavigate?: () => void }) {
+function GlobalSearch({
+  autoFocus,
+  onNavigate,
+}: {
+  autoFocus?: boolean;
+  onNavigate?: () => void;
+}) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const [found, setFound] = useState<{ q: string; items: SearchResult[]; error?: string } | null>(null);
+  const [found, setFound] = useState<{
+    q: string;
+    items: SearchResult[];
+    error?: string;
+  } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const term = useDebounced(q.trim(), 250);
 
@@ -341,7 +594,11 @@ function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; onNaviga
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Inside the text editor, Ctrl/⌘ + K means "add link".
-      if (e.defaultPrevented || (e.target instanceof HTMLElement && e.target.isContentEditable)) return;
+      if (
+        e.defaultPrevented ||
+        (e.target instanceof HTMLElement && e.target.isContentEditable)
+      )
+        return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         input.current?.focus();
@@ -354,10 +611,18 @@ function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; onNaviga
   useEffect(() => {
     if (term.length < 2) return;
     const ctrl = new AbortController();
-    api<{ items: SearchResult[] }>(`/api/admin/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal }).then(
+    api<{ items: SearchResult[] }>(
+      `/api/admin/search?q=${encodeURIComponent(term)}`,
+      { signal: ctrl.signal },
+    ).then(
       ({ items }) => setFound({ q: term, items }),
       (error: unknown) => {
-        if (!ctrl.signal.aborted) setFound({ q: term, items: [], error: errorMessage(error, "Search failed.") });
+        if (!ctrl.signal.aborted)
+          setFound({
+            q: term,
+            items: [],
+            error: errorMessage(error, "Search failed."),
+          });
       },
     );
     return () => ctrl.abort();
@@ -375,14 +640,21 @@ function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; onNaviga
 
   return (
     <div className="relative">
-      <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+      <Search
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+      />
       <input
         ref={input}
         type="search"
         role="combobox"
         aria-expanded={open && results.length > 0}
         aria-controls="admin-search-results"
-        aria-activedescendant={open && results[active] ? `sr-${results[active].type}-${results[active].id}` : undefined}
+        aria-activedescendant={
+          open && results[active]
+            ? `sr-${results[active].type}-${results[active].id}`
+            : undefined
+        }
         aria-label="Search projects, inquiries, team and services"
         placeholder="Search…"
         autoFocus={autoFocus}
@@ -421,11 +693,17 @@ function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; onNaviga
           className="absolute top-[calc(100%+0.4rem)] right-0 left-0 z-50 max-h-80 overflow-y-auto rounded-md border border-line bg-card py-1.5 shadow-card"
         >
           {!current ? (
-            <li className="px-3.5 py-3 text-[0.85rem] text-muted">Searching…</li>
+            <li className="px-3.5 py-3 text-[0.85rem] text-muted">
+              Searching…
+            </li>
           ) : current.error ? (
-            <li className="px-3.5 py-3 text-[0.85rem] text-danger">{current.error}</li>
+            <li className="px-3.5 py-3 text-[0.85rem] text-danger">
+              {current.error}
+            </li>
           ) : results.length === 0 ? (
-            <li className="px-3.5 py-3 text-[0.85rem] text-muted">No matches for &ldquo;{q}&rdquo;</li>
+            <li className="px-3.5 py-3 text-[0.85rem] text-muted">
+              No matches for &ldquo;{q}&rdquo;
+            </li>
           ) : (
             results.map((r, i) => (
               <li
@@ -438,13 +716,24 @@ function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; onNaviga
                   go(r);
                 }}
                 onMouseEnter={() => setActive(i)}
-                className={cx("flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2", i === active && "bg-paper-2")}
+                className={cx(
+                  "flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2",
+                  i === active && "bg-paper-2",
+                )}
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-[0.88rem]">{r.label}</span>
-                  {r.meta && <span className="block truncate text-[0.78rem] text-muted">{r.meta}</span>}
+                  <span className="block truncate text-[0.88rem]">
+                    {r.label}
+                  </span>
+                  {r.meta && (
+                    <span className="block truncate text-[0.78rem] text-muted">
+                      {r.meta}
+                    </span>
+                  )}
                 </span>
-                <span className="t-meta shrink-0 text-muted">{RESULT_GROUP[r.type] ?? r.type}</span>
+                <span className="t-meta shrink-0 text-muted">
+                  {RESULT_GROUP[r.type] ?? r.type}
+                </span>
               </li>
             ))
           )}
@@ -454,10 +743,19 @@ function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; onNaviga
   );
 }
 
-function Notifications({ signedIn, pathname }: { signedIn: boolean; pathname: string }) {
+function Notifications({
+  signedIn,
+  pathname,
+}: {
+  signedIn: boolean;
+  pathname: string;
+}) {
   const router = useRouter();
   const toast = useToast();
-  const { data, setData, refresh } = useAdminPoll<NotificationList>(signedIn ? "/api/admin/notifications" : null, { refreshKey: pathname });
+  const { data, setData, refresh } = useAdminPoll<NotificationList>(
+    signedIn ? "/api/admin/notifications" : null,
+    { refreshKey: pathname },
+  );
   const items = data?.items ?? [];
   const unread = data?.unread ?? 0;
   const now = useNow();
@@ -466,15 +764,32 @@ function Notifications({ signedIn, pathname }: { signedIn: boolean; pathname: st
     setData((d) =>
       d
         ? {
-            unread: ids === "all" ? 0 : Math.max(0, d.unread - d.items.filter((n) => ids.includes(n.id) && !n.read).length),
-            items: d.items.map((n) => (ids === "all" || ids.includes(n.id) ? { ...n, read: true } : n)),
+            unread:
+              ids === "all"
+                ? 0
+                : Math.max(
+                    0,
+                    d.unread -
+                      d.items.filter((n) => ids.includes(n.id) && !n.read)
+                        .length,
+                  ),
+            items: d.items.map((n) =>
+              ids === "all" || ids.includes(n.id) ? { ...n, read: true } : n,
+            ),
           }
         : d,
     );
     try {
-      await api("/api/admin/notifications/read", { method: "POST", body: ids === "all" ? { all: true } : { ids } });
+      await api("/api/admin/notifications/read", {
+        method: "POST",
+        body: ids === "all" ? { all: true } : { ids },
+      });
     } catch (error) {
-      toast({ tone: "error", title: "Could not update notifications", body: errorMessage(error) });
+      toast({
+        tone: "error",
+        title: "Could not update notifications",
+        body: errorMessage(error),
+      });
       refresh();
     }
   }
@@ -483,12 +798,19 @@ function Notifications({ signedIn, pathname }: { signedIn: boolean; pathname: st
     setData((d) => {
       if (!d) return d;
       const gone = d.items.find((n) => n.id === id);
-      return { unread: gone && !gone.read ? Math.max(0, d.unread - 1) : d.unread, items: d.items.filter((n) => n.id !== id) };
+      return {
+        unread: gone && !gone.read ? Math.max(0, d.unread - 1) : d.unread,
+        items: d.items.filter((n) => n.id !== id),
+      };
     });
     try {
       await api(`/api/admin/notifications/${id}`, { method: "DELETE" });
     } catch (error) {
-      toast({ tone: "error", title: "Could not remove notification", body: errorMessage(error) });
+      toast({
+        tone: "error",
+        title: "Could not remove notification",
+        body: errorMessage(error),
+      });
       refresh();
     }
   }
@@ -505,7 +827,9 @@ function Notifications({ signedIn, pathname }: { signedIn: boolean; pathname: st
           aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
         >
           <Bell aria-hidden className="size-4.5" />
-          {unread > 0 && <span className="absolute top-2 right-2 size-2 rounded-full bg-accent ring-2 ring-paper" />}
+          {unread > 0 && (
+            <span className="absolute top-2 right-2 size-2 rounded-full bg-accent ring-2 ring-paper" />
+          )}
         </button>
       )}
     >
@@ -514,20 +838,37 @@ function Notifications({ signedIn, pathname }: { signedIn: boolean; pathname: st
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <p className="text-[0.9rem] font-semibold">Notifications</p>
             {unread > 0 && (
-              <button type="button" onClick={() => void markRead("all")} className="text-[0.8rem] text-muted hover:text-ink">
+              <button
+                type="button"
+                onClick={() => void markRead("all")}
+                className="text-[0.8rem] text-muted hover:text-ink"
+              >
                 Mark all read
               </button>
             )}
           </div>
           {!data ? (
-            <p className="px-4 py-8 text-center text-[0.85rem] text-muted">Loading…</p>
+            <p className="px-4 py-8 text-center text-[0.85rem] text-muted">
+              Loading…
+            </p>
           ) : items.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[0.85rem] text-muted">You&rsquo;re all caught up.</p>
+            <p className="px-4 py-8 text-center text-[0.85rem] text-muted">
+              You&rsquo;re all caught up.
+            </p>
           ) : (
             <ul className="max-h-80 overflow-y-auto">
               {items.map((n) => (
-                <li key={n.id} className="group flex items-start gap-3 border-b border-line px-4 py-3 last:border-0">
-                  <span aria-hidden className={cx("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-accent")} />
+                <li
+                  key={n.id}
+                  className="group flex items-start gap-3 border-b border-line px-4 py-3 last:border-0"
+                >
+                  <span
+                    aria-hidden
+                    className={cx(
+                      "mt-1.5 size-2 shrink-0 rounded-full",
+                      n.read ? "bg-transparent" : "bg-accent",
+                    )}
+                  />
                   <button
                     type="button"
                     className="min-w-0 flex-1 text-left"
@@ -541,8 +882,12 @@ function Notifications({ signedIn, pathname }: { signedIn: boolean; pathname: st
                       {n.title}
                       {!n.read && <span className="sr-only"> (unread)</span>}
                     </span>
-                    <span className="block truncate text-[0.82rem] text-muted">{n.body}</span>
-                    <span className="t-meta mt-1 block text-muted">{now ? timeAgo(n.at, now) : ""}</span>
+                    <span className="block truncate text-[0.82rem] text-muted">
+                      {n.body}
+                    </span>
+                    <span className="t-meta mt-1 block text-muted">
+                      {now ? timeAgo(n.at, now) : ""}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -574,11 +919,12 @@ function initials(name: string) {
 function ProfileMenu({ email, name }: { email: string; name: string }) {
   const [theme, setTheme] = useThemePref();
   const [leaving, setLeaving] = useState(false);
-  const themes: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
-    { value: "light", label: "Light", icon: Sun },
-    { value: "dark", label: "Dark", icon: Moon },
-    { value: "system", label: "System", icon: Monitor },
-  ];
+  const themes: { value: ThemePreference; label: string; icon: typeof Sun }[] =
+    [
+      { value: "light", label: "Light", icon: Sun },
+      { value: "dark", label: "Dark", icon: Moon },
+      { value: "system", label: "System", icon: Monitor },
+    ];
   return (
     <Popover
       label="Account"
@@ -602,7 +948,11 @@ function ProfileMenu({ email, name }: { email: string; name: string }) {
           </div>
           <div className="border-b border-line px-4 py-3">
             <p className="t-meta mb-2 text-muted">Theme (this browser)</p>
-            <div className="grid grid-cols-3 gap-1 bg-paper-2 p-1" role="radiogroup" aria-label="Theme">
+            <div
+              className="grid grid-cols-3 gap-1 bg-paper-2 p-1"
+              role="radiogroup"
+              aria-label="Theme"
+            >
               {themes.map((t) => (
                 <button
                   key={t.value}
@@ -612,7 +962,9 @@ function ProfileMenu({ email, name }: { email: string; name: string }) {
                   onClick={() => setTheme(t.value)}
                   className={cx(
                     "flex h-8 items-center justify-center gap-1 text-[0.75rem]",
-                    theme === t.value ? "bg-card shadow-sm" : "text-muted hover:text-ink",
+                    theme === t.value
+                      ? "bg-card shadow-sm"
+                      : "text-muted hover:text-ink",
                   )}
                 >
                   <t.icon aria-hidden className="size-3.5" />
@@ -622,11 +974,19 @@ function ProfileMenu({ email, name }: { email: string; name: string }) {
             </div>
           </div>
           <Link
-            href="/admin/settings#password"
+            href="/admin/account"
             onClick={close}
             className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[0.88rem] hover:bg-paper-2"
           >
-            <KeyRound aria-hidden className="size-4 text-muted" /> Change password
+            <UserRound aria-hidden className="size-4 text-muted" /> Your account
+          </Link>
+          <Link
+            href="/admin/account#password"
+            onClick={close}
+            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[0.88rem] hover:bg-paper-2"
+          >
+            <KeyRound aria-hidden className="size-4 text-muted" /> Change
+            password
           </Link>
           <button
             type="button"
@@ -637,7 +997,8 @@ function ProfileMenu({ email, name }: { email: string; name: string }) {
             }}
             className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[0.88rem] hover:bg-paper-2 disabled:opacity-60"
           >
-            <LogOut aria-hidden className="size-4 text-muted" /> {leaving ? "Signing out…" : "Sign out"}
+            <LogOut aria-hidden className="size-4 text-muted" />{" "}
+            {leaving ? "Signing out…" : "Sign out"}
           </button>
         </div>
       )}

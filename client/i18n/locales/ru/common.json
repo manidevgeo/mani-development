@@ -41,7 +41,8 @@
     "follow": "Мы в соцсетях",
     "copyright": "© 2026 {{company}}.",
     "slogan": "Built to last",
-    "credit": "Дизайн и разработка сайта: Goa Software Development"
+    "credit": "Дизайн и разработка сайта: Goa Software Development",
+    "about": "Проектно-строительная компания в Тбилиси. Одна команда планирует, проектирует и строит частные дома — от фундамента до сдачи."
   },
   "category": {
     "residential": "Частные дома",
@@ -85,5 +86,9 @@
     "region": "Напишите нам",
     "whatsapp": "Написать в WhatsApp",
     "messenger": "Написать в Messenger"
+  },
+  "video": {
+    "play": "Смотреть видео",
+    "notice": "Откроется плеер {{provider}}"
   }
 }

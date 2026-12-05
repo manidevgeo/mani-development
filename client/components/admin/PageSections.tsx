@@ -11,6 +11,8 @@ import {
   ChartNoAxesColumn,
   Columns2,
   Columns3,
+  GripVertical,
+  LayoutTemplate,
   GalleryHorizontal,
   Heading,
   Image as ImageIcon,
@@ -40,6 +42,8 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { arrayMove } from "@dnd-kit/sortable";
+import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { BiField } from "@/components/admin/BiField";
 import { IconButton } from "@/components/admin/ui";
 import { Button } from "@/components/ui/Button";
@@ -204,7 +208,7 @@ const GROUPS: { group: SectionGroup; label: string }[] = [
 ];
 
 /** What the "Add section" chooser offers, by group, in order. */
-export const SECTION_TYPES: { type: SectionType; group: SectionGroup; label: string; description: string; icon: LucideIcon }[] = [
+export const SECTION_TYPES: { type: SectionType; preset?: SectionPreset; group: SectionGroup; label: string; description: string; icon: LucideIcon }[] = [
   { type: "heading", group: "Basic", label: "Heading", description: "A section title (large or small) to structure the page.", icon: Heading },
   { type: "text", group: "Basic", label: "Text", description: "Paragraphs with bold, italic, links and bullet lists.", icon: Pilcrow },
   { type: "button", group: "Basic", label: "Buttons", description: "1–3 buttons or links in a row, e.g. “Call us” or “See projects”.", icon: MousePointerClick },
@@ -216,6 +220,7 @@ export const SECTION_TYPES: { type: SectionType; group: SectionGroup; label: str
   { type: "banner", group: "Media", label: "Banner", description: "Full-width photo with a title, short text and an optional button.", icon: RectangleHorizontal },
   { type: "video", group: "Media", label: "Video", description: "A YouTube or Vimeo video, played on the page.", icon: Video },
   { type: "embed", group: "Media", label: "Map", description: "A Google map (paste the map's embed code or address).", icon: MapPin },
+  { type: "columns", preset: "free", group: "Layout", label: "Free section", description: "Stack any mix of headings, text, photos, buttons and lists, and drag each piece into place.", icon: LayoutTemplate },
   { type: "textImage", group: "Layout", label: "Text and image", description: "Text on one side, a photo on the other.", icon: Columns2 },
   { type: "cards", group: "Layout", label: "Cards", description: "1–12 small cards, each with a title, short text and an optional photo.", icon: LayoutGrid },
   { type: "columns", group: "Layout", label: "Columns", description: "2 or 3 columns side by side, each with headings, text, photos, buttons or lists.", icon: Columns3 },
@@ -260,15 +265,27 @@ export function allowedMove(sections: { type: SectionType }[], from: number, to:
 export const ELEMENT_TYPES: { type: ElementType; label: string; icon: LucideIcon }[] = [
   { type: "heading", label: "Heading", icon: Heading },
   { type: "text", label: "Text", icon: Pilcrow },
-  { type: "image", label: "Image", icon: ImageIcon },
+  { type: "image", label: "Photo", icon: ImageIcon },
   { type: "button", label: "Buttons", icon: MousePointerClick },
   { type: "list", label: "List", icon: List },
 ];
 
-export const sectionLabel = (type: SectionType) => SECTION_TYPES.find((s) => s.type === type)?.label ?? OTHER_LABELS[type] ?? type;
+export const sectionLabel = (type: SectionType) => SECTION_TYPES.find((s) => s.type === type && !s.preset)?.label ?? OTHER_LABELS[type] ?? type;
+
+/** A ready-made start for a section type: "free" is a one-column Columns section (the Free section). */
+export type SectionPreset = "free";
+
+/** Up to this many pieces in a Free section; side-by-side columns hold up to 8 each (the API's limits). */
+export const FREE_SECTION_MAX_ITEMS = 20;
+const COLUMN_MAX_ITEMS = 8;
+const columnLimit = (columnCount: number) => (columnCount === 1 ? FREE_SECTION_MAX_ITEMS : COLUMN_MAX_ITEMS);
+
+/** The name of a section as the editors show it: a one-column Columns section is the Free section. */
+export const sectionName = (s: { type: SectionType } & Partial<{ columns: unknown[] }>) =>
+  s.type === "columns" && s.columns?.length === 1 ? "Free section" : sectionLabel(s.type);
 
 /** The "Add section" choices, grouped. Used by the page form and the live editor. */
-export function SectionChooserList({ onChoose }: { onChoose: (type: SectionType) => void }) {
+export function SectionChooserList({ onChoose }: { onChoose: (type: SectionType, preset?: SectionPreset) => void }) {
   return (
     <div className="space-y-5">
       {GROUPS.map(({ group, label }) => (
@@ -276,10 +293,10 @@ export function SectionChooserList({ onChoose }: { onChoose: (type: SectionType)
           <h3 className="mb-2 text-[0.85rem] font-semibold text-ink-soft">{label}</h3>
           <ul className="grid gap-2 sm:grid-cols-2">
             {SECTION_TYPES.filter((t) => t.group === group).map((t) => (
-              <li key={t.type}>
+              <li key={t.preset ?? t.type}>
                 <button
                   type="button"
-                  onClick={() => onChoose(t.type)}
+                  onClick={() => onChoose(t.type, t.preset)}
                   className="flex h-full w-full items-start gap-3 border border-line p-3 text-left hover:border-ink hover:bg-paper-2 focus-visible:border-ink"
                 >
                   <t.icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
@@ -313,8 +330,11 @@ const blankTeaserStat = (): TeaserStat => ({ key: newKey("ts"), valueKa: "", val
 const blankFact = (): HeroFact => ({ key: newKey("fact"), labelKa: "", labelEn: "", labelRu: "", valueKa: "", valueEn: "", valueRu: "" });
 const blank3 = <K extends string>(name: K) => ({ [`${name}Ka`]: "", [`${name}En`]: "", [`${name}Ru`]: "" }) as Record<`${K}Ka` | `${K}En` | `${K}Ru`, string>;
 
-export function newSection(type: SectionType): Section {
-  return { ...newBody(type), style: { ...DEFAULT_SECTION_STYLE } } as Section;
+export function newSection(type: SectionType, preset?: SectionPreset): Section {
+  const body = newBody(type);
+  // The Free section starts as one column with a heading and a paragraph to write in.
+  const start = preset === "free" && body.type === "columns" ? { ...body, columns: [{ key: newKey("col"), items: [newElement("heading"), newElement("text")] }] } : body;
+  return { ...start, style: { ...DEFAULT_SECTION_STYLE } } as Section;
 }
 
 /** A new element for a column (headings start as sub-headings there). */
@@ -824,9 +844,10 @@ function validateBody(b: SectionBody, prefix: string, e: Record<string, string>)
       if (!b.titleKa.trim()) e[k("titleKa")] = "A Georgian title is required (screen readers announce it).";
       break;
     case "columns":
-      if (b.columns.length < 2 || b.columns.length > 3) e[k("columns")] = "Use 2 or 3 columns.";
+      if (b.columns.length < 1 || b.columns.length > 3) e[k("columns")] = "Use 1, 2 or 3 columns.";
       b.columns.forEach((column, c) => {
-        if (column.items.length > 8) e[k(`columns.${c}.items`)] = `Column ${c + 1}: at most 8 items.`;
+        const limit = columnLimit(b.columns.length);
+        if (column.items.length > limit) e[k(`columns.${c}.items`)] = b.columns.length === 1 ? `At most ${limit} pieces.` : `Column ${c + 1}: at most ${limit} items.`;
         column.items.forEach((item, j) => validateBody(item, `${prefix}columns.${c}.items.${j}.`, e));
       });
       break;
@@ -1021,10 +1042,45 @@ function FieldError({ children }: { children: ReactNode }) {
 }
 
 /** The header of one repeated item (card, button, point, column element): its name and move/remove tools. */
-function ItemBar({ name, index, count, min, onMove, onRemove }: { name: string; index: number; count: number; min: number; onMove: (dir: -1 | 1) => void; onRemove: () => void }) {
+/** A list whose items are dragged into place by the grip on their bar (ItemBar's `handle`). */
+function Reorderable<T extends { key: string }>({ items, onChange, render }: { items: T[]; onChange: (items: T[]) => void; render: (item: T, index: number, grip: ReactNode) => ReactNode }) {
+  return (
+    <SortableList ids={items.map((x) => x.key)} onMove={(from, to) => onChange(arrayMove(items, from, to))}>
+      {items.map((item, j) => (
+        <SortableItem key={item.key} id={item.key}>
+          {(handle) =>
+            render(
+              item,
+              j,
+              // A single item has nowhere to go.
+              items.length > 1 && (
+                <button
+                  type="button"
+                  ref={handle.setActivatorNodeRef}
+                  {...handle.attributes}
+                  {...handle.listeners}
+                  aria-label={`Drag to move item ${j + 1}. With the keyboard: Space to pick up, arrow keys to move, Space to drop.`}
+                  title="Drag to move"
+                  className="-ml-1 grid size-7 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 hover:text-ink active:cursor-grabbing"
+                >
+                  <GripVertical aria-hidden className="size-4" />
+                </button>
+              ),
+            )
+          }
+        </SortableItem>
+      ))}
+    </SortableList>
+  );
+}
+
+function ItemBar({ name, index, count, min, onMove, onRemove, grip }: { name: string; index: number; count: number; min: number; onMove: (dir: -1 | 1) => void; onRemove: () => void; grip?: ReactNode }) {
   return (
     <div className="mb-2 flex items-center justify-between">
-      <p className="t-meta text-muted">{name.charAt(0).toUpperCase() + name.slice(1)}</p>
+      <div className="flex items-center gap-1">
+        {grip}
+        <p className="t-meta text-muted">{name.charAt(0).toUpperCase() + name.slice(1)}</p>
+      </div>
       <div className="flex">
         <IconButton label={`Move ${name} earlier`} icon={ArrowUp} disabled={index === 0} onClick={() => onMove(-1)} />
         <IconButton label={`Move ${name} later`} icon={ArrowDown} disabled={index === count - 1} onClick={() => onMove(1)} />
@@ -1171,9 +1227,9 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
         <>
           <BiField label="Section title" maxLength={120} hint="Optional" ka={b.titleKa} en={b.titleEn} ru={b.titleRu} onKa={(v) => update({ titleKa: v })} onEn={(v) => update({ titleEn: v })} onRu={(v) => update({ titleRu: v })} errorKa={errorFor("titleKa")} errorEn={errorFor("titleEn")} errorRu={errorFor("titleRu")} />
           <div className="space-y-3 sm:col-span-2">
-            {b.items.map((item, j) => (
+            <Reorderable items={b.items} onChange={(next) => update({ items: next })} render={(item, j, grip) => (
               <div key={item.key} className="border border-line p-3">
-                <ItemBar name={`card ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
+                <ItemBar grip={grip} name={`card ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <BiField label="Card title" required maxLength={80} ka={item.titleKa} en={item.titleEn} ru={item.titleRu} onKa={(v) => setItem(item.key, { titleKa: v })} onEn={(v) => setItem(item.key, { titleEn: v })} onRu={(v) => setItem(item.key, { titleRu: v })} errorKa={errorFor(`items.${j}.titleKa`)} errorEn={errorFor(`items.${j}.titleEn`)} errorRu={errorFor(`items.${j}.titleRu`)} />
                   <BiField label="Card text" multiline rows={3} maxLength={300} ka={item.textKa} en={item.textEn} ru={item.textRu} onKa={(v) => setItem(item.key, { textKa: v })} onEn={(v) => setItem(item.key, { textEn: v })} onRu={(v) => setItem(item.key, { textRu: v })} errorKa={errorFor(`items.${j}.textKa`)} errorEn={errorFor(`items.${j}.textEn`)} errorRu={errorFor(`items.${j}.textRu`)} />
@@ -1186,7 +1242,7 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
                   />
                 </div>
               </div>
-            ))}
+            )} />
             <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 12} onClick={() => update({ items: [...b.items, blankCard()] })}>
               <Plus aria-hidden className="size-4" /> Add card ({b.items.length}/12)
             </Button>
@@ -1200,9 +1256,9 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const setItem = (key: string, patch: Partial<ButtonItem>) => update({ items: b.items.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
       return (
         <div className="space-y-3 sm:col-span-2">
-          {b.items.map((item, j) => (
+          <Reorderable items={b.items} onChange={(next) => update({ items: next })} render={(item, j, grip) => (
             <div key={item.key} className="border border-line p-3">
-              <ItemBar name={`button ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
+              <ItemBar grip={grip} name={`button ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <BiField label="Label" required maxLength={40} ka={item.labelKa} en={item.labelEn} ru={item.labelRu} onKa={(v) => setItem(item.key, { labelKa: v })} onEn={(v) => setItem(item.key, { labelEn: v })} onRu={(v) => setItem(item.key, { labelRu: v })} errorKa={errorFor(`items.${j}.labelKa`)} errorEn={errorFor(`items.${j}.labelEn`)} errorRu={errorFor(`items.${j}.labelRu`)} />
                 <div className="sm:col-span-2">
@@ -1224,7 +1280,7 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
                 </div>
               </div>
             </div>
-          ))}
+          )} />
           <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 3} onClick={() => update({ items: [...b.items, blankButton()] })}>
             <Plus aria-hidden className="size-4" /> Add button ({b.items.length}/3)
           </Button>
@@ -1247,12 +1303,12 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
           </Field>
           <div className="max-sm:hidden" />
           <div className="space-y-3 sm:col-span-2">
-            {b.items.map((item, j) => (
+            <Reorderable items={b.items} onChange={(next) => update({ items: next })} render={(item, j, grip) => (
               <div key={item.key} className="border border-line p-3">
-                <ItemBar name={`point ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
+                <ItemBar grip={grip} name={`point ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
                 <BiField label="Text" required maxLength={300} ka={item.textKa} en={item.textEn} ru={item.textRu} onKa={(v) => setItem(item.key, { textKa: v })} onEn={(v) => setItem(item.key, { textEn: v })} onRu={(v) => setItem(item.key, { textRu: v })} errorKa={errorFor(`items.${j}.textKa`)} errorEn={errorFor(`items.${j}.textEn`)} errorRu={errorFor(`items.${j}.textRu`)} />
               </div>
-            ))}
+            )} />
             <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 30} onClick={() => update({ items: [...b.items, blankListItem()] })}>
               <Plus aria-hidden className="size-4" /> Add point ({b.items.length}/30)
             </Button>
@@ -1399,16 +1455,16 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
             )}
           </Field>
           <div className="space-y-3 sm:col-span-2">
-            {b.items.map((item, j) => (
+            <Reorderable items={b.items} onChange={(next) => update({ items: next })} render={(item, j, grip) => (
               <div key={item.key} className="border border-line p-3">
-                <ItemBar name={`point ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
+                <ItemBar grip={grip} name={`point ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <BiField label="Title" required maxLength={120} {...bi("title", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                   <BiField label="Text" required multiline rows={3} maxLength={600} {...bi("body", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                   <BiField label="Small line" maxLength={160} hint="Optional small line, e.g. Best for: …" {...bi("extra", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                 </div>
               </div>
-            ))}
+            )} />
             <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 12} onClick={() => update({ items: [...b.items, blankPoint()] })}>
               <Plus aria-hidden className="size-4" /> Add point ({b.items.length}/12)
             </Button>
@@ -1424,16 +1480,16 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
         <>
           <BiField label="Name of the figures" maxLength={80} hint="Optional. Not shown; read out by screen readers, e.g. “Key figures”." {...bi("label", b, update, errorFor)} />
           <div className="space-y-3 sm:col-span-2">
-            {b.items.map((item, j) => (
+            <Reorderable items={b.items} onChange={(next) => update({ items: next })} render={(item, j, grip) => (
               <div key={item.key} className="border border-line p-3">
-                <ItemBar name={`figure ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
+                <ItemBar grip={grip} name={`figure ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <BiField label="Number" required maxLength={20} hint="e.g. 15+ or 120" {...bi("value", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                   <BiField label="What it counts" required maxLength={80} hint="e.g. Years of work" {...bi("label", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                   <BiField label="Note" maxLength={200} hint="Optional" {...bi("note", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                 </div>
               </div>
-            ))}
+            )} />
             <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 8} onClick={() => update({ items: [...b.items, blankStat()] })}>
               <Plus aria-hidden className="size-4" /> Add figure ({b.items.length}/8)
             </Button>
@@ -1459,16 +1515,16 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
           </Field>
           <div className="max-sm:hidden" />
           <div className="space-y-3 sm:col-span-2">
-            {b.items.map((item, j) => (
+            <Reorderable items={b.items} onChange={(next) => update({ items: next })} render={(item, j, grip) => (
               <div key={item.key} className="border border-line p-3">
-                <ItemBar name={`step ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
+                <ItemBar grip={grip} name={`step ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   {b.marker === "label" && <BiField label="Label" maxLength={20} hint="e.g. 2015" {...bi("label", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />}
                   <BiField label="Title" required maxLength={120} {...bi("title", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                   <BiField label="Text" multiline rows={3} maxLength={600} hint="Optional" {...bi("body", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                 </div>
               </div>
-            ))}
+            )} />
             <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 12} onClick={() => update({ items: [...b.items, blankStep()] })}>
               <Plus aria-hidden className="size-4" /> Add step ({b.items.length}/12)
             </Button>
@@ -1484,15 +1540,15 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
         <>
           <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
           <div className="space-y-3 sm:col-span-2">
-            {b.items.map((item, j) => (
+            <Reorderable items={b.items} onChange={(next) => update({ items: next })} render={(item, j, grip) => (
               <div key={item.key} className="border border-line p-3">
-                <ItemBar name={`question ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
+                <ItemBar grip={grip} name={`question ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <BiField label="Question" required maxLength={200} {...bi("q", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                   <BiField label="Answer" required multiline rows={4} maxLength={2000} {...bi("a", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                 </div>
               </div>
-            ))}
+            )} />
             <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 30} onClick={() => update({ items: [...b.items, blankFaq()] })}>
               <Plus aria-hidden className="size-4" /> Add question ({b.items.length}/30)
             </Button>
@@ -1592,15 +1648,15 @@ function teaserFields(b: FeatureSection, update: (patch: Partial<FeatureSection>
     <>
       <div className="space-y-3 sm:col-span-2">
         <p className="text-[0.82rem] font-medium text-ink-soft">Points · {b.points.length} (0–6)</p>
-        {b.points.map((item, j) => (
+        <Reorderable items={b.points} onChange={(next) => update({ points: next })} render={(item, j, grip) => (
           <div key={item.key} className="border border-line p-3">
-            <ItemBar name={`point ${j + 1}`} index={j} count={b.points.length} min={0} onMove={(dir) => update({ points: move(b.points, j, dir) })} onRemove={() => update({ points: b.points.filter((x) => x.key !== item.key) })} />
+            <ItemBar grip={grip} name={`point ${j + 1}`} index={j} count={b.points.length} min={0} onMove={(dir) => update({ points: move(b.points, j, dir) })} onRemove={() => update({ points: b.points.filter((x) => x.key !== item.key) })} />
             <div className="grid gap-4 sm:grid-cols-2">
               <BiField label="Title" required maxLength={120} {...bi("title", item, (p) => setPoint(item.key, p), errorFor, `points.${j}.`)} />
               <BiField label="Text" required multiline rows={3} maxLength={400} {...bi("body", item, (p) => setPoint(item.key, p), errorFor, `points.${j}.`)} />
             </div>
           </div>
-        ))}
+        )} />
         <Button type="button" variant="ghost" size="sm" disabled={b.points.length >= 6} onClick={() => update({ points: [...b.points, blankTeaserPoint()] })}>
           <Plus aria-hidden className="size-4" /> Add point ({b.points.length}/6)
         </Button>
@@ -1608,15 +1664,15 @@ function teaserFields(b: FeatureSection, update: (patch: Partial<FeatureSection>
       </div>
       <div className="space-y-3 sm:col-span-2">
         <p className="text-[0.82rem] font-medium text-ink-soft">Figures · {b.stats.length} (0–6)</p>
-        {b.stats.map((item, j) => (
+        <Reorderable items={b.stats} onChange={(next) => update({ stats: next })} render={(item, j, grip) => (
           <div key={item.key} className="border border-line p-3">
-            <ItemBar name={`figure ${j + 1}`} index={j} count={b.stats.length} min={0} onMove={(dir) => update({ stats: move(b.stats, j, dir) })} onRemove={() => update({ stats: b.stats.filter((x) => x.key !== item.key) })} />
+            <ItemBar grip={grip} name={`figure ${j + 1}`} index={j} count={b.stats.length} min={0} onMove={(dir) => update({ stats: move(b.stats, j, dir) })} onRemove={() => update({ stats: b.stats.filter((x) => x.key !== item.key) })} />
             <div className="grid gap-4 sm:grid-cols-2">
               <BiField label="Number" required maxLength={20} hint="e.g. 15+ or 120" {...bi("value", item, (p) => setStat(item.key, p), errorFor, `stats.${j}.`)} />
               <BiField label="What it counts" required maxLength={80} hint="e.g. Years of work" {...bi("label", item, (p) => setStat(item.key, p), errorFor, `stats.${j}.`)} />
             </div>
           </div>
-        ))}
+        )} />
         <Button type="button" variant="ghost" size="sm" disabled={b.stats.length >= 6} onClick={() => update({ stats: [...b.stats, blankTeaserStat()] })}>
           <Plus aria-hidden className="size-4" /> Add figure ({b.stats.length}/6)
         </Button>
@@ -1656,15 +1712,15 @@ function heroFields(b: HeroSection, update: (patch: Partial<HeroSection>) => voi
       </div>
       <div className="space-y-3 sm:col-span-2">
         <p className="text-[0.82rem] font-medium text-ink-soft">Facts · {b.facts.length} (0–4)</p>
-        {b.facts.map((item, j) => (
+        <Reorderable items={b.facts} onChange={(next) => update({ facts: next })} render={(item, j, grip) => (
           <div key={item.key} className="border border-line p-3">
-            <ItemBar name={`fact ${j + 1}`} index={j} count={b.facts.length} min={0} onMove={(dir) => update({ facts: move(b.facts, j, dir) })} onRemove={() => update({ facts: b.facts.filter((x) => x.key !== item.key) })} />
+            <ItemBar grip={grip} name={`fact ${j + 1}`} index={j} count={b.facts.length} min={0} onMove={(dir) => update({ facts: move(b.facts, j, dir) })} onRemove={() => update({ facts: b.facts.filter((x) => x.key !== item.key) })} />
             <div className="grid gap-4 sm:grid-cols-2">
               <BiField label="Label" required maxLength={60} hint="e.g. Founded" {...bi("label", item, (p) => setFact(item.key, p), errorFor, `facts.${j}.`)} />
               <BiField label="Value" required maxLength={40} hint="e.g. 2010" {...bi("value", item, (p) => setFact(item.key, p), errorFor, `facts.${j}.`)} />
             </div>
           </div>
-        ))}
+        )} />
         <Button type="button" variant="ghost" size="sm" disabled={b.facts.length >= 4} onClick={() => update({ facts: [...b.facts, blankFact()] })}>
           <Plus aria-hidden className="size-4" /> Add fact ({b.facts.length}/4)
         </Button>
@@ -1686,28 +1742,35 @@ function columnsFields({ section: b, update, pick, errorFor }: EditorProps<Extra
     setColumns(kept.map((c, i) => (i === count - 1 ? { ...c, items: [...c.items, ...moved] } : c)));
   };
   const setItems = (c: number, items: Element[]) => setColumns(b.columns.map((col, i) => (i === c ? { ...col, items } : col)));
+  const free = b.columns.length === 1;
+  const limit = columnLimit(b.columns.length);
   return (
     <>
-      <Field label="Columns" error={errorFor("columns")}>
+      <Field label="Layout" error={errorFor("columns")} hint={free ? "One column: the pieces stack in the order you drag them into." : undefined}>
         {(a) => (
           <Select {...a} value={b.columns.length} onChange={(e) => setCount(Number(e.target.value))}>
-            <option value={2}>2 columns</option>
-            <option value={3}>3 columns</option>
+            <option value={1}>Free section (one column)</option>
+            <option value={2}>2 columns side by side</option>
+            <option value={3}>3 columns side by side</option>
           </Select>
         )}
       </Field>
       <div className="max-sm:hidden" />
       {b.columns.map((column, c) => (
         <fieldset key={column.key} className="space-y-3 border border-line-strong p-3 sm:col-span-2">
-          <legend className="px-1 text-[0.85rem] font-semibold">Column {c + 1}</legend>
-          {column.items.length === 0 && <p className="text-[0.85rem] text-muted">Empty. Add a heading, text, image, buttons or a list.</p>}
-          {column.items.map((element, j) => {
+          <legend className="px-1 text-[0.85rem] font-semibold">{free ? "Pieces" : `Column ${c + 1}`}</legend>
+          {column.items.length === 0 && <p className="text-[0.85rem] text-muted">Empty. Add a heading, text, photo, buttons or a list below.</p>}
+          <Reorderable
+            items={column.items}
+            onChange={(next) => setItems(c, next)}
+            render={(element, j, grip) => {
             const prefix = `columns.${c}.items.${j}.`;
-            const name = `${ELEMENT_TYPES.find((t) => t.type === element.type)?.label.toLowerCase() ?? element.type} ${j + 1} in column ${c + 1}`;
+            const kind = ELEMENT_TYPES.find((t) => t.type === element.type)?.label.toLowerCase() ?? element.type;
+            const name = free ? `${kind} ${j + 1}` : `${kind} ${j + 1} in column ${c + 1}`;
             const asSection = { ...element, style: DEFAULT_SECTION_STYLE } as Section;
             return (
-              <div key={element.key} className="border border-line p-3">
-                <ItemBar name={name} index={j} count={column.items.length} min={0} onMove={(dir) => setItems(c, move(column.items, j, dir))} onRemove={() => setItems(c, column.items.filter((x) => x.key !== element.key))} />
+              <div key={element.key} className="border border-line bg-card p-3">
+                <ItemBar grip={grip} name={name} index={j} count={column.items.length} min={0} onMove={(dir) => setItems(c, move(column.items, j, dir))} onRemove={() => setItems(c, column.items.filter((x) => x.key !== element.key))} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   {sectionFields({
                     section: asSection,
@@ -1718,10 +1781,12 @@ function columnsFields({ section: b, update, pick, errorFor }: EditorProps<Extra
                 </div>
               </div>
             );
-          })}
-          <div className="flex flex-wrap gap-2">
+            }}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[0.8rem] text-muted">Add:</span>
             {ELEMENT_TYPES.map((t) => (
-              <Button key={t.type} type="button" variant="ghost" size="sm" disabled={column.items.length >= 8} onClick={() => setItems(c, [...column.items, newElement(t.type)])}>
+              <Button key={t.type} type="button" variant="ghost" size="sm" disabled={column.items.length >= limit} onClick={() => setItems(c, [...column.items, newElement(t.type)])}>
                 <t.icon aria-hidden className="size-4" /> {t.label}
               </Button>
             ))}

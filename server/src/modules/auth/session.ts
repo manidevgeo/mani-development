@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { PrismaClient } from "../../generated/prisma/client.js";
+import { toSessionRole, type SessionRole } from "../access/permissions.js";
 
 /**
  * Server-side admin sessions (docs/SECURITY_PLAN.md §2). The cookie holds 32 random bytes; the
@@ -26,7 +27,22 @@ export function isSessionLive(
 export const shouldRecordActivity = (lastSeenAt: Date, now: Date) =>
   now.getTime() - lastSeenAt.getTime() >= ACTIVITY_WRITE_INTERVAL_MS;
 
-export type SessionUser = { id: string; name: string; email: string };
+export type SessionUser = { id: string; name: string; email: string; role: SessionRole };
+
+/** What a session query selects of its user: the role is read on every request, so a change applies at once. */
+export const sessionUserSelect = {
+  id: true,
+  name: true,
+  email: true,
+  role: { select: { id: true, name: true, isOwner: true, permissions: true } },
+} as const;
+
+export const toSessionUser = (u: { id: string; name: string; email: string; role: { id: string; name: string; isOwner: boolean; permissions: unknown } }): SessionUser => ({
+  id: u.id,
+  name: u.name,
+  email: u.email,
+  role: toSessionRole(u.role),
+});
 export type ActiveSession = { id: string; expiresAt: Date; user: SessionUser };
 
 export type SessionSettings = { idleMinutes: number; maxDays: number };
@@ -66,7 +82,7 @@ export async function findSession(
       id: true,
       lastSeenAt: true,
       expiresAt: true,
-      user: { select: { id: true, name: true, email: true } },
+      user: { select: sessionUserSelect },
     },
   });
   if (!session) return null;
@@ -78,7 +94,7 @@ export async function findSession(
   if (shouldRecordActivity(session.lastSeenAt, now)) {
     await prisma.adminSession.updateMany({ where: { id: session.id }, data: { lastSeenAt: now } });
   }
-  return { id: session.id, expiresAt: session.expiresAt, user: session.user };
+  return { id: session.id, expiresAt: session.expiresAt, user: toSessionUser(session.user) };
 }
 
 export async function deleteSessionByToken(prisma: PrismaClient, token: string): Promise<void> {

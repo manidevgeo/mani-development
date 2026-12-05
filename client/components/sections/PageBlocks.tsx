@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { RichText } from "@/components/RichText";
 import type { TextEditing } from "@/components/live-edit/TextEditing";
 import { Gallery } from "@/components/sections/Gallery";
+import { VideoEmbed } from "@/components/sections/VideoEmbed";
 import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { Img } from "@/components/ui/Img";
 import { isLiveType, type ButtonLook, type LiveType, type PublicBlock, type PublicElement, type Size3 } from "@/lib/api";
@@ -226,23 +227,8 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
       return block.variant === "line" ? <hr className={cx("border-line", LINE_MARGIN[block.size])} /> : <div aria-hidden className={SPACE_HEIGHT[block.size]} />;
 
     case "video":
-      if (!isAllowedFrameSrc(block.src)) return null;
-      return (
-        <figure>
-          <div className="relative aspect-video overflow-hidden bg-paper-2">
-            <iframe
-              src={block.src}
-              title={block.caption || "Video"}
-              loading="lazy"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allow="accelerometer; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-              className="absolute inset-0 size-full border-0"
-            />
-          </div>
-          {block.caption && <figcaption className="mt-2 text-[0.85rem] text-muted">{block.caption}</figcaption>}
-        </figure>
-      );
+      // Click to load: a poster first, the player only when the visitor presses play.
+      return isAllowedFrameSrc(block.src) ? <VideoEmbed src={block.src} caption={block.caption} /> : null;
 
     case "embed":
       if (!isAllowedFrameSrc(block.src)) return null;
@@ -260,7 +246,8 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
     case "columns": {
       if (!block.columns.some((c) => c.items.length)) return null;
       return (
-        <div className={cx("grid gap-[clamp(1.5rem,4vw,3rem)] md:grid-cols-2", block.columns.length === 3 && "lg:grid-cols-3")}>
+        // One column is the Free section: its pieces stack across the section's width.
+        <div className={cx("grid gap-[clamp(1.5rem,4vw,3rem)]", block.columns.length > 1 && "md:grid-cols-2", block.columns.length === 3 && "lg:grid-cols-3")}>
           {block.columns.map((column, c) => (
             <div key={c} className="space-y-5">
               {column.items.map((element, i) => (
