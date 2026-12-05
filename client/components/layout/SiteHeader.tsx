@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Menu, Phone, X } from "lucide-react";
-import { Logo } from "@/components/brand/Logo";
+import { BrandLogo } from "@/components/brand/Logo";
 import { ContactLink } from "@/components/contact/ContactLink";
 import { ButtonLink } from "@/components/ui/Button";
 import { useTranslation } from "@/i18n/client";
@@ -103,6 +103,8 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
         {t("a11y.skipToContent")}
       </a>
       <header
+        // Over Home's photo the header stays transparent and white until the page scrolls (globals.css).
+        data-scrolled={scrolled ? "" : undefined}
         className={cx(
           "site-header fixed inset-x-0 top-0 z-50 border-b",
           scrolled ? "border-line bg-paper/[0.97]" : "border-transparent bg-transparent",
@@ -113,7 +115,9 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
       >
         <div className="shell flex h-(--header-h) items-center justify-between gap-3 sm:gap-6 lg:max-xl:gap-4">
           <Link href="/" className="shrink-0" aria-label={t("brand.home", { name: settings.companyName })}>
-            <Logo className="[--h:1.85rem] sm:[--h:2.15rem]" />
+            {/* The logo and its size come from Admin › Settings › Logo. */}
+            <BrandLogo className="logo-on-page [--logo-h:1.85rem] sm:[--logo-h:2.15rem]" scale={settings.headerLogoScale} />
+            <BrandLogo tone="white" className="logo-on-photo [--logo-h:1.85rem] sm:[--logo-h:2.15rem]" scale={settings.headerLogoScale} />
           </Link>
 
           {/* The full menu needs xl, in every language; below that the menu button covers it. */}
@@ -183,12 +187,12 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
           e.preventDefault();
           setMenuOpen(false);
         }}
-        className="surface-night m-0 h-dvh max-h-none w-full max-w-none border-0 p-0"
+        className="m-0 h-dvh max-h-none w-full max-w-none border-0 bg-paper p-0 text-ink"
       >
-        <div className="construction-lines flex h-full flex-col">
-          <div className="shell flex h-(--header-h) shrink-0 items-center justify-between">
+        <div className="flex h-full flex-col overflow-y-auto">
+          <div className="shell flex h-(--header-h) shrink-0 items-center justify-between border-b border-line">
             <Link href="/" onClick={() => setMenuOpen(false)} aria-label={t("brand.home", { name: settings.companyName })}>
-              <Logo tone="white" className="[--h:1.85rem] sm:[--h:2.15rem]" />
+              <BrandLogo className="[--logo-h:1.85rem] sm:[--logo-h:2.15rem]" scale={settings.headerLogoScale} />
             </Link>
             <button
               type="button"
@@ -200,36 +204,42 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
               <X aria-hidden className="size-5.5" />
             </button>
           </div>
-          <nav aria-label={t("a11y.mobileNav")} className="shell flex flex-1 flex-col justify-center">
-            <ul className="flex flex-col">
-              {mobileLinks.map((item, i) => (
-                <li
-                  key={item.href}
-                  className="border-b border-line"
-                  style={{ animation: menuOpen ? `rise-in .7s var(--ease-arch) ${80 + i * 55}ms both` : undefined }}
-                >
+          <nav aria-label={t("a11y.mobileNav")} className="shell pt-6">
+            <ul className="border-t border-line">
+              {mobileLinks.map((item) => (
+                <li key={item.href} className="border-b border-line">
                   <MenuLink
                     link={item}
                     onClick={() => setMenuOpen(false)}
                     current={isActive(item.href)}
-                    className="block py-4 font-display text-[clamp(2rem,9vw,3rem)] leading-none tracking-tight [&:lang(ka)]:text-[clamp(1.7rem,7.5vw,2.5rem)] [&:lang(ka)]:font-semibold [&:lang(ka)]:leading-tight [&:lang(ka)]:tracking-[0.01em] aria-[current=page]:text-gold"
+                    className={cx(
+                      "flex items-center justify-between gap-4 py-4 font-display text-[clamp(1.4rem,5.5vw,1.9rem)] leading-tight tracking-[-0.01em]",
+                      "[&:lang(ka)]:text-[clamp(1.25rem,5vw,1.65rem)] [&:lang(ka)]:tracking-[0.01em]",
+                      // Current page: the brand's small orange-red marker, as in the desktop menu.
+                      "aria-[current=page]:before:mr-3 aria-[current=page]:before:h-5 aria-[current=page]:before:w-0.5 aria-[current=page]:before:bg-signal aria-[current=page]:justify-start",
+                    )}
                   />
                 </li>
               ))}
             </ul>
           </nav>
-          <div className="shell grid shrink-0 gap-1 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-night-muted">
-            <LanguageSwitcher variant="full" className="mb-5" />
-            {mail && (
-              <ContactLink channel="email" href={mail} className="text-night-ink hover:text-gold">
-                {settings.email}
-              </ContactLink>
-            )}
-            {tel && (
-              <ContactLink channel="phone" href={tel}>
-                {settings.phone}
-              </ContactLink>
-            )}
+          <div className="shell mt-auto grid shrink-0 gap-6 pt-10 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+            <ButtonLink href="/contact" size="lg" onClick={() => setMenuOpen(false)} className="w-full">
+              {t("header.cta")}
+            </ButtonLink>
+            <div className="grid gap-1.5 text-[0.95rem]">
+              {tel && (
+                <ContactLink channel="phone" href={tel} className="tabular-nums hover:text-accent-fg">
+                  {formatPhone(settings.phone)}
+                </ContactLink>
+              )}
+              {mail && (
+                <ContactLink channel="email" href={mail} className="wrap-anywhere text-ink-soft hover:text-ink">
+                  {settings.email}
+                </ContactLink>
+              )}
+            </div>
+            <LanguageSwitcher variant="full" />
           </div>
         </div>
       </dialog>

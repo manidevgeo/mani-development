@@ -18,6 +18,7 @@ import {
   isSafeLink,
   toProject,
   type Menus,
+  type PublicContactForm,
   type PublicReview,
   type PublicService,
   type PublicSettings,
@@ -112,6 +113,8 @@ export const getSlides = (locale: Locale) => orFallback(cachedSlides(locale), []
 export const getProjects = (locale: Locale) => orFallback(cachedProjects(locale), []);
 /** The two menus; `null` falls back to the built-in links. */
 export const getNavigation = (locale: Locale) => orFallback(cachedNavigation(locale), null);
+/** The contact form's visible fields and settings; `null` falls back to the built-in form. */
+export const getContactForm = (locale: Locale) => orFallback(cachedContactForm(locale), null);
 /** Every indexable published address; `undefined` when the API failed. */
 export const getSitemap = () => orFallback<SitemapEntry[] | undefined>(cachedSitemap(), undefined);
 
@@ -128,6 +131,15 @@ async function cachedSettings(locale: Locale): Promise<PublicSettings> {
   }
   if (!merged.companyName) merged.companyName = EMPTY_SETTINGS.companyName;
   return merged;
+}
+
+async function cachedContactForm(locale: Locale): Promise<PublicContactForm | null> {
+  "use cache";
+  cacheLife(LIFE);
+  cacheTag("contact-form");
+  const data = await orBuildFallback(getJsonOrThrow<Partial<PublicContactForm>>(`/api/public/contact-form?locale=${locale}`), null);
+  if (!Array.isArray(data?.fields) || !data.fields.length) return null;
+  return { fields: data.fields, settings: data.settings && typeof data.settings.accepting === "boolean" ? data.settings : null };
 }
 
 async function cachedServices(locale: Locale): Promise<PublicService[]> {

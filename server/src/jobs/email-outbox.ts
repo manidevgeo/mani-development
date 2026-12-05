@@ -3,7 +3,13 @@ import type { Config } from "../config/env.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import type { EmailMessage, Mailer } from "../integrations/mailer.js";
 import type { Clock } from "../lib/clock.js";
-import { INQUIRY_NOTIFICATION, inquiryNotification } from "../modules/inquiries/emails.js";
+import {
+  type CompanyDetails,
+  INQUIRY_ACKNOWLEDGEMENT,
+  INQUIRY_NOTIFICATION,
+  inquiryAcknowledgement,
+  inquiryNotification,
+} from "../modules/inquiries/emails.js";
 import { repeatEvery } from "./schedule.js";
 
 /**
@@ -26,12 +32,41 @@ type Deps = { prisma: PrismaClient; mailer: Mailer; clock: Clock; logger: Logger
 
 class PermanentFailure extends Error {}
 
-async function render(prisma: PrismaClient, config: Deps["config"], row: { template: string; recipient: string; payload: unknown }): Promise<EmailMessage> {
+/** The company details the emails show, as saved in Admin › Settings. */
+const companyDetails = (prisma: PrismaClient): Promise<CompanyDetails> =>
+  prisma.siteSettings.findUniqueOrThrow({
+    where: { id: 1 },
+    select: {
+      companyName: true,
+      email: true,
+      phone: true,
+      addressKa: true,
+      addressEn: true,
+      addressRu: true,
+      hoursKa: true,
+      hoursEn: true,
+      hoursRu: true,
+      instagramUrl: true,
+      linkedinUrl: true,
+      facebookUrl: true,
+    },
+  });
+
+async function render(
+  prisma: PrismaClient,
+  config: Deps["config"],
+  row: { template: string; recipient: string; locale: string; payload: unknown },
+): Promise<EmailMessage> {
   if (row.template === INQUIRY_NOTIFICATION) {
     const { inquiryId } = row.payload as { inquiryId: string };
     const inquiry = await prisma.inquiry.findUnique({ where: { id: inquiryId } });
     if (!inquiry) throw new PermanentFailure("inquiry was deleted before the email was sent");
-    return inquiryNotification(inquiry, row.recipient, config.publicSiteUrl);
+    const company = await companyDetails(prisma);
+    return inquiryNotification(inquiry, row.recipient, config.publicSiteUrl, { locale: row.locale, company });
+  }
+  if (row.template === INQUIRY_ACKNOWLEDGEMENT) {
+    // The visitor is told about the message even if an admin has since deleted it.
+    return inquiryAcknowledgement(row.recipient, row.locale, await companyDetails(prisma), config.publicSiteUrl);
   }
   throw new PermanentFailure(`unknown email template: ${row.template}`);
 }

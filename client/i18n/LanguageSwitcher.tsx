@@ -61,9 +61,7 @@ export function LanguageSwitcher({ variant = "compact", className }: { variant?:
                   variant === "compact" &&
                     (active ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-2 hover:text-ink"),
                   variant === "full" &&
-                    (active
-                      ? "border-gold bg-gold text-night"
-                      : "border-line-strong text-night-ink hover:border-night-ink"),
+                    (active ? "border-ink bg-ink text-paper" : "border-line-strong text-ink hover:border-ink"),
                 )}
               >
                 {variant === "compact" ? label.short : label.native}

@@ -3,9 +3,12 @@
 // Small presentational building blocks shared by admin pages.
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, type LucideIcon } from "lucide-react";
+import { useReadOnly } from "@/components/admin/access";
 import { cx } from "@/lib/format";
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+  // The header's actions create, save or delete; in a view-only area they are left out.
+  if (useReadOnly()) actions = undefined;
   return (
     <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
@@ -75,12 +78,17 @@ export const tableClass = "w-full border-collapse text-[0.88rem]";
 export const theadClass = "border-b border-line bg-paper/60 text-[0.75rem] uppercase tracking-[0.06em] text-muted";
 export const rowClass = "border-b border-line last:border-0 transition-colors hover:bg-paper/60";
 
-export function IconButton({ label, icon: Icon, onClick, tone = "default", disabled }: { label: string; icon: LucideIcon; onClick: () => void; tone?: "default" | "danger"; disabled?: boolean }) {
+/**
+ * A small icon action in a list row. In a view-only area it is switched off, unless `viewSafe`
+ * (it only opens something to look at, e.g. "Edit", which then opens read-only).
+ */
+export function IconButton({ label, icon: Icon, onClick, tone = "default", disabled, viewSafe }: { label: string; icon: LucideIcon; onClick: () => void; tone?: "default" | "danger"; disabled?: boolean; viewSafe?: boolean }) {
+  const readOnly = useReadOnly();
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabled || (readOnly && !viewSafe)}
       aria-label={label}
       title={label}
       className={cx(

@@ -64,9 +64,11 @@ export class LiveEditor {
     return this.toolbar.getByText("Unsaved changes");
   }
 
-  /** Saves and waits until the editor has closed (a save closes it). */
+  /** Saves (the editor stays open), then closes the editor so the page shows the saved result. */
   async save() {
     await this.toolbar.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(this.unsavedChanges()).toBeHidden();
+    await this.toolbar.getByRole("button", { name: "Close editor" }).click();
     await expect(this.toolbar).toBeHidden();
   }
 
@@ -102,9 +104,10 @@ export class PageForm {
     return this.page.getByRole("status").filter({ hasText: "couldn’t come back" });
   }
 
-  /** Saves; the form returns to the page list. */
+  /** Saves; the form stays on the page and its "unsaved changes" note clears. */
   async save() {
     await this.page.getByRole("button", { name: "Save changes" }).click();
-    await this.page.waitForURL(/\/admin\/pages$/);
+    await expect(this.page.getByRole("button", { name: "Back to pages" })).toBeVisible();
+    await expect(this.unsavedNote()).toBeHidden();
   }
 }

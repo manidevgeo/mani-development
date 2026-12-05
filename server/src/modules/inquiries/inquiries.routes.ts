@@ -6,9 +6,11 @@ import { recordActivity } from "../../lib/activity.js";
 import type { Clock } from "../../lib/clock.js";
 import { inquiryStatus } from "../../lib/enum-map.js";
 import { AppError } from "../../lib/errors.js";
-import { parse } from "../../lib/validate.js";
+import { parse, toFieldErrors } from "../../lib/validate.js";
 import { LOCALES } from "../media/media.serialize.js";
-import { INQUIRY_NOTIFICATION } from "./emails.js";
+import { answersInput, checkSubmission, readAnswers } from "./contact-form.js";
+import { loadContactForm } from "./contact-form.routes.js";
+import { INQUIRY_ACKNOWLEDGEMENT, INQUIRY_NOTIFICATION } from "./emails.js";
 
 /** The contact form (docs/API_CONTRACTS.md §5) and the admin inbox (§6.5). */
 
@@ -24,10 +26,22 @@ const inquiryInput = z.object({
     .refine((v) => v === "" || (/^[\d\s+()-]+$/.test(v) && v.replace(/\D/g, "").length >= 7), { message: "invalid_phone" })
     .nullish()
     .transform((v) => v || null),
-  subject: text(3, 120),
-  message: text(20, 5000),
+  // Whether these two are asked, and required, is the contact form's choice (contact-form.ts).
+  subject: z.string().trim().max(120).default(""),
+  message: z.string().trim().max(5000).default(""),
+  /** Answers to the fields admins added, by field key. */
+  answers: answersInput,
   locale: z.enum(LOCALES).default("ka"),
   turnstileToken: z.string().max(2048).optional(),
+});
+
+/** The form-dependent parts of a message whose basics failed, read leniently (for the form's own checks). */
+const lenientInput = z.object({
+  phone: inquiryInput.shape.phone.catch(null),
+  subject: inquiryInput.shape.subject.catch(""),
+  message: inquiryInput.shape.message.catch(""),
+  answers: answersInput.catch({}),
+  locale: inquiryInput.shape.locale.catch("ka"),
 });
 
 type InquiryRow = Prisma.InquiryGetPayload<object>;
@@ -39,6 +53,7 @@ const toSummary = (i: InquiryRow) => ({
   phone: i.phone,
   subject: i.subject,
   message: i.message,
+  answers: readAnswers(i.answers),
   status: inquiryStatus.toApi(i.status),
   createdAt: i.createdAt.toISOString(),
 });
@@ -66,8 +81,22 @@ export function publicInquiryRoutes({
       res.status(201).json({ received: true });
       return;
     }
-    // Unknown fields (including the empty honeypot) are dropped by the schema.
-    const input = parse(inquiryInput, req.body);
+    // The form as it is now: whether it takes messages, which fields count and are required, the
+    // admin's own fields, and who hears about the message.
+    const { fields: form, settings } = await loadContactForm(prisma);
+    if (!settings.accepting) {
+      throw new AppError(503, "FORM_CLOSED", "The contact form is not taking messages right now.");
+    }
+    // Unknown fields (including the empty honeypot) are dropped by the schema. The form's own
+    // checks run even when the basics failed, so the visitor sees every problem at once.
+    const parsed = inquiryInput.safeParse(req.body);
+    const formPart = parsed.success ? parsed.data : lenientInput.parse(req.body ?? {});
+    const { errors, value: checked } = checkSubmission(form, formPart, formPart.locale);
+    const fieldErrors = parsed.success ? errors : { ...errors, ...toFieldErrors(parsed.error) };
+    if (!parsed.success || Object.keys(errors).length) {
+      throw new AppError(400, "VALIDATION_FAILED", "Request validation failed.", { fieldErrors });
+    }
+    const input = parsed.data;
     if (spamCheck && !(await spamCheck(input.turnstileToken, req.ip))) {
       throw new AppError(403, "SPAM_CHECK_FAILED", "The spam check failed. Please try again.");
     }
@@ -75,14 +104,30 @@ export function publicInquiryRoutes({
     const now = clock.now();
     await prisma.$transaction(async (tx) => {
       const inquiry = await tx.inquiry.create({
-        data: { name: input.name, email: input.email, phone: input.phone, subject: input.subject, message: input.message, createdAt: now },
+        data: {
+          name: input.name,
+          email: input.email,
+          phone: checked.phone,
+          subject: checked.subject,
+          message: checked.message,
+          answers: checked.answers,
+          createdAt: now,
+        },
       });
       await tx.notification.create({ data: { type: "NEW_INQUIRY", inquiryId: inquiry.id, createdAt: now } });
       await recordActivity(tx, { kind: "inquiry", message: `New inquiry from ${inquiry.name}`, at: now });
-      const settings = await tx.siteSettings.findUniqueOrThrow({ where: { id: 1 }, select: { email: true } });
+      // The form's recipients, or else the company email in Settings.
+      const recipients = settings.notifyEmails.length
+        ? settings.notifyEmails
+        : [(await tx.siteSettings.findUniqueOrThrow({ where: { id: 1 }, select: { email: true } })).email];
+      const queued = { locale: input.locale, payload: { inquiryId: inquiry.id }, nextAttemptAt: now };
       // Only the id is queued: the email is built from the inquiry when it is sent.
-      await tx.emailMessage.create({
-        data: { recipient: settings.email, template: INQUIRY_NOTIFICATION, locale: input.locale, payload: { inquiryId: inquiry.id }, nextAttemptAt: now },
+      await tx.emailMessage.createMany({
+        data: [
+          ...recipients.map((recipient) => ({ ...queued, recipient, template: INQUIRY_NOTIFICATION })),
+          // "We received your message" to the visitor, in the language they used on the site.
+          ...(settings.autoReply ? [{ ...queued, recipient: input.email, template: INQUIRY_ACKNOWLEDGEMENT }] : []),
+        ],
       });
     });
     res.status(201).json({ received: true });

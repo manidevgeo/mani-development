@@ -3,7 +3,15 @@
     "title": "Private houses, <em>designed and built</em> by one team.",
     "lead": "From steep city plots to vineyard ridges, we plan, engineer and build family homes with one project lead who stays with you from the first footing to handover.",
     "primaryCta": "Start a project",
-    "secondaryCta": "View our projects"
+    "secondaryCta": "View our projects",
+    "stages": [
+      "Design",
+      "Construction",
+      "Handover"
+    ],
+    "photos": "Photos: from the drawing to the finished house",
+    "pause": "Pause the photos",
+    "play": "Play the photos"
   },
   "services": {
     "eyebrow": "Services",
@@ -32,7 +40,8 @@
     "carousel": "carousel",
     "slide": "slide",
     "openQuote": "“",
-    "closeQuote": "”"
+    "closeQuote": "”",
+    "project": "About the project"
   },
   "slider": {
     "title": "Featured work",
@@ -82,5 +91,8 @@
         "verify": "Please complete the short check above the button first."
       }
     }
+  },
+  "process": {
+    "link": "The full process, step by step"
   }
 }

@@ -47,7 +47,13 @@ describe("POST /api/public/inquiries", () => {
       "New inquiry from Natia Gogoladze",
     ]);
     const emails = await prisma.emailMessage.findMany();
-    expect(emails).toEqual([expect.objectContaining({ recipient: "info@manidevelopment.ge", template: "inquiry-notification", status: "pending" })]);
+    expect(emails).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ recipient: "info@manidevelopment.ge", template: "inquiry-notification", status: "pending" }),
+        expect.objectContaining({ recipient: "natia@example.com", template: "inquiry-acknowledgement", locale: "ka", status: "pending" }),
+      ]),
+    );
+    expect(emails).toHaveLength(2);
   });
 
   it("treats a filled-in honeypot as success but stores nothing", async () => {

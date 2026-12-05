@@ -29,7 +29,7 @@ One team plans, engineers and builds, under one roof. A single project lead stay
 - Content is Georgian first, with English and Russian versions (`client/i18n/locales/ka|en|ru`). Georgian text runs longer and uses its own script; every layout must hold all three.
 - Visitors reach out by contact form, direct phone call, WhatsApp, Messenger, or by finding the office on Google Maps.
 - Visitors can leave a review on the home page; it shows only after the admin approves it.
-- The home page keeps its 3D house opening and a separate featured-work slider.
+- The home page opens with a full-width photograph of a house and how it is built (design, construction, handover), followed by the admin's featured-work slider. The client asked on 2026-12-03 for a classic, information-first look: the earlier 3D house opening was removed, and decorative effects stay out.
 
 ## Capabilities and Constraints
 

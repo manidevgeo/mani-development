@@ -62,6 +62,16 @@ export async function signIn(email: string, password: string): Promise<SessionUs
 }
 
 /**
+ * Accepts an invitation: the server creates the account in the invited role and signs it in.
+ * Throws ApiError (INVALID_OR_EXPIRED_TOKEN, ALREADY_MEMBER, VALIDATION_FAILED, RATE_LIMITED).
+ */
+export async function acceptInvite(token: string, name: string, newPassword: string): Promise<SessionUser> {
+  const { user } = await api<{ user: SessionUser }>("/api/auth/invite/accept", { method: "POST", body: { token, name, newPassword } });
+  set(user);
+  return user;
+}
+
+/**
  * Signs out on the server, then reloads onto the sign-in page so no admin data stays in memory
  * (Next.js keeps visited pages alive in the background).
  */

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Search, Signpost, Trash2 } from "lucide-react";
+import { ReadOnlyFieldset } from "@/components/admin/access";
 import { LoadError, without } from "@/components/admin/parts";
 import { EmptyState, IconButton, PageHeader, Panel, rowClass, tableClass, theadClass } from "@/components/admin/ui";
 import { Button } from "@/components/ui/Button";
@@ -107,6 +108,7 @@ export function RedirectsAdmin() {
 
       <Panel title="Add a redirect" bodyClassName="p-5">
         <form onSubmit={add} noValidate className="grid items-start gap-4 md:grid-cols-[1fr_auto_1fr_auto]">
+          <ReadOnlyFieldset>
           {errors.general && (
             <p role="alert" className="bg-danger-soft px-3.5 py-2.5 text-[0.88rem] text-danger md:col-span-4">
               {errors.general}
@@ -142,6 +144,7 @@ export function RedirectsAdmin() {
           <Button type="submit" size="sm" loading={adding} className="md:mt-7.5">
             Add redirect
           </Button>
+          </ReadOnlyFieldset>
         </form>
       </Panel>
 

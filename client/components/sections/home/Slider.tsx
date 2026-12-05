@@ -88,7 +88,7 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
 
   return (
     <section
-      className="border-t border-line py-[clamp(3rem,7vw,5rem)]"
+      className="pt-[clamp(3.5rem,7vw,5.5rem)] pb-[clamp(2rem,4vw,3rem)]"
       aria-roledescription={t("slider.carousel")}
       aria-labelledby="slider-title"
       onMouseEnter={() => setHovered(true)}
@@ -100,7 +100,8 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
       onKeyDown={onKeyDown}
     >
       <div className="shell">
-        <h2 id="slider-title" className="sr-only">
+        <h2 id="slider-title" className="t-eyebrow mb-6 flex items-center gap-4 text-muted">
+          <span aria-hidden className="h-px w-10 bg-gold" />
           {t("slider.title")}
         </h2>
         <ul

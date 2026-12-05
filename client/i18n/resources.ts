@@ -4,7 +4,6 @@ import enCompany from "./locales/en/company.json";
 import enContact from "./locales/en/contact.json";
 import enErrors from "./locales/en/errors.json";
 import enHome from "./locales/en/home.json";
-import enHouse from "./locales/en/house.json";
 import enMeta from "./locales/en/meta.json";
 import enProjects from "./locales/en/projects.json";
 import enServices from "./locales/en/services.json";
@@ -14,7 +13,6 @@ import kaCompany from "./locales/ka/company.json";
 import kaContact from "./locales/ka/contact.json";
 import kaErrors from "./locales/ka/errors.json";
 import kaHome from "./locales/ka/home.json";
-import kaHouse from "./locales/ka/house.json";
 import kaMeta from "./locales/ka/meta.json";
 import kaProjects from "./locales/ka/projects.json";
 import kaServices from "./locales/ka/services.json";
@@ -24,7 +22,6 @@ import ruCompany from "./locales/ru/company.json";
 import ruContact from "./locales/ru/contact.json";
 import ruErrors from "./locales/ru/errors.json";
 import ruHome from "./locales/ru/home.json";
-import ruHouse from "./locales/ru/house.json";
 import ruMeta from "./locales/ru/meta.json";
 import ruProjects from "./locales/ru/projects.json";
 import ruServices from "./locales/ru/services.json";
@@ -35,7 +32,6 @@ const en = {
   common: enCommon,
   company: enCompany,
   home: enHome,
-  house: enHouse,
   projects: enProjects,
   services: enServices,
   about: enAbout,
@@ -54,7 +50,6 @@ const ka: UIResources = {
   common: kaCommon,
   company: kaCompany,
   home: kaHome,
-  house: kaHouse,
   projects: kaProjects,
   services: kaServices,
   about: kaAbout,
@@ -69,7 +64,6 @@ const ru: UIResources = {
   common: ruCommon,
   company: ruCompany,
   home: ruHome,
-  house: ruHouse,
   projects: ruProjects,
   services: ruServices,
   about: ruAbout,

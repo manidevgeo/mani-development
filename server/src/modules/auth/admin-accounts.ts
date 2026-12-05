@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
+import { OWNER_ROLE_ID } from "../access/permissions.js";
 import { checkPasswordPolicy, hashPassword, type PasswordProblem } from "./password.js";
 
 /**
@@ -35,9 +36,10 @@ const passwordProblems = (password: string, email: string) =>
 
 export type AdminAccount = { id: string; email: string; name: string };
 
+/** Creates an account; without `roleId` it is an Owner (the command line sets up the site's owners). */
 export async function createAdminAccount(
   prisma: PrismaClient,
-  input: { email: string; name: string; password: string },
+  input: { email: string; name: string; password: string; roleId?: string },
 ): Promise<AdminAccount> {
   const email = normalizeEmail(input.email);
   const name = input.name.trim();
@@ -52,7 +54,7 @@ export async function createAdminAccount(
     throw new AdminAccountError(["An admin account with this email already exists"]);
   }
   return prisma.adminUser.create({
-    data: { email, name, passwordHash: await hashPassword(input.password) },
+    data: { email, name, passwordHash: await hashPassword(input.password), roleId: input.roleId ?? OWNER_ROLE_ID },
     select: { id: true, email: true, name: true },
   });
 }

@@ -2,8 +2,10 @@
 // {{placeholders}}/<tags> as English. Run with `npm run i18n:check`. Exits 1 on any problem.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("../i18n/locales/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+// fileURLToPath, not URL.pathname: the pathname keeps %20 for a space in the folder name.
+const root = fileURLToPath(new URL("../i18n/locales/", import.meta.url));
 const SOURCE = "en";
 const languages = readdirSync(root).filter((d) => d !== SOURCE);
 const problems = [];

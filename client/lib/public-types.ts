@@ -6,6 +6,31 @@ import type { Project } from "./types";
 
 export const COMPANY_NAME = "MANI DEVELOPMENT";
 
+/** One visible contact form field in the visitor's language (GET /api/public/contact-form). */
+export type PublicContactField = {
+  key: string;
+  type: "text" | "textarea" | "email" | "phone" | "number" | "date" | "select" | "radio" | "checkboxes" | "checkbox" | "section";
+  label: string;
+  placeholder: string;
+  help: string;
+  required: boolean;
+  width: "full" | "half";
+  options: { id: string; label: string }[];
+};
+
+/** How the contact form behaves, in one language; empty text = the website's own wording. */
+export type PublicContactSettings = {
+  accepting: boolean;
+  closedMessage: string;
+  submit: string;
+  note: string;
+  /** `{name}` stands for the visitor's first name. */
+  successTitle: string;
+  successBody: string;
+};
+/** The contact form as the admin set it up. */
+export type PublicContactForm = { fields: PublicContactField[]; settings: PublicContactSettings | null };
+
 export type PublicSettings = {
   companyName: string;
   tagline: string;
@@ -26,6 +51,12 @@ export type PublicSettings = {
   defaultOgImage: ApiImage | null;
   googleSiteVerification: string;
   gtmContainerId: string;
+  /** The client's own logo for light backgrounds, and for dark ones (footer, photos); null = official. */
+  logoOnLight: ApiImage | null;
+  logoOnDark: ApiImage | null;
+  /** Percent of the standard logo size in the header and the footer. */
+  headerLogoScale: number;
+  footerLogoScale: number;
 };
 
 /** What the site shows when the API can't be reached: the name only, every feature off. */
@@ -48,6 +79,10 @@ export const EMPTY_SETTINGS: PublicSettings = {
   defaultOgImage: null,
   googleSiteVerification: "",
   gtmContainerId: "",
+  logoOnLight: null,
+  logoOnDark: null,
+  headerLogoScale: 100,
+  footerLogoScale: 100,
 };
 
 export type PublicService = {

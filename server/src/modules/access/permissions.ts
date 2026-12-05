@@ -1,0 +1,156 @@
+import type { NextFunction, Request, Response } from "express";
+import { z } from "zod";
+import { AppError } from "../../lib/errors.js";
+
+/**
+ * What a signed-in person may do in the admin panel. Each role gives every admin area one level:
+ * no access, view only, or can edit (which includes creating and deleting). The Owner role may do
+ * everything, and only Owners manage people and roles, so nobody can give themselves more rights.
+ *
+ * The same list (keys, names, order) is in client/lib/access.ts.
+ */
+export const AREAS = [
+  "projects",
+  "pages",
+  "slider",
+  "navigation",
+  "services",
+  "inquiries",
+  "testimonials",
+  "reviews",
+  "team",
+  "media",
+  "redirects",
+  "settings",
+] as const;
+export type Area = (typeof AREAS)[number];
+
+export const LEVELS = ["none", "view", "edit"] as const;
+export type Level = (typeof LEVELS)[number];
+
+const RANK: Record<Level, number> = { none: 0, view: 1, edit: 2 };
+
+/** The fixed id of the Owner role (inserted by the admin_roles migration). */
+export const OWNER_ROLE_ID = "01a23c00-0000-7000-8000-000000000001";
+
+export type Permissions = Record<Area, Level>;
+export type SessionRole = { id: string; name: string; isOwner: boolean; permissions: Permissions };
+
+/** Areas with the content editors that pick and upload photos (so they may use the media library). */
+const CONTENT_AREAS: Area[] = ["projects", "pages", "slider", "services", "team", "settings"];
+
+/** A role's permissions as sent by the admin: every area must be given, with a known level. */
+export const permissionsInput = z.strictObject(Object.fromEntries(AREAS.map((a) => [a, z.enum(LEVELS)])) as Record<Area, z.ZodEnum<{ none: "none"; view: "view"; edit: "edit" }>>);
+
+/** Reads a stored permissions value; anything missing or unknown counts as no access. */
+export function readPermissions(stored: unknown): Permissions {
+  const source = stored && typeof stored === "object" ? (stored as Record<string, unknown>) : {};
+  return Object.fromEntries(AREAS.map((a) => [a, LEVELS.includes(source[a] as Level) ? (source[a] as Level) : "none"])) as Permissions;
+}
+
+export const fullPermissions = (): Permissions => Object.fromEntries(AREAS.map((a) => [a, "edit"])) as Permissions;
+
+export function toSessionRole(role: { id: string; name: string; isOwner: boolean; permissions: unknown }): SessionRole {
+  return { id: role.id, name: role.name, isOwner: role.isOwner, permissions: role.isOwner ? fullPermissions() : readPermissions(role.permissions) };
+}
+
+/** Whether the role reaches `level` in `area`. */
+export const can = (role: SessionRole, area: Area, level: Exclude<Level, "none">) => RANK[role.permissions[area]] >= RANK[level];
+
+/** Reads need "view", everything else "edit". */
+const levelFor = (method: string): "view" | "edit" => (method === "GET" || method === "HEAD" ? "view" : "edit");
+
+const AREA_NAMES: Record<Area, string> = {
+  projects: "Projects",
+  pages: "Pages",
+  slider: "Homepage slider",
+  navigation: "Menus",
+  services: "Services",
+  inquiries: "Inquiries",
+  testimonials: "Testimonials",
+  reviews: "Reviews",
+  team: "Team",
+  media: "Media",
+  redirects: "Redirects",
+  settings: "Settings",
+};
+
+export const forbidden = (message: string) => new AppError(403, "FORBIDDEN", message);
+const refused = (area: Area, level: "view" | "edit") =>
+  forbidden(level === "view" ? `Your role has no access to ${AREA_NAMES[area]}.` : `Your role can only view ${AREA_NAMES[area]}, not change it.`);
+
+const roleOf = (req: Request): SessionRole => req.session!.user.role;
+
+/**
+ * Guards one area's routes: reads need "view", changes need "edit". `alsoReadableWith` lets the
+ * people of other areas read it too (a testimonial editor picks the project it belongs to).
+ */
+export function requireArea(area: Area, { alsoReadableWith = [] as Area[] } = {}) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const role = roleOf(req);
+    const level = levelFor(req.method);
+    const allowed = can(role, area, level) || (level === "view" && alsoReadableWith.some((other) => can(role, other, "view")));
+    if (!allowed) throw refused(area, level);
+    next();
+  };
+}
+
+/**
+ * The media library: anyone who edits content may browse it and upload photos (the photo pickers
+ * in those editors); renaming, re-describing and deleting photos needs "edit" on Media itself.
+ */
+export function requireMediaAccess() {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const role = roleOf(req);
+    const editsContent = CONTENT_AREAS.some((a) => can(role, a, "edit"));
+    const level = levelFor(req.method);
+    // Uploading is a POST (start, then complete); changing or deleting a photo is PATCH or DELETE.
+    const isUpload = req.method === "POST";
+    const allowed = can(role, "media", level) || (editsContent && (level === "view" || isUpload));
+    if (!allowed) throw refused("media", level);
+    next();
+  };
+}
+
+/** People and roles: Owners only. */
+export function requireOwner() {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (!roleOf(req).isOwner) throw forbidden("Only an Owner can manage people and roles.");
+    next();
+  };
+}
+
+/** Which area an activity-log entry belongs to, so the list only shows what the reader may see. */
+export function areaOfActivity(kind: string): Area | "owner" | null {
+  switch (kind) {
+    case "project":
+      return "projects";
+    case "page":
+      return "pages";
+    case "slide":
+      return "slider";
+    case "navigation":
+      return "navigation";
+    case "service":
+      return "services";
+    case "inquiry":
+      return "inquiries";
+    case "testimonial":
+      return "testimonials";
+    case "review":
+      return "reviews";
+    case "team":
+      return "team";
+    case "media":
+      return "media";
+    case "redirect":
+      return "redirects";
+    case "settings":
+      return "settings";
+    // Sign-ins, people and roles: Owners only.
+    case "auth":
+      return "owner";
+    default:
+      return null;
+  }
+}
