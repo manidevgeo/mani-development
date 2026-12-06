@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "../../src/generated/prisma/client.js";
+import { OWNER_ROLE_ID } from "../../src/modules/access/permissions.js";
 
 /**
  * Minimal valid rows for tests. Each builder accepts overrides; anything a test doesn't
@@ -71,6 +72,7 @@ export function adminUser(prisma: PrismaClient, data: Partial<Prisma.AdminUserUn
       email: `admin-${unique()}@manidevelopment.ge`,
       name: "Test Admin",
       passwordHash: "$argon2id$v=19$m=19456,t=2,p=1$placeholder$placeholder",
+      roleId: OWNER_ROLE_ID,
       ...data,
     },
   });

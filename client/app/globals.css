@@ -239,9 +239,16 @@ p {
   margin-inline: auto;
 }
 
+/* Vertical rhythm of a page section: one value, so every section breathes the same. */
+@utility section-y {
+  padding-block: clamp(4rem, 3rem + 4.5vw, 7.5rem);
+}
+
 /* Headings. Georgian (AR Archy) letters are all cap height, so a Georgian heading reads larger than
    a Latin one at the same size: each level gets its own Georgian size, a little positive tracking
-   (the brand book sets AR Archy open) and looser leading. Latin and Cyrillic headings are Arial. */
+   (the brand book sets AR Archy open) and looser leading. Latin and Cyrillic headings are Arial.
+   Georgian headings use AR Archy's regular weight, like the Arial headings: the semi-bold read too
+   heavy (the client's call, 2026-12-03). */
 @utility t-display {
   font-family: var(--font-display);
   font-weight: 400;
@@ -250,7 +257,7 @@ p {
   letter-spacing: -0.03em;
   text-wrap: balance;
   &:lang(ka) {
-    font-weight: 600;
+    font-weight: 400;
     font-size: clamp(2.3rem, 1.2rem + 4.4vw, 5.2rem);
     /* Last resort only: a single Georgian word wider than a narrow column wraps instead of overflowing. */
     overflow-wrap: anywhere;
@@ -267,7 +274,7 @@ p {
   letter-spacing: -0.028em;
   text-wrap: balance;
   &:lang(ka) {
-    font-weight: 600;
+    font-weight: 400;
     font-size: clamp(2rem, 1.25rem + 2.9vw, 3.9rem);
     overflow-wrap: anywhere;
     line-height: 1.1;
@@ -283,7 +290,7 @@ p {
   letter-spacing: -0.024em;
   text-wrap: balance;
   &:lang(ka) {
-    font-weight: 600;
+    font-weight: 400;
     font-size: clamp(1.7rem, 1.2rem + 1.9vw, 2.9rem);
     overflow-wrap: anywhere;
     line-height: 1.12;
@@ -298,7 +305,7 @@ p {
   line-height: 1.25;
   letter-spacing: -0.01em;
   &:lang(ka) {
-    font-weight: 600;
+    font-weight: 400;
     font-size: clamp(1.2rem, 1.08rem + 0.5vw, 1.55rem);
     line-height: 1.22;
     letter-spacing: 0.015em;
@@ -367,23 +374,6 @@ p {
 }
 .uppercase:lang(ka) {
   letter-spacing: 0.02em;
-}
-
-/* Construction lines: the brand book's diagonal hairlines on black pages (cover, closing page).
-   Drawn as an inline SVG background, so it costs no request. Use on dark surfaces only. */
-@utility construction-lines {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 800' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-width='1'%3E%3Cpath stroke='%23b5975b' stroke-opacity='.55' d='M1200 0 1440 800M1268 0 1440 610'/%3E%3Cpath stroke='%23f2f1ec' stroke-opacity='.12' d='M580 800 1440 140M690 800 1440 300M0 640 925 660M1040 0 1440 520M745 0V800'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-}
-
-/* Blueprint grid backdrop for 3D stages. */
-@utility drafting-grid {
-  background-image:
-    linear-gradient(var(--line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-position: -1px -1px;
 }
 
 @utility no-scrollbar {
@@ -509,7 +499,41 @@ dialog.drawer[open] {
 .site-header {
   transition:
     background-color 0.25s ease,
-    border-color 0.25s ease;
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+/* Over a photographic hero (Home), until the page scrolls, the header is transparent with white
+   content. The neutral set flips, as in surface-night, so every control in the bar follows: links
+   and icons turn white, the primary button turns white with black text. The hero marks <html> with
+   data-photo-header only while it is on screen (components/sections/home/Hero.tsx). */
+html[data-photo-header] .site-header:not([data-scrolled]) {
+  --ink: #ffffff;
+  --ink-soft: rgb(255 255 255 / 0.88);
+  --paper: var(--brand-black);
+  --paper-2: rgb(255 255 255 / 0.14);
+  --line: rgb(255 255 255 / 0.24);
+  --line-strong: rgb(255 255 255 / 0.45);
+  color: #ffffff;
+}
+/* The matching logo file: white over the photo, the theme's own color everywhere else. */
+.site-header .logo-on-photo {
+  display: none;
+}
+html[data-photo-header] .site-header:not([data-scrolled]) .logo-on-photo {
+  display: inline-flex;
+}
+html[data-photo-header] .site-header:not([data-scrolled]) .logo-on-page {
+  display: none;
+}
+
+/* Hero photographs: a slow crossfade, no movement. Reduced motion makes it instant (above). */
+.hero-slide {
+  opacity: 0;
+  transition: opacity 1.6s ease-in-out;
+}
+.hero-slide[data-active] {
+  opacity: 1;
 }
 
 /* Sticky bars sit just under the fixed header.

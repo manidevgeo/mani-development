@@ -1,9 +1,11 @@
 import { Router, type RequestHandler } from "express";
 import type { Config } from "../../config/env.js";
+import type { Clock } from "../../lib/clock.js";
+import { acceptInvite, describeInvite } from "../access/invites.js";
 import { parse } from "../../lib/validate.js";
 import type { createRateLimiters } from "../../middleware/rate-limits.js";
 import type { AuthService } from "./auth.service.js";
-import { changePasswordBody, loginBody, resetConfirmBody, resetRequestBody } from "./auth.schemas.js";
+import { changePasswordBody, inviteAcceptBody, inviteCheckBody, loginBody, resetConfirmBody, resetRequestBody } from "./auth.schemas.js";
 import { clearSessionCookie, readCookie, setSessionCookie } from "./cookies.js";
 import { deleteSessionByToken } from "./session.js";
 import type { PrismaClient } from "../../generated/prisma/client.js";
@@ -14,10 +16,11 @@ type Deps = {
   auth: AuthService;
   requireAdmin: RequestHandler;
   limiters: ReturnType<typeof createRateLimiters>;
+  clock: Clock;
 };
 
 /** /api/auth (docs/API_CONTRACTS.md §4). Origin check, CORS and no-store are applied in app.ts. */
-export function authRoutes({ config, prisma, auth, requireAdmin, limiters }: Deps) {
+export function authRoutes({ config, prisma, auth, requireAdmin, limiters, clock }: Deps) {
   const router = Router();
 
   router.post("/login", limiters.login, async (req, res) => {
@@ -58,6 +61,20 @@ export function authRoutes({ config, prisma, auth, requireAdmin, limiters }: Dep
     const body = parse(resetConfirmBody, req.body);
     await auth.confirmPasswordReset(body);
     res.status(204).end();
+  });
+
+  // Invitations (modules/access/invites.ts). The token travels in the body, never the address,
+  // and both calls share the reset links' rate limit.
+  router.post("/invite/check", limiters.resetConfirm, async (req, res) => {
+    const { token } = parse(inviteCheckBody, req.body);
+    res.json(await describeInvite(prisma, clock, token));
+  });
+
+  router.post("/invite/accept", limiters.resetConfirm, async (req, res) => {
+    const body = parse(inviteAcceptBody, req.body);
+    const result = await acceptInvite({ prisma, clock, auth }, { ...body, userAgent: req.get("user-agent") });
+    setSessionCookie(res, config, result.token, result.expiresAt, result.now);
+    res.status(201).json({ user: result.user });
   });
 
   return router;

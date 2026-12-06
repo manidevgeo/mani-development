@@ -8,7 +8,7 @@ export type RevalidateCheck = { status: 200; tags: string[] } | { status: 400 | 
  * The cache tags of lib/public-api.ts. The API's list (server/src/middleware/revalidate-after-write.ts)
  * mirrors the fixed ones; a tag added there belongs here too.
  */
-const KNOWN_TAG = /^(settings|services|team|testimonials|reviews|slides|projects|pages|navigation|sitemap|(project|page):[a-z0-9-]{1,80})$/;
+const KNOWN_TAG = /^(settings|services|team|testimonials|reviews|slides|projects|pages|navigation|sitemap|contact-form|(project|page):[a-z0-9-]{1,80})$/;
 const MAX_TAGS = 20;
 const MIN_SECRET_LENGTH = 32;
 

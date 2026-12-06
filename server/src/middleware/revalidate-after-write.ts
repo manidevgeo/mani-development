@@ -16,6 +16,7 @@ export const PUBLIC_TAGS = [
   "pages",
   "navigation",
   "sitemap",
+  "contact-form",
 ] as const;
 
 /**
@@ -33,6 +34,7 @@ const TAGS_BY_AREA: Record<string, readonly string[]> = {
   slides: ["slides"],
   navigation: ["navigation"],
   settings: ["settings"],
+  "contact-form": ["contact-form"],
 };
 
 const WRITES = new Set(["POST", "PUT", "PATCH", "DELETE"]);

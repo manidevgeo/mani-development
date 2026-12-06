@@ -147,7 +147,7 @@ export function TestimonialsAdmin() {
                   </span>
                   <div className="-mt-1 -mr-2 flex">
                     <IconButton label={t.published ? `Unpublish quote by ${t.authorKa}` : `Publish quote by ${t.authorKa}`} icon={t.published ? EyeOff : Eye} onClick={() => void togglePublished(t)} />
-                    <IconButton label={`Edit quote by ${t.authorKa}`} icon={Pencil} onClick={() => setEditing({ item: t, key: Date.now() })} />
+                    <IconButton viewSafe label={`Edit quote by ${t.authorKa}`} icon={Pencil} onClick={() => setEditing({ item: t, key: Date.now() })} />
                     <IconButton label={`Delete quote by ${t.authorKa}`} icon={Trash2} tone="danger" onClick={() => setToDelete(t)} />
                   </div>
                 </div>
@@ -170,7 +170,8 @@ export function TestimonialsAdmin() {
           onSaved={(saved, isNew) => {
             store(isNew ? [saved, ...items] : items.map((x) => (x.id === saved.id ? saved : x)));
             toast({ tone: "success", title: isNew ? "Testimonial added" : "Testimonial saved", body: saved.authorKa });
-            setEditing(null);
+            // Stay in the editor: it now edits the saved item, so the next save updates it.
+            setEditing((e) => (e ? { ...e, item: saved } : e));
           }}
         />
       )}
@@ -213,6 +214,7 @@ function TestimonialEditor({ item, onClose, onSaved }: { item: AdminTestimonial 
         ? await api<AdminTestimonial>(`/api/admin/testimonials/${item.id}`, { method: "PUT", body })
         : await api<AdminTestimonial>("/api/admin/testimonials", { method: "POST", body });
       onSaved(saved, !item);
+      setSaving(false);
     } catch (e) {
       setServer(fieldErrorsFrom(e));
       setGeneral(errorMessage(e));
@@ -233,7 +235,7 @@ function TestimonialEditor({ item, onClose, onSaved }: { item: AdminTestimonial 
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {item ? "Close" : "Cancel"}
           </Button>
           <Button size="sm" loading={saving} onClick={() => void save()}>
             Save

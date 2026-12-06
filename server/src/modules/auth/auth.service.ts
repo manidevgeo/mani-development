@@ -10,7 +10,7 @@ import { AppError } from "../../lib/errors.js";
 import { storeNewPassword } from "./admin-accounts.js";
 import { passwordChangedEmail, passwordResetEmail } from "./emails.js";
 import { checkPasswordPolicy, hashPassword, needsRehash, verifyPassword } from "./password.js";
-import { createSession, type SessionUser } from "./session.js";
+import { createSession, sessionUserSelect, toSessionUser } from "./session.js";
 
 /** Sign-in, password change and password reset (docs/SECURITY_PLAN.md §2–3). */
 
@@ -63,7 +63,7 @@ export function createAuthService({ config, prisma, clock, mailer, logger, tasks
 
   async function login(input: { email: string; password: string; userAgent?: string }) {
     const now = clock.now();
-    const user = await prisma.adminUser.findUnique({ where: { email: input.email } });
+    const user = await prisma.adminUser.findUnique({ where: { email: input.email }, include: { role: { select: sessionUserSelect.role.select } } });
 
     if (!user) {
       // Same Argon2id work as a real check, so timing doesn't reveal which emails exist.
@@ -115,13 +115,12 @@ export function createAuthService({ config, prisma, clock, mailer, logger, tasks
     const session = await createSession(prisma, user.id, now, sessionSettings, input.userAgent);
     await recordActivity(prisma, { kind: "auth", message: `Signed in: ${user.email}`, actorId: user.id, at: now });
 
-    const sessionUser: SessionUser = { id: user.id, name: user.name, email: user.email };
-    return { user: sessionUser, ...session, now };
+    return { user: toSessionUser(user), ...session, now };
   }
 
   /** Changes the password, signs out every session (this one included) and issues a fresh one. */
   async function changePassword(input: {
-    user: SessionUser;
+    user: { id: string; email: string };
     currentPassword: string;
     newPassword: string;
     userAgent?: string;
@@ -205,7 +204,7 @@ export function createAuthService({ config, prisma, clock, mailer, logger, tasks
     sendPasswordChangedNotice(record.user.email, now);
   }
 
-  return { login, changePassword, requestPasswordReset, confirmPasswordReset };
+  return { login, changePassword, requestPasswordReset, confirmPasswordReset, sendLater, sessionSettings };
 }
 
 export type AuthService = ReturnType<typeof createAuthService>;

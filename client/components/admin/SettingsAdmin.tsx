@@ -1,19 +1,19 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ImagePlus, Monitor, Moon, Sun, X } from "lucide-react";
+import { ImagePlus, RotateCcw, X } from "lucide-react";
+import { ReadOnlyFieldset } from "@/components/admin/access";
 import { BiField } from "@/components/admin/BiField";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { LoadError, ServerErrors, without } from "@/components/admin/parts";
 import { PageHeader, Panel } from "@/components/admin/ui";
-import { Logo } from "@/components/brand/Logo";
+import { BrandLogo, type CustomLogo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
-import { useThemePref, type ThemePreference } from "@/hooks/useThemePref";
-import { api, ApiError, describeIssue, errorMessage, fieldErrorsFrom, orNull, type AdminSettings, type ApiImage, type SettingsInput } from "@/lib/api";
+import { api, describeIssue, errorMessage, fieldErrorsFrom, orNull, type AdminSettings, type ApiImage, type SettingsInput } from "@/lib/api";
 import { cx } from "@/lib/format";
 
 type Draft = {
@@ -43,6 +43,10 @@ type Draft = {
   defaultOgImage: ApiImage | null;
   googleSiteVerification: string;
   gtmContainerId: string;
+  logoOnLight: ApiImage | null;
+  logoOnDark: ApiImage | null;
+  headerLogoScale: number;
+  footerLogoScale: number;
 };
 
 const toDraft = (s: AdminSettings): Draft => ({
@@ -72,6 +76,10 @@ const toDraft = (s: AdminSettings): Draft => ({
   defaultOgImage: s.defaultOgImage,
   googleSiteVerification: s.googleSiteVerification,
   gtmContainerId: s.gtmContainerId,
+  logoOnLight: s.logoOnLight,
+  logoOnDark: s.logoOnDark,
+  headerLogoScale: s.headerLogoScale,
+  footerLogoScale: s.footerLogoScale,
 });
 
 const num = (v: string) => (v.trim() === "" ? null : Number(v.trim().replace(",", ".")));
@@ -104,7 +112,14 @@ const toInput = (d: Draft): SettingsInput => ({
   defaultOgImageId: d.defaultOgImage?.id ?? null,
   googleSiteVerification: d.googleSiteVerification.trim(),
   gtmContainerId: d.gtmContainerId.trim(),
+  logoOnLightId: d.logoOnLight?.id ?? null,
+  logoOnDarkId: d.logoOnDark?.id ?? null,
+  headerLogoScale: d.headerLogoScale,
+  footerLogoScale: d.footerLogoScale,
 });
+
+/** The logo size range, in percent of the standard size (the API's LOGO_SCALE). */
+const LOGO_SCALE = { min: 60, max: 150, step: 5 } as const;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_RE = /^https?:\/\/[^\s/]+\.[^\s]+$/;
@@ -138,6 +153,7 @@ const KNOWN = new Set<string>([
   "companyName", "taglineKa", "taglineEn", "taglineRu", "email", "phone", "addressKa", "addressEn", "addressRu", "hoursKa", "hoursEn", "hoursRu",
   "instagramUrl", "linkedinUrl", "facebookUrl", "whatsappNumber", "messengerUsername", "mapUrl", "latitude", "longitude",
   "defaultSeoDescriptionKa", "defaultSeoDescriptionEn", "defaultSeoDescriptionRu", "defaultOgImageId", "googleSiteVerification", "gtmContainerId",
+  "logoOnLightId", "logoOnDarkId", "headerLogoScale", "footerLogoScale",
 ]);
 
 export function SettingsAdmin() {
@@ -160,12 +176,6 @@ export function SettingsAdmin() {
       ) : (
         <SettingsForm key={data.updatedAt} saved={data} onSaved={(s) => update(() => s)} />
       )}
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_22rem]">
-        <div className="min-w-0 space-y-6">
-          <AppearancePanel />
-          <PasswordPanel />
-        </div>
-      </div>
     </>
   );
 }
@@ -178,10 +188,12 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
   const [server, setServer] = useState<Record<string, string>>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [picker, setPicker] = useState(false);
+  // Which image the media picker is choosing, if it is open.
+  const [picker, setPicker] = useState<"defaultOgImage" | "logoOnLight" | "logoOnDark" | null>(null);
 
   const local = validate(d);
-  const err = (k: string) => (show ? local[k] : undefined) ?? server[k] ?? (k === "defaultOgImage" ? server.defaultOgImageId : undefined);
+  const err = (k: string) => (show ? local[k] : undefined) ?? server[k] ?? (k === "defaultOgImage" || k === "logoOnLight" || k === "logoOnDark" ? server[`${k}Id`] : undefined);
+  const logos: CustomLogo = { onLight: d.logoOnLight, onDark: d.logoOnDark };
   const dirty = JSON.stringify(d) !== JSON.stringify(base);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setD((x) => ({ ...x, [k]: v }));
@@ -217,6 +229,7 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
 
   return (
     <form onSubmit={save} noValidate>
+      <ReadOnlyFieldset>
       <PageHeader
         title="Settings"
         description="Company details shown across the public website."
@@ -237,6 +250,69 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
           <Panel title="Brand" bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
             {text("companyName", "Company name", { required: true, hint: `${d.companyName.length}/24` })}
             <BiField label="Tagline" maxLength={40} ka={d.taglineKa} en={d.taglineEn} ru={d.taglineRu} onKa={(v) => set("taglineKa", v)} onEn={(v) => set("taglineEn", v)} onRu={(v) => set("taglineRu", v)} errorKa={err("taglineKa")} errorEn={err("taglineEn")} errorRu={err("taglineRu")} />
+          </Panel>
+
+          <Panel title="Logo" bodyClassName="grid gap-6 p-5 sm:grid-cols-2">
+            <p className="text-[0.85rem] text-muted sm:col-span-2">
+              The official MANI DEVELOPMENT logo is used until you choose your own. For your own, use PNG files with a transparent background, at least 600 px wide.
+            </p>
+            {(
+              [
+                { key: "logoOnLight", label: "Logo for light backgrounds", hint: "Dark artwork: the header on white pages, in the light theme.", bg: "bg-paper", tone: "black" },
+                { key: "logoOnDark", label: "Logo for dark backgrounds", hint: "White or light artwork: the black footer, the home page photo and the dark theme.", bg: "bg-night", tone: "white" },
+              ] as const
+            ).map((slot) => (
+              <div key={slot.key}>
+                <p className="text-[0.82rem] font-medium text-ink-soft">{slot.label}</p>
+                {/* Two lines tall, so the two previews line up side by side. */}
+                <p className="mt-0.5 text-[0.8rem] text-muted sm:min-h-[2.6em]">{slot.hint}</p>
+                <div className={cx("mt-2 flex h-20 items-center border border-line px-4", slot.bg)}>
+                  <BrandLogo tone={slot.tone} logos={logos} className="[--logo-h:1.9rem]" />
+                </div>
+                <p className="mt-1.5 text-[0.78rem] text-muted">{d[slot.key] ? "Your own file" : d[slot.key === "logoOnLight" ? "logoOnDark" : "logoOnLight"] ? "Uses your other file" : "Official logo"}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => setPicker(slot.key)}>
+                    <ImagePlus aria-hidden className="size-4" /> {d[slot.key] ? "Change" : "Choose your own"}
+                  </Button>
+                  {d[slot.key] && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => set(slot.key, null)}>
+                      <X aria-hidden className="size-4" /> Remove
+                    </Button>
+                  )}
+                </div>
+                {err(slot.key) && (
+                  <p role="alert" className="mt-1.5 text-[0.8rem] text-danger">
+                    {err(slot.key)}
+                  </p>
+                )}
+              </div>
+            ))}
+            {(
+              [
+                { key: "headerLogoScale", label: "Size in the header" },
+                { key: "footerLogoScale", label: "Size in the footer" },
+              ] as const
+            ).map((slot) => (
+              <Field key={slot.key} label={`${slot.label}: ${d[slot.key]}%`} error={err(slot.key)} hint={`From ${LOGO_SCALE.min}% to ${LOGO_SCALE.max}%. 100% is the standard size.`}>
+                {(a) => (
+                  <div className="mt-2 flex items-center gap-3">
+                    <input
+                      {...a}
+                      type="range"
+                      min={LOGO_SCALE.min}
+                      max={LOGO_SCALE.max}
+                      step={LOGO_SCALE.step}
+                      value={d[slot.key]}
+                      onChange={(e) => set(slot.key, Number(e.target.value))}
+                      className="w-full accent-(--accent)"
+                    />
+                    <Button type="button" variant="ghost" size="sm" disabled={d[slot.key] === 100} onClick={() => set(slot.key, 100)} aria-label={`${slot.label}: back to 100%`} title="Back to 100%">
+                      <RotateCcw aria-hidden className="size-4" />
+                    </Button>
+                  </div>
+                )}
+              </Field>
+            ))}
           </Panel>
 
           <Panel title="Contact" bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
@@ -287,7 +363,7 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
                 <div className="relative aspect-[1200/630] w-48 overflow-hidden border border-line bg-paper-2">
                   {d.defaultOgImage && <Img src={d.defaultOgImage.src} alt="Default share image" sizes="192px" />}
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={() => setPicker(true)}>
+                <Button type="button" variant="outline" size="sm" onClick={() => setPicker("defaultOgImage")}>
                   <ImagePlus aria-hidden className="size-4" /> {d.defaultOgImage ? "Change" : "Choose image"}
                 </Button>
                 {d.defaultOgImage && (
@@ -310,116 +386,34 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
         <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start">
           <div className="rounded-md border border-line bg-card p-5">
             <p className="t-meta text-muted">Logo preview</p>
+            {/* The logo as the website will show it, at the sizes chosen in the Logo panel (unsaved
+                changes included). The company name and tagline above do not change the logo. */}
             <div className="mt-4 grid gap-3">
-              {/* The official logo files (public/brand); the company name and tagline above do not change them. */}
-              {[
-                { bg: "bg-paper", tone: "black", label: "On light" },
-                { bg: "bg-night", tone: "white", label: "On dark" },
-                { bg: "bg-night", tone: "gold", label: "Gold on dark" },
-              ].map((v) => (
-                <div key={v.label} className={cx("flex items-center px-4 py-5", v.bg)}>
-                  <Logo tone={v.tone as "black" | "white" | "gold"} className="[--h:1.75rem]" />
-                  <span className="sr-only">{v.label}</span>
+              <div>
+                <p className="mb-1.5 text-[0.78rem] text-muted">Header · {d.headerLogoScale}%</p>
+                <div className="flex h-(--header-h) items-center overflow-hidden border border-line bg-paper px-4">
+                  <BrandLogo logos={logos} scale={d.headerLogoScale} className="[--logo-h:2.15rem]" />
                 </div>
-              ))}
+              </div>
+              <div>
+                <p className="mb-1.5 text-[0.78rem] text-muted">Footer · {d.footerLogoScale}%</p>
+                <div className="flex h-24 items-center overflow-hidden bg-night px-4">
+                  <BrandLogo tone="white" logos={logos} scale={d.footerLogoScale} className="[--logo-h:2.4rem]" />
+                </div>
+              </div>
             </div>
           </div>
           {dirty && <p className="text-[0.8rem] text-warn">Unsaved changes. The website still shows the previous details.</p>}
         </aside>
       </div>
-      <ImagePicker open={picker} onClose={() => setPicker(false)} initial={d.defaultOgImage ? [d.defaultOgImage] : []} onSelect={([img]) => img && set("defaultOgImage", img)} title="Choose a share image" />
+      <ImagePicker
+        open={picker !== null}
+        onClose={() => setPicker(null)}
+        initial={picker && d[picker] ? [d[picker]] : []}
+        onSelect={([img]) => img && picker && set(picker, img)}
+        title={picker === "defaultOgImage" ? "Choose a share image" : picker === "logoOnDark" ? "Choose the logo for dark backgrounds" : "Choose the logo for light backgrounds"}
+      />
+      </ReadOnlyFieldset>
     </form>
-  );
-}
-
-function AppearancePanel() {
-  const [theme, setTheme] = useThemePref();
-  const themes: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
-    { value: "light", label: "Light", icon: Sun },
-    { value: "dark", label: "Dark", icon: Moon },
-    { value: "system", label: "Match system", icon: Monitor },
-  ];
-  return (
-    <Panel title="Appearance" bodyClassName="p-5">
-      <p className="text-[0.85rem] text-muted" id="theme-label">
-        Light or dark, for this browser only. Applied right away.
-      </p>
-      <div role="radiogroup" aria-labelledby="theme-label" className="mt-3 grid gap-2 sm:grid-cols-3">
-        {themes.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            role="radio"
-            aria-checked={theme === t.value}
-            onClick={() => setTheme(t.value)}
-            className={cx("flex items-center gap-3 border p-4 text-left text-[0.88rem] transition-colors", theme === t.value ? "border-ink bg-paper" : "border-line hover:border-line-strong")}
-          >
-            <t.icon aria-hidden className="size-4.5" />
-            {t.label}
-          </button>
-        ))}
-      </div>
-    </Panel>
-  );
-}
-
-function PasswordPanel() {
-  const toast = useToast();
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [repeat, setRepeat] = useState("");
-  const [errors, setErrors] = useState<{ current?: string; next?: string; repeat?: string; general?: string }>({});
-  const [saving, setSaving] = useState(false);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const found: typeof errors = {};
-    if (!current) found.current = "Enter your current password.";
-    if (Array.from(next).length < 12) found.next = "Use at least 12 characters.";
-    if (repeat !== next) found.repeat = "The two passwords don't match.";
-    setErrors(found);
-    if (Object.keys(found).length) return;
-    setSaving(true);
-    try {
-      await api("/api/auth/password", { method: "POST", body: { currentPassword: current, newPassword: next } });
-      setCurrent("");
-      setNext("");
-      setRepeat("");
-      toast({ tone: "success", title: "Password changed", body: "Other devices were signed out." });
-    } catch (err) {
-      if (err instanceof ApiError && err.code === "INVALID_CREDENTIALS") setErrors({ current: "The current password is incorrect." });
-      else if (err instanceof ApiError && err.fieldErrors.newPassword?.[0]) setErrors({ next: describeIssue(err.fieldErrors.newPassword[0]) });
-      else setErrors({ general: errorMessage(err) });
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <section id="password" className="scroll-mt-24">
-      <Panel title="Change password" bodyClassName="p-5">
-        <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-3">
-          {errors.general && (
-            <p role="alert" className="bg-danger-soft px-3.5 py-2.5 text-[0.88rem] text-danger sm:col-span-3">
-              {errors.general}
-            </p>
-          )}
-          <Field label="Current password" error={errors.current}>
-            {(a) => <Input {...a} type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />}
-          </Field>
-          <Field label="New password" error={errors.next} hint="At least 12 characters.">
-            {(a) => <Input {...a} type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />}
-          </Field>
-          <Field label="Repeat new password" error={errors.repeat}>
-            {(a) => <Input {...a} type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />}
-          </Field>
-          <div className="sm:col-span-3">
-            <Button type="submit" size="sm" variant="outline" loading={saving}>
-              Change password
-            </Button>
-          </div>
-        </form>
-      </Panel>
-    </section>
   );
 }

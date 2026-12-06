@@ -82,7 +82,7 @@ export function ProjectDetail({ project: p, related }: { project: Project; relat
         </aside>
       </section>
 
-      <section className="border-y border-line bg-paper-2/50 py-[clamp(3rem,7vw,5.5rem)]" aria-labelledby="timeline-title">
+      <section className="border-y border-line py-[clamp(3rem,7vw,5.5rem)]" aria-labelledby="timeline-title">
         <div className="shell">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -135,13 +135,17 @@ export function ProjectDetail({ project: p, related }: { project: Project; relat
         </section>
       )}
 
-      <section className="surface-night construction-lines py-[clamp(3.5rem,8vw,6rem)]">
-        <div className="shell flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <h2 className="t-h2 max-w-[18ch]">{t("detail.ctaTitle", { title: p.title })}</h2>
+      {/* This page's own invitation, about this project (the site-wide one is left out here). */}
+      <section className="border-t border-line bg-paper-2 py-[clamp(3.5rem,8vw,6rem)]">
+        <div className="shell flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h2 className="t-h2 max-w-[20ch]">{t("detail.ctaTitle", { title: p.title })}</h2>
+            <hr className="rule-gold mt-7 w-20" />
+          </div>
           <ButtonLink
             href={`/contact?subject=${encodeURIComponent(t("detail.ctaSubject", { title: p.title }))}`}
-            variant="light"
             size="lg"
+            className="max-sm:w-full"
           >
             {t("detail.ctaButton")}
           </ButtonLink>

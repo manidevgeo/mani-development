@@ -152,7 +152,7 @@ export function TeamAdmin() {
                   <IconButton label={`Move ${m.nameKa} earlier`} icon={ArrowLeft} disabled={i === 0} onClick={() => void move(i, i - 1)} />
                   <IconButton label={`Move ${m.nameKa} later`} icon={ArrowRight} disabled={i === team.length - 1} onClick={() => void move(i, i + 1)} />
                   <IconButton label={m.visible ? `Hide ${m.nameKa}` : `Show ${m.nameKa}`} icon={m.visible ? Eye : EyeOff} onClick={() => void toggleVisible(m)} />
-                  <IconButton label={`Edit ${m.nameKa}`} icon={Pencil} onClick={() => setEditing({ item: m, key: Date.now() })} />
+                  <IconButton viewSafe label={`Edit ${m.nameKa}`} icon={Pencil} onClick={() => setEditing({ item: m, key: Date.now() })} />
                   <IconButton label={`Remove ${m.nameKa}`} icon={Trash2} tone="danger" onClick={() => setToDelete(m)} />
                 </div>
               </div>
@@ -169,7 +169,8 @@ export function TeamAdmin() {
           onSaved={(saved, isNew) => {
             update((d) => ({ items: isNew ? [...d.items, saved] : d.items.map((x) => (x.id === saved.id ? saved : x)) }));
             toast({ tone: "success", title: isNew ? "Member added" : "Profile saved", body: saved.nameKa });
-            setEditing(null);
+            // Stay in the editor: it now edits the saved item, so the next save updates it.
+            setEditing((e) => (e ? { ...e, item: saved } : e));
           }}
         />
       )}
@@ -212,6 +213,7 @@ function MemberEditor({ item, onClose, onSaved }: { item: AdminTeamMember | null
         ? await api<AdminTeamMember>(`/api/admin/team/${item.id}`, { method: "PUT", body })
         : await api<AdminTeamMember>("/api/admin/team", { method: "POST", body });
       onSaved(saved, !item);
+      setSaving(false);
     } catch (e) {
       setServer(fieldErrorsFrom(e));
       setGeneral(errorMessage(e));
@@ -229,7 +231,7 @@ function MemberEditor({ item, onClose, onSaved }: { item: AdminTeamMember | null
         footer={
           <>
             <Button variant="ghost" size="sm" onClick={onClose}>
-              Cancel
+              {item ? "Close" : "Cancel"}
             </Button>
             <Button size="sm" loading={saving} onClick={() => void save()}>
               Save

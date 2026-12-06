@@ -4,13 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
-import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Plus, Trash2 } from "lucide-react";
+import { ReadOnlyFieldset } from "@/components/admin/access";
 import { BiField } from "@/components/admin/BiField";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { publicPathOf } from "@/components/admin/PagesAdmin";
 import {
   FIXED_SECTION_NOTE,
   SectionChooserList,
+  sectionName,
+  type SectionPreset,
   allowedMove,
   applyPicked,
   fromBlock,
@@ -18,7 +21,6 @@ import {
   newSection,
   pickerInitial as initialFor,
   sectionFields,
-  sectionLabel,
   toBlockInput,
   validateSection,
   type PickTarget,
@@ -30,7 +32,7 @@ import { PageColorsPanel, SectionStylePanel } from "@/components/admin/StyleCont
 import { HistoryButton, PageHistory, RestoreNoticeBox } from "@/components/admin/PageHistory";
 import { SeoPanel, blankSeo, seoDraftFrom, seoInputFrom, validateSeo, type SeoDraft } from "@/components/admin/SeoPanel";
 import { IconButton, PageHeader } from "@/components/admin/ui";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Toggle } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
@@ -137,7 +139,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
   const router = useRouter();
   const toast = useToast();
   const isNew = !pageId;
-  const { data: loaded, error: loadError } = useApiData<AdminPage>(pageId ? `/api/admin/pages/${pageId}` : null);
+  const { data: loaded, error: loadError, update: replaceLoaded } = useApiData<AdminPage>(pageId ? `/api/admin/pages/${pageId}` : null);
 
   const [draft, setDraft] = useState<Draft>(blank);
   const [baseline, setBaseline] = useState(() => JSON.stringify(blank()));
@@ -206,8 +208,8 @@ export function PageForm({ pageId }: { pageId?: string }) {
       const target = allowedMove(list, from, to);
       return target === null ? list : arrayMove(list, from, target);
     });
-  const addSection = (type: SectionType) => {
-    setSections((list) => [...list, newSection(type)]);
+  const addSection = (type: SectionType, preset?: SectionPreset) => {
+    setSections((list) => [...list, newSection(type, preset)]);
     setChooserOpen(false);
   };
 
@@ -248,9 +250,15 @@ export function PageForm({ pageId }: { pageId?: string }) {
       const saved = isNew
         ? await api<AdminPage>("/api/admin/pages", { method: "POST", body })
         : await api<AdminPage>(`/api/admin/pages/${pageId}`, { method: "PUT", body });
-      setBaseline(JSON.stringify(draft));
       toast({ tone: "success", title: isNew ? "Page created" : "Changes saved", body: saved.isPublished ? `${saved.titleKa} is live on the website.` : `${saved.titleKa} is saved as a draft.` });
-      router.push("/admin/pages");
+      if (isNew) {
+        // A new page opens in its own editor, so the admin can go on with it.
+        router.replace(`/admin/pages/${saved.id}/edit`);
+      } else {
+        // Stay on the page: the form takes the saved version, so "unsaved changes" clears.
+        replaceLoaded(() => saved);
+        setSaving(false);
+      }
     } catch (error) {
       setSaving(false);
       const { fields, message } = errorsFrom(error);
@@ -282,6 +290,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
 
   return (
     <form onSubmit={submit} noValidate>
+      <ReadOnlyFieldset>
       <PageHeader
         title={isNew ? "New page" : `Edit ${adopted?.titleKa ?? ""}`}
         description={`Public address: ${publicPath}${draft.isPublished ? "" : " (draft: not shown on the website)"}`}
@@ -293,8 +302,15 @@ export function PageForm({ pageId }: { pageId?: string }) {
                 <Trash2 aria-hidden className="size-4" /> Delete
               </Button>
             )}
+            {!isNew && adopted?.isPublished && (
+              // The saved address, not the one being typed: the page only exists there once saved.
+              <a href={publicPathOf(adopted)} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")}>
+                <ExternalLink aria-hidden className="size-4" /> View on website
+                <span className="sr-only"> (new tab)</span>
+              </a>
+            )}
             <Button type="button" variant="outline" size="sm" onClick={cancel}>
-              Cancel
+              {dirty || isNew ? "Cancel" : "Back to pages"}
             </Button>
             <Button type="submit" size="sm" loading={saving}>
               {isNew ? "Create page" : "Save changes"}
@@ -378,7 +394,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
                           ref={handle.setActivatorNodeRef}
                           {...handle.attributes}
                           {...handle.listeners}
-                          aria-label={`Drag to reorder section ${i + 1} (${sectionLabel(b.type)}). With the keyboard: Space to pick up, arrow keys to move, Space to drop.`}
+                          aria-label={`Drag to reorder section ${i + 1} (${sectionName(b)}). With the keyboard: Space to pick up, arrow keys to move, Space to drop.`}
                           title="Drag to reorder"
                           className="grid size-8 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 hover:text-ink active:cursor-grabbing"
                         >
@@ -386,7 +402,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
                         </button>
                       )}
                       <p className="t-meta text-muted">
-                        {i + 1} · {sectionLabel(b.type)}
+                        {i + 1} · {sectionName(b)}
                       </p>
                     </div>
                     {fixed ? (
@@ -538,6 +554,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
           void remove();
         }}
       />
+      </ReadOnlyFieldset>
     </form>
   );
 }

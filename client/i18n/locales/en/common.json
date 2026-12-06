@@ -41,7 +41,8 @@
     "follow": "Follow",
     "copyright": "© 2026 {{company}}.",
     "slogan": "Built to last",
-    "credit": "Designed and built by Goa Software Development"
+    "credit": "Designed and built by Goa Software Development",
+    "about": "A design-and-build company in Tbilisi. One team plans, engineers and builds private houses, from the first footing to handover."
   },
   "category": {
     "residential": "Private houses",
@@ -85,5 +86,9 @@
     "region": "Chat with us",
     "whatsapp": "Chat on WhatsApp",
     "messenger": "Message us on Messenger"
+  },
+  "video": {
+    "play": "Play video",
+    "notice": "Opens the {{provider}} player"
   }
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Trans } from "react-i18next/TransWithoutContext";
-import { Logo } from "@/components/brand/Logo";
+import { BrandLogo } from "@/components/brand/Logo";
 import { ButtonLink } from "@/components/ui/Button";
 import { LocaleLink as Link } from "@/i18n/LocaleLink";
 import { getT } from "@/i18n/server";
@@ -14,13 +14,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NotFound() {
   const { t, i18n } = await getT("errors");
   const { t: tc, locale } = await getT("common");
-  const { companyName } = await getSettings(locale);
+  const { companyName, logoOnLight, logoOnDark, headerLogoScale } = await getSettings(locale);
   return (
-    // A black brand page with the brand book's construction lines (cover and closing page).
-    <main className="surface-night construction-lines flex min-h-dvh flex-col">
+    // A black brand page, like the brand book's cover and closing page.
+    <main className="surface-night flex min-h-dvh flex-col">
       <div className="shell flex h-(--header-h) items-center">
         <Link href="/" aria-label={tc("brand.home", { name: companyName })} className="inline-flex">
-          <Logo tone="white" className="[--h:1.85rem] sm:[--h:2.15rem]" />
+          <BrandLogo tone="white" className="[--logo-h:1.85rem] sm:[--logo-h:2.15rem]" scale={headerLogoScale} logos={{ onLight: logoOnLight, onDark: logoOnDark }} />
         </Link>
       </div>
       <div className="shell flex flex-1 flex-col justify-center py-16">

@@ -338,6 +338,41 @@ describe("site settings", () => {
     expect(await prisma.activityLog.count({ where: { kind: "settings" } })).toBe(1);
   });
 
+  it("saves the logo files and sizes, and keeps a logo in use from being deleted", async () => {
+    const saved = await api(app, "put", "/api/admin/settings", cookie, settingsInput({ logoOnLightId: imageId, logoOnDarkId: imageId, headerLogoScale: 120, footerLogoScale: 80 }));
+    expect(saved.status).toBe(200);
+    expect(saved.body).toMatchObject({ logoOnLightId: imageId, logoOnDarkId: imageId, headerLogoScale: 120, footerLogoScale: 80 });
+    expect(saved.body.logoOnLight.id).toBe(imageId);
+
+    const pub1 = await pub("/api/public/settings?locale=ka");
+    expect(pub1.body).toMatchObject({ headerLogoScale: 120, footerLogoScale: 80 });
+    expect(pub1.body.logoOnDark.id).toBe(imageId);
+
+    const usage = await api(app, "get", `/api/admin/media/${imageId}/usage`, cookie);
+    expect(usage.body.usedBy).toEqual(expect.arrayContaining([expect.objectContaining({ label: "Site settings (logo)" })]));
+    expect((await api(app, "delete", `/api/admin/media/${imageId}`, cookie)).status).toBe(409);
+
+    // Back to the official logo at the standard size.
+    const reset = await api(app, "put", "/api/admin/settings", cookie, settingsInput());
+    expect(reset.body).toMatchObject({ logoOnLight: null, logoOnDark: null, headerLogoScale: 100, footerLogoScale: 100 });
+  });
+
+  it.each([
+    ["headerLogoScale", 200],
+    ["footerLogoScale", 40],
+    ["headerLogoScale", 99.5],
+    ["logoOnLightId", "not-a-uuid"],
+  ])("rejects a bad %s (%s)", async (field, value) => {
+    const res = await api(app, "put", "/api/admin/settings", cookie, settingsInput({ [field]: value }));
+    expect(res.status).toBe(400);
+    expect(res.body.error.details.fieldErrors[field]).toBeDefined();
+  });
+
+  it("refuses a logo that is not an uploaded photo", async () => {
+    const res = await api(app, "put", "/api/admin/settings", cookie, settingsInput({ logoOnDarkId: "01a23bba-0000-7000-8000-000000000000" }));
+    expect(res.status).toBe(422);
+  });
+
   it.each([
     ["instagramUrl", "javascript:alert(1)"],
     ["mapUrl", "https://evil.example.com/maps"],

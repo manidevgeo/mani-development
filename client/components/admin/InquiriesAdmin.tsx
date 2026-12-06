@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useNow } from "@/hooks/useNow";
-import { ArrowLeft, ChevronLeft, ChevronRight, Inbox, Mail, Phone, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Inbox, Mail, Phone, Search, Trash2, ClipboardList } from "lucide-react";
+import { ReadOnlyFieldset } from "@/components/admin/access";
 import { EmptyState, FilterTabs, PageHeader } from "@/components/admin/ui";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
@@ -92,7 +94,15 @@ export function InquiriesAdmin() {
 
   return (
     <>
-      <PageHeader title="Inquiries" description="Messages sent through the website contact form." />
+      <PageHeader
+        title="Inquiries"
+        description="Messages sent through the website contact form."
+        actions={
+          <Link href="/admin/inquiries/form" className={buttonClass("outline", "sm")}>
+            <ClipboardList aria-hidden className="size-4" /> Edit the form
+          </Link>
+        }
+      />
       <div className="grid overflow-hidden rounded-md border border-line bg-card lg:h-[calc(100dvh-14rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(20rem,26rem)_1fr]">
         {/* List */}
         <div className={cx("flex min-h-0 flex-col border-line lg:border-r", selectedId && "max-lg:hidden")}>
@@ -309,7 +319,21 @@ function InquiryDetail({
         </div>
       </dl>
 
-      <div className="mt-6 text-[0.95rem] leading-relaxed whitespace-pre-line">{i.message}</div>
+      {!!i.answers?.length && (
+        <dl className="mt-4 grid gap-x-6 gap-y-4 border border-line p-4 text-[0.88rem] sm:grid-cols-2">
+          {i.answers.map((a) => {
+            const value = Array.isArray(a.value) ? a.value.join(", ") : a.value;
+            return (
+              <div key={a.key} className={cx("min-w-0", (a.type === "textarea" || value.length > 60) && "sm:col-span-2")}>
+                <dt className="t-meta text-muted">{a.label}</dt>
+                <dd className="mt-1 break-words whitespace-pre-line">{value}</dd>
+              </div>
+            );
+          })}
+        </dl>
+      )}
+
+      {i.message && <div className="mt-6 text-[0.95rem] leading-relaxed whitespace-pre-line">{i.message}</div>}
 
       <div className="mt-8">
         <p className="t-meta mb-2 text-muted" id="status-label">
@@ -352,6 +376,7 @@ function InquiryDetail({
           </ol>
         )}
         <form onSubmit={addNote} className="mt-4" noValidate>
+          <ReadOnlyFieldset>
           <label htmlFor="note" className="sr-only">
             Add a note
           </label>
@@ -376,6 +401,7 @@ function InquiryDetail({
           <Button type="submit" size="sm" variant="outline" className="mt-2" loading={adding}>
             Add note
           </Button>
+          </ReadOnlyFieldset>
         </form>
       </section>
     </article>

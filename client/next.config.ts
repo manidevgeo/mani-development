@@ -16,8 +16,8 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   experimental: {
     agentFeedback: true,
-    // Tree-shake icon / 3D helper barrels so routes only ship what they import.
-    optimizePackageImports: ["lucide-react", "@react-three/drei", "recharts"],
+    // Tree-shake icon and chart barrels so routes only ship what they import.
+    optimizePackageImports: ["lucide-react", "recharts"],
   },
   cacheComponents: true,
   partialPrefetching: true,

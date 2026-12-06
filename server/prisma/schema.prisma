@@ -30,14 +30,63 @@ model AdminUser {
   passwordChangedAt DateTime? @map("password_changed_at") @db.Timestamptz(3)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /** What this person may do in the admin panel (Admin › Users & roles). */
+  roleId            String    @map("role_id") @db.Uuid
 
+  role          AdminRole            @relation(fields: [roleId], references: [id], onDelete: Restrict)
   sessions      AdminSession[]
   resetTokens   PasswordResetToken[]
   activity      ActivityLog[]
   uploadedMedia MediaAsset[]
   pageVersions  PageVersion[]
+  invitesSent   AdminInvite[]        @relation("InviteSender")
 
+  @@index([roleId])
   @@map("admin_users")
+}
+
+/**
+ * A role: what its people may do in each admin area (src/modules/access/permissions.ts). The one
+ * Owner role (isOwner) may do everything, including managing people and roles; it can't be changed
+ * or deleted. A role in use can't be deleted either (Restrict).
+ */
+model AdminRole {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String   @unique @db.VarChar(40)
+  description String   @default("") @db.VarChar(200)
+  isOwner     Boolean  @default(false) @map("is_owner")
+  /** Area → "none" | "view" | "edit". Ignored for the Owner role. */
+  permissions Json     @default("{}")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  users   AdminUser[]
+  invites AdminInvite[]
+
+  @@map("admin_roles")
+}
+
+/**
+ * An invitation to join the admin panel in a role. The emailed link carries a random token; only
+ * its SHA-256 is stored. Accepting it creates the account (the invitee chooses name and password).
+ */
+model AdminInvite {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  email       String    @db.VarChar(254)
+  roleId      String    @map("role_id") @db.Uuid
+  tokenHash   String    @unique @map("token_hash") @db.Char(64)
+  invitedById String?   @map("invited_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  acceptedAt  DateTime? @map("accepted_at") @db.Timestamptz(3)
+
+  role      AdminRole  @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  invitedBy AdminUser? @relation("InviteSender", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([email])
+  @@index([roleId])
+  @@index([invitedById])
+  @@map("admin_invites")
 }
 
 model AdminSession {
@@ -137,6 +186,8 @@ model MediaAsset {
   slides           HomeSlide[]
   pageOgImages     Page[]              @relation("PageOgImage")
   settingsOgImages SiteSettings[]      @relation("SettingsOgImage")
+  settingsLogosOnLight SiteSettings[]  @relation("SettingsLogoOnLight")
+  settingsLogosOnDark  SiteSettings[]  @relation("SettingsLogoOnDark")
 
   @@unique([provider, providerKey])
   @@index([status, category, createdAt(sort: Desc)])
@@ -345,6 +396,19 @@ enum InquiryStatus {
   @@map("inquiry_status")
 }
 
+/// The contact form's fields (Admin › Inquiries › Contact form): one row, the whole form as JSON,
+/// checked by modules/inquiries/contact-form.ts on every save. No row means the default form.
+model ContactForm {
+  id        Int      @id @default(1) @db.SmallInt
+  fields    Json
+  /// Taking messages, who is notified, the visitor's confirmation and the form's wording
+  /// (modules/inquiries/contact-form.ts, settingsInput). '{}' = every default.
+  settings  Json     @default("{}")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("contact_form")
+}
+
 model Inquiry {
   id        String        @id @default(uuid(7)) @db.Uuid
   name      String        @db.VarChar(100)
@@ -352,6 +416,9 @@ model Inquiry {
   phone     String?       @db.VarChar(40)
   subject   String        @db.VarChar(120)
   message   String        @db.VarChar(5000)
+  /// Answers to the fields admins added to the contact form, as the visitor saw them:
+  /// [{ key, type, label, value }] (modules/inquiries/contact-form.ts).
+  answers   Json          @default("[]")
   status    InquiryStatus @default(new)
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -489,11 +556,23 @@ model SiteSettings {
   googleSiteVerification  String  @default("") @map("google_site_verification") @db.VarChar(100)
   gtmContainerId          String  @default("") @map("gtm_container_id") @db.VarChar(20)
 
+  // The logo (Admin › Settings › Logo): the client's own files, or null for the official MANI logo
+  // (public/brand). "On light" is drawn on light backgrounds, "on dark" on the black footer and over
+  // photos. The sizes are percentages of the standard size, 60–150 (a CHECK in the migration).
+  logoOnLightId   String? @map("logo_on_light_id") @db.Uuid
+  logoOnDarkId    String? @map("logo_on_dark_id") @db.Uuid
+  headerLogoScale Int     @default(100) @map("header_logo_scale") @db.SmallInt
+  footerLogoScale Int     @default(100) @map("footer_logo_scale") @db.SmallInt
+
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   defaultOgImage MediaAsset? @relation("SettingsOgImage", fields: [defaultOgImageId], references: [id], onDelete: SetNull)
+  logoOnLight    MediaAsset? @relation("SettingsLogoOnLight", fields: [logoOnLightId], references: [id], onDelete: SetNull)
+  logoOnDark     MediaAsset? @relation("SettingsLogoOnDark", fields: [logoOnDarkId], references: [id], onDelete: SetNull)
 
   @@index([defaultOgImageId])
+  @@index([logoOnLightId])
+  @@index([logoOnDarkId])
   @@map("site_settings")
 }
 

@@ -26,6 +26,10 @@ const isGoogleMapsUrl = (value: string) => {
 
 const socialUrl = emptyOr(z.string().trim().max(300).regex(/^https?:\/\/[^\s/]+\.[^\s]+$/, "invalid_url"));
 
+/** A logo size in percent of the standard one; the bounds keep it legible and inside the header. */
+export const LOGO_SCALE = { min: 60, max: 150 } as const;
+const logoScale = z.number().int().min(LOGO_SCALE.min).max(LOGO_SCALE.max).default(100);
+
 const settingsInput = z.strictObject({
   companyName: z.string().trim().min(2).max(24),
   taglineKa: z.string().trim().max(40),
@@ -58,20 +62,27 @@ const settingsInput = z.strictObject({
   defaultOgImageId: z.uuid().nullable().default(null),
   googleSiteVerification: emptyOr(z.string().trim().max(100).regex(/^[A-Za-z0-9_-]+$/, "invalid_token")),
   gtmContainerId: emptyOr(z.string().trim().max(20).regex(/^GTM-[A-Z0-9]+$/, "invalid_gtm_id")),
+  // The logo: the client's own files (null = the official logo) and its size, in percent.
+  logoOnLightId: z.uuid().nullable().default(null),
+  logoOnDarkId: z.uuid().nullable().default(null),
+  headerLogoScale: logoScale,
+  footerLogoScale: logoScale,
 });
 
-type Row = SiteSettings & { defaultOgImage: MediaAsset | null };
-const include = { defaultOgImage: true } as const;
+type Row = SiteSettings & { defaultOgImage: MediaAsset | null; logoOnLight: MediaAsset | null; logoOnDark: MediaAsset | null };
+const include = { defaultOgImage: true, logoOnLight: true, logoOnDark: true } as const;
 const load = (prisma: PrismaClient) => prisma.siteSettings.findUniqueOrThrow({ where: { id: 1 }, include });
 
 const toAdmin = (s: Row, config: Config) => {
-  const { defaultOgImage, latitude, longitude, updatedAt, ...rest } = s;
+  const { defaultOgImage, logoOnLight, logoOnDark, latitude, longitude, updatedAt, ...rest } = s;
   return {
     ...rest,
     id: undefined,
     latitude: latitude === null ? null : Number(latitude),
     longitude: longitude === null ? null : Number(longitude),
     defaultOgImage: defaultOgImage ? toImage(defaultOgImage, config) : null,
+    logoOnLight: logoOnLight ? toImage(logoOnLight, config) : null,
+    logoOnDark: logoOnDark ? toImage(logoOnDark, config) : null,
     updatedAt: updatedAt.toISOString(),
   };
 };
@@ -85,7 +96,7 @@ export function adminSettingsRoutes({ config, prisma }: { config: Config; prisma
 
   router.put("/", async (req, res) => {
     const input = parse(settingsInput, req.body);
-    if (input.defaultOgImageId) await assertReadyImages(prisma, [input.defaultOgImageId]);
+    await assertReadyImages(prisma, [input.defaultOgImageId, input.logoOnLightId, input.logoOnDarkId].filter((id): id is string => !!id));
     await prisma.siteSettings.update({ where: { id: 1 }, data: input });
     await recordActivity(prisma, { kind: "settings", message: "Site settings updated", actorId: req.session!.user.id });
     res.json(toAdmin(await load(prisma), config));
@@ -119,6 +130,10 @@ export function publicSettingsRoutes({ config, prisma }: { config: Config; prism
       defaultOgImage: s.defaultOgImage ? toImage(s.defaultOgImage, config, locale) : null,
       googleSiteVerification: s.googleSiteVerification,
       gtmContainerId: s.gtmContainerId,
+      logoOnLight: s.logoOnLight ? toImage(s.logoOnLight, config, locale) : null,
+      logoOnDark: s.logoOnDark ? toImage(s.logoOnDark, config, locale) : null,
+      headerLogoScale: s.headerLogoScale,
+      footerLogoScale: s.footerLogoScale,
     });
   });
   return router;

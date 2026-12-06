@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { ReadOnlyFieldset } from "@/components/admin/access";
 import { BiField } from "@/components/admin/BiField";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { SeoPanel, blankSeo, seoDraftFrom, seoInputFrom, validateSeo, type SeoDraft } from "@/components/admin/SeoPanel";
 import { IconButton, PageHeader } from "@/components/admin/ui";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
@@ -188,7 +189,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
   const toast = useToast();
   const isNew = !projectId;
 
-  const { data: loaded, error: loadError } = useApiData<AdminProject>(projectId ? `/api/admin/projects/${projectId}` : null);
+  const { data: loaded, error: loadError, update: replaceLoaded } = useApiData<AdminProject>(projectId ? `/api/admin/projects/${projectId}` : null);
   const [draft, setDraft] = useState<Draft>(blank);
   const [baseline, setBaseline] = useState(() => JSON.stringify(blank()));
   const [slugTouched, setSlugTouched] = useState(!isNew);
@@ -241,6 +242,27 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
     }
   };
 
+  /**
+   * Progress and status move together: 100% is a completed project (with today's date as its
+   * completion date, as the projects list does, unless one is set), and below 100% a completed
+   * project is back under construction. The website never shows a finished house "under construction".
+   */
+  const setProgress = (progress: number) => {
+    setDraft((d) => {
+      if (progress === 100 && d.status !== "completed") {
+        const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local
+        const date = d.completionDate || (!d.startDate || today >= d.startDate ? today : "");
+        return { ...d, progress, status: "completed", completionDate: date };
+      }
+      if (progress < 100 && d.status === "completed") return { ...d, progress, status: "in-progress" };
+      return { ...d, progress };
+    });
+    if (serverErrors.progress || serverErrors.status || serverErrors.completionDate) {
+      const linked = ["progress", "status", "completionDate"];
+      setServerErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !linked.includes(key))));
+    }
+  };
+
   const setTitleKa = (titleKa: string) =>
     setDraft((d) => ({ ...d, titleKa, slug: slugTouched ? d.slug : slugify(d.titleEn || titleKa) }));
   const setTitleEn = (titleEn: string) =>
@@ -262,13 +284,20 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
       const saved = isNew
         ? await api<AdminProject>("/api/admin/projects", { method: "POST", body })
         : await api<AdminProject>(`/api/admin/projects/${projectId}`, { method: "PUT", body });
-      setBaseline(JSON.stringify(draft));
       toast({
         tone: "success",
         title: isNew ? "Project created" : "Changes saved",
         body: saved.isPublished ? `${saved.titleKa} is live on the website.` : `${saved.titleKa} is saved as a draft.`,
       });
-      router.push("/admin/projects");
+      if (isNew) {
+        // A new project opens in its own editor, so the admin can go on with it.
+        router.replace(`/admin/projects/${saved.id}/edit`);
+      } else {
+        // Stay on the project: the form takes the saved version (as the server stored it), so
+        // "unsaved changes" clears and the next save starts from it.
+        replaceLoaded(() => saved);
+        setSaving(false);
+      }
     } catch (error) {
       setSaving(false);
       const { fields, message } = errorsFrom(error);
@@ -293,6 +322,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
 
   return (
     <form onSubmit={submit} noValidate>
+      <ReadOnlyFieldset>
       <PageHeader
         title={isNew ? "New project" : `Edit ${loaded?.titleKa ?? ""}`}
         description={`Public address: /projects/${draft.slug || "…"}${draft.isPublished ? "" : " (draft: not shown on the website)"}`}
@@ -303,8 +333,15 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
                 <Trash2 aria-hidden className="size-4" /> Delete
               </Button>
             )}
+            {!isNew && loaded?.isPublished && (
+              // The saved address, not the one being typed: the page only exists there once saved.
+              <a href={`/projects/${loaded.slug}`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")}>
+                <ExternalLink aria-hidden className="size-4" /> View on website
+                <span className="sr-only"> (new tab)</span>
+              </a>
+            )}
             <Button type="button" variant="outline" size="sm" onClick={cancel}>
-              Cancel
+              {dirty || isNew ? "Cancel" : "Back to projects"}
             </Button>
             <Button type="submit" size="sm" loading={saving}>
               {isNew ? "Create project" : "Save changes"}
@@ -377,7 +414,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
                 </Select>
               )}
             </Field>
-            <Field label={`Progress · ${draft.progress}%`} error={err("progress")}>
+            <Field label={`Progress · ${draft.progress}%`} error={err("progress")} hint="100% marks the project completed.">
               {(a) => (
                 <input
                   {...a}
@@ -386,8 +423,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
                   max={100}
                   step={1}
                   value={draft.progress}
-                  disabled={draft.status === "completed"}
-                  onChange={(e) => set("progress", Number(e.target.value))}
+                  onChange={(e) => setProgress(Number(e.target.value))}
                   className="mt-3 w-full accent-(--accent)"
                 />
               )}
@@ -553,6 +589,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
           void remove();
         }}
       />
+      </ReadOnlyFieldset>
     </form>
   );
 }

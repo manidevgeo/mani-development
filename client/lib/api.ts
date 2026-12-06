@@ -656,9 +656,37 @@ export type PublicPage = {
 
 // ─── Admin: session, overview ───────────────────────────────────────────────
 
-export type SessionUser = { id: string; name: string; email: string };
+export type AccessLevel = "none" | "view" | "edit";
+export type AccessArea =
+  | "projects"
+  | "pages"
+  | "slider"
+  | "navigation"
+  | "services"
+  | "inquiries"
+  | "testimonials"
+  | "reviews"
+  | "team"
+  | "media"
+  | "redirects"
+  | "settings";
+export type Permissions = Record<AccessArea, AccessLevel>;
+export type SessionRole = { id: string; name: string; isOwner: boolean; permissions: Permissions };
+export type SessionUser = { id: string; name: string; email: string; role: SessionRole };
+
+/** Admin › Users & roles (Owners only). */
+export type AdminRole = SessionRole & { description: string; people: number; pendingInvites: number };
+export type AdminPerson = { id: string; name: string; email: string; role: { id: string; name: string; isOwner: boolean }; lastLoginAt: string | null; createdAt: string; isYou: boolean };
+export type AdminInvite = { id: string; email: string; role: { id: string; name: string }; invitedBy: string | null; createdAt: string; expiresAt: string; expired: boolean };
+export type PeopleList = { people: AdminPerson[]; invites: AdminInvite[] };
+/** A fresh invitation link. `emailSent` is false while email isn't set up: pass the link on yourself. */
+export type IssuedInvite = { invite: AdminInvite; link: string; emailSent: boolean };
+/** What the invitation page shows before the invitee signs up. */
+export type InviteDetails = { email: string; role: string; expiresAt: string };
 
 export type InquiryStatus = "new" | "in-progress" | "resolved";
+/** An answer to a field an admin added to the contact form, as the visitor saw it. */
+export type InquiryAnswer = { key: string; type: ContactFieldType; label: string; value: string | string[] };
 export type InquirySummary = {
   id: string;
   name: string;
@@ -666,8 +694,61 @@ export type InquirySummary = {
   phone: string | null;
   subject: string;
   message: string;
+  /** Answers to the admin's own form fields (absent in the dashboard's short list). */
+  answers?: InquiryAnswer[];
   status: InquiryStatus;
   createdAt: string;
+};
+
+/** The contact form's fields (Admin › Inquiries › Contact form; server modules/inquiries/contact-form.ts). */
+export type ContactFieldType = "text" | "textarea" | "email" | "phone" | "number" | "date" | "select" | "radio" | "checkboxes" | "checkbox" | "section";
+export type ContactFieldOption = { id: string; labelKa: string; labelEn: string | null; labelRu: string | null };
+export type AdminContactField = {
+  key: string;
+  type: ContactFieldType;
+  labelKa: string;
+  labelEn: string | null;
+  labelRu: string | null;
+  placeholderKa: string;
+  placeholderEn: string | null;
+  placeholderRu: string | null;
+  helpKa: string;
+  helpEn: string | null;
+  helpRu: string | null;
+  required: boolean;
+  visible: boolean;
+  width: "full" | "half";
+  options: ContactFieldOption[];
+};
+/** How the form behaves. Wording left empty (null) = the website's own wording in that language. */
+export type AdminContactSettings = {
+  accepting: boolean;
+  closedKa: string | null;
+  closedEn: string | null;
+  closedRu: string | null;
+  /** Who is emailed about new messages; empty = the company email (`siteEmail`). */
+  notifyEmails: string[];
+  autoReply: boolean;
+  submitKa: string | null;
+  submitEn: string | null;
+  submitRu: string | null;
+  noteKa: string | null;
+  noteEn: string | null;
+  noteRu: string | null;
+  successTitleKa: string | null;
+  successTitleEn: string | null;
+  successTitleRu: string | null;
+  successBodyKa: string | null;
+  successBodyEn: string | null;
+  successBodyRu: string | null;
+};
+export type AdminContactForm = {
+  fields: AdminContactField[];
+  settings: AdminContactSettings;
+  updatedAt: string | null;
+  defaults: { fields: AdminContactField[]; settings: AdminContactSettings };
+  /** The company email from Settings, where notifications go while no recipients are chosen. */
+  siteEmail: string | null;
 };
 export type InquiryNote = { id: string; text: string; createdAt: string };
 export type InquiryDetail = InquirySummary & { notes: InquiryNote[] };
@@ -679,11 +760,12 @@ export type NotificationList = { unread: number; items: AdminNotification[] };
 
 export type ActivityEntry = { id: string; kind: string; message: string; at: string };
 
+/** Sections the signed-in role may not see come back as null. */
 export type DashboardData = {
-  projects: { total: number; byStatus: Record<ProjectStatus, number> };
-  inquiries: { total: number; byStatus: Record<InquiryStatus, number>; perMonth: { month: string; count: number }[] };
-  recentInquiries: InquirySummary[];
-  recentProjects: { id: string; title: string; location: string; progress: number; status: ProjectStatus; updatedAt: string }[];
+  projects: { total: number; byStatus: Record<ProjectStatus, number> } | null;
+  inquiries: { total: number; byStatus: Record<InquiryStatus, number>; perMonth: { month: string; count: number }[] } | null;
+  recentInquiries: InquirySummary[] | null;
+  recentProjects: { id: string; title: string; location: string; progress: number; status: ProjectStatus; updatedAt: string }[] | null;
   activity: ActivityEntry[];
 };
 
@@ -848,8 +930,19 @@ export type SettingsInput = {
   defaultOgImageId: string | null;
   googleSiteVerification: string;
   gtmContainerId: string;
+  /** The client's own logo files; null = the official logo. */
+  logoOnLightId: string | null;
+  logoOnDarkId: string | null;
+  /** Percent of the standard logo size, 60–150. */
+  headerLogoScale: number;
+  footerLogoScale: number;
 };
-export type AdminSettings = Required<SettingsInput> & { defaultOgImage: ApiImage | null; updatedAt: string };
+export type AdminSettings = Required<SettingsInput> & {
+  defaultOgImage: ApiImage | null;
+  logoOnLight: ApiImage | null;
+  logoOnDark: ApiImage | null;
+  updatedAt: string;
+};
 
 export type AdminRedirect = { id: string; fromPath: string; toPath: string; createdAt: string };
 export type RedirectList = { items: AdminRedirect[]; page: number; pageSize: number; total: number };

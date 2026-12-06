@@ -225,7 +225,7 @@ export function ServicesAdmin() {
                             <IconButton label={`Move ${s.titleKa} down`} icon={ArrowDown} disabled={i === services.length - 1} onClick={() => void move(i, i + 1)} />
                           </span>
                           <IconButton label={s.visible ? `Hide ${s.titleKa}` : `Show ${s.titleKa}`} icon={s.visible ? Eye : EyeOff} onClick={() => void toggleVisible(s)} />
-                          <IconButton label={`Edit ${s.titleKa}`} icon={Pencil} onClick={() => setEditing({ item: s, key: Date.now() })} />
+                          <IconButton viewSafe label={`Edit ${s.titleKa}`} icon={Pencil} onClick={() => setEditing({ item: s, key: Date.now() })} />
                           <IconButton label={`Delete ${s.titleKa}`} icon={Trash2} tone="danger" onClick={() => setToDelete(s)} />
                         </div>
                       </div>
@@ -246,7 +246,8 @@ export function ServicesAdmin() {
           onSaved={(saved, isNew) => {
             update((d) => ({ items: isNew ? [...d.items, saved] : d.items.map((x) => (x.id === saved.id ? saved : x)) }));
             toast({ tone: "success", title: isNew ? "Service added" : "Service saved", body: saved.titleKa });
-            setEditing(null);
+            // Stay in the editor: it now edits the saved item, so the next save updates it.
+            setEditing((e) => (e ? { ...e, item: saved } : e));
           }}
         />
       )}
@@ -289,6 +290,7 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
         ? await api<AdminService>(`/api/admin/services/${item.id}`, { method: "PUT", body })
         : await api<AdminService>("/api/admin/services", { method: "POST", body });
       onSaved(saved, !item);
+      setSaving(false);
     } catch (e) {
       setServer(fieldErrorsFrom(e));
       setGeneral(errorMessage(e));
@@ -306,7 +308,7 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
         footer={
           <>
             <Button variant="ghost" size="sm" onClick={onClose}>
-              Cancel
+              {item ? "Close" : "Cancel"}
             </Button>
             <Button size="sm" loading={saving} onClick={() => void save()}>
               {item ? "Save" : "Add service"}
