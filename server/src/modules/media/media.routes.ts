@@ -4,7 +4,9 @@ import type { Config } from "../../config/env.js";
 import type { PrismaClient } from "../../generated/prisma/client.js";
 import {
   IMAGE_TYPES,
+  invalidImage,
   LOCAL_MEDIA_PREFIX,
+  looksLike,
   MAX_IMAGE_BYTES,
   type ImageType,
   type MediaStorage,
@@ -79,21 +81,6 @@ async function usageOf(prisma: PrismaClient, mediaId: string): Promise<Usage[]> 
     add({ type: "settings", id: "settings-logo", label: "Site settings (logo)", href: "/admin/settings" });
   }
   return [...found.values()];
-}
-
-/** The first bytes of each accepted format, so a renamed file of another kind is refused. */
-function looksLike(type: ImageType, bytes: Buffer): boolean {
-  const ascii = (start: number, end: number) => bytes.subarray(start, end).toString("latin1");
-  switch (type) {
-    case "image/jpeg":
-      return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-    case "image/png":
-      return bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-    case "image/webp":
-      return ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP";
-    case "image/avif":
-      return ascii(4, 8) === "ftyp" && ["avif", "avis"].includes(ascii(8, 12));
-  }
 }
 
 const notFound = () => new AppError(404, "NOT_FOUND", "That photo doesn't exist.");
@@ -199,13 +186,9 @@ export function mediaRoutes({ config, prisma, storage }: { config: Config; prism
 
       const bytes = req.body as unknown;
       const type = asset.mimeType as ImageType;
-      if (!Buffer.isBuffer(bytes) || bytes.length === 0 || !req.is(type) || !looksLike(type, bytes)) {
-        throw new AppError(400, "VALIDATION_FAILED", "The file isn't the image type that was announced.", {
-          fieldErrors: { file: [{ code: "invalid_image" }] },
-        });
-      }
+      if (!Buffer.isBuffer(bytes) || bytes.length === 0 || !req.is(type) || !looksLike(type, bytes)) throw invalidImage();
+      // The real size is recorded on /complete, the same way for every storage.
       await storage.saveLocal(asset.providerKey, bytes);
-      await prisma.mediaAsset.update({ where: { id }, data: { bytes: bytes.length } });
       res.status(204).end();
     },
   );
@@ -219,10 +202,12 @@ export function mediaRoutes({ config, prisma, storage }: { config: Config; prism
       res.json(toMediaAsset(asset, config));
       return;
     }
-    if (!(await storage.isUploaded(asset.providerKey))) {
-      throw new AppError(409, "UPLOAD_NOT_FINISHED", "The photo hasn't finished uploading yet.");
-    }
-    const ready = await prisma.mediaAsset.update({ where: { id }, data: { status: "READY", width, height } });
+    const stored = await storage.checkUpload(asset.providerKey, asset.mimeType as ImageType);
+    if (!stored) throw new AppError(409, "UPLOAD_NOT_FINISHED", "The photo hasn't finished uploading yet.");
+    const ready = await prisma.mediaAsset.update({
+      where: { id },
+      data: { status: "READY", width, height, bytes: stored.bytes },
+    });
     await recordActivity(prisma, {
       kind: "media",
       message: `Photo uploaded: ${ready.filename}`,

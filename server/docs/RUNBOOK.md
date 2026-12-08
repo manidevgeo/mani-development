@@ -15,9 +15,9 @@ only into the Render or Vercel dashboard (or your own `server/.env`). Never into
 | Website + admin panel | Vercel (Pro), project root `client/` | `www.manidevelopment.ge` |
 | API | Render web service `mani-api`, Frankfurt, `0.5c-512mb` | `api.manidevelopment.ge` |
 | Database | Render Postgres `mani-db`, Frankfurt, `0.1c-256mb`, PostgreSQL 18 | private (Render network only) |
-| Photos | Cloudflare Images | `imagedelivery.net/...` |
+| Photos | Cloudflare R2 bucket `mani-media`, resized by Cloudflare Image Transformations | `media.manidevelopment.ge` |
 | Email | Google Workspace Gmail SMTP, sending as `info@manidevelopment.ge` | — |
-| Domain | Amazon Route 53 (zone owner: Q-28) | — |
+| Domain | DNS on Cloudflare (name servers `simon` / `brynne.ns.cloudflare.com`, checked 2026-12-04) | — |
 
 Both addresses must be on `manidevelopment.ge`: Safari refuses the sign-in cookie between
 `vercel.app` and `onrender.com`.
@@ -29,9 +29,30 @@ Both addresses must be on `manidevelopment.ge`: Safari refuses the sign-in cooki
 ### 2.1 Accounts (you)
 1. **Render:** create the account, add a payment method, connect the GitHub repository.
 2. **Vercel:** create a Pro team, connect the GitHub repository.
-3. **Cloudflare:** enable **Images** (paid). Create an API token with *Account → Cloudflare Images → Edit* only.
-   Note the Account ID and the Images *account hash* (Images → Overview → "Account hash").
-   In Images → Variants, switch on **flexible variants**.
+3. **Cloudflare R2** (photos). Use the Cloudflare account that holds the `manidevelopment.ge` zone:
+   steps b and e only work on a domain in the same account.
+   a. **R2 → Create bucket** `mani-media` (staging: `mani-media-staging`). Leave public access via
+      `r2.dev` **off**: it is rate-limited and meant for development only.
+   b. Bucket → **Settings → Custom Domains → Connect Domain** → `media.manidevelopment.ge`
+      (staging: `media-staging.manidevelopment.ge`). Cloudflare adds the DNS record itself.
+   c. Bucket → **Settings → CORS Policy** → paste (staging: its own origin; a development bucket
+      also `http://localhost:3000`):
+      ```json
+      [
+        {
+          "AllowedOrigins": ["https://www.manidevelopment.ge"],
+          "AllowedMethods": ["PUT"],
+          "AllowedHeaders": ["Content-Type"],
+          "MaxAgeSeconds": 3600
+        }
+      ]
+      ```
+   d. **R2 → Manage API tokens → Create API token**: permission **Object Read & Write**, applied to
+      the `mani-media` bucket only. Copy the **Access Key ID** and **Secret Access Key** (shown once)
+      and the **Account ID** (R2 overview page). Staging gets its own token for its own bucket.
+   e. **Resizing:** the domain → **Images → Transformations** → enable for `manidevelopment.ge`.
+      5,000 unique sizes a month are free, then $0.50 per 1,000. Then set `NEXT_PUBLIC_MEDIA_URL`
+      in Vercel (§2.3). Without it the site works, but every photo loads at full size.
 4. **Google Workspace:** on `info@manidevelopment.ge` turn on 2-Step Verification, then create an
    **app password** (Google Account → Security → App passwords). Keep the browser tab open until it is pasted into Render.
 
@@ -40,7 +61,8 @@ Both addresses must be on `manidevelopment.ge`: Safari refuses the sign-in cooki
 2. Render → **New → Blueprint** → choose the repository. Render reads `render.yaml` and shows `mani-api` and `mani-db`.
 3. It asks for the secret values (`sync: false`):
    - `TRUST_PROXY_HOPS`: `1` to start (Render's proxy). Measured on staging before launch (R-07).
-   - `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_IMAGES_API_TOKEN`, `CLOUDFLARE_IMAGES_ACCOUNT_HASH`
+   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` from §2.1 step 3d
+     (`R2_BUCKET` and `R2_PUBLIC_URL` are already filled in by the Blueprint)
    - `SMTP_APP_PASSWORD`: the Google app password
    - `REVALIDATE_SECRET`: a new random value of at least 32 characters (e.g. `openssl rand -hex 32`).
      The website gets the same value (§2.3); it lets an admin save refresh the site within seconds.
@@ -59,6 +81,7 @@ Both addresses must be on `manidevelopment.ge`: Safari refuses the sign-in cooki
    |---|---|
    | `NEXT_PUBLIC_API_URL` | `https://api.manidevelopment.ge` |
    | `NEXT_PUBLIC_SITE_URL` | `https://www.manidevelopment.ge` |
+   | `NEXT_PUBLIC_MEDIA_URL` | `https://media.manidevelopment.ge`, once resizing is on (§2.1 step 3e); unset = photos at full size |
    | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | only if Turnstile is used (§6.3) |
    | `NEXT_PUBLIC_CF_ANALYTICS_TOKEN` | Cloudflare → Web Analytics → the site's token (the `token` in its snippet); unset = no visit counting |
    | `REVALIDATE_SECRET` | the same value as the API's (§2.2); without it admin changes take about a minute to show |
@@ -69,16 +92,18 @@ Both addresses must be on `manidevelopment.ge`: Safari refuses the sign-in cooki
    `onrender.com` address.
 3. Deploy.
 
-### 2.4 DNS (Route 53)
-| Record | Type | Value |
-|---|---|---|
-| `www.manidevelopment.ge` | CNAME | the target Vercel shows under Project → Domains |
-| `manidevelopment.ge` | A / ALIAS | Vercel's apex value; set Vercel to redirect it to `www` |
-| `api.manidevelopment.ge` | CNAME | the `onrender.com` address Render shows under Settings → Custom Domains |
-| DKIM | TXT | from Google Admin → Apps → Gmail → Authenticate email (needs the Workspace super admin) |
-| `_dmarc.manidevelopment.ge` | TXT | `v=DMARC1; p=none; rua=mailto:info@manidevelopment.ge` |
+### 2.4 DNS (Cloudflare → the domain → DNS → Records)
+| Record | Type | Value | Proxy status |
+|---|---|---|---|
+| `www.manidevelopment.ge` | CNAME | the target Vercel shows under Project → Domains | **DNS only** (grey cloud) |
+| `manidevelopment.ge` | A, or CNAME (Cloudflare flattens it) | Vercel's apex value; set Vercel to redirect it to `www` | **DNS only** |
+| `api.manidevelopment.ge` | CNAME | the `onrender.com` address Render shows under Settings → Custom Domains | **DNS only**: nothing may cache the API (§2.3) |
+| `media.manidevelopment.ge` | added by R2 itself (§2.1 step 3b) | — | proxied (it must be, for caching and resizing) |
+| DKIM | TXT | from Google Admin → Apps → Gmail → Authenticate email (needs the Workspace super admin) | — |
+| `_dmarc.manidevelopment.ge` | TXT | exists as `v=DMARC1; p=none`; add `; rua=mailto:info@manidevelopment.ge` to receive reports | — |
 
-SPF already exists; check it includes `include:_spf.google.com` before changing anything.
+Vercel and Render issue their own certificates and expect to be reached directly, hence "DNS only".
+MX (`smtp.google.com`) and SPF (`include:_spf.google.com`) already exist (checked 2026-12-04); leave them as they are.
 
 ---
 
@@ -90,7 +115,9 @@ Tick each with evidence (a screenshot or the command output).
 - [ ] `curl -I https://www.manidevelopment.ge` → `200`, **no** `X-Robots-Tag: noindex`
 - [ ] Sign in to `/admin` in Safari, Chrome and Firefox
 - [ ] Upload a photo, use it in a project, publish, see it on the public site in both languages
-- [ ] Flexible variants work: `curl -I https://imagedelivery.net/<account hash>/<image id>/w=640,q=80` → `200` (the site asks for sized copies; without this every uploaded photo falls back to its full-size original)
+- [ ] The uploaded photo's address starts with `https://media.manidevelopment.ge/media/`, and `curl -I` on it → `200` with `content-type: image/...`
+- [ ] Resizing works: `curl -I https://media.manidevelopment.ge/cdn-cgi/image/width=640,quality=80,format=auto/media/<file>` → `200` (the site asks for sized copies; without this every uploaded photo falls back to its full-size original)
+- [ ] A text file renamed to `.jpg` is refused on upload, and nothing is left in the bucket for it
 - [ ] Rename a published project's address → the old address answers `308` to the new one
 - [ ] An unknown address answers `404`
 - [ ] Instant refresh: in the live editor, change a custom page's title and save, five times in a row. The page must show the new title right after each save, with no manual reload. If it sometimes shows the old title, Vercel finishes the refresh after it answers: tell the developer (a short extra wait after saving fixes it). The API log must show no "website refresh failed" warnings.
@@ -160,8 +187,9 @@ Google cancels app passwords when the account's password changes.
    `email_messages` table (status `failed`); set them back to `pending` to resend:
    `UPDATE email_messages SET status='pending', next_attempt_at=now() WHERE status='failed';`
 
-### 5.2 Rotating the Cloudflare token
-Create the new token → paste into Render → Save → delete the old token in Cloudflare.
+### 5.2 Rotating the R2 keys
+Create a new R2 API token (same bucket, Object Read & Write) → paste its two keys into Render
+(`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) → Save → delete the old token in Cloudflare.
 
 ### 5.3 Backups
 Render Postgres (paid) keeps point-in-time recovery for 3 days (Hobby workspace) or 7 days (Pro).

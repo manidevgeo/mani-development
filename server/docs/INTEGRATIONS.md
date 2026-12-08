@@ -6,7 +6,7 @@
 
 ---
 
-## 1. Media storage: Cloudflare (Q-04)
+## 1. Media storage: Cloudflare R2 (Q-04, DECIDED 2026-12-04)
 
 ### 1.1 What the frontend needs (from the audit, F-09)
 
@@ -30,79 +30,87 @@
 | Price | Storage **only on Images Paid**: **$5 per 100,000 images stored per month**, **$1 per 100,000 delivered**. [pricing][img-pricing] | Storage $0.015/GB-month (**10 GB free**); Class A $4.50/M (1M free); Class B $0.36/M (10M free); **egress free**. Transformations: **5,000 unique per month free**, then $0.50 per 1,000. [r2 pricing][r2-pricing] [img pricing][img-pricing] | $5 per 1,000 min stored, $1 per 1,000 min delivered; encoding free. [pricing][stream-pricing] |
 | API credentials | Account API token with "Images Write" (Edit) [permissions][cf-perms] | Bucket-scoped "Object Read & Write" S3 keys [tokens][r2-tokens] | "Stream Edit" |
 
-### 1.3 Recommendation: Cloudflare Images for all images (PROPOSED, needs your approval, Q-04)
+### 1.3 Decision: Cloudflare R2 for all photos (DECIDED 2026-12-04, replaces the Images proposal)
 
-**Why Images:**
-1. **Safety by design.** Cloudflare decodes every upload and rejects anything that isn't an image, and the file never passes through our server. With R2 we would have to download and inspect each object after upload, because R2 accepts arbitrary bytes and a size cap on presigned PUT is not documented.
-2. **Least code.** Resizing, format negotiation (AVIF/WebP) and the CDN are built in. No `sharp`, no transformation zone, no bucket CORS policy.
-3. **No DNS dependency.** `imagedelivery.net` works without the company domain being on Cloudflare. R2 public access and transformations both require a Cloudflare zone (Q-01).
-4. **Predictable cost** for a portfolio site: about **$5/month** for storage up to 100k images, plus $1 per 100k image deliveries. Whether storage is billed in whole 100k blocks (i.e. a $5 minimum) should be confirmed on the Cloudflare billing page before approval: **NOT VERIFIED**.
+The first proposal was Cloudflare Images. The owner chose R2 instead, and the code now uses only R2.
+The reasons Images was proposed, and how the R2 build answers each:
 
-**Trade-offs accepted:**
-- **10 MB per-file limit.** The UI limit drops from 15 MB to 10 MB, or the browser downscales larger files before upload, as it already does today (`MediaAdmin.tsx:26-34`).
-- **AVIF uploads are not accepted** (Enterprise only). The admin UI allow-list will be JPEG, PNG, WebP and HEIC. GIF and SVG are excluded on purpose, though Cloudflare accepts them.
-- **Width and height** are measured in the browser and sent with the "complete upload" call (DATABASE_DESIGN §3.2).
+1. **R2 stores any bytes.** The API checks every file after upload (§1.4): it reads the first 12
+   bytes with a ranged GET and the total size from `Content-Range`. A file that isn't the announced
+   JPEG, PNG, WebP or AVIF, was stored with another Content-Type, or is over 10 MB is deleted and
+   refused. Content-Type is also part of the upload signature, so R2 refuses a PUT of another type.
+2. **Resizing is not built in.** Cloudflare Image Transformations on the bucket's custom domain
+   (`/cdn-cgi/image/…`) give sized AVIF/WebP copies; 5,000 unique transformations a month are free.
+   Until it is switched on, photos load at full size (§1.5).
+3. **R2 needs the domain on Cloudflare** for its public custom domain and for resizing. Checked on
+   2026-12-04: the domain's DNS is now on Cloudflare (`simon` / `brynne.ns.cloudflare.com`).
+   `r2.dev` addresses are rate-limited and for development only.
 
-**When R2 is the better choice:** if Q-01 puts the company DNS on Cloudflare, *and* storage volume or delivery counts grow large enough that R2's free tier and per-GB pricing beat $5 per 100k plus $1 per 100k deliveries. The schema's `provider` column allows a later migration.
+**Cost:** 10 GB storage, 1M Class A and 10M Class B operations a month are free; downloads are free.
+A portfolio site of a few hundred photos stays inside the free tier.
 
-**Video is now required** by the client requirements (CR-CMS-04): uploaded videos and embedded video links. The design is in §11. Uploaded video uses Cloudflare Stream, which has a fixed monthly cost and needs your approval (Q-25); embedded YouTube and Vimeo links cost nothing.
+`CLOUDFLARE_IMAGES` stays in the `media_provider` database enum so old rows remain readable; nothing
+writes it any more. Video (§11) still plans Cloudflare Stream.
 
-### 1.4 Upload flow (Cloudflare Images, Direct Creator Upload)
+### 1.4 Upload flow (R2 presigned PUT)
 
 ```
-Admin browser                 Express API (Render)                 Cloudflare Images
+Admin browser                 Express API (Render)                  R2 bucket
      |  POST /api/admin/media/uploads          |                            |
-     |  {filename, mimeType, bytes,            |                            |
-     |   width, height, category}  ----------> |  validate (type allow-list,|
-     |                                         |  bytes ≤ 10 MB, dims)      |
-     |                                         |  POST v2/direct_upload ---> |
-     |                                         |  <--- {id, uploadURL}      |
+     |  {filename, mimeType, bytes}  --------> |  validate type, ≤ 10 MB    |
      |                                         |  INSERT MediaAsset PENDING |
-     |  <---- {mediaId, uploadURL, expiresAt}  |                            |
-     |  POST uploadURL (multipart "file") ------------------------------->  |
-     |  <------------------------------------------------- 200 / error     |
-     |  POST /api/admin/media/:id/complete --> |  GET images/v1/{id} -----> |
-     |                                         |  <--- details (uploaded)   |
-     |                                         |  UPDATE status = READY,    |
-     |                                         |  write ActivityLog         |
-     |  <---- MediaAsset (READY, url)          |                            |
+     |                                         |  sign PUT media/<id>.<ext> |
+     |                                         |  (Content-Type, 15 min)    |
+     |  <---- {id, uploadUrl, uploadMethod:put}|                            |
+     |  PUT uploadUrl (file, Content-Type) ------------------------------>  |
+     |  <------------------------------------------------- 200 / 403       |
+     |  POST /api/admin/media/:id/complete --> |  GET bytes=0-11 ---------> |
+     |  {width, height}                        |  <--- 206 + Content-Range  |
+     |                                         |  check type, size, bytes;  |
+     |                                         |  bad → DELETE, 400         |
+     |                                         |  UPDATE READY + real size  |
+     |  <---- MediaAsset (READY, src)          |                            |
 ```
 
-- **The one-time URL** is short-lived: 2–5 minutes, configurable within Cloudflare's 2-minute minimum (VERIFIED). Only an authenticated admin can request one.
-- **"Complete"** is idempotent. If the image isn't uploaded yet, the API returns `409 UPLOAD_NOT_FINISHED` and the UI retries briefly.
-  - **NOT VERIFIED:** exactly how Cloudflare signals "not uploaded yet" (a `draft` flag vs a 404). The Phase 5 spike settles it against the real API.
-- **Cloudflare `metadata`** is set to `{ mediaId }`, which links remote images back to rows during orphan sweeps.
+- Signing is done in-process with `aws4fetch` (S3 Signature V4, region `auto`); no SDK, no network call.
+- **"Complete"** is idempotent. A file that hasn't arrived gives `409 UPLOAD_NOT_FINISHED`.
+- The bucket needs a **CORS policy** allowing `PUT` with the `Content-Type` header from the admin's
+  origin (RUNBOOK §2.1). Photos are shown with plain `<img>`, which needs no CORS.
 
 ### 1.5 Delivery and Next.js
 
-- Enable **flexible variants** (`PATCH /images/v1/config {"flexible_variants": true}`, VERIFIED; incompatible with signed URLs, which we don't need because all site images are public).
-- Add a Next.js **custom image loader** (`images.loader: 'custom'`, `loaderFile`, VERIFIED) that builds `https://imagedelivery.net/<hash>/<id>/w=<width>,q=<quality>` for Cloudflare-hosted media. Local `/images/*` files keep the default behaviour.
-- This also keeps image transformations off Vercel's metered Image Optimization (Hobby includes 5K transformations; paid plans bill per transformation, VERIFIED).
-- **NOT VERIFIED:** the exact flexible-variant parameter names to use (`w`, `q`, `fit`, `format`). Phase 5 confirms them against the docs and a live request.
+- The API returns `src = R2_PUBLIC_URL + "/" + key`, e.g. `https://media.manidevelopment.ge/media/<id>.jpg`.
+  Keys are new for every upload, so the files never change and can be cached for a long time.
+- The website's loader (`client/lib/media-image.ts`) turns that into
+  `https://media.manidevelopment.ge/cdn-cgi/image/width=<w>,quality=<q>,format=auto/media/<id>.jpg`
+  when `NEXT_PUBLIC_MEDIA_URL` is set. Set it only once Image Transformations are on. If a sized copy
+  still fails, the photo falls back to its original address.
+- This keeps resizing off Vercel's metered Image Optimization.
 
 ### 1.6 Replacement, deletion, orphans
 
 | Case | Handling |
 |---|---|
 | Replace an image on a project/service/member | Change the reference only. The old asset stays in the library (that's the current UX). |
-| Delete a media asset | API refuses with **409 MEDIA_IN_USE** plus the list of users while any foreign key references it (Q-11). Otherwise: delete the row, commit, then `DELETE` at Cloudflare. A remote failure is logged and retried by the sweep. |
-| Abandoned upload (row stuck in `PENDING`) | A sweep runs every 15 minutes in-process. It deletes `PENDING` rows older than 1 hour and their Cloudflare image (if one exists). |
-| Remote image without a row | A monthly manual script (`npm run media:reconcile`) lists Cloudflare images and reports ids with no matching row, using `metadata.mediaId` as the link. It deletes only after confirmation (dry-run by default). |
+| Delete a media asset | API refuses with **409 MEDIA_IN_USE** plus the list of users while any foreign key references it (Q-11). Otherwise: delete the row, commit, then `DELETE` the object in R2. A failure there leaves an orphan file, never a broken page. |
+| Abandoned upload (row stuck in `PENDING`) | **Not built yet.** Planned: a sweep that deletes `PENDING` rows older than 1 hour and their object. An R2 lifecycle rule cannot tell pending objects from ready ones, because both live under `media/`. |
+| Object without a row | Not built yet. Planned: a manual script that lists `media/` and reports keys with no matching row (the key contains the row id). |
 
 ### 1.7 Secrets and permissions
 
-- `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_IMAGES_API_TOKEN` (account token scoped to **Images Write only**) and `CLOUDFLARE_IMAGES_ACCOUNT_HASH` (public; used in delivery URLs).
-- Stored only in Render environment variables. Never sent to the browser. Never logged (pino redaction, SECURITY_PLAN §8).
+- `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_PUBLIC_URL` (not secret) and the R2 API token's
+  `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`, scoped to **Object Read & Write on this bucket only**.
+- Stored only in Render environment variables. Never sent to the browser (it gets only signed URLs,
+  valid 15 minutes for one key and one type). Never logged.
 
 ### 1.8 Error handling
 
 | Failure | API response |
 |---|---|
-| Cloudflare 5xx or timeout while creating an upload URL | `502 UPSTREAM_UNAVAILABLE`; nothing written |
-| Browser upload rejected by Cloudflare (too big, wrong format) | Shown directly to the admin by the UI; the `PENDING` row is later swept |
-| Cloudflare error on delete | Row already gone; logged at `warn` for the reconcile script |
-
-- Every Cloudflare call has a timeout (10 s) and retries idempotent GET/DELETE calls once.
+| R2 error or timeout (10 s) while checking or deleting | `502 UPSTREAM_UNAVAILABLE` |
+| Browser upload refused by R2 (expired link, wrong type, CORS) | Shown to the admin by the UI; the `PENDING` row stays |
+| Uploaded file isn't the announced image, or is over 10 MB | Object deleted; `400 VALIDATION_FAILED` (`invalid_image`) |
+| R2 error on delete | Row already gone; the orphan file is harmless |
 
 ---
 
@@ -278,7 +286,7 @@ These only matter if sending through Google Workspace turns out to be unsuitable
 
 | Record | Finding | Consequence |
 |---|---|---|
-| Nameservers | Four `awsdns` servers (Amazon Route 53) | The zone is hosted on Route 53. **Who can edit it** (a domenebi.ge control panel, or an AWS account) is not visible from outside: Q-28 |
+| Nameservers | Four `awsdns` servers (Amazon Route 53). **Moved to Cloudflare by 2026-12-04** (`simon` / `brynne.ns.cloudflare.com`) | The zone was hosted on Route 53. **Who can edit it** (a domenebi.ge control panel, or an AWS account) is not visible from outside: Q-28 |
 | Bare domain, `www`, `api` | No address records | **No website is live on the domain.** No existing URLs need redirecting at launch (Q-31 asks about any earlier site) |
 | MX | `smtp.google.com` | Confirms the mail is Google Workspace |
 | TXT (SPF) | `v=spf1 include:_spf.google.com ~all` | SPF for Google is **already in place** |
@@ -326,7 +334,8 @@ All variables are validated at startup with Zod. **The process exits with a clea
 | `TRUST_PROXY_HOPS` | 1 | prod: yes | integer from the Phase 3 measurement |
 | *(cookie name)* | 4 | — | **Not a variable** (as built): `__Host-sid` with `Secure` everywhere except `NODE_ENV=development`, which uses `sid` without `Secure` for plain-http localhost. The `__Host-` prefix is valid because the cookie is host-only on `api.manidevelopment.ge` with `Secure` and `Path=/` (SECURITY_PLAN §2) |
 | `SESSION_IDLE_MINUTES` / `SESSION_MAX_DAYS` | 4 | no | defaults 720 / 7; allowed 5–10080 / 1–30 |
-| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_IMAGES_API_TOKEN`, `CLOUDFLARE_IMAGES_ACCOUNT_HASH` | 5 | yes (from Phase 5) | |
+| `MEDIA_PROVIDER` | 5 | prod: yes | `local` (development only) \| `r2` |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | 5 | when `MEDIA_PROVIDER=r2` | §1.7; `R2_PUBLIC_URL` must be `https://` in production |
 | `CLOUDFLARE_STREAM_API_TOKEN`, `CLOUDFLARE_STREAM_CUSTOMER_CODE` | 5 | if Q-25 = yes | token scoped to Stream Edit only; the customer code is public (it is part of player addresses) |
 | `PREVIEW_TOKEN_TTL_SECONDS` | 6 | no | default 300 |
 | `TURNSTILE_SECRET_KEY` | 9 | if Q-09 = yes | |

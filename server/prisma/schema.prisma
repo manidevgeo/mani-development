@@ -129,9 +129,11 @@ enum MediaKind {
 }
 
 enum MediaProvider {
+  /// No longer used: photos moved to R2 (docs/INTEGRATIONS.md §1). Kept so old rows stay readable.
   CLOUDFLARE_IMAGES
   CLOUDFLARE_STREAM
   STATIC
+  R2
 
   @@map("media_provider")
 }

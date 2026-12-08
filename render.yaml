@@ -48,12 +48,17 @@ services:
       - key: TRUST_PROXY_HOPS
         sync: false
       - key: MEDIA_PROVIDER
-        value: cloudflare
-      - key: CLOUDFLARE_ACCOUNT_ID
+        value: r2
+      - key: R2_BUCKET
+        value: mani-media
+      - key: R2_PUBLIC_URL
+        value: https://media.manidevelopment.ge
+      # The R2 API token's keys, scoped to this bucket only (server/docs/RUNBOOK.md §2.1).
+      - key: R2_ACCOUNT_ID
         sync: false
-      - key: CLOUDFLARE_IMAGES_API_TOKEN
+      - key: R2_ACCESS_KEY_ID
         sync: false
-      - key: CLOUDFLARE_IMAGES_ACCOUNT_HASH
+      - key: R2_SECRET_ACCESS_KEY
         sync: false
       - key: MAIL_TRANSPORT
         value: smtp
@@ -77,4 +82,4 @@ databases:
 
 # Staging (recommended, about $13/month more): create a second Blueprint from a copy of this file
 # with names mani-api-staging / mani-db-staging, branch `staging`, domain api-staging.manidevelopment.ge,
-# CORS_ORIGINS / PUBLIC_SITE_URL = https://staging.manidevelopment.ge, and its own Cloudflare token.
+# CORS_ORIGINS / PUBLIC_SITE_URL = https://staging.manidevelopment.ge, and its own R2 bucket and keys.

@@ -60,14 +60,19 @@ const schema = z
     SMTP_APP_PASSWORD: z.string().min(8, "is too short to be an app password").optional(),
     MAIL_FROM: z.string().min(3).max(200).optional(),
     // Where uploaded photos go: "local" = a folder on this machine (development only),
-    // "cloudflare" = Cloudflare Images (docs/INTEGRATIONS.md §1).
-    MEDIA_PROVIDER: z.enum(["local", "cloudflare"]).optional(),
+    // "r2" = a Cloudflare R2 bucket (docs/INTEGRATIONS.md §1).
+    MEDIA_PROVIDER: z.enum(["local", "r2"]).optional(),
     MEDIA_LOCAL_DIR: z.string().min(1).optional(),
     // This API's own public address, for links to locally stored photos.
     API_PUBLIC_URL: z.string().refine(isOrigin, "must be an exact origin such as http://localhost:4000").optional(),
-    CLOUDFLARE_ACCOUNT_ID: z.string().regex(/^[a-f0-9]{32}$/, "must be the 32-character account ID").optional(),
-    CLOUDFLARE_IMAGES_API_TOKEN: z.string().min(20).optional(),
-    CLOUDFLARE_IMAGES_ACCOUNT_HASH: z.string().regex(/^[A-Za-z0-9_-]{10,}$/, "must be the Images account hash").optional(),
+    // The R2 bucket and an R2 API token's S3 keys. The secret key is a secret: only in the local
+    // .env and in Render, never in Git or chat.
+    R2_ACCOUNT_ID: z.string().regex(/^[a-f0-9]{32}$/, "must be the 32-character account ID").optional(),
+    R2_ACCESS_KEY_ID: z.string().regex(/^[A-Za-z0-9]{16,128}$/, "must be the token's Access Key ID").optional(),
+    R2_SECRET_ACCESS_KEY: z.string().regex(/^[A-Za-z0-9]{32,128}$/, "must be the token's Secret Access Key").optional(),
+    R2_BUCKET: z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, "must be the bucket name").optional(),
+    // The bucket's public address (its custom domain), e.g. https://media.manidevelopment.ge.
+    R2_PUBLIC_URL: z.string().refine(isOrigin, "must be an exact origin such as https://media.example.com").optional(),
     // Cloudflare Turnstile secret for the contact form. Unset = no spam check beyond the honeypot
     // and the rate limits (docs/SECURITY_PLAN.md §9).
     TURNSTILE_SECRET_KEY: z.string().min(10).optional(),
@@ -78,6 +83,8 @@ const schema = z
     // tests make hundreds of admin calls from one address. Refused in production.
     ADMIN_RATE_LIMIT: integerString(1, 1_000_000).optional(),
   });
+
+const R2_SETTINGS = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET", "R2_PUBLIC_URL"] as const;
 
 /**
  * Checked separately from the schema: Zod skips object-level refinements when any field
@@ -103,12 +110,15 @@ function environmentProblems(source: Record<string, string | undefined>): string
       problems.push("MAIL_TRANSPORT is required in production (smtp, or none to send no email)");
     }
   }
-  if (source.MEDIA_PROVIDER === "cloudflare") {
-    for (const name of ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_IMAGES_API_TOKEN", "CLOUDFLARE_IMAGES_ACCOUNT_HASH"]) {
-      if (!source[name]) problems.push(`${name} is required when MEDIA_PROVIDER=cloudflare`);
+  if (source.MEDIA_PROVIDER === "r2") {
+    for (const name of R2_SETTINGS) {
+      if (!source[name]) problems.push(`${name} is required when MEDIA_PROVIDER=r2`);
+    }
+    if (source.NODE_ENV === "production" && source.R2_PUBLIC_URL && !source.R2_PUBLIC_URL.startsWith("https://")) {
+      problems.push("R2_PUBLIC_URL must use https:// in production");
     }
   } else if (source.NODE_ENV === "production") {
-    problems.push("MEDIA_PROVIDER=cloudflare is required in production (local files are lost on every deploy)");
+    problems.push("MEDIA_PROVIDER=r2 is required in production (local files are lost on every deploy)");
   }
   if (source.MAIL_TRANSPORT === "smtp") {
     for (const name of ["SMTP_USER", "SMTP_APP_PASSWORD"]) {
@@ -156,7 +166,7 @@ export type Config = {
   adminRateLimit: number | null;
   media:
     | { provider: "local"; dir: string }
-    | { provider: "cloudflare"; accountId: string; apiToken: string; accountHash: string };
+    | { provider: "r2"; accountId: string; accessKeyId: string; secretAccessKey: string; bucket: string; publicUrl: string };
 };
 
 export class ConfigError extends Error {
@@ -214,12 +224,14 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     siteRevalidate: env.REVALIDATE_SECRET ? { url: `${env.PUBLIC_SITE_URL}/api/revalidate`, secret: env.REVALIDATE_SECRET } : null,
     adminRateLimit: env.ADMIN_RATE_LIMIT ?? null,
     media:
-      env.MEDIA_PROVIDER === "cloudflare"
+      env.MEDIA_PROVIDER === "r2"
         ? {
-            provider: "cloudflare",
-            accountId: env.CLOUDFLARE_ACCOUNT_ID!,
-            apiToken: env.CLOUDFLARE_IMAGES_API_TOKEN!,
-            accountHash: env.CLOUDFLARE_IMAGES_ACCOUNT_HASH!,
+            provider: "r2",
+            accountId: env.R2_ACCOUNT_ID!,
+            accessKeyId: env.R2_ACCESS_KEY_ID!,
+            secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
+            bucket: env.R2_BUCKET!,
+            publicUrl: env.R2_PUBLIC_URL!,
           }
         : { provider: "local", dir: env.MEDIA_LOCAL_DIR ?? "uploads" },
   };

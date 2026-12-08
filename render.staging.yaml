@@ -51,13 +51,17 @@ services:
       - key: TRUST_PROXY_HOPS
         sync: false
       - key: MEDIA_PROVIDER
-        value: cloudflare
-      # Use a separate Cloudflare Images token for staging if possible.
-      - key: CLOUDFLARE_ACCOUNT_ID
+        value: r2
+      - key: R2_BUCKET
+        value: mani-media-staging
+      - key: R2_PUBLIC_URL
+        value: https://media-staging.manidevelopment.ge
+      # Its own bucket and keys, so staging uploads and deletes never touch production photos.
+      - key: R2_ACCOUNT_ID
         sync: false
-      - key: CLOUDFLARE_IMAGES_API_TOKEN
+      - key: R2_ACCESS_KEY_ID
         sync: false
-      - key: CLOUDFLARE_IMAGES_ACCOUNT_HASH
+      - key: R2_SECRET_ACCESS_KEY
         sync: false
       # Email is off on staging for now. Contact-form inquiries still reach the admin inbox; their
       # notification emails wait in the queue and all go out once email is switched on (delete test
