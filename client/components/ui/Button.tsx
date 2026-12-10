@@ -28,8 +28,12 @@ const sizes: Record<Size, string> = {
   lg: "h-13 px-7 text-[0.95rem]",
 };
 
+/**
+ * `btn btn-<variant>` are hooks for the website skin (globals.css › Website skin), which gives the
+ * public pages gold, slightly rounded buttons; the admin keeps the utility colors below.
+ */
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
-  return cx(base, variants[variant], sizes[size], className);
+  return cx("btn", `btn-${variant}`, base, variants[variant], sizes[size], className);
 }
 
 type CommonProps = { variant?: Variant; size?: Size; children: ReactNode };
@@ -73,7 +77,7 @@ export function ButtonLink({
 
 /** The look of a TextLink (also used by the live editor for a link's label edited in place). */
 export const textLinkClass = (className?: string) =>
-  cx("inline-flex items-center border-b border-gold pb-1 text-[0.95rem] font-medium transition-colors hover:border-current", className);
+  cx("inline-flex items-center border-b border-gold pb-1 text-[0.95rem] font-medium text-accent-fg transition-colors hover:border-current", className);
 
 /** Understated underlined text link, used in editorial sections. */
 export function TextLink({ className, children, ...rest }: ComponentProps<typeof Link>) {

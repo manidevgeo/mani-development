@@ -1,6 +1,6 @@
 import { ProjectCard } from "@/components/sections/ProjectCard";
 import { Reveal } from "@/components/ui/Reveal";
-import { TextLink } from "@/components/ui/Button";
+import { SectionHead } from "@/components/sections/SectionHead";
 import { getT } from "@/i18n/server";
 import { cx } from "@/lib/format";
 import { getProjects } from "@/lib/public-api";
@@ -32,22 +32,11 @@ export async function FeaturedProjects({ texts }: { texts?: { eyebrow: string; t
   const [lead, ...rest] = featured;
 
   return (
-    <section className="section-y bg-paper-2" aria-labelledby="featured-title">
-      <div className="shell">
-        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div>
-            {eyebrow && <p className="t-eyebrow text-muted">{eyebrow}</p>}
-            <h2 id="featured-title" className={cx("t-h2", eyebrow && "mt-4", "max-w-[18ch]")}>
-              {title}
-            </h2>
-            <hr className="rule-gold mt-7 w-20" />
-          </div>
-          <TextLink href="/projects" className="self-start md:self-auto">
-            {t("featured.allProjects", { count: projects.length })}
-          </TextLink>
-        </div>
+    <section className="py-[clamp(3.5rem,6vw,4.5rem)]" aria-labelledby="featured-title">
+      <div className="shell max-w-[77.5rem]">
+        <SectionHead titleId="featured-title" eyebrow={eyebrow || undefined} title={title} link={{ label: t("featured.allProjects", { count: projects.length }), href: "/projects" }} />
 
-        <ul className={cx("mt-12 grid gap-x-[clamp(1rem,2.5vw,2.5rem)] gap-y-12 md:mt-14", rest.length > 0 && "md:grid-cols-2 lg:grid-cols-12")}>
+        <ul className={cx("grid gap-[1.125rem]", rest.length > 0 && "md:grid-cols-2 lg:grid-cols-12")}>
           <li className={cx(rest.length ? "md:col-span-2 lg:col-span-7 lg:row-span-2" : "")}>
             <ProjectCard
               project={lead}

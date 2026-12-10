@@ -117,19 +117,27 @@ export function inquiryNotification(
   const received = `${tbilisiTime(inquiry.createdAt)} (Tbilisi)`;
   const adminUrl = `${publicSiteUrl}/admin/inquiries?id=${inquiry.id}`;
   const replyUrl = `mailto:${inquiry.email}?subject=${encodeURIComponent(`Re: ${subject}`)}`;
+  // A callback request (the website's short Request form) has a phone number and no email.
+  const hasEmail = inquiry.email !== "";
+  const via = hasEmail ? "the website contact form" : "the website request form";
+  const notGiven = `<span class="muted" style="color:#5C5B56;">Not given</span>`;
+  const answerButton =
+    hasEmail || !inquiry.phone
+      ? { label: `Reply to ${firstName}`, href: hasEmail ? replyUrl : adminUrl }
+      : { label: `Call ${firstName}`, href: telHref(inquiry.phone) };
   // Answers to the fields admins added to the form, in the form's order.
   const answers = readAnswers(inquiry.answers);
   const answerText = (value: string | string[]) => (Array.isArray(value) ? value.join(", ") : value);
 
   const body = [
-    eyebrow("New inquiry · Website contact form", lang),
+    eyebrow(hasEmail ? "New inquiry · Website contact form" : "Callback request · Website request form", lang),
     heading(esc(subject), lang),
-    paragraph(`<strong class="ink" style="color:#010101;font-weight:700;">${esc(name)}</strong> wrote to you through the website contact form.`, lang, { lead: true, top: 28 }),
+    paragraph(`<strong class="ink" style="color:#010101;font-weight:700;">${esc(name)}</strong> ${hasEmail ? "wrote to you through" : "asked for a call back through"} ${via}.`, lang, { lead: true, top: 28 }),
     ruledList(
       [
         { label: "Name", html: esc(name) },
-        { label: "Email", html: textLink(inquiry.email, `mailto:${inquiry.email}`, lang) },
-        { label: "Phone", html: inquiry.phone ? textLink(inquiry.phone, telHref(inquiry.phone), lang) : `<span class="muted" style="color:#5C5B56;">Not given</span>` },
+        { label: "Email", html: hasEmail ? textLink(inquiry.email, `mailto:${inquiry.email}`, lang) : notGiven },
+        { label: "Phone", html: inquiry.phone ? textLink(inquiry.phone, telHref(inquiry.phone), lang) : notGiven },
         { label: "Language", html: LANGUAGE_NAMES[visitorLang] },
         { label: "Received", html: esc(received) },
       ],
@@ -149,7 +157,7 @@ export function inquiryNotification(
     ...(inquiry.message ? [subheading("Message", lang, 40), quote(escLines(inquiry.message), lang)] : []),
     buttons(
       [
-        { label: `Reply to ${firstName}`, href: replyUrl, variant: "primary" },
+        { ...answerButton, variant: "primary" },
         { label: "Open in admin panel", href: adminUrl, variant: "outline" },
       ],
       lang,
@@ -159,14 +167,16 @@ export function inquiryNotification(
   const html = layout({
     lang,
     title: `New inquiry: ${subject}`,
-    preheader: `${name} · ${inquiry.email}${inquiry.phone ? ` · ${inquiry.phone}` : ""}`,
+    preheader: [name, inquiry.email, inquiry.phone].filter(Boolean).join(" · "),
     homeUrl: publicSiteUrl,
     companyName,
     body,
     footer: footerBand({
       lang,
       slogan: "Website notification",
-      about: `Sent automatically when a visitor sends the contact form. Reply to this email to answer ${name} directly at ${inquiry.email}.`,
+      about: hasEmail
+        ? `Sent automatically when a visitor sends the contact form. Reply to this email to answer ${name} directly at ${inquiry.email}.`
+        : `Sent automatically when a visitor asks for a call back on the website. ${name} left a phone number, not an email.`,
       lines: [],
       links: [
         { label: "Inquiries", href: `${publicSiteUrl}/admin/inquiries` },
@@ -179,15 +189,15 @@ export function inquiryNotification(
 
   return {
     to,
-    replyTo: oneLine(inquiry.email),
+    ...(hasEmail ? { replyTo: oneLine(inquiry.email) } : {}),
     subject: `New inquiry: ${subject}`.slice(0, 200),
     html,
     images: brandImages(),
     text: [
-      `A new message arrived through the website contact form.`,
+      hasEmail ? `A new message arrived through the website contact form.` : `A visitor asked for a call back through the website request form.`,
       ``,
       `Name:     ${inquiry.name}`,
-      `Email:    ${inquiry.email}`,
+      `Email:    ${inquiry.email || "—"}`,
       `Phone:    ${inquiry.phone ?? "—"}`,
       `Subject:  ${inquiry.subject}`,
       `Language: ${LANGUAGE_NAMES[visitorLang]}`,
@@ -196,7 +206,7 @@ export function inquiryNotification(
       ``,
       ...(inquiry.message ? [inquiry.message, ``] : []),
       `Open it in the admin panel: ${adminUrl}`,
-      `Reply to this email to answer ${inquiry.name} directly.`,
+      hasEmail ? `Reply to this email to answer ${inquiry.name} directly.` : `Call ${inquiry.name} back on ${inquiry.phone ?? "—"}.`,
     ].join("\n"),
   };
 }

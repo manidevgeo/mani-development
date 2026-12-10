@@ -10,6 +10,7 @@ import { OfficeMap } from "@/components/sections/OfficeMap";
 import { ProjectsExplorer } from "@/components/sections/ProjectsExplorer";
 import { ServicesList } from "@/components/sections/ServicesList";
 import { TeamGrid } from "@/components/sections/TeamGrid";
+import { SectionHead } from "@/components/sections/SectionHead";
 import { sectionPhoto } from "@/components/sections/builtin/content";
 import { FeaturedProjects, pickFeatured } from "@/components/sections/home/FeaturedProjects";
 import { Reviews } from "@/components/sections/home/Reviews";
@@ -19,7 +20,7 @@ import { Testimonials } from "@/components/sections/home/Testimonials";
 import { getLocale } from "@/i18n/server";
 import type { SectionBand } from "@/components/sections/PageBlocks";
 import type { PublicBlock } from "@/lib/api";
-import { fetchPage, getContactForm, getProjects, getReviews, getServices, getSlides, getTeam, getTestimonials } from "@/lib/public-api";
+import { getContactForm, getProjects, getReviews, getServices, getSlides, getTeam, getTestimonials } from "@/lib/public-api";
 
 type Of<T extends PublicBlock["type"]> = Extract<PublicBlock, { type: T }>;
 
@@ -71,22 +72,14 @@ async function SliderSection({ band }: { band: SectionBand }) {
   );
 }
 
-/**
- * What the company offers, each service linking to its detail on /services, followed by how it
- * works: the Services page's numbered steps section, read from that page (cached), so the process
- * is told the same way on both pages. Left out when the Services page has no such section.
- */
+/** What the company offers (the design's service cards, each opening its details). */
 async function ServicesOverviewSection({ block, band }: { block: Of<"servicesOverview">; band: SectionBand }) {
   const locale = await getLocale();
   if (!(await getServices(locale)).length) return null;
   const image = sectionPhoto(block.image, block.imageKey, block.imageAlt);
-  const steps = (await fetchPage("services", locale))?.blocks.find((b): b is Of<"steps"> => b.type === "steps" && b.marker === "number");
   return (
     <section className={band.className} style={band.style}>
-      <ServicesOverview
-        texts={{ eyebrow: block.eyebrow, title: block.title, lead: block.lead, linkLabel: block.linkLabel, image }}
-        process={steps ? { eyebrow: steps.eyebrow, title: steps.title, items: steps.items } : null}
-      />
+      <ServicesOverview texts={{ eyebrow: block.eyebrow, title: block.title, lead: block.lead, linkLabel: block.linkLabel, image }} />
     </section>
   );
 }
@@ -143,15 +136,15 @@ async function ContactSection({ block, band }: { block: Of<"contact">; band: Sec
   const form = await getContactForm(await getLocale());
   return (
     <section className={band.className} style={band.style}>
-      <section className="shell grid gap-12 pb-[clamp(4rem,9vw,7rem)] lg:grid-cols-12 lg:gap-14">
+      <section className="shell grid max-w-[77.5rem] gap-[1.125rem] pt-2 pb-[clamp(3rem,7vw,5rem)] lg:grid-cols-12">
         {/* Direct details come first on small screens, where calling is often quicker than a form. */}
-        <aside className="space-y-8 lg:order-last lg:col-span-4 lg:col-start-9" aria-label={block.detailsLabel || undefined}>
+        <aside className="glass space-y-7 p-6 sm:p-7 lg:order-last lg:col-span-5" aria-label={block.detailsLabel || undefined}>
           <ContactDetails />
           <ContactChannels />
           <OfficeMap />
         </aside>
-        <div className="lg:col-span-7 lg:row-start-1">
-          <h2 className="t-h3 mb-6">{block.formTitle}</h2>
+        <div className="glass p-6 sm:p-8 lg:col-span-7 lg:row-start-1">
+          <h2 className="mb-6 inline-block border-b border-gold pb-2.5 text-[1.3rem] font-semibold [&:lang(ka)]:font-normal">{block.formTitle}</h2>
           <ContactForm fields={form?.fields} settings={form?.settings ?? undefined} />
         </div>
       </section>
@@ -173,13 +166,8 @@ async function TeamSection({
   if ((await getTeam(locale)).length === 0) return null;
   return (
     <section className={band.className} style={band.style}>
-      <div className="shell py-[clamp(4rem,9vw,7rem)]">
-        <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            {eyebrow && <p className="t-eyebrow text-muted">{eyebrow}</p>}
-            <h2 className={eyebrow ? "t-h2 mt-4" : "t-h2"}>{title}</h2>
-          </div>
-        </div>
+      <div className="shell max-w-[77.5rem] py-[clamp(3rem,7vw,5rem)]">
+        <SectionHead eyebrow={eyebrow || undefined} title={title} />
         <TeamGrid />
       </div>
     </section>

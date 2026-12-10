@@ -1,16 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { preload } from "react-dom";
 import { Pause, Play } from "lucide-react";
 import { Trans } from "react-i18next";
 import type { TextEditing } from "@/components/live-edit/TextEditing";
 import { ButtonLink, buttonClass } from "@/components/ui/Button";
-import { InlineScript } from "@/components/ui/InlineScript";
-import { Img } from "@/components/ui/Img";
-import { IMAGES, type ImageKey } from "@/data/images";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/i18n/client";
-import { factColumns } from "@/lib/builtin-layout";
 import { cx } from "@/lib/format";
 
 /** The hero's editable texts (Home's hero section in the database). */
@@ -23,49 +20,25 @@ export type HeroContent = {
 };
 
 /**
- * The photographs behind the hero, one per stage of a house: the drawings, the structure on site
- * and the finished home. `stage` is the stage's place in the process (its label in home:hero.stages).
- * The finished house shows first: it is the strongest single image, and the one that stays when the
- * visitor asks for reduced motion. `position` keeps each photo's subject in frame on narrow screens.
- * These are the website's stand-in photos until the client supplies their own (DESIGN.md › Imagery).
+ * The photographs behind the hero: the design's three, drawn as the design draws them (full height,
+ * anchored right, under a shade from the left). The first is the one that stays for reduced motion.
  */
-const SLIDES: { key: ImageKey; stage: number; position: string }[] = [
-  { key: "house-dusk", stage: 2, position: "object-[58%_55%]" },
-  { key: "drawings", stage: 0, position: "object-[45%_70%]" },
-  { key: "site-rebar", stage: 1, position: "object-[50%_45%]" },
-];
-const INTERVAL_MS = 7000;
+const SLIDES = ["/images/mockup-villa.jpg", "/images/mockup-pool.jpg", "/images/mockup-terrace.jpg"];
+const INTERVAL_MS = 5500;
 
-/**
- * Marks <html> while a hero is on screen, so the fixed header turns white and transparent over the
- * photo (globals.css). Not a CSS :has() test on the hero itself: Next keeps a page it navigated away
- * from in the document, hidden (React Activity), so the hero would still be found on every other
- * page. React cleans up a hidden page's effects, which removes the mark here. A count, in case two
- * heroes are ever mounted at once (the live editor's preview beside the page).
- */
-const PHOTO_HEADER = "data-photo-header";
-let heroesOnScreen = 0;
-/** The same mark during the server-rendered first paint, before React has hydrated. */
-const PHOTO_HEADER_SCRIPT = `document.documentElement.setAttribute("${PHOTO_HEADER}","")`;
-
-function usePhotoHeader() {
-  useLayoutEffect(() => {
-    heroesOnScreen += 1;
-    document.documentElement.setAttribute(PHOTO_HEADER, "");
-    return () => {
-      heroesOnScreen -= 1;
-      if (heroesOnScreen === 0) document.documentElement.removeAttribute(PHOTO_HEADER);
-    };
-  }, []);
-}
 /** The other photos start loading this long after the page is ready, so they never compete with it. */
 const PRELOAD_DELAY_MS = 2500;
 
+/** The brand's tagline (brand book p.11): Latin in every language, like the logo. */
+const TAGLINE = "BUILT TO LAST";
+
 /**
- * Homepage opening: a full-width photograph of a house and how it came to be, with what the
- * company does, the two main actions and a few key facts. The photos change slowly (a crossfade, no
- * movement); a pause button stops them, and they stay still for visitors who ask for reduced motion.
- * The photos are decorative (the text says what the company does), so they carry no alt text.
+ * Homepage opening (the design's hero, `#home`): a dark stage with a photograph anchored to the right
+ * under a left-to-right shade, the brand tagline in gold, the slogan (the page's h1), a gold rule, the
+ * short intro and the button (by default it opens the request form, see RequestDialog). The photos
+ * crossfade every 5.5 s; their numbers sit at the bottom left with a small pause button, and they stay
+ * still for reduced motion. Key facts, when the admin adds some, stand at the bottom right on wide
+ * screens. The photos are decorative, so they carry no alt.
  *
  * A client component so its text always follows the active language (it reads the same translation
  * provider as the header when the language is switched in place).
@@ -80,75 +53,83 @@ export function Hero({ content, ed }: { content?: HeroContent; ed?: TextEditing 
   const primary = content ? content.primary : { label: t("hero.primaryCta"), href: "/contact" };
   const secondary = content ? content.secondary : { label: t("hero.secondaryCta"), href: "/projects" };
   const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
-  usePhotoHeader();
+  const arrow = <span aria-hidden>→</span>;
 
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative isolate flex min-h-[max(38rem,min(100svh,64rem))] flex-col justify-end overflow-hidden bg-[var(--brand-black)] text-white"
+      className="on-dark relative isolate flex min-h-[min(100svh,45rem)] flex-col overflow-hidden bg-[#14130f] text-white"
     >
-      <InlineScript html={PHOTO_HEADER_SCRIPT} />
       <HeroPhotos still={!!ed}>
         {(stages) => (
-          <div className="shell pt-[calc(var(--header-h)+2.5rem)] pb-[clamp(1.5rem,3vw,2.5rem)]">
-            <div className="max-w-[44rem]">
-              <h1 id="hero-title" className="t-h1 rise-in text-white">
-                {ed ? ed.text("title", { label: "Title", maxLength: 200 }) : content ? content.title : <Trans t={t} i18nKey="hero.title" components={{ em: <span /> }} />}
-              </h1>
-              <hr className="rule-gold rise-in mt-7 w-20" style={delay(80)} />
-              {(lead || ed) && (
-                <p className="t-lead rise-in mt-7 max-w-[36rem] text-white/[0.88]" style={delay(120)}>
-                  {ed ? ed.text("lead", { label: "Short intro", placeholder: "Short intro (optional)", maxLength: 400, multiline: true }) : lead}
+          <>
+            <div className="flex flex-1 items-center px-[5vw] pt-[calc(var(--header-h)+env(safe-area-inset-top)+2rem)] pb-[5.625rem]">
+              <div className="max-w-[35rem]">
+                <p lang="en" aria-hidden className="rise-in text-gold-gradient font-[Arial,var(--font-arimo),sans-serif] text-[clamp(2.5rem,7vw,4.75rem)] leading-[1.05] font-light tracking-[0.01em]">
+                  {TAGLINE}
                 </p>
-              )}
-              {/* On phones the two actions stack at full width instead of two ragged lengths. */}
-              {(primary || secondary || ed) && (
-                <div className="rise-in mt-9 flex flex-wrap gap-3" style={delay(180)}>
-                  {ed ? (
-                    <>
-                      <span className={buttonClass("accent", "lg", "max-sm:w-full")}>
-                        {ed.text("primary.label", { label: "Main button label", placeholder: "Main button label (optional)", maxLength: 40, className: "select-text" })}
-                      </span>
-                      <span className={buttonClass("onPhoto", "lg", "max-sm:w-full")}>
-                        {ed.text("secondary.label", { label: "Second button label", placeholder: "Second button label (optional)", maxLength: 40, className: "select-text" })}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      {primary && (
-                        <ButtonLink href={primary.href} size="lg" variant="accent" className="max-sm:w-full">
-                          {primary.label}
-                        </ButtonLink>
-                      )}
-                      {secondary && (
-                        <ButtonLink href={secondary.href} size="lg" variant="onPhoto" className="max-sm:w-full">
-                          {secondary.label}
-                        </ButtonLink>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
+                <h1
+                  id="hero-title"
+                  className="rise-in mt-1.5 font-sans text-[clamp(1.25rem,3vw,1.875rem)] leading-[1.15] font-normal text-balance text-white"
+                  style={delay(60)}
+                >
+                  {ed ? ed.text("title", { label: "Title", maxLength: 200 }) : content ? content.title : <Trans t={t} i18nKey="hero.title" components={{ em: <span /> }} />}
+                </h1>
+                <hr className="rule-gold rise-in mt-[1.125rem] w-[min(22.5rem,70%)]" style={delay(100)} />
+                {(lead || ed) && (
+                  <p className="rise-in mt-[1.125rem] max-w-[21.25rem] text-[1.0625rem] leading-[1.55] text-white" style={delay(140)}>
+                    {ed ? ed.text("lead", { label: "Short intro", placeholder: "Short intro (optional)", maxLength: 400, multiline: true }) : lead}
+                  </p>
+                )}
+                {(primary || secondary || ed) && (
+                  <div className="rise-in mt-7 flex flex-wrap gap-3" style={delay(200)}>
+                    {ed ? (
+                      <>
+                        <span className={buttonClass("accent", "lg")}>
+                          {ed.text("primary.label", { label: "Main button label", placeholder: "Main button label (optional)", maxLength: 40, className: "select-text" })}
+                          {arrow}
+                        </span>
+                        <span className={buttonClass("onPhoto", "lg")}>
+                          {ed.text("secondary.label", { label: "Second button label", placeholder: "Second button label (optional)", maxLength: 40, className: "select-text" })}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        {primary && (
+                          <ButtonLink href={primary.href} size="lg" variant="accent" className="gap-3.5">
+                            {primary.label}
+                            {arrow}
+                          </ButtonLink>
+                        )}
+                        {secondary && (
+                          <ButtonLink href={secondary.href} size="lg" variant="onPhoto">
+                            {secondary.label}
+                          </ButtonLink>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* The facts on the left, the photo stages on the right, on one ruled line. */}
-            <div className="mt-[clamp(2.5rem,6vh,4.5rem)] flex flex-col gap-6 border-t border-white/25 pt-5 lg:flex-row lg:items-start lg:justify-between lg:gap-12 lg:pe-20">
+            {/* The photo numbers on the left; the key facts on the right (wide screens). */}
+            <div className="absolute inset-x-0 bottom-0 z-[2] flex items-end justify-between gap-8 px-[5vw] pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+              {stages ?? <span />}
               {facts.length > 0 && (
-                // On phones the facts are a short list (label and value on one line); from sm, columns.
-                <dl className={cx("grid max-w-[46rem] flex-1 gap-x-6 gap-y-2.5 sm:gap-y-4", factColumns(facts.length), "max-sm:grid-cols-1")}>
+                <dl className={cx("hidden gap-x-8 lg:flex", ed && "flex")}>
                   {facts.map(({ label, value }, i) => (
-                    <div key={i} className="max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-4">
-                      <dt className="t-meta shrink-0 text-white/65">{ed ? ed.text(`facts.${i}.label`, { label: `Fact ${i + 1} label`, maxLength: 60 }) : label}</dt>
-                      <dd className="text-[0.88rem] leading-snug max-sm:text-right sm:mt-1 sm:text-[0.95rem]">
+                    <div key={i} className="max-w-[12rem] border-l border-gold pl-4">
+                      <dt className="text-[0.78rem] text-white/65">{ed ? ed.text(`facts.${i}.label`, { label: `Fact ${i + 1} label`, maxLength: 60 }) : label}</dt>
+                      <dd className="mt-1 text-[0.95rem] leading-snug text-white">
                         {ed ? ed.text(`facts.${i}.value`, { label: `Fact ${i + 1} value`, maxLength: 40 }) : value}
                       </dd>
                     </div>
                   ))}
                 </dl>
               )}
-              {stages}
             </div>
-          </div>
+          </>
         )}
       </HeroPhotos>
     </section>
@@ -167,7 +148,6 @@ function HeroPhotos({ still, children }: { still: boolean; children: (stages: Re
   // Only the first photo loads with the page; the others follow once it is quiet, or at once when
   // a visitor picks one.
   const [ready, setReady] = useState(false);
-  const stageNames = t("hero.stages", { returnObjects: true });
   const playing = !still && !reduced && !paused && ready;
 
   useEffect(() => {
@@ -189,29 +169,26 @@ function HeroPhotos({ still, children }: { still: boolean; children: (stages: Re
     setActive(i);
   };
 
-  // Listed in the order of the process (design, construction, home), whatever order they play in.
-  const byStage = SLIDES.map((s, i) => ({ ...s, index: i })).sort((a, b) => a.stage - b.stage);
+  // The first photo is the page's largest image: fetched early, at high priority.
+  preload(SLIDES[0], { as: "image", fetchPriority: "high" });
+
   const stages = still ? null : (
-    // From lg the group rides up onto the ruled line (its parent's top padding), so each stage's gold
-    // mark sits on that line; on phones the group has a hairline of its own.
-    <div className="flex items-start justify-between gap-1 max-lg:border-t max-lg:border-white/15 lg:-mt-5 lg:shrink-0" role="group" aria-label={t("hero.photos")}>
-      <ol className="flex">
-        {byStage.map((s) => (
-          <li key={s.key}>
+    // The design's numbered marks: a short line under each number, gold under the photo on screen.
+    <div className="flex items-end gap-4" role="group" aria-label={t("hero.photos")}>
+      <ol className="flex gap-[1.625rem]">
+        {SLIDES.map((src, i) => (
+          <li key={src}>
             <button
               type="button"
-              onClick={() => show(s.index)}
-              aria-current={s.index === active ? "true" : undefined}
+              onClick={() => show(i)}
+              aria-current={i === active ? "true" : undefined}
+              aria-label={`${i + 1} / ${SLIDES.length}`}
               className={cx(
-                "relative flex min-h-11 items-start gap-2 pt-4 pr-3 text-left text-[0.8rem] transition-colors sm:pr-5",
-                s.index === active ? "text-white" : "text-white/60 hover:text-white",
+                "min-h-11 min-w-11 border-b-2 pt-3 pb-2 text-left text-[0.8125rem] tabular-nums transition-[opacity,border-color]",
+                i === active ? "border-gold opacity-100" : "border-white/20 opacity-60 hover:opacity-100",
               )}
             >
-              {/* The gold mark on the line above the stage being shown. */}
-              <span aria-hidden className={cx("absolute -top-px right-3 left-0 h-0.5 transition-colors sm:right-5", s.index === active ? "bg-gold" : "bg-transparent")} />
-              <span className="tabular-nums text-white/60">{String(s.stage + 1).padStart(2, "0")}</span>
-              {/* Under 360px only the stage being shown spells out its name; the others keep their number. */}
-              <span className={cx(s.index !== active && "max-[359px]:sr-only")}>{stageNames[s.stage]}</span>
+              {String(i + 1).padStart(2, "0")}
             </button>
           </li>
         ))}
@@ -221,9 +198,9 @@ function HeroPhotos({ still, children }: { still: boolean; children: (stages: Re
           type="button"
           onClick={() => setPaused((p) => !p)}
           aria-label={paused ? t("hero.play") : t("hero.pause")}
-          className="mt-1.5 -mr-3 grid size-11 shrink-0 place-items-center text-white/75 transition-colors hover:text-white"
+          className="grid size-11 shrink-0 place-items-center text-white/45 transition-colors hover:text-white"
         >
-          {paused ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
+          {paused ? <Play aria-hidden className="size-3" /> : <Pause aria-hidden className="size-3" />}
         </button>
       )}
     </div>
@@ -232,17 +209,19 @@ function HeroPhotos({ still, children }: { still: boolean; children: (stages: Re
   return (
     <>
       <div aria-hidden className="absolute inset-0 -z-10">
-        {SLIDES.map((s, i) =>
+        {/* As the design draws them: full height, anchored right; the left is the dark stage. */}
+        {SLIDES.map((src, i) =>
           i === 0 || (ready && !still) ? (
-            <div key={s.key} className="hero-slide absolute inset-0" data-active={i === active ? "" : undefined}>
-              <Img src={IMAGES[s.key].src} alt="" sizes="100vw" quality={80} preload={i === 0} imgClassName={s.position} />
-            </div>
+            <div
+              key={src}
+              className="hero-slide absolute inset-0 bg-[#14130f] bg-[length:auto_100%] bg-right bg-no-repeat"
+              style={{ backgroundImage: `url(${src})` }}
+              data-active={i === active ? "" : undefined}
+            />
           ) : null,
         )}
-        {/* Scrims: the text column (left and bottom) and the header (top) stay legible over any photo. */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/15 to-transparent max-md:hidden" />
-        <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/50 to-transparent" />
+        {/* The shade (the design's gradient): solid behind the text, clearing towards the right. */}
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,#14130fee_0%,#14130f99_100%)] min-[861px]:bg-[linear-gradient(90deg,#14130f_0%,#14130f_34%,#14130f99_48%,#14130f00_72%)]" />
       </div>
       {children(stages)}
     </>

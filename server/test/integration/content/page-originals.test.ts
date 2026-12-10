@@ -196,6 +196,9 @@ describe("resetting a page", () => {
   it("I-16: Reset to original and Save on an edited About gives a fresh install's About, keeps menu, address and publish state, and is labelled", async () => {
     const about = await systemPage("about");
     const fresh = await canonical(about.id);
+    // About's menu labels equal its titles, so they follow the English title to "About, edited" and
+    // back again with the reset: the menus end as they began.
+    const nav = await navigation();
     const body = formBody((await send("get", `/api/admin/pages/${about.id}`)).body);
     for (const edit of [
       { ...body, headlineEn: "Edited", blocks: body.blocks.slice(0, 2) },
@@ -205,7 +208,6 @@ describe("resetting a page", () => {
     }
     expect(sameSnapshot(await canonical(about.id), fresh)).toBe(false);
     const current = (await send("get", `/api/admin/pages/${about.id}`)).body;
-    const nav = await navigation();
 
     // The live editor's save: no menu in the body.
     const res = await send("put", `/api/admin/pages/${about.id}`, resetBody(current, await loadOriginal(about.id)));

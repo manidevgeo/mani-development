@@ -25,8 +25,11 @@ describe("baseline rows created by the migration", () => {
       email: "info@manidevelopment.ge",
       taglineKa: "კერძო სახლების მშენებლობა",
       taglineEn: "Private house construction",
-      addressKa: "ილია ჭავჭავაძის გამზ. 37მ, მე-5 სართული, Terminal, თბილისი",
-      whatsappNumber: "",
+      // The contact details of the design mockup (migration 20261209150000_mockup_redesign_content).
+      phone: "+995 568 200 900",
+      addressKa: "თბილისი, საქართველო",
+      whatsappNumber: "995568200900",
+      messengerUsername: "manidevelopment",
       gtmContainerId: "",
     });
   });
@@ -46,32 +49,31 @@ describe("baseline rows created by the migration", () => {
       expect(p.titleEn?.length).toBeGreaterThan(0);
       expect(p.publishedAt).not.toBeNull();
     }
-    expect(pages.find((p) => p.systemKey === "home")?.titleKa).toBe(
-      "კერძო სახლები, დაგეგმილი და აშენებული ერთი გუნდის მიერ.",
-    );
+    expect(pages.find((p) => p.systemKey === "home")?.titleKa).toBe("შექმნილი გამძლეობისთვის");
   });
 
-  it("recreates today's header and footer menus, pointing at the built-in pages", async () => {
+  it("recreates today's header and footer menus: the design's top menu, the footer's built-in pages", async () => {
     const items = await prisma.navigationItem.findMany({
       orderBy: [{ location: "asc" }, { position: "asc" }],
       include: { page: { select: { systemKey: true } } },
     });
     const menu = (location: "HEADER" | "FOOTER") =>
-      items.filter((i) => i.location === location).map((i) => [i.page?.systemKey, i.labelKa, i.labelEn]);
+      items.filter((i) => i.location === location && i.visible).map((i) => [i.page?.systemKey ?? i.url, i.labelKa, i.labelEn]);
 
+    // The design's top menu (the website adds Home before it and Contacts after it); the earlier
+    // links are kept, hidden.
     expect(menu("HEADER")).toEqual([
-      ["services", "მომსახურება", "Services"],
-      ["projects", "პროექტები", "Projects"],
-      ["about", "ჩვენ შესახებ", "About"],
+      ["/#services", "სერვისები", "Services"],
+      ["about", "ჩვენს შესახებ", "About"],
     ]);
     expect(menu("FOOTER")).toEqual([
       ["home", "მთავარი", "Home"],
       ["services", "მომსახურება", "Services"],
       ["projects", "პროექტები", "Projects"],
-      ["about", "ჩვენ შესახებ", "About"],
+      ["about", "ჩვენს შესახებ", "About"],
       ["contact", "კონტაქტი", "Contact"],
     ]);
-    expect(items.every((i) => i.visible && i.url === null)).toBe(true);
+    expect(items.filter((i) => i.location === "FOOTER").every((i) => i.visible && i.url === null)).toBe(true);
   });
 
   it("creates no content: projects, media and users start empty", async () => {

@@ -13,52 +13,50 @@ const json = (locale: string, ns: string) => JSON.parse(readFileSync(join(import
 const plain = (s: string) => s.replace(/<\/?em>/g, "");
 
 describe("built-in pages after the migration", () => {
+  // Home, About and Services carry the design mockup's words (migrations 20261209150000_mockup_redesign_content
+  // and 20261209160000_mockup_services_page); the website's own labels sit in common.json.
+  const MOCKUP = {
+    ka: { slogan: "შექმნილი გამძლეობისთვის", services: "ჩვენი სერვისები", about: "ჩვენს შესახებ", years: "13" },
+    en: { slogan: "Built to last", services: "Our services", about: "About", years: "13" },
+    ru: { slogan: "Создано, чтобы служить долго", services: "Наши услуги", about: "О нас", years: "13" },
+  } as const;
+
   it("About comes from the database, in each language's own words", async () => {
-    for (const locale of ["ka", "en", "ru"]) {
-      const about = json(locale, "about");
+    for (const locale of ["ka", "en", "ru"] as const) {
       const page = (await request(app).get(`/api/public/pages/about?locale=${locale}`)).body;
-      expect(page.eyebrow).toBe(about.page.eyebrow);
-      expect(page.headline).toBe(plain(about.page.title));
-      expect(page.intro).toBe(about.page.lead);
-      expect(page.blocks.map((b: { type: string }) => b.type)).toEqual(["feature", "points", "stats", "points", "steps", "team"]);
-      expect(page.blocks[0]).toMatchObject({ imageKey: "drawings", title: about.story.title, quote: about.story.quote });
-      expect(page.blocks[4].items.map((i: { label: string }) => i.label)).toEqual(about.milestones.items.map((i: { year: string }) => i.year));
+      expect(page.eyebrow).toBe("");
+      expect(page.headline).toBe(MOCKUP[locale].about);
+      expect(page.intro.length).toBeGreaterThan(20);
+      expect(page.blocks.map((b: { type: string }) => b.type)).toEqual(["cards"]);
+      expect(page.blocks[0].items).toHaveLength(2);
+      expect(page.blocks[0].items[0].title).toContain(MOCKUP[locale].years);
+      expect(page.blocks[0].items.every((i: { image: unknown }) => i.image === null)).toBe(true);
     }
   });
 
   it("Services comes from the database, in each language's own words", async () => {
-    for (const locale of ["ka", "en", "ru"]) {
-      const services = json(locale, "services");
+    for (const locale of ["ka", "en", "ru"] as const) {
       const page = (await request(app).get(`/api/public/pages/services?locale=${locale}`)).body;
-      expect(page.headline).toBe(plain(services.page.title));
-      expect(page.blocks.map((b: { type: string }) => b.type)).toEqual(["servicesList", "steps", "points", "faq"]);
-      expect(page.blocks[3].items).toHaveLength(services.faq.items.length);
-      expect(page.blocks[1].style).toMatchObject({ surface: "night", padding: "none" });
+      expect(page.headline).toBe(MOCKUP[locale].services);
+      expect(page.eyebrow).toBe("");
+      expect(page.blocks.map((b: { type: string }) => b.type)).toEqual(["servicesList"]);
     }
   });
 
   it("Home comes from the database, in each language's own words", async () => {
-    for (const locale of ["ka", "en", "ru"]) {
-      const home = json(locale, "home");
-      const company = json(locale, "company");
+    for (const locale of ["ka", "en", "ru"] as const) {
+      const common = json(locale, "common");
       const page = (await request(app).get(`/api/public/pages/home?locale=${locale}`)).body;
-      expect(page.blocks.map((b: { type: string }) => b.type)).toEqual(["hero", "slider", "servicesOverview", "featuredProjects", "feature", "testimonials", "reviews"]);
-      const [hero, , services, featured, about, testimonials, reviews] = page.blocks;
+      expect(page.blocks.map((b: { type: string }) => b.type)).toEqual(["hero", "servicesOverview"]);
+      const [hero, services] = page.blocks;
       expect(hero).toMatchObject({
-        title: plain(home.hero.title),
-        lead: home.hero.lead,
-        primary: { label: home.hero.primaryCta, href: "/contact" },
-        secondary: { label: home.hero.secondaryCta, href: "/projects" },
+        title: MOCKUP[locale].slogan,
+        primary: { label: common.request.open, href: "/#request" },
+        secondary: null,
+        facts: [],
         style: { padding: "none" },
       });
-      expect(hero.facts).toEqual(company.heroFacts.map((f: { label: string; value: string }) => ({ label: f.label, value: f.value })));
-      expect(services).toMatchObject({ title: home.services.title, linkLabel: home.services.link, imageKey: "villa-modern-white", imageAlt: home.services.imageAlt });
-      expect(featured).toMatchObject({ eyebrow: home.featured.eyebrow, title: home.featured.title });
-      expect(about).toMatchObject({ look: "teaser", imageKey: "site-team", title: home.about.title, link: { label: home.about.link, href: "/about" } });
-      expect(about.points.map((p: { title: string }) => p.title)).toEqual(company.pillars.map((p: { title: string }) => p.title));
-      expect(about.stats).toHaveLength(company.stats.length);
-      expect(testimonials).toMatchObject({ eyebrow: home.testimonials.eyebrow });
-      expect(reviews).toMatchObject({ title: home.reviews.title });
+      expect(services).toMatchObject({ title: MOCKUP[locale].services, image: null });
     }
   });
 

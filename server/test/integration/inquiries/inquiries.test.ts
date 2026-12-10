@@ -2,6 +2,8 @@ import { Writable } from "node:stream";
 import request from "supertest";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createLogger } from "../../../src/lib/logger.js";
+import { DEFAULT_FIELDS } from "../../../src/modules/inquiries/contact-form.js";
+import { inquiryNotification } from "../../../src/modules/inquiries/emails.js";
 import { ALLOWED_ORIGIN, buildTestApp } from "../../helpers/app.js";
 import { createTestAdmin, signIn, testClock } from "../../helpers/auth.js";
 import { api } from "../../helpers/content.js";
@@ -115,6 +117,59 @@ describe("POST /api/public/inquiries", () => {
     } finally {
       await logged.close();
     }
+  });
+});
+
+describe("POST /api/public/inquiries/callback", () => {
+  const callback = (body: object) => request(app).post("/api/public/inquiries/callback").set("Origin", ALLOWED_ORIGIN).send(body);
+
+  it("stores a phone-only request under its service, notifies the company and sends the visitor nothing", async () => {
+    const res = await callback({ name: "Giorgi Arveladze", phone: "+995 568 200 900", service: "Consultation", locale: "en", website: "" });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({ received: true });
+    const stored = await prisma.inquiry.findFirstOrThrow();
+    expect(stored).toMatchObject({ name: "Giorgi Arveladze", email: "", phone: "+995 568 200 900", subject: "Consultation", message: "", status: "new" });
+    expect(await prisma.notification.count({ where: { inquiryId: stored.id, type: "NEW_INQUIRY" } })).toBe(1);
+    const emails = await prisma.emailMessage.findMany();
+    expect(emails).toEqual([expect.objectContaining({ recipient: "info@manidevelopment.ge", template: "inquiry-notification", locale: "en" })]);
+  });
+
+  it("files a request without a service as a callback request", async () => {
+    expect((await callback({ name: "Nino M.", phone: "555 12 34 56" })).status).toBe(201);
+    expect(await prisma.inquiry.findFirstOrThrow()).toMatchObject({ subject: "Callback request", email: "" });
+  });
+
+  it("requires a name and a real phone number", async () => {
+    const res = await callback({ name: "", phone: "12ab" });
+    expect(res.status).toBe(400);
+    expect(Object.keys(res.body.error.details.fieldErrors).sort()).toEqual(["name", "phone"]);
+    expect(await prisma.inquiry.count()).toBe(0);
+  });
+
+  it("treats a filled-in honeypot as success but stores nothing", async () => {
+    expect((await callback({ name: "Bot", phone: "+995 555 000 000", website: "http://spam.example" })).status).toBe(201);
+    expect(await prisma.inquiry.count()).toBe(0);
+  });
+
+  it("is closed when the contact form is closed", async () => {
+    await api(app, "put", "/api/admin/contact-form", cookie, { fields: DEFAULT_FIELDS, settings: { accepting: false } });
+    const res = await callback({ name: "Tamar S.", phone: "+995 555 000 000" });
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe("FORM_CLOSED");
+  });
+
+  it("builds a notification with the phone, no email and a call button", () => {
+    const m = inquiryNotification(
+      { id: "x", name: "Giorgi Arveladze", email: "", phone: "+995 568 200 900", subject: "Consultation", message: "", createdAt: new Date("2026-12-09T10:00:00Z") },
+      "info@manidevelopment.ge",
+      "https://manidevelopment.ge",
+    );
+    expect(m.replyTo).toBeUndefined();
+    expect(m.html).toContain("Call Giorgi");
+    expect(m.html).toContain("tel:");
+    expect(m.text).toContain("Email:    —");
+    expect(m.text).toContain("Call Giorgi Arveladze back on +995 568 200 900.");
   });
 });
 

@@ -70,7 +70,7 @@ export function ProjectsExplorer({ initialProjects }: { initialProjects?: Projec
 
   return (
     <section className="pb-[clamp(4.5rem,10vw,8rem)]" aria-label={t("explorer.label")}>
-      <div className="z-20 border-y border-line bg-paper lg:sticky-under-header">
+      <div className="z-20 border-y border-line bg-[rgb(189_184_173/0.94)] lg:sticky-under-header">
         <div className="shell flex flex-col gap-3 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           {/* Phones: one row that scrolls, faded at the edge so the hidden chips are hinted. Wider: chips wrap, none hidden. */}
           <div
@@ -85,12 +85,12 @@ export function ProjectsExplorer({ initialProjects }: { initialProjects?: Projec
                 aria-pressed={f.category === c}
                 onClick={() => setF((x) => ({ ...x, category: c }))}
                 className={cx(
-                  "inline-flex h-10 shrink-0 items-center gap-2 px-4 text-[0.88rem] transition-colors",
-                  f.category === c ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-2 hover:text-ink",
+                  "inline-flex h-10 shrink-0 items-center gap-2 rounded-sm px-4 text-[0.88rem] transition-colors",
+                  f.category === c ? "bg-[#1b1a17] text-white" : "text-ink-soft hover:bg-paper-2 hover:text-ink",
                 )}
               >
                 {c === "all" ? t("explorer.all") : tc(`category.${c}`)}
-                <span className={cx("t-meta", f.category === c ? "text-paper/70" : "text-muted")}>{counts[c] ?? 0}</span>
+                <span className={cx("t-meta", f.category === c ? "text-[var(--gold-soft)]" : "text-muted")}>{counts[c] ?? 0}</span>
               </button>
             ))}
           </div>
@@ -129,7 +129,7 @@ export function ProjectsExplorer({ initialProjects }: { initialProjects?: Projec
         ) : !loaded ? (
           <div className="mt-6 grid gap-x-[clamp(1rem,2.5vw,2.5rem)] gap-y-12 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="aspect-[4/3] animate-pulse bg-paper-2" />
+              <div key={i} className="aspect-[4/3] animate-pulse rounded-[12px] bg-paper-2" />
             ))}
           </div>
         ) : projects.length === 0 ? (
@@ -143,7 +143,7 @@ export function ProjectsExplorer({ initialProjects }: { initialProjects?: Projec
             </Button>
           </div>
         ) : (
-          <ul className="mt-6 grid gap-x-[clamp(1rem,2.5vw,2.5rem)] gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid gap-[1.125rem] sm:grid-cols-2 lg:grid-cols-3">
             {results.map((p) => (
               <li key={p.id}>
                 <ProjectCard project={p} sizes="(min-width: 1024px) 31vw, (min-width: 640px) 48vw, 100vw" />

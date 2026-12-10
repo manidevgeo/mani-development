@@ -12,18 +12,18 @@ export const PAGE_ORIGINALS: Readonly<Record<SystemPageKey, Snapshot>> = {
   "home": {
     "format": 1,
     "page": {
-      "titleKa": "კერძო სახლები, დაგეგმილი და აშენებული ერთი გუნდის მიერ.",
-      "titleEn": "Private houses, designed and built by one team.",
-      "titleRu": "Частные дома: проектирует и строит одна команда.",
-      "introKa": "ციცაბო ქალაქური ნაკვეთებიდან ვენახებით დაფარულ ქედებამდე ვგეგმავთ, ვაპროექტებთ და ვაშენებთ საოჯახო სახლებს. პროექტის ერთი ხელმძღვანელი თქვენთან რჩება პირველი საძირკვლიდან ჩაბარებამდე.",
-      "introEn": "From steep city plots to vineyard ridges, we plan, engineer and build family homes with one project lead who stays with you from the first footing to handover.",
-      "introRu": "От крутых городских участков до виноградных склонов — мы планируем, проектируем и строим семейные дома. Один руководитель проекта ведёт вас от закладки фундамента до сдачи ключей.",
+      "titleKa": "შექმნილი გამძლეობისთვის",
+      "titleEn": "Built to last",
+      "titleRu": "Создано, чтобы служить долго",
+      "introKa": "არქიტექტურა, მშენებლობა და სრული სამშენებლო მომსახურება ერთ სივრცეში",
+      "introEn": "Architecture, construction and full building services in one place",
+      "introRu": "Архитектура, строительство и полный комплекс строительных услуг в одном месте",
       "eyebrowKa": null,
       "eyebrowEn": null,
       "eyebrowRu": null,
-      "headlineKa": null,
-      "headlineEn": null,
-      "headlineRu": null
+      "headlineKa": "შექმნილი გამძლეობისთვის",
+      "headlineEn": "Built to last",
+      "headlineRu": "Создано, чтобы служить долго"
     },
     "style": {
       "background": null,
@@ -54,59 +54,17 @@ export const PAGE_ORIGINALS: Readonly<Record<SystemPageKey, Snapshot>> = {
           "lines": "none"
         },
         "type": "hero",
-        "titleKa": "კერძო სახლები, დაგეგმილი და აშენებული ერთი გუნდის მიერ.",
-        "titleEn": "Private houses, designed and built by one team.",
-        "titleRu": "Частные дома: проектирует и строит одна команда.",
-        "leadKa": "ციცაბო ქალაქური ნაკვეთებიდან ვენახებით დაფარულ ქედებამდე ვგეგმავთ, ვაპროექტებთ და ვაშენებთ საოჯახო სახლებს. პროექტის ერთი ხელმძღვანელი თქვენთან რჩება პირველი საძირკვლიდან ჩაბარებამდე.",
-        "leadEn": "From steep city plots to vineyard ridges, we plan, engineer and build family homes with one project lead who stays with you from the first footing to handover.",
-        "leadRu": "От крутых городских участков до виноградных склонов — мы планируем, проектируем и строим семейные дома. Один руководитель проекта ведёт вас от закладки фундамента до сдачи ключей.",
-        "primaryLabelKa": "დაიწყეთ პროექტი",
-        "primaryLabelEn": "Start a project",
-        "primaryLabelRu": "Обсудить проект",
-        "primaryHref": "/contact",
-        "secondaryLabelKa": "ჩვენი პროექტები",
-        "secondaryLabelEn": "View our projects",
-        "secondaryLabelRu": "Смотреть проекты",
-        "secondaryHref": "/projects",
-        "facts": [
-          {
-            "labelKa": "დაარსდა",
-            "labelEn": "Founded",
-            "labelRu": "Основана",
-            "valueKa": "2009, თბილისი",
-            "valueEn": "2009, Tbilisi",
-            "valueRu": "2009, Тбилиси"
-          },
-          {
-            "labelKa": "სად ვაშენებთ",
-            "labelEn": "Where we build",
-            "labelRu": "Где мы строим",
-            "valueKa": "თბილისი, ბათუმი, კახეთი",
-            "valueEn": "Tbilisi, Batumi, Kakheti",
-            "valueRu": "Тбилиси, Батуми, Кахетия"
-          },
-          {
-            "labelKa": "გარანტია",
-            "labelEn": "Aftercare",
-            "labelRu": "Гарантийное обслуживание",
-            "valueKa": "ჩაბარებიდან 12 თვე",
-            "valueEn": "12 months after handover",
-            "valueRu": "12 месяцев после сдачи"
-          }
-        ]
-      },
-      {
-        "type": "slider",
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "default",
-          "hidden": false,
-          "lines": "none"
-        }
+        "titleKa": "შექმნილი გამძლეობისთვის",
+        "titleEn": "Built to last",
+        "titleRu": "Создано, чтобы служить долго",
+        "leadKa": "არქიტექტურა, მშენებლობა და სრული სამშენებლო მომსახურება ერთ სივრცეში",
+        "leadEn": "Architecture, construction and full building services in one place",
+        "leadRu": "Архитектура, строительство и полный комплекс строительных услуг в одном месте",
+        "primaryLabelKa": "დატოვეთ განაცხადი",
+        "primaryLabelEn": "Request a call",
+        "primaryLabelRu": "Оставьте заявку",
+        "primaryHref": "/#request",
+        "facts": []
       },
       {
         "style": {
@@ -120,204 +78,15 @@ export const PAGE_ORIGINALS: Readonly<Record<SystemPageKey, Snapshot>> = {
           "lines": "none"
         },
         "type": "servicesOverview",
-        "eyebrowKa": "მომსახურება",
-        "eyebrowEn": "Services",
-        "eyebrowRu": "Услуги",
-        "titleKa": "ერთი გუნდი — იდეის შეფასებიდან ჩაბარებამდე",
-        "titleEn": "One team, from feasibility to handover",
-        "titleRu": "Одна команда — от оценки участка до сдачи",
-        "leadKa": "დაგეგმვა, საინჟინრო პროექტირება და მშენებლობა ერთ ჭერქვეშ: ვინც თქვენს სახლს გეგმავს, ის აშენებს კიდეც.",
-        "leadEn": "Planning, engineering and construction under one roof, so the people who plan your house are the people who build it.",
-        "leadRu": "Планирование, инженерные решения и строительство в одних руках: кто планирует ваш дом, тот его и строит.",
-        "linkLabelKa": "მომსახურება, სამუშაო პროცესი და ხშირი კითხვები",
-        "linkLabelEn": "Services, working process and FAQ",
-        "linkLabelRu": "Услуги, этапы работы и ответы на вопросы",
-        "imageKey": "villa-modern-white",
-        "imageAltKa": "თეთრი ორსართულიანი ვილა აუზიანი ტერასით",
-        "imageAltEn": "White two-storey villa with a pool terrace",
-        "imageAltRu": "Белая двухэтажная вилла с террасой у бассейна"
-      },
-      {
-        "type": "featuredProjects",
-        "eyebrowKa": "პროექტები",
-        "eyebrowEn": "Projects",
-        "eyebrowRu": "Проекты",
-        "titleKa": "სახლები, რომლებსაც სიამაყით ვაწერთ ჩვენს სახელს",
-        "titleEn": "Houses we’re proud to put our name on",
-        "titleRu": "Дома, под которыми мы с гордостью ставим своё имя",
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "default",
-          "hidden": false,
-          "lines": "none"
-        }
-      },
-      {
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "default",
-          "hidden": false,
-          "lines": "none"
-        },
-        "type": "feature",
-        "imageSide": "left",
-        "imageKey": "site-team",
-        "imageAltKa": "MANI DEVELOPMENT-ის სამშენებლო გუნდი ბეტონის ჩასხმამდე ფილას ამოწმებს",
-        "imageAltEn": "MANI DEVELOPMENT site team reviewing a slab before a concrete pour",
-        "imageAltRu": "Команда MANI DEVELOPMENT осматривает плиту перекрытия перед бетонированием",
-        "eyebrowKa": "MANI DEVELOPMENT-ის შესახებ",
-        "eyebrowEn": "About MANI DEVELOPMENT",
-        "eyebrowRu": "О компании MANI DEVELOPMENT",
-        "titleKa": "მშენებლები, რომლებიც არქიტექტორივით ფიქრობენ",
-        "titleEn": "Builders who think like architects",
-        "titleRu": "Строители, которые мыслят как архитекторы",
-        "docKa": {
-          "type": "doc",
-          "content": [
-            {
-              "type": "paragraph",
-              "content": [
-                {
-                  "type": "text",
-                  "text": "კერძო სახლებით 2009 წელს დავიწყეთ. ჩვენი ინჟინრები დიზაინერების გვერდით მუშაობენ, ობიექტის ხელმძღვანელები მიწის სამუშაოებიდან ჩაბარებამდე რჩებიან, ყოველი დეტალი კი ჯერ იხაზება და მხოლოდ შემდეგ ისხმება."
-                }
-              ]
-            }
-          ]
-        },
-        "docEn": {
-          "type": "doc",
-          "content": [
-            {
-              "type": "paragraph",
-              "content": [
-                {
-                  "type": "text",
-                  "text": "We began with private houses in 2009. Our engineers sit beside the designers, our site leads stay from groundbreaking to handover, and every detail is drawn before it is poured."
-                }
-              ]
-            }
-          ]
-        },
-        "docRu": {
-          "type": "doc",
-          "content": [
-            {
-              "type": "paragraph",
-              "content": [
-                {
-                  "type": "text",
-                  "text": "Мы начали с частных домов в 2009 году. Наши инженеры работают бок о бок с проектировщиками, руководители объектов ведут стройку от нулевого цикла до сдачи, а каждая деталь прорабатывается на чертеже до заливки бетона."
-                }
-              ]
-            }
-          ]
-        },
-        "look": "teaser",
-        "points": [
-          {
-            "titleKa": "დიზაინზე ორიენტირებული",
-            "titleEn": "Design-led",
-            "titleRu": "Проект во главе",
-            "bodyKa": "პროექტში კონცეფციის ეტაპზევე ვერთვებით, რომ ამბიცია და ბიუჯეტი ერთად შემოწმდეს.",
-            "bodyEn": "We join projects at concept stage, so ambition and budget are tested together.",
-            "bodyRu": "Подключаемся на стадии концепции, чтобы замысел и бюджет проверялись вместе."
-          },
-          {
-            "titleKa": "საკუთარი საინჟინრო გუნდი",
-            "titleEn": "Engineered in-house",
-            "titleRu": "Собственные инженеры",
-            "bodyKa": "კონსტრუქციულ, სეისმურ და დროებითი ნაგებობების პროექტირებას ჩვენივე გუნდი ასრულებს.",
-            "bodyEn": "Structural, seismic and temporary-works design by our own team.",
-            "bodyRu": "Конструкции, сейсмостойкость и временные сооружения рассчитывает наша команда."
-          },
-          {
-            "titleKa": "ერთი პასუხისმგებელი გუნდი",
-            "titleEn": "One accountable team",
-            "titleRu": "Одна ответственная команда",
-            "bodyKa": "ვინც თქვენი სახლის ღირებულებას ითვლის, სწორედ ის აშენებს მას.",
-            "bodyEn": "The people who quote your house are the people who build it.",
-            "bodyRu": "Кто считает смету вашего дома, тот его и строит."
-          }
-        ],
-        "stats": [
-          {
-            "valueKa": "17",
-            "valueEn": "17",
-            "valueRu": "17",
-            "labelKa": "წელი მშენებლობაში",
-            "labelEn": "Years building",
-            "labelRu": "Лет в строительстве"
-          },
-          {
-            "valueKa": "64",
-            "valueEn": "64",
-            "valueRu": "64",
-            "labelKa": "ჩაბარებული შენობა",
-            "labelEn": "Buildings delivered",
-            "labelRu": "Сданных здания"
-          },
-          {
-            "valueKa": "310 ათ.",
-            "valueEn": "310k",
-            "valueRu": "310 тыс.",
-            "labelKa": "აშენებული კვ. მეტრი",
-            "labelEn": "Square metres built",
-            "labelRu": "Квадратных метров построено"
-          },
-          {
-            "valueKa": "24",
-            "valueEn": "24",
-            "valueRu": "24",
-            "labelKa": "საკუთარი ინჟინერი",
-            "labelEn": "In-house engineers",
-            "labelRu": "Инженера в штате"
-          }
-        ],
-        "linkLabelKa": "ჩვენი ისტორია, სტანდარტები და გუნდი",
-        "linkLabelEn": "Our story, standards and team",
-        "linkLabelRu": "Наша история, стандарты и команда",
-        "linkHref": "/about"
-      },
-      {
-        "type": "testimonials",
-        "eyebrowKa": "რას ამბობენ კლიენტები",
-        "eyebrowEn": "What clients say",
-        "eyebrowRu": "Отзывы клиентов",
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "default",
-          "hidden": false,
-          "lines": "none"
-        }
-      },
-      {
-        "type": "reviews",
-        "titleKa": "შეფასებები",
-        "titleEn": "Reviews",
-        "titleRu": "Отзывы о нас",
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "default",
-          "hidden": false,
-          "lines": "none"
-        }
+        "titleKa": "ჩვენი სერვისები",
+        "titleEn": "Our services",
+        "titleRu": "Наши услуги",
+        "leadKa": "გთავაზობთ სრულ სამშენებლო ციკლს — იდეიდან საბოლოო შედეგამდე",
+        "leadEn": "A complete construction cycle, from idea to finished result",
+        "leadRu": "Предлагаем полный строительный цикл — от идеи до готового результата",
+        "linkLabelKa": "ყველა სერვისი",
+        "linkLabelEn": "All services",
+        "linkLabelRu": "Все услуги"
       }
     ],
     "media": {}
@@ -374,18 +143,18 @@ export const PAGE_ORIGINALS: Readonly<Record<SystemPageKey, Snapshot>> = {
   "services": {
     "format": 1,
     "page": {
-      "titleKa": "ყველაფერი, რაც საჭიროა, რომ თქვენი სახლი მიწიდან წამოიმართოს",
-      "titleEn": "Everything it takes to get your house out of the ground",
-      "titleRu": "Всё, чтобы ваш дом поднялся из земли",
-      "introKa": "დაგეგმვა, საინჟინრო პროექტირება და მშენებლობა ერთ ჭერქვეშ: ვინც თქვენს სახლს გეგმავს, სწორედ ის აშენებს მას.",
-      "introEn": "Planning, engineering and construction under one roof, so the people who plan your house are the same people who build it.",
-      "introRu": "Планирование, инженерные решения и строительство в одних руках: те, кто планирует ваш дом, его и строят.",
-      "eyebrowKa": "მომსახურება",
-      "eyebrowEn": "Services",
-      "eyebrowRu": "Услуги",
-      "headlineKa": "ყველაფერი, რაც საჭიროა, რომ თქვენი სახლი მიწიდან წამოიმართოს",
-      "headlineEn": "Everything it takes to get your house out of the ground",
-      "headlineRu": "Всё, что нужно, чтобы ваш дом вырос из земли"
+      "titleKa": "ჩვენი სერვისები",
+      "titleEn": "Our services",
+      "titleRu": "Наши услуги",
+      "introKa": "გთავაზობთ სრულ სამშენებლო ციკლს — იდეიდან საბოლოო შედეგამდე",
+      "introEn": "A complete construction cycle, from idea to finished result",
+      "introRu": "Предлагаем полный строительный цикл — от идеи до готового результата",
+      "eyebrowKa": null,
+      "eyebrowEn": null,
+      "eyebrowRu": null,
+      "headlineKa": "ჩვენი სერვისები",
+      "headlineEn": "Our services",
+      "headlineRu": "Наши услуги"
     },
     "style": {
       "background": null,
@@ -393,12 +162,12 @@ export const PAGE_ORIGINALS: Readonly<Record<SystemPageKey, Snapshot>> = {
       "accent": null
     },
     "seo": {
-      "titleKa": "მომსახურება",
+      "titleKa": "სერვისები",
       "titleEn": "Services",
       "titleRu": "Услуги",
-      "descriptionKa": "კერძო სახლების მშენებლობა, დაგეგმვა, კონსტრუქციული პროექტირება, რენოვაცია და პროექტის მართვა, ასევე მრავალბინიანი და კომერციული მშენებლობა.",
-      "descriptionEn": "Private house construction, planning, structural engineering, renovation and project management, plus apartment and commercial building. How a project runs, ways to work with us, and common questions.",
-      "descriptionRu": "Строительство частных домов, планирование, конструкторское проектирование, реконструкция и управление проектами, а также жилое и коммерческое строительство.",
+      "descriptionKa": "გთავაზობთ სრულ სამშენებლო ციკლს — იდეიდან საბოლოო შედეგამდე",
+      "descriptionEn": "A complete construction cycle, from idea to finished result",
+      "descriptionRu": "Предлагаем полный строительный цикл — от идеи до готового результата",
       "ogImageId": null,
       "robotsIndex": true,
       "robotsFollow": true
@@ -416,189 +185,6 @@ export const PAGE_ORIGINALS: Readonly<Record<SystemPageKey, Snapshot>> = {
           "hidden": false,
           "lines": "none"
         }
-      },
-      {
-        "type": "steps",
-        "eyebrowKa": "ჩვენთან თანამშრომლობა",
-        "eyebrowEn": "Working with us",
-        "eyebrowRu": "Как мы работаем",
-        "titleKa": "როგორ მიმდინარეობს პროექტი — პირველი ზარიდან ჩაბარებამდე",
-        "titleEn": "How a project runs, from first call to handover",
-        "titleRu": "Как идёт проект — от первого звонка до сдачи",
-        "marker": "number",
-        "items": [
-          {
-            "labelKa": null,
-            "labelEn": null,
-            "labelRu": null,
-            "titleKa": "პირველი საუბარი",
-            "titleEn": "First conversation",
-            "titleRu": "Первая консультация",
-            "bodyKa": "მოგვიყევით თქვენი ნაკვეთის, ესკიზის ან შეკითხვის შესახებ. პირველი კონსულტაცია და ობიექტის დათვალიერება უფასოა.",
-            "bodyEn": "Tell us about your plot, sketch or question. First conversations and site visits are free.",
-            "bodyRu": "Расскажите о своём участке, эскизе или задайте вопрос. Первая консультация и выезд на участок — бесплатно."
-          },
-          {
-            "labelKa": null,
-            "labelEn": null,
-            "labelRu": null,
-            "titleKa": "ხარჯთაღრიცხვა",
-            "titleEn": "Cost plan",
-            "titleRu": "Предварительная смета",
-            "bodyKa": "პირველი შეხვედრისა და ნაკვეთის დათვალიერების შემდეგ თქვენი სახლის წინასწარ ხარჯთაღრიცხვას ვამზადებთ.",
-            "bodyEn": "After an initial meeting and a look at the site, we prepare a cost plan for your house.",
-            "bodyRu": "После первой встречи и осмотра участка мы готовим предварительную смету вашего дома."
-          },
-          {
-            "labelKa": null,
-            "labelEn": null,
-            "labelRu": null,
-            "titleKa": "პროექტი და ფასი",
-            "titleEn": "Design & price",
-            "titleRu": "Проект и цена",
-            "bodyKa": "თქვენს არქიტექტორთან ერთად პროექტს იმ დონემდე ვამუშავებთ, რომ მასზე ფიქსირებული ან სამიზნე ფასის სანდოდ დადგენა შეიძლებოდეს.",
-            "bodyEn": "We work with your architect to develop the design until it is reliable enough for a fixed or target price.",
-            "bodyRu": "Вместе с вашим архитектором дорабатываем проект до уровня, при котором можно надёжно назвать фиксированную или целевую цену."
-          },
-          {
-            "labelKa": null,
-            "labelEn": null,
-            "labelRu": null,
-            "titleKa": "მშენებლობა",
-            "titleEn": "Construction",
-            "titleRu": "Строительство",
-            "bodyKa": "ობიექტს პროექტის ერთი ხელმძღვანელი მართავს და ყოველკვირეულად გაწვდით ანგარიშს პროგრესის, ხარჯებისა და რისკების შესახებ.",
-            "bodyEn": "One project lead runs the site, with weekly progress, cost and risk reports.",
-            "bodyRu": "Объектом руководит один руководитель проекта, каждую неделю отчитываясь о ходе работ, затратах и рисках."
-          },
-          {
-            "labelKa": null,
-            "labelEn": null,
-            "labelRu": null,
-            "titleKa": "ჩაბარება და გარანტია",
-            "titleEn": "Handover & aftercare",
-            "titleRu": "Сдача и сопровождение",
-            "bodyKa": "თორმეტთვიანი საგარანტიო მომსახურება და ტელეფონი, რომელსაც ყოველთვის პასუხობენ.",
-            "bodyEn": "Twelve months of aftercare and a phone number that is always answered.",
-            "bodyRu": "Двенадцать месяцев гарантийного обслуживания и телефон, по которому всегда ответят."
-          }
-        ],
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "night",
-          "hidden": false,
-          "lines": "none"
-        }
-      },
-      {
-        "type": "points",
-        "eyebrowKa": "თანამშრომლობის ფორმები",
-        "eyebrowEn": "Ways to work with us",
-        "eyebrowRu": "Форматы сотрудничества",
-        "titleKa": "თანამშრომლობის სამი მოდელი, ხარისხის ერთი სტანდარტი",
-        "titleEn": "Three engagement models, one standard of work",
-        "titleRu": "Три формата работы — один стандарт качества",
-        "layout": "stacked",
-        "look": "cards",
-        "items": [
-          {
-            "titleKa": "დაპროექტება და მშენებლობა",
-            "titleEn": "Design & build",
-            "titleRu": "Проектирование и строительство",
-            "bodyKa": "ერთი ხელშეკრულება და ერთი გუნდი — თქვენს არქიტექტორთან ერთად შექმნილი კონცეფციიდან ჩაბარებამდე. ღირებულების წინასწარ განსაზღვრის უმარტივესი გზა.",
-            "bodyEn": "One contract and one team, from concept with your architect to handover. The simplest route to cost certainty.",
-            "bodyRu": "Один договор и одна команда — от концепции с вашим архитектором до сдачи. Самый простой путь к предсказуемой стоимости.",
-            "extraKa": "ვისთვის: კერძო სახლები, მრავალბინიანი შენობები",
-            "extraEn": "Best for: Private homes, apartment buildings",
-            "extraRu": "Кому подходит: Частные дома, многоквартирные дома"
-          },
-          {
-            "titleKa": "მხოლოდ მშენებლობა",
-            "titleEn": "Build only",
-            "titleRu": "Только строительство",
-            "bodyKa": "ნახაზებს თქვენი საპროექტო გუნდი ასრულებს; ჩვენ ვთვლით ღირებულებას, ვგეგმავთ და ვაშენებთ, სურვილის შემთხვევაში კი ადრეულ ეტაპზევე ვაფასებთ პროექტის განხორციელებადობას.",
-            "bodyEn": "Your design team completes the drawings; we price, plan and build them, with early buildability input if you want it.",
-            "bodyRu": "Ваша проектная команда готовит чертежи, а мы оцениваем, планируем и строим — и при желании заранее подсказываем, как упростить реализацию.",
-            "extraKa": "ვისთვის: დეველოპერული პროექტები დანიშნული არქიტექტორებით",
-            "extraEn": "Best for: Developer-led projects with appointed architects",
-            "extraRu": "Кому подходит: Девелоперские проекты с назначенными архитекторами"
-          },
-          {
-            "titleKa": "პროექტის მართვა",
-            "titleEn": "Management",
-            "titleRu": "Управление проектом",
-            "bodyKa": "თქვენი სახელით ვმართავთ ვადებს, ხარჯებსა და ხარისხს, ხოლო სამუშაოთა პაკეტებზე კონტრაქტებს უშუალოდ თქვენს სახელზე ვაფორმებთ.",
-            "bodyEn": "We manage programme, cost and quality on your behalf, procuring trade packages directly in your name.",
-            "bodyRu": "Мы управляем сроками, бюджетом и качеством от вашего имени и заключаем договоры с подрядчиками напрямую на вас.",
-            "extraKa": "ვისთვის: ინვესტორები და საკუთარი ობიექტის მფლობელები",
-            "extraEn": "Best for: Investors and owner-occupiers",
-            "extraRu": "Кому подходит: Инвесторы и собственники, строящие для себя"
-          }
-        ],
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "default",
-          "hidden": false,
-          "lines": "none"
-        }
-      },
-      {
-        "type": "faq",
-        "titleKa": "ხშირად დასმული კითხვები",
-        "titleEn": "Common questions",
-        "titleRu": "Частые вопросы",
-        "items": [
-          {
-            "qKa": "სად მუშაობთ?",
-            "qEn": "Where do you work?",
-            "qRu": "Где вы работаете?",
-            "aKa": "ძირითადად თბილისში, ბათუმსა და კახეთში, ასევე შერჩეულ პროექტებზე საქართველოს სხვა რეგიონებშიც.",
-            "aEn": "Mainly in Tbilisi, Batumi and the Kakheti region, with selected projects elsewhere in Georgia.",
-            "aRu": "В основном в Тбилиси, Батуми и Кахетии, а также на отдельных объектах в других регионах Грузии."
-          },
-          {
-            "qKa": "რა მასშტაბის პროექტებს იღებთ?",
-            "qEn": "What size of project do you take on?",
-            "qRu": "Проекты какого масштаба вы берёте?",
-            "aKa": "დაახლოებით 300 მ² ფართობის ცალკეული კერძო სახლებიდან 30 000 მ²-ზე მეტი ფართობის მრავალბინიან და კომერციულ შენობებამდე.",
-            "aEn": "From single private houses of around 300 m² to apartment and commercial buildings above 30,000 m².",
-            "aRu": "От частных домов площадью около 300 м² до жилых и коммерческих зданий площадью более 30 000 м²."
-          },
-          {
-            "qKa": "შეგიძლიათ ჩვენს არქიტექტორთან ერთად იმუშაოთ?",
-            "qEn": "Can you work with our own architect?",
-            "qRu": "Можете ли вы работать с нашим архитектором?",
-            "aKa": "დიახ. ჩვენი პროექტების უმეტესობა დამოუკიდებელი არქიტექტორების მიერაა დაპროექტებული; ჩვენი როლია, მათი პროექტი განხორციელებადი გავხადოთ და ავაშენოთ.",
-            "aEn": "Yes. Most of our projects are designed by independent architects; our role is to make their design buildable and deliver it.",
-            "aRu": "Да. Большинство наших проектов разрабатывают независимые архитекторы, а наша задача — сделать проект реализуемым и воплотить его."
-          },
-          {
-            "qKa": "როგორ ითვლით პროექტის ღირებულებას?",
-            "qEn": "How do you price a project?",
-            "qRu": "Как вы определяете стоимость проекта?",
-            "aKa": "პირველი შეხვედრის შემდეგ წინასწარ ხარჯთაღრიცხვას ვამზადებთ, ხოლო როცა პროექტი საკმარისად დამუშავდება, ფიქსირებულ ან სამიზნე ფასს ვადგენთ.",
-            "aEn": "After an initial meeting we prepare a cost plan, then a fixed or target price once the design is developed enough to be reliable.",
-            "aRu": "После первой встречи мы готовим предварительную смету, а когда проект достаточно проработан, называем фиксированную или целевую цену."
-          }
-        ],
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "default",
-          "hidden": false,
-          "lines": "none"
-        }
       }
     ],
     "media": {}
@@ -606,18 +192,18 @@ export const PAGE_ORIGINALS: Readonly<Record<SystemPageKey, Snapshot>> = {
   "about": {
     "format": 1,
     "page": {
-      "titleKa": "მშენებელი, რომელიც არქიტექტორის თვალით უყურებს საქმეს",
-      "titleEn": "A builder that thinks like an architect",
-      "titleRu": "Строитель, который мыслит как архитектор",
-      "introKa": "MANI DEVELOPMENT ერთ მარტივ იდეაზე დაფუძნდა: შენობები უკეთესი გამოდის, როცა მათი დამპროექტებლები და მშენებლები ერთ მაგიდასთან სხედან.",
-      "introEn": "MANI DEVELOPMENT was founded on a simple idea: buildings turn out better when the people who design them and the people who build them sit at the same table.",
-      "introRu": "MANI DEVELOPMENT начиналась с простой идеи: здания получаются лучше, когда те, кто их проектирует, и те, кто их строит, сидят за одним столом.",
-      "eyebrowKa": "ჩვენ შესახებ",
-      "eyebrowEn": "About",
-      "eyebrowRu": "О компании",
-      "headlineKa": "მშენებელი, რომელიც არქიტექტორის თვალით უყურებს საქმეს",
-      "headlineEn": "A builder that thinks like an architect",
-      "headlineRu": "Строители с мышлением архитектора"
+      "titleKa": "ჩვენს შესახებ",
+      "titleEn": "About",
+      "titleRu": "О нас",
+      "introKa": "MANI არის სამშენებლო და განვითარების კომპანია: არქიტექტურა, მშენებლობა და სრული სამშენებლო მომსახურება ერთ სივრცეში.",
+      "introEn": "MANI is a construction and development company: architecture, building and full services in one place.",
+      "introRu": "MANI — строительная и девелоперская компания: архитектура, строительство и полный комплекс услуг в одном месте.",
+      "eyebrowKa": null,
+      "eyebrowEn": null,
+      "eyebrowRu": null,
+      "headlineKa": "ჩვენს შესახებ",
+      "headlineEn": "About",
+      "headlineRu": "О нас"
     },
     "style": {
       "background": null,
@@ -625,12 +211,12 @@ export const PAGE_ORIGINALS: Readonly<Record<SystemPageKey, Snapshot>> = {
       "accent": null
     },
     "seo": {
-      "titleKa": "ჩვენ შესახებ",
+      "titleKa": "ჩვენს შესახებ",
       "titleEn": "About",
-      "titleRu": "О компании",
-      "descriptionKa": "MANI DEVELOPMENT-ის — კერძო სახლების დიზაინზე ორიენტირებული მშენებლის — ისტორია, ღირებულებები, სტანდარტები და გუნდი.",
-      "descriptionEn": "The story, values, standards and people behind MANI DEVELOPMENT, a design-led builder of private houses in Georgia.",
-      "descriptionRu": "История, ценности, стандарты и команда MANI DEVELOPMENT — строителя частных домов в Грузии, для которого важен дизайн.",
+      "titleRu": "О нас",
+      "descriptionKa": "MANI არის სამშენებლო და განვითარების კომპანია: არქიტექტურა, მშენებლობა და სრული სამშენებლო მომსახურება ერთ სივრცეში.",
+      "descriptionEn": "MANI is a construction and development company: architecture, building and full services in one place.",
+      "descriptionRu": "MANI — строительная и девелоперская компания: архитектура, строительство и полный комплекс услуг в одном месте.",
       "ogImageId": null,
       "robotsIndex": true,
       "robotsFollow": true
@@ -647,389 +233,27 @@ export const PAGE_ORIGINALS: Readonly<Record<SystemPageKey, Snapshot>> = {
           "hidden": false,
           "lines": "none"
         },
-        "type": "feature",
-        "imageSide": "left",
-        "imageKey": "drawings",
-        "imageAltKa": "ინჟინერი სამშენებლო ნახაზებზე შენიშვნებს აკეთებს",
-        "imageAltEn": "Engineer marking up construction drawings",
-        "imageAltRu": "Инженер делает пометки на строительных чертежах",
-        "eyebrowKa": "ჩვენი ისტორია",
-        "eyebrowEn": "Our story",
-        "eyebrowRu": "Наша история",
-        "titleKa": "ჩვიდმეტი წელი, მუშაობის ერთი წესი",
-        "titleEn": "Seventeen years, one way of working",
-        "titleRu": "Семнадцать лет — один подход к работе",
-        "docKa": {
-          "type": "doc",
-          "content": [
-            {
-              "type": "paragraph",
-              "content": [
-                {
-                  "type": "text",
-                  "text": "კერძო სახლებით დავიწყეთ და პროექტ-პროექტ მრავალბინიან და საოფისე შენობებამდე, ასევე საკუთარ დეველოპერულ პროექტებამდე გავიზარდეთ. გუნდი დღეს უფრო დიდია, მაგრამ პრინციპი არ შეცვლილა: ინჟინრები დიზაინერების გვერდით, ყოველ ობიექტზე ერთი პასუხისმგებელი ხელმძღვანელი და არც ერთი დეტალი, რომლის გადაწყვეტაც ჩაქუჩით მოგვიწევს."
-                }
-              ]
-            }
-          ]
-        },
-        "docEn": {
-          "type": "doc",
-          "content": [
-            {
-              "type": "paragraph",
-              "content": [
-                {
-                  "type": "text",
-                  "text": "We began with private houses and grew project by project into apartment buildings, workplaces and our own developments. The team is larger now, but the principle has not changed: engineers beside designers, a single accountable lead on every site, and no detail left to be solved with a hammer."
-                }
-              ]
-            }
-          ]
-        },
-        "docRu": {
-          "type": "doc",
-          "content": [
-            {
-              "type": "paragraph",
-              "content": [
-                {
-                  "type": "text",
-                  "text": "Мы начинали с частных домов и проект за проектом пришли к жилым домам, офисным зданиям и собственным девелоперским проектам. Команда выросла, но принцип остался прежним: инженеры работают рядом с проектировщиками, у каждого объекта один ответственный руководитель, и ни одну деталь не приходится «додумывать» на стройке молотком."
-                }
-              ]
-            }
-          ]
-        },
-        "quoteKa": "„ჩვენი საქმეა, არქიტექტორის ნახაზი ზუსტად განვახორციელოთ და ის დიდხანს გაძლოს.“",
-        "quoteEn": "“Our job is to make the architect’s drawing true, and to make it last.”",
-        "quoteRu": "«Наша задача — точно воплотить замысел архитектора и построить так, чтобы это было надолго».",
-        "quoteSourceKa": "დავით მჭედლიშვილი, დამფუძნებელი",
-        "quoteSourceEn": "David Mchedlishvili, founder",
-        "quoteSourceRu": "Давид Мчедлишвили, основатель",
-        "look": "story",
-        "points": [],
-        "stats": []
-      },
-      {
-        "type": "points",
-        "eyebrowKa": "მისია და ღირებულებები",
-        "eyebrowEn": "Mission & values",
-        "eyebrowRu": "Миссия и ценности",
-        "titleKa": "ნაკლები ავაშენოთ, მაგრამ სწორად",
-        "titleEn": "Build fewer things, build them properly",
-        "titleRu": "Строить меньше, но строить как следует",
-        "leadKa": "ჩვენი მისიაა, ვაშენოთ შენობები, რომლებითაც მათი მფლობელები ოცდაათი წლის შემდეგაც იამაყებენ — პატიოსანი დაგეგმვით, საიმედო საინჟინრო გადაწყვეტებითა და გულმოდგინე ხელობით.",
-        "leadEn": "Our mission is to deliver buildings that their owners are still proud of in thirty years, through honest planning, sound engineering and careful craft.",
-        "leadRu": "Наша миссия — создавать здания, которыми владельцы будут гордиться и через тридцать лет. Для этого нужны честное планирование, надёжные инженерные решения и тщательная работа.",
-        "layout": "side",
-        "look": "tiles",
+        "type": "cards",
         "items": [
           {
-            "titleKa": "ვთქვათ, რა ეღირება",
-            "titleEn": "Say what it will cost",
-            "titleRu": "Честно называть цену",
-            "bodyKa": "პატიოსანი ციფრები ადრეულ ეტაპზევე, მაშინაც კი, როცა ისინი კლიენტის მოლოდინს არ ემთხვევა.",
-            "bodyEn": "Honest numbers early, even when they are not the numbers a client hopes for.",
-            "bodyRu": "Реальные цифры с самого начала — даже если клиент надеялся на другие.",
-            "extraKa": null,
-            "extraEn": null,
-            "extraRu": null
+            "titleKa": "13-წლიანი გამოცდილება მშენებლობის სფეროში",
+            "titleEn": "13 years of experience in construction",
+            "titleRu": "13 лет опыта в строительстве",
+            "textKa": "ხარისხის, საიმედოობისა და პასუხისმგებლობის გარანტია მშენებლობის ყველა ეტაპზე.",
+            "textEn": "A guarantee of quality, reliability and responsibility at every stage of construction.",
+            "textRu": "Гарантия качества, надёжности и ответственности на всех этапах строительства.",
+            "mediaId": null
           },
           {
-            "titleKa": "ჯერ დახაზე, მერე ჩაასხი",
-            "titleEn": "Draw it before you pour it",
-            "titleRu": "Сначала чертёж, потом бетон",
-            "bodyKa": "ყოველი კვანძი ჯერ ქაღალდზე წყდება. სამშენებლო მოედანი მშენებლობისთვისაა და არა დაპროექტებისთვის.",
-            "bodyEn": "Every junction resolved on paper first. Site is for building, not designing.",
-            "bodyRu": "Каждый узел сначала прорабатывается на бумаге. Стройплощадка — для строительства, а не для проектирования.",
-            "extraKa": null,
-            "extraEn": null,
-            "extraRu": null
-          },
-          {
-            "titleKa": "ობიექტი უკეთეს მდგომარეობაში დავტოვოთ",
-            "titleEn": "Leave the site better",
-            "titleRu": "Уважать место стройки",
-            "bodyKa": "სისუფთავე ობიექტზე, მეზობლების პატივისცემა, დაცული ხეები და დახარისხებული ნარჩენები.",
-            "bodyEn": "Tidy sites, respected neighbours, trees protected, waste sorted.",
-            "bodyRu": "Чистая площадка, уважение к соседям, сохранённые деревья, раздельный сбор отходов.",
-            "extraKa": null,
-            "extraEn": null,
-            "extraRu": null
-          },
-          {
-            "titleKa": "ჩაბარების შემდეგაც დავრჩეთ",
-            "titleEn": "Stay after handover",
-            "titleRu": "Быть рядом после сдачи",
-            "bodyKa": "თორმეტთვიანი საგარანტიო მომსახურება და ტელეფონი, რომელსაც ყოველთვის პასუხობენ.",
-            "bodyEn": "Twelve months of aftercare and a phone number that is always answered.",
-            "bodyRu": "Двенадцать месяцев гарантийного обслуживания и телефон, по которому всегда ответят.",
-            "extraKa": null,
-            "extraEn": null,
-            "extraRu": null
+            "titleKa": "15-წლიანი გამოცდილება გაყიდვებისა და მომსახურების სფეროში",
+            "titleEn": "15 years of experience in sales and service",
+            "titleRu": "15 лет опыта в продажах и обслуживании",
+            "textKa": "მომხმარებელზე ორიენტირებული მიდგომა, ეფექტური კომუნიკაცია და მაქსიმალური კომფორტი თანამშრომლობის პროცესში.",
+            "textEn": "A customer-focused approach, effective communication and maximum comfort throughout our cooperation.",
+            "textRu": "Клиентоориентированный подход, эффективная коммуникация и максимальный комфорт в процессе сотрудничества.",
+            "mediaId": null
           }
-        ],
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "night",
-          "hidden": false,
-          "lines": "none"
-        }
-      },
-      {
-        "type": "stats",
-        "labelKa": "კომპანია ციფრებში",
-        "labelEn": "Company in numbers",
-        "labelRu": "Компания в цифрах",
-        "items": [
-          {
-            "valueKa": "17",
-            "valueEn": "17",
-            "valueRu": "17",
-            "labelKa": "წელი მშენებლობაში",
-            "labelEn": "Years building",
-            "labelRu": "Лет в строительстве",
-            "noteKa": "დაარსდა თბილისში, 2009 წელს",
-            "noteEn": "Founded in Tbilisi, 2009",
-            "noteRu": "Основана в Тбилиси в 2009 году"
-          },
-          {
-            "valueKa": "64",
-            "valueEn": "64",
-            "valueRu": "64",
-            "labelKa": "ჩაბარებული შენობა",
-            "labelEn": "Buildings delivered",
-            "labelRu": "Сданных здания",
-            "noteKa": "სახლები, საცხოვრებელი და საოფისე შენობები",
-            "noteEn": "Homes, apartments and workplaces",
-            "noteRu": "Дома, квартиры и офисы"
-          },
-          {
-            "valueKa": "310 ათ.",
-            "valueEn": "310k",
-            "valueRu": "310 тыс.",
-            "labelKa": "აშენებული კვ. მეტრი",
-            "labelEn": "Square metres built",
-            "labelRu": "Квадратных метров построено",
-            "noteKa": "საქართველოს ხუთ რეგიონში",
-            "noteEn": "Across five Georgian regions",
-            "noteRu": "В пяти регионах Грузии"
-          },
-          {
-            "valueKa": "24",
-            "valueEn": "24",
-            "valueRu": "24",
-            "labelKa": "საკუთარი ინჟინერი",
-            "labelEn": "In-house engineers",
-            "labelRu": "Инженера в штате",
-            "noteKa": "კონსტრუქციის, საინჟინრო სისტემებისა და მშენებლობის",
-            "noteEn": "Structural, MEP and site",
-            "noteRu": "Конструкторы, инженерные системы, стройплощадка"
-          }
-        ],
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "default",
-          "hidden": false,
-          "lines": "bottom"
-        }
-      },
-      {
-        "type": "points",
-        "eyebrowKa": "მშენებლობის ფილოსოფია და სტანდარტები",
-        "eyebrowEn": "Construction philosophy & standards",
-        "eyebrowRu": "Философия и стандарты строительства",
-        "titleKa": "როგორ ვაგებთ პასუხს ჩვენს საქმეზე",
-        "titleEn": "How we hold ourselves to account",
-        "titleRu": "Как мы контролируем собственную работу",
-        "noteKa": "პროტოტიპის შენიშვნა: აქ აღწერილი სტანდარტები საილუსტრაციოა და არ წარმოადგენს სერტიფიცირების დასტურს.",
-        "noteEn": "Prototype note: the standards described here are illustrative, not claims of certification.",
-        "noteRu": "Примечание к прототипу: описанные стандарты приведены для примера и не являются заявлением о сертификации.",
-        "layout": "side",
-        "look": "ruled",
-        "items": [
-          {
-            "titleKa": "ინსპექციის საკონტროლო წერტილები",
-            "titleEn": "Inspection hold points",
-            "titleRu": "Обязательные точки приёмки",
-            "bodyKa": "არმატურა, ჰიდროიზოლაცია და ფასადის სამაგრები დაფარვამდე მოწმდება და ხელმოწერით დასტურდება.",
-            "bodyEn": "Reinforcement, waterproofing and facade fixings are inspected and signed before they are covered.",
-            "bodyRu": "Армирование, гидроизоляцию и крепления фасада проверяют и подписывают до того, как их закроют.",
-            "extraKa": null,
-            "extraEn": null,
-            "extraRu": null
-          },
-          {
-            "titleKa": "მასალების გამოცდა",
-            "titleEn": "Material testing",
-            "titleRu": "Испытания материалов",
-            "bodyKa": "ყველა პროექტზე ბეტონის, ფოლადისა და მინის ნიმუშებს დამოუკიდებელი ლაბორატორიები ამოწმებს.",
-            "bodyEn": "Concrete, steel and glazing are sampled and tested by independent laboratories on every project.",
-            "bodyRu": "На каждом проекте пробы бетона, стали и остекления испытывают независимые лаборатории.",
-            "extraKa": null,
-            "extraEn": null,
-            "extraRu": null
-          },
-          {
-            "titleKa": "სეისმური დეტალირება",
-            "titleEn": "Seismic detailing",
-            "titleRu": "Сейсмостойкие решения",
-            "bodyKa": "ყოველ კონსტრუქციაზე პლასტიკური დეტალირება და კვანძების პროექტი ჩვენი ინჟინრების მიერ მოწმდება.",
-            "bodyEn": "Ductile detailing and connection design are reviewed by our engineers on every structure.",
-            "bodyRu": "Пластичные узлы и расчёт соединений на каждом объекте проверяют наши инженеры.",
-            "extraKa": null,
-            "extraEn": null,
-            "extraRu": null
-          },
-          {
-            "titleKa": "გამჭვირვალე ანგარიშგება",
-            "titleEn": "Transparent reporting",
-            "titleRu": "Прозрачная отчётность",
-            "bodyKa": "კლიენტები ყოველკვირეულად იღებენ ანგარიშს პროგრესის, ხარჯებისა და რისკების შესახებ, პრობლემების ჩათვლით.",
-            "bodyEn": "Clients receive weekly progress, cost and risk reports, including problems.",
-            "bodyRu": "Каждую неделю клиент получает отчёт о ходе работ, затратах и рисках — включая проблемы.",
-            "extraKa": null,
-            "extraEn": null,
-            "extraRu": null
-          }
-        ],
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "default",
-          "hidden": false,
-          "lines": "none"
-        }
-      },
-      {
-        "type": "steps",
-        "eyebrowKa": "მნიშვნელოვანი ეტაპები",
-        "eyebrowEn": "Milestones",
-        "eyebrowRu": "Ключевые вехи",
-        "titleKa": "ერთი სახლიდან სამოცდაოთხ შენობამდე",
-        "titleEn": "From one house to sixty-four buildings",
-        "titleRu": "От одного дома до шестидесяти четырёх зданий",
-        "marker": "label",
-        "items": [
-          {
-            "labelKa": "2009",
-            "labelEn": "2009",
-            "labelRu": "2009",
-            "titleKa": "დაარსება თბილისში",
-            "titleEn": "Founded in Tbilisi",
-            "titleRu": "Основание в Тбилиси",
-            "bodyKa": "დავით მჭედლიშვილი MANI DEVELOPMENT-ს ექვსი ადამიანითა და წყნეთში ერთი სახლით იწყებს.",
-            "bodyEn": "David Mchedlishvili starts MANI DEVELOPMENT with six people and a single house in Tskneti.",
-            "bodyRu": "Давид Мчедлишвили основывает MANI DEVELOPMENT: шесть человек и один дом в Цхнети."
-          },
-          {
-            "labelKa": "2012",
-            "labelEn": "2012",
-            "labelRu": "2012",
-            "titleKa": "პირველი მრავალბინიანი სახლი",
-            "titleEn": "First apartment building",
-            "titleRu": "Первый многоквартирный дом",
-            "bodyKa": "24-ბინიანი კორპუსი ვაკეში, ვადაზე სამი კვირით ადრე ჩაბარებული.",
-            "bodyEn": "A 24-unit block in Vake, delivered three weeks early.",
-            "bodyRu": "Дом на 24 квартиры в Ваке, сданный на три недели раньше срока."
-          },
-          {
-            "labelKa": "2015",
-            "labelEn": "2015",
-            "labelRu": "2015",
-            "titleKa": "საკუთარი საინჟინრო გუნდი",
-            "titleEn": "Engineering team in-house",
-            "titleRu": "Собственные инженеры",
-            "bodyKa": "კომპანიას კონსტრუქტორი ინჟინრები უერთდებიან და იწყება ჩვენი „დაპროექტება და მშენებლობის“ მომსახურება.",
-            "bodyEn": "Structural engineers join the company, beginning our design-and-build offer.",
-            "bodyRu": "В команду приходят инженеры-конструкторы, и мы начинаем предлагать проектирование и строительство «под ключ»."
-          },
-          {
-            "labelKa": "2018",
-            "labelEn": "2018",
-            "labelRu": "2018",
-            "titleKa": "ოფისი ბათუმში",
-            "titleEn": "Batumi office",
-            "titleRu": "Офис в Батуми",
-            "bodyKa": "იხსნება მეორე ოფისი შავი ზღვის სანაპიროზე მიმდინარე პროექტებისთვის.",
-            "bodyEn": "A second office opens to serve projects along the Black Sea coast.",
-            "bodyRu": "Открывается второй офис для проектов на черноморском побережье."
-          },
-          {
-            "labelKa": "2021",
-            "labelEn": "2021",
-            "labelRu": "2021",
-            "titleKa": "დეველოპერული მიმართულება",
-            "titleEn": "Development arm",
-            "titleRu": "Девелоперское направление",
-            "bodyKa": "MANI DEVELOPMENT მიწის მესაკუთრეებთან ერთად საკუთარი საცხოვრებელი პროექტების განვითარებას იწყებს.",
-            "bodyEn": "MANI DEVELOPMENT begins developing its own residential projects with landowners.",
-            "bodyRu": "MANI DEVELOPMENT начинает вместе с владельцами земли развивать собственные жилые проекты."
-          },
-          {
-            "labelKa": "2023",
-            "labelEn": "2023",
-            "labelRu": "2023",
-            "titleKa": "Saburtalo Exchange",
-            "titleEn": "Saburtalo Exchange",
-            "titleRu": "Saburtalo Exchange",
-            "bodyKa": "სრულდება ჩვენი დღემდე უდიდესი კომერციული შენობა.",
-            "bodyEn": "Our largest commercial building to date reaches completion.",
-            "bodyRu": "Завершено строительство нашего крупнейшего на сегодня коммерческого здания."
-          },
-          {
-            "labelKa": "2026",
-            "labelEn": "2026",
-            "labelRu": "2026",
-            "titleKa": "64 შენობა",
-            "titleEn": "64 buildings",
-            "titleRu": "64 здания",
-            "bodyKa": "ოთხი პროექტი მშენებლობის ეტაპზე, ორი — დაპროექტების ეტაპზე და 140-კაციანი გუნდი.",
-            "bodyEn": "Four projects on site, two in design, and a team of 140.",
-            "bodyRu": "Четыре объекта в строительстве, два в проектировании и команда из 140 человек."
-          }
-        ],
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "default",
-          "hidden": false,
-          "lines": "top"
-        }
-      },
-      {
-        "type": "team",
-        "eyebrowKa": "ხელმძღვანელობა",
-        "eyebrowEn": "Leadership",
-        "eyebrowRu": "Руководство",
-        "titleKa": "ადამიანები, რომლებიც თქვენს შენობაზე აგებენ პასუხს",
-        "titleEn": "The people accountable for your building",
-        "titleRu": "Люди, которые отвечают за ваше здание",
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "default",
-          "hidden": false,
-          "lines": "none"
-        }
+        ]
       }
     ],
     "media": {}

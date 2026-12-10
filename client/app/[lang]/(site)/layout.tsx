@@ -1,29 +1,45 @@
+import type { Viewport } from "next";
 import { CloudflareAnalytics } from "@/components/analytics/CloudflareAnalytics";
 import { TagManager } from "@/components/analytics/TagManager";
 import { ConsentBanner } from "@/components/consent/ConsentBanner";
 import { FloatingContact } from "@/components/layout/FloatingContact";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { RequestProvider } from "@/components/request/RequestDialog";
 import { getLocale } from "@/i18n/server";
-import { getNavigation, getSettings } from "@/lib/public-api";
+import { getNavigation, getServices, getSettings } from "@/lib/public-api";
+
+// The phone browser's bar matches the website's dark header (the admin keeps the root layout's colors).
+export const viewport: Viewport = { themeColor: "#1f1e1b" };
 
 export default async function SiteLayout({ children }: LayoutProps<"/[lang]">) {
   const locale = await getLocale();
   // Cached reads (lib/public-api.ts): the menus are in the first HTML; null falls back to built-in links.
-  const [menus, settings] = await Promise.all([getNavigation(locale), getSettings(locale)]);
+  const [menus, settings, services] = await Promise.all([
+    getNavigation(locale),
+    getSettings(locale),
+    getServices(locale),
+  ]);
   const analytics = settings.gtmContainerId !== "";
   return (
-    <>
-      <SiteHeader menus={menus} />
-      <main id="main" tabIndex={-1} className="outline-none">
-        {children}
-      </main>
-      <SiteFooter menus={menus} analytics={analytics} />
-      {/* Public pages only: the admin lives outside this layout. Both render nothing without a container ID. */}
-      <ConsentBanner enabled={analytics} />
-      <TagManager containerId={settings.gtmContainerId} />
-      <CloudflareAnalytics />
-      <FloatingContact />
-    </>
+    // The website's look (concrete and dark glass, globals.css › Website skin) applies to the
+    // public pages only; the admin lives outside this layout and keeps its own.
+    <div className="site-skin">
+      {/* The request form (the design's "Request" dialog), opened by any link to /#request. */}
+      <RequestProvider
+        services={services.map((s) => ({ slug: s.slug, title: s.title }))}
+      >
+        <SiteHeader menus={menus} />
+        <main id="main" tabIndex={-1} className="outline-none">
+          {children}
+        </main>
+        <SiteFooter menus={menus} analytics={analytics} />
+        {/* Public pages only: the admin lives outside this layout. Both render nothing without a container ID. */}
+        <ConsentBanner enabled={analytics} />
+        <TagManager containerId={settings.gtmContainerId} />
+        <CloudflareAnalytics />
+        <FloatingContact />
+      </RequestProvider>
+    </div>
   );
 }

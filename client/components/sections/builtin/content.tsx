@@ -78,7 +78,7 @@ export function FeatureSection({ block, night, ed }: { block: Of<"feature">; nig
   return (
     <div className={cx("shell grid gap-10 pb-[clamp(4rem,9vw,7rem)] lg:grid-cols-12")}>
       {photo && (
-        <div className={cx("relative aspect-[4/3] overflow-hidden lg:aspect-[4/5]", columns.photo)}>
+        <div className={cx("relative aspect-[4/3] overflow-hidden rounded-[12px] shadow-[0_8px_28px_rgb(0_0_0/0.28)] lg:aspect-[4/5]", columns.photo)}>
           <Img src={photo.src} alt={photo.alt} sizes="(min-width: 1024px) 40vw, 100vw" />
         </div>
       )}
@@ -155,43 +155,43 @@ function pointTexts(ed: TextEditing | undefined, item: Of<"points">["items"][num
   };
 }
 
-function PointItems({ block, night, ed }: { block: Of<"points">; night: boolean; ed?: TextEditing }) {
-  const muted = night ? "text-night-muted" : "text-muted";
-  const soft = night ? "text-night-muted" : "text-ink-soft";
+/** The points as dark glass cards; the colors come from the glass itself, on any band. */
+function PointItems({ block, ed }: { block: Of<"points">; night: boolean; ed?: TextEditing }) {
   const texts = block.items.map((item, i) => pointTexts(ed, item, i));
   switch (block.look) {
     case "tiles":
       return (
-        <ol className="grid gap-px overflow-hidden bg-line sm:grid-cols-2">
+        <ol className="grid gap-[1.125rem] sm:grid-cols-2">
           {texts.map((item, i) => (
-            <li key={i} className={cx(night ? "bg-night" : "bg-paper", "p-7")}>
+            <li key={i} className="glass p-7">
               <h3 className="t-h3 text-balance">{item.title}</h3>
-              <p className={cx("mt-2 text-[0.95rem] leading-relaxed", muted)}>{item.body}</p>
-              {item.hasExtra && <p className={cx("t-meta mt-3", muted)}>{item.extra}</p>}
+              <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-soft">{item.body}</p>
+              {item.hasExtra && <p className="t-meta mt-3 text-muted">{item.extra}</p>}
             </li>
           ))}
         </ol>
       );
     case "ruled":
       return (
-        <div className="grid gap-8 sm:grid-cols-2">
+        <div className="grid gap-[1.125rem] sm:grid-cols-2">
           {texts.map((item, i) => (
-            <div key={i} className="border-t border-gold pt-5">
+            // The design's about cards: a title, then the text after a gold bullet.
+            <div key={i} className="glass p-8">
               <h3 className="t-h3">{item.title}</h3>
-              <p className={cx("mt-2 leading-relaxed", soft)}>{item.body}</p>
-              {item.hasExtra && <p className={cx("t-meta mt-3", muted)}>{item.extra}</p>}
+              <p className="mt-3 leading-relaxed text-ink-soft before:text-[var(--gold-soft)] before:content-['•_']">{item.body}</p>
+              {item.hasExtra && <p className="t-meta mt-3 text-muted">{item.extra}</p>}
             </div>
           ))}
         </div>
       );
     case "cards":
       return (
-        <div className={cx("grid gap-px overflow-hidden border border-line bg-line", block.layout === "side" ? "sm:grid-cols-2" : "lg:grid-cols-3")}>
+        <div className={cx("grid gap-[1.125rem]", block.layout === "side" ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3")}>
           {texts.map((item, i) => (
-            <div key={i} className={cx("flex flex-col p-7 sm:p-9", night ? "bg-night" : "bg-paper")}>
+            <div key={i} className="glass flex flex-col p-7 sm:p-8">
               <h3 className="t-h3">{item.title}</h3>
-              <p className={cx("mt-3 leading-relaxed", soft)}>{item.body}</p>
-              {item.hasExtra && <p className={cx("t-meta mt-auto border-t border-line pt-4", muted)}>{item.extra}</p>}
+              <p className="mt-3 leading-relaxed text-ink-soft">{item.body}</p>
+              {item.hasExtra && <p className="t-meta mt-auto border-t border-line pt-4 text-muted">{item.extra}</p>}
             </div>
           ))}
         </div>
@@ -200,16 +200,20 @@ function PointItems({ block, night, ed }: { block: Of<"points">; night: boolean;
 }
 
 /** Figures in a row (About › Numbers). */
-export function StatsSection({ block, night, ed }: { block: Of<"stats">; night: boolean; ed?: TextEditing }): ReactNode {
-  const muted = night ? "text-night-muted" : "text-muted";
+export function StatsSection({ block, ed }: { block: Of<"stats">; night: boolean; ed?: TextEditing }): ReactNode {
   return (
-    <dl aria-label={block.label || undefined} className="shell grid grid-cols-2 gap-x-6 gap-y-10 py-[clamp(3rem,7vw,5rem)] lg:grid-cols-4">
+    <dl aria-label={block.label || undefined} className="shell grid max-w-[77.5rem] grid-cols-2 gap-[1.125rem] py-[clamp(2rem,5vw,3.5rem)] lg:grid-cols-4">
       {block.items.map((s, i) => (
-        <div key={i}>
-          <dt className={cx("t-eyebrow", muted)}>{edit(ed, `items.${i}.label`, s.label, { label: `Figure ${i + 1}: what it counts`, maxLength: 80 })}</dt>
-          <dd className="t-figure mt-3 text-[clamp(2.6rem,1.8rem+3vw,4.5rem)]">{edit(ed, `items.${i}.value`, s.value, { label: `Figure ${i + 1}: number`, maxLength: 20 })}</dd>
+        // The design's figure cards: one gold rule on the left, the figure, then what it counts.
+        <div key={i} className="glass p-6 sm:p-7">
+          <div className="flex flex-col border-l border-gold pl-4">
+            <dt className="order-2 mt-2 text-[0.85rem] text-[#cfcac0]">{edit(ed, `items.${i}.label`, s.label, { label: `Figure ${i + 1}: what it counts`, maxLength: 80 })}</dt>
+            <dd className="order-1 font-[Arial,var(--font-arimo),sans-serif] text-[clamp(1.75rem,1.3rem+1.8vw,3.25rem)] leading-[1.05] font-light text-[var(--gold-soft)] tabular-nums">
+              {edit(ed, `items.${i}.value`, s.value, { label: `Figure ${i + 1}: number`, maxLength: 20 })}
+            </dd>
+          </div>
           {(s.note || ed) && (
-            <dd className={cx("mt-2 text-[0.85rem] text-pretty", muted)}>{edit(ed, `items.${i}.note`, s.note, { label: `Figure ${i + 1} note`, placeholder: "Note (optional)", maxLength: 200 })}</dd>
+            <dd className="mt-4 text-[0.85rem] text-pretty text-muted">{edit(ed, `items.${i}.note`, s.note, { label: `Figure ${i + 1} note`, placeholder: "Note (optional)", maxLength: 200 })}</dd>
           )}
         </div>
       ))}
@@ -219,7 +223,6 @@ export function StatsSection({ block, night, ed }: { block: Of<"stats">; night: 
 
 /** Numbered steps (Services › How we work) or a dated timeline (About › Milestones). */
 export function StepsSection({ block, night, ed }: { block: Of<"steps">; night: boolean; ed?: TextEditing }): ReactNode {
-  const muted = night ? "text-night-muted" : "text-muted";
   const soft = night ? "text-night-muted" : "text-ink-soft";
   // As many columns as steps on wide screens (today: 7 milestones, 5 steps).
   const columns = { "--steps": String(block.items.length) } as CSSProperties;
@@ -254,12 +257,12 @@ export function StepsSection({ block, night, ed }: { block: Of<"steps">; night: 
       <div className="shell">
         <Eyebrow text={block.eyebrow} night={night} ed={ed} />
         <h2 className={cx("t-h2 max-w-[20ch]", (block.eyebrow || ed) && "mt-4")}>{title}</h2>
-        <ol style={columns} className="mt-12 grid gap-px overflow-hidden bg-line sm:grid-cols-2 xl:grid-cols-[repeat(var(--steps),minmax(0,1fr))]">
+        <ol style={columns} className="mt-10 grid gap-[1.125rem] sm:grid-cols-2 xl:grid-cols-[repeat(var(--steps),minmax(0,1fr))]">
           {block.items.map((item, i) => (
-            <li key={i} className={cx(night ? "bg-night" : "bg-paper", "p-6 lg:p-7")}>
-              <p className="t-figure text-[2rem]">{String(i + 1).padStart(2, "0")}</p>
+            <li key={i} className="glass p-6 lg:p-7">
+              <p className="font-[Arial,var(--font-arimo),sans-serif] text-[2rem] leading-none font-light text-[var(--gold-soft)] tabular-nums">{String(i + 1).padStart(2, "0")}</p>
               <h3 className="t-h3 mt-4">{stepTitle(item, i)}</h3>
-              {(item.body || ed) && <p className={cx("mt-2 text-[0.92rem] leading-relaxed", muted)}>{stepBody(item, i)}</p>}
+              {(item.body || ed) && <p className="mt-2 text-[0.92rem] leading-relaxed text-ink-soft">{stepBody(item, i)}</p>}
             </li>
           ))}
         </ol>
@@ -272,21 +275,21 @@ export function StepsSection({ block, night, ed }: { block: Of<"steps">; night: 
  * Questions that open on click (Services › FAQ). The rule above the list is part of this look.
  * While editing, every answer shows, and clicking a question doesn't close it.
  */
-export function FaqSection({ block, night, ed }: { block: Of<"faq">; night: boolean; ed?: TextEditing }): ReactNode {
+export function FaqSection({ block, ed }: { block: Of<"faq">; night: boolean; ed?: TextEditing }): ReactNode {
   return (
-    <div className="shell grid gap-10 border-t border-line py-[clamp(4rem,9vw,7rem)] lg:grid-cols-12">
+    <div className="shell sec-rule mt-[clamp(2rem,5vw,3.5rem)] grid max-w-[77.5rem] gap-8 pt-[1.125rem] pb-[clamp(3rem,7vw,5rem)] lg:grid-cols-12 lg:gap-10">
       <h2 className="t-h2 lg:col-span-4">{edit(ed, "title", block.title, { label: "Title", maxLength: 150 })}</h2>
-      <div className="border-t border-line lg:col-span-8">
+      <div className="glass px-6 py-2 sm:px-8 lg:col-span-8">
         {block.items.map((item, i) => (
-          <details key={i} className="group border-b border-line" open={ed ? true : undefined}>
+          <details key={i} className="group border-b border-line last:border-0" open={ed ? true : undefined}>
             <summary
               className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[1.05rem] font-medium [&::-webkit-details-marker]:hidden"
               onClick={ed ? (e) => e.preventDefault() : undefined}
             >
               {edit(ed, `items.${i}.q`, item.q, { label: `Question ${i + 1}`, maxLength: 200 })}
-              <Plus aria-hidden className="size-5 shrink-0 transition-transform duration-300 group-open:rotate-45" />
+              <Plus aria-hidden className="size-5 shrink-0 text-gold transition-transform duration-300 group-open:rotate-45" />
             </summary>
-            <p className={cx("max-w-2xl pb-6 leading-relaxed", night ? "text-night-muted" : "text-ink-soft")}>
+            <p className="max-w-2xl pb-6 leading-relaxed text-ink-soft">
               {edit(ed, `items.${i}.a`, item.a, { label: `Answer ${i + 1}`, maxLength: 2000, multiline: true })}
             </p>
           </details>

@@ -336,12 +336,13 @@ describe("Russian around the site", () => {
     const home = await prisma.page.findFirstOrThrow({ where: { systemKey: "home" } });
     const settings = (await pub("/api/public/settings?locale=ru")).body;
 
-    expect(nav.header.map((i: { label: string }) => i.label)).toEqual(["Услуги", "Проекты", "О компании"]);
-    expect(nav.footer.map((i: { label: string }) => i.label)).toEqual(["Главная", "Услуги", "Проекты", "О компании", "Контакты"]);
+    expect(nav.header.map((i: { label: string }) => i.label)).toEqual(["Услуги", "О нас"]);
+    expect(nav.footer.map((i: { label: string }) => i.label)).toEqual(["Главная", "Услуги", "Проекты", "О нас", "Контакты"]);
     expect(home.titleRu).toMatch(/[А-Яа-яЁё]/);
     expect(home.seoDescriptionRu).toMatch(/[А-Яа-яЁё]/);
     expect(await prisma.page.count({ where: { kind: "SYSTEM", titleRu: null } })).toBe(0);
-    expect(settings).toMatchObject({ tagline: "Строительство частных домов", hours: "Пн–Пт, 09:00–18:00" });
+    // The design lists no opening hours (migration 20261209150000_mockup_redesign_content).
+    expect(settings).toMatchObject({ tagline: "Строительство частных домов", hours: "", address: "Тбилиси, Грузия" });
   });
 
   it("finds a project by its Russian title in the admin search", async () => {

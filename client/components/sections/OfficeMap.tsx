@@ -49,7 +49,7 @@ export function OfficeMap() {
 
   return (
     <>
-      <figure className="overflow-hidden border border-line bg-paper-2">
+      <figure className="overflow-hidden rounded-[8px] border border-line bg-paper-2">
         <iframe
           src={embed}
           title={iframeTitle}

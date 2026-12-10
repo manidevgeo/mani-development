@@ -164,7 +164,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
     case "image":
       return (
         <figure>
-          <div className="relative overflow-hidden" style={{ aspectRatio: `${block.image.width} / ${block.image.height}` }}>
+          <div className="relative overflow-hidden rounded-[12px]" style={{ aspectRatio: `${block.image.width} / ${block.image.height}` }}>
             <Img src={block.image.src} alt={block.image.alt} sizes="(min-width: 768px) 48rem, 100vw" />
           </div>
           {block.caption && <figcaption className="mt-2 text-[0.85rem] text-muted">{block.caption}</figcaption>}
@@ -180,7 +180,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
     case "textImage":
       return (
         <div className="grid items-center gap-[clamp(1.5rem,4vw,4rem)] lg:grid-cols-12">
-          <div className={cx("relative aspect-[4/3] overflow-hidden lg:col-span-6", block.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
+          <div className={cx("relative aspect-[4/3] overflow-hidden rounded-[12px] lg:col-span-6", block.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
             <Img src={block.image.src} alt={block.image.alt} sizes="(min-width: 1024px) 48vw, 100vw" />
           </div>
           <div className={cx("lg:col-span-6", block.imageSide === "left" ? "lg:order-2 lg:pl-4" : "lg:order-1 lg:pr-4")}>
@@ -194,16 +194,31 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
       return (
         <>
           {block.title && <h2 className={cx("t-h2 max-w-[20ch]", blockAlign(align))}>{block.title}</h2>}
-          <ul className={cx("grid gap-x-[clamp(1rem,2.5vw,2.5rem)] gap-y-10 sm:grid-cols-2 lg:grid-cols-3", block.title && "mt-10")}>
+          {/* Two or four cards pair up (the design's About cards); otherwise rows of three. Cards
+              without a photo are the design's text panels: a bullet before their line. */}
+          <ul
+            className={cx(
+              "grid gap-[1.125rem] min-[701px]:grid-cols-2",
+              block.items.length % 2 === 0 && block.items.length <= 4 ? "" : "lg:grid-cols-3",
+              block.title && "mt-8",
+            )}
+          >
             {block.items.map((item, i) => (
-              <li key={i} className="border-t border-line pt-5">
+              <li key={i} className="glass overflow-hidden">
                 {item.image && (
-                  <div className="relative mb-5 aspect-[4/3] overflow-hidden">
+                  <div className="relative aspect-[4/3] overflow-hidden">
                     <Img src={item.image.src} alt={item.image.alt} sizes="(min-width: 1024px) 31vw, (min-width: 640px) 48vw, 100vw" />
                   </div>
                 )}
-                <h3 className="font-display text-[1.35rem] leading-snug">{item.title}</h3>
-                {item.text && <p className="mt-2 leading-relaxed text-ink-soft">{item.text}</p>}
+                <div className={item.image ? "p-6" : "p-8 max-[520px]:p-6"}>
+                  <h3 className="text-[1.25rem] leading-[1.15] font-bold">{item.title}</h3>
+                  {item.text && (
+                    <p className="mt-3 text-[1rem] leading-[1.55] text-[#e6e2d8]">
+                      {!item.image && <span aria-hidden className="text-[#d4ba84]">• </span>}
+                      {item.text}
+                    </p>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -239,7 +254,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
           loading="lazy"
           referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
-          className={cx("block w-full border-0 bg-paper-2", FRAME_HEIGHT[block.height])}
+          className={cx("block w-full rounded-[12px] border-0 bg-paper-2", FRAME_HEIGHT[block.height])}
         />
       );
 
@@ -278,7 +293,7 @@ const LIVE_LABEL: Record<LiveType, string> = {
 
 /** `bare`: inside a layout that has its own page margins. */
 function LivePlaceholder({ type, bare }: { type: LiveType; bare?: boolean }) {
-  return <p className={cx(!bare && "shell", "border border-dashed border-line-strong py-10 text-center text-[0.9rem] text-muted")}>{LIVE_LABEL[type]}</p>;
+  return <p className={cx(!bare && "shell", "rounded-[12px] border border-dashed border-line-strong py-10 text-center text-[0.9rem] text-muted")}>{LIVE_LABEL[type]}</p>;
 }
 
 const LINE_MARGIN: Record<Size3, string> = { small: "my-2", medium: "my-6", large: "my-12" };
@@ -297,7 +312,7 @@ export function ElementView({ element, align, night = false }: { element: Public
     case "image":
       return (
         <figure>
-          <div className="relative overflow-hidden" style={{ aspectRatio: `${element.image.width} / ${element.image.height}` }}>
+          <div className="relative overflow-hidden rounded-[12px]" style={{ aspectRatio: `${element.image.width} / ${element.image.height}` }}>
             <Img src={element.image.src} alt={element.image.alt} sizes="(min-width: 1024px) 31vw, (min-width: 768px) 48vw, 100vw" />
           </div>
           {element.caption && <figcaption className="mt-2 text-[0.85rem] text-muted">{element.caption}</figcaption>}

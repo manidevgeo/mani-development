@@ -28,7 +28,7 @@ export function ProjectCard({ project: p, sizes, aspect = "aspect-[4/3]", lead, 
   const year = p.status === "completed" ? fmt.year(p.completionDate) : fmt.estimatedYear(p.estimatedCompletion);
   const body = (
     <>
-      <div className={cx("relative overflow-hidden", aspect, fill && "lg:aspect-auto lg:min-h-[26rem] lg:flex-1")}>
+      <div className={cx("relative overflow-hidden", aspect, fill && "lg:aspect-auto lg:min-h-[24rem] lg:flex-1")}>
         <Img
           src={p.cover}
           alt={tp("card.imageAlt", { title: p.title, location: p.location })}
@@ -38,13 +38,13 @@ export function ProjectCard({ project: p, sizes, aspect = "aspect-[4/3]", lead, 
         <StatusBadge
           status={p.status}
           label={t(`status.${p.status}`)}
-          className="pointer-events-none absolute top-3 left-3 bg-card/90 backdrop-blur-sm sm:top-4 sm:left-4"
+          className="pointer-events-none absolute top-3 left-3 rounded-sm bg-card/90 sm:top-4 sm:left-4"
         />
       </div>
-      <div className="mt-5 border-t border-line pt-4">
+      <div className="flex-none px-5 pt-4 pb-5 sm:px-6">
         {/* The year sits on the title's baseline so a row of cards reads as a schedule. */}
         <div className="flex items-baseline justify-between gap-4">
-          <h3 className={cx(lead ? "t-h2" : "t-h3", "transition-colors group-hover:text-accent-fg")}>{p.title}</h3>
+          <h3 className={cx("t-h3", lead && "lg:text-[1.6rem]", "transition-colors group-hover:text-accent-fg")}>{p.title}</h3>
           <span className="t-meta shrink-0 text-muted">{year}</span>
         </div>
         <p className="t-meta mt-2 text-muted">
@@ -59,7 +59,8 @@ export function ProjectCard({ project: p, sizes, aspect = "aspect-[4/3]", lead, 
     </>
   );
 
-  const frame = cx("group", fill ? "block lg:flex lg:h-full lg:flex-col" : "block", className);
+  // A dark glass card (redesign 2026-12): the photo on top, clipped by the card's corners.
+  const frame = cx("glass glass-hover group overflow-hidden", fill ? "flex flex-col lg:h-full" : "flex flex-col", className);
   if (asPreview) return <div className={frame}>{body}</div>;
   return (
     <Link href={`/projects/${p.slug}`} className={frame}>

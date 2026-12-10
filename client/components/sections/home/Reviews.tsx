@@ -20,7 +20,7 @@ const SWIPE_PX = 40;
 const INTERVAL_MS = 6000;
 
 const controlClass =
-  "grid size-11 place-items-center border border-line-strong transition-colors hover:border-ink hover:bg-ink hover:text-paper";
+  "grid size-11 place-items-center rounded-full border border-gold/60 text-accent-fg transition-colors hover:border-gold hover:bg-gold hover:text-[#1c1a16]";
 
 /**
  * "4.8" in English, "4,8" in Georgian and Russian. Written by hand rather than with Intl, because
@@ -111,15 +111,15 @@ export function Reviews({ items, title: titleText }: { items: ReviewItem[]; titl
   };
 
   return (
-    <section className="border-t border-line py-[clamp(4rem,9vw,7rem)]" aria-labelledby="reviews-title">
-      <div className="shell grid gap-10 lg:grid-cols-12 lg:gap-x-10">
+    <section className="py-[clamp(3.5rem,6vw,4.5rem)]" aria-labelledby="reviews-title">
+      <div className="shell sec-rule grid max-w-[77.5rem] gap-10 pt-[1.125rem] lg:grid-cols-12 lg:gap-x-10">
         <div className="flex flex-col items-start lg:col-span-4">
           <h2 id="reviews-title" className="t-h2">
             {title}
           </h2>
           {count > 0 ? (
             <div className="mt-6 flex items-center gap-4">
-              <span className="font-display text-[3.25rem] leading-none tracking-[-0.03em] tabular-nums">{averageText}</span>
+              <span className="font-[Arial,var(--font-arimo),sans-serif] text-[3.25rem] leading-none font-light tracking-[-0.02em] tabular-nums">{averageText}</span>
               <span className="flex flex-col gap-1.5">
                 <Stars value={Math.round(average)} />
                 <span className="t-meta text-muted">{t("reviews.average")}</span>
@@ -138,7 +138,7 @@ export function Reviews({ items, title: titleText }: { items: ReviewItem[]; titl
             <div
               className={cx(
                 "-mx-2.5 touch-pan-y overflow-hidden",
-                cardHeight !== null && "h-[calc(var(--card-h)+3.5rem+2px)] sm:h-[calc(var(--card-h)+4.5rem+2px)]",
+                cardHeight !== null && "h-[calc(var(--card-h)+3.5rem+2px)] sm:h-[calc(var(--card-h)+4rem+2px)]",
                 !reduced && "transition-[height] duration-600 ease-(--ease-arch)",
               )}
               style={cardHeight !== null ? ({ "--card-h": `${cardHeight}px` } as CSSProperties) : undefined}
@@ -169,12 +169,12 @@ export function Reviews({ items, title: titleText }: { items: ReviewItem[]; titl
                     >
                       {/* Content box sizing: the measured height is the contents only, padding comes on top. */}
                       <figure
-                        className="box-content flex flex-col border border-line bg-card p-7 sm:p-9"
+                        className="glass box-content flex flex-col p-7 sm:p-8"
                         style={cardHeight !== null ? { minHeight: cardHeight } : undefined}
                       >
                         <div>
                           <div className="flex items-start justify-between gap-4">
-                            <Quote aria-hidden strokeWidth={0} className="size-8 -scale-x-100 fill-accent" />
+                            <Quote aria-hidden strokeWidth={0} className="size-7 -scale-x-100 fill-gold" />
                             <Stars value={r.rating} />
                           </div>
                           {/* Plain text as written: line breaks kept, long words wrap. */}
@@ -184,7 +184,7 @@ export function Reviews({ items, title: titleText }: { items: ReviewItem[]; titl
                         </div>
                         <figcaption className="mt-auto pt-7">
                           <div className="flex items-center gap-3.5 border-t border-line pt-5">
-                            <span aria-hidden className="grid size-11 shrink-0 place-items-center bg-paper-2 text-[0.9rem] font-medium text-ink-soft">
+                            <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-[linear-gradient(#d4ba84,#b5975b)] text-[0.85rem] font-semibold text-[#1c1a16]">
                               {initials(r.fullName)}
                             </span>
                             <span className="flex min-w-0 flex-col gap-0.5">
@@ -227,7 +227,7 @@ export function Reviews({ items, title: titleText }: { items: ReviewItem[]; titl
                   >
                     <div
                       key={`${index}-${running}`}
-                      className={cx("h-full origin-left bg-ink", running && "review-progress")}
+                      className={cx("h-full origin-left bg-gold", running && "review-progress")}
                       style={running ? { animationDuration: `${INTERVAL_MS}ms` } : undefined}
                     />
                   </div>

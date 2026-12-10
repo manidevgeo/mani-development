@@ -33,10 +33,10 @@ export function ContactChannels({ className, tone = "paper" }: { className?: str
             channel={channel}
             href={href}
             className={cx(
-              "inline-flex h-10 items-center gap-2 border px-3.5 text-[0.85rem] font-medium transition-colors",
+              "inline-flex h-10 items-center gap-2 rounded-sm border px-3.5 text-[0.85rem] font-medium transition-colors",
               tone === "night"
                 ? "border-line-strong text-night-ink hover:border-gold hover:bg-gold hover:text-night"
-                : "border-line-strong text-ink hover:border-ink hover:bg-ink hover:text-paper",
+                : "border-gold/60 text-ink hover:border-gold hover:bg-gold hover:text-[#1c1a16]",
             )}
           >
             <Icon aria-hidden strokeWidth={1.6} className="size-4" />

@@ -39,9 +39,9 @@
     "contact": "Contact",
     "explore": "Explore",
     "follow": "Follow",
-    "copyright": "© 2026 {{company}}.",
+    "copyright": "© 2026 {{company}}",
     "slogan": "Built to last",
-    "credit": "Designed and built by Goa Software Development",
+    "credit": "Designed and built by GOA Software Development",
     "about": "A design-and-build company in Tbilisi. One team plans, engineers and builds private houses, from the first footing to handover."
   },
   "category": {
@@ -90,5 +90,31 @@
   "video": {
     "play": "Play video",
     "notice": "Opens the {{provider}} player"
-  }
+  },
+  "request": {
+    "open": "Request a call",
+    "title": "Request",
+    "name": "Name",
+    "phone": "Phone number",
+    "service": "Service",
+    "send": "Send",
+    "sent": "Thank you! We will contact you shortly.",
+    "required": "Please enter your name and phone number.",
+    "invalidPhone": "Please check the phone number.",
+    "failed": "We couldn't send your request. Please try again or call us.",
+    "rateLimited": "Too many attempts. Please try again shortly.",
+    "spam": "The security check failed. Please try again.",
+    "closed": "We're not taking requests online right now. Please call us.",
+    "verify": "Please complete the security check.",
+    "sending": "Sending…"
+  },
+  "contacts": {
+    "title": "Contact us",
+    "reviews": "Client reviews",
+    "client": "Client",
+    "map": "Office location on the map",
+    "stars": "Rated 5 out of 5",
+    "review": "Review {{n}} of {{total}}"
+  },
+  "aboutCta": "One team, from idea to handover."
 }

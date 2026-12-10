@@ -12,7 +12,7 @@ import type { PublicSlide } from "@/lib/public-types";
 const INTERVAL_MS = 6500;
 
 const controlClass =
-  "grid size-11 place-items-center border border-line-strong transition-colors hover:border-ink hover:bg-ink hover:text-paper";
+  "grid size-11 place-items-center rounded-full border border-gold/70 text-accent-fg transition-colors hover:border-gold hover:bg-gold hover:text-[#1c1a16]";
 
 /**
  * Homepage slider (admin → Slider), without a library: a CSS scroll-snap track (swipe and
@@ -99,14 +99,14 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
       }}
       onKeyDown={onKeyDown}
     >
-      <div className="shell">
-        <h2 id="slider-title" className="t-eyebrow mb-6 flex items-center gap-4 text-muted">
+      <div className="shell max-w-[77.5rem]">
+        <h2 id="slider-title" className="t-eyebrow mb-5 flex items-center gap-4 text-ink-soft">
           <span aria-hidden className="h-px w-10 bg-gold" />
           {t("slider.title")}
         </h2>
         <ul
           ref={track}
-          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[12px] shadow-[0_8px_28px_rgb(0_0_0/0.28)]"
           aria-live={autoplay ? "off" : "polite"}
         >
           {slides.map((s, i) => (
@@ -162,7 +162,7 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
                       aria-current={i === index ? "true" : undefined}
                       className="grid size-7 place-items-center"
                     >
-                      <span className={cx("h-0.5 transition-all", i === index ? "w-6 bg-gold" : "w-2 bg-line-strong")} />
+                      <span className={cx("h-[0.4375rem] rounded-full transition-all", i === index ? "w-5 bg-gold" : "w-[0.4375rem] bg-ink/30")} />
                     </button>
                   </li>
                 ))}

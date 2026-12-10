@@ -53,7 +53,7 @@ export function ProjectDetail({ project: p, related }: { project: Project; relat
           </div>
         </div>
         <div className="shell mt-[clamp(2rem,5vw,3.5rem)]">
-          <div className="relative aspect-[4/3] overflow-hidden sm:aspect-[16/9] lg:aspect-[21/9]">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[12px] shadow-[0_8px_28px_rgb(0_0_0/0.28)] sm:aspect-[16/9] lg:aspect-[21/9]">
             <Img src={p.cover} alt={t("card.imageAlt", { title: p.title, location: p.location })} sizes="100vw" preload quality={80} />
           </div>
         </div>
@@ -71,7 +71,7 @@ export function ProjectDetail({ project: p, related }: { project: Project; relat
           </div>
         </div>
         <aside className="lg:col-span-4 lg:col-start-9">
-          <dl className="divide-y divide-line border-y border-line">
+          <dl className="glass divide-y divide-line px-5 py-1">
             {[...facts, ...p.specs.map((s) => [s.label, s.value] as [string, string])].map(([k, v], i) => (
               <div key={`${k}-${i}`} className="grid grid-cols-[minmax(7rem,40%)_1fr] gap-4 py-3.5">
                 <dt className="t-meta pt-0.5 text-muted">{k}</dt>
@@ -82,8 +82,8 @@ export function ProjectDetail({ project: p, related }: { project: Project; relat
         </aside>
       </section>
 
-      <section className="border-y border-line py-[clamp(3rem,7vw,5.5rem)]" aria-labelledby="timeline-title">
-        <div className="shell">
+      <section className="py-[clamp(2rem,5vw,3.5rem)]" aria-labelledby="timeline-title">
+        <div className="shell glass p-[clamp(1.5rem,4vw,2.5rem)]">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="t-eyebrow text-muted">{t("detail.stagesEyebrow")}</p>
@@ -106,10 +106,10 @@ export function ProjectDetail({ project: p, related }: { project: Project; relat
                 <li key={s} className="flex items-center gap-3 sm:flex-col sm:items-start">
                   <span
                     className={cx(
-                      "grid size-7 shrink-0 place-items-center border text-[0.7rem]",
-                      st === "done" && "border-ink bg-ink text-paper",
+                      "grid size-7 shrink-0 place-items-center rounded-full border text-[0.7rem]",
+                      st === "done" && "border-gold bg-gold text-[#1c1a16]",
                       // The darker clay keeps the small number at 4.5:1 on the stage band.
-                      st === "active" && "border-accent text-accent-hover",
+                      st === "active" && "border-gold text-[var(--gold-soft)]",
                       st === "upcoming" && "border-line-strong text-muted",
                     )}
                   >

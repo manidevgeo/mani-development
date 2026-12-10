@@ -35,6 +35,26 @@ const inquiryInput = z.object({
   turnstileToken: z.string().max(2048).optional(),
 });
 
+/**
+ * A callback request (the website's short "Request" form, redesign 2026-12): a name, a phone number
+ * and, optionally, the service it is about. No email, so the visitor gets no acknowledgement and
+ * the inquiry is stored with an empty email; the admin calls back.
+ */
+const callbackInput = z.object({
+  name: text(2, 100),
+  phone: z
+    .string()
+    .trim()
+    .max(40)
+    .refine((v) => /^[\d\s+()-]+$/.test(v) && v.replace(/\D/g, "").length >= 7, { message: "invalid_phone" }),
+  service: z.string().trim().max(120).default(""),
+  locale: z.enum(LOCALES).default("ka"),
+  turnstileToken: z.string().max(2048).optional(),
+});
+
+/** The subject a callback request is filed under when it names no service (the admin reads English). */
+export const CALLBACK_SUBJECT = "Callback request";
+
 /** The form-dependent parts of a message whose basics failed, read leniently (for the form's own checks). */
 const lenientInput = z.object({
   phone: inquiryInput.shape.phone.catch(null),
@@ -128,6 +148,45 @@ export function publicInquiryRoutes({
           // "We received your message" to the visitor, in the language they used on the site.
           ...(settings.autoReply ? [{ ...queued, recipient: input.email, template: INQUIRY_ACKNOWLEDGEMENT }] : []),
         ],
+      });
+    });
+    res.status(201).json({ received: true });
+  });
+
+  router.post("/callback", ...limiters, async (req, res) => {
+    const honeypot = (req.body as { website?: unknown } | undefined)?.website;
+    if (typeof honeypot === "string" && honeypot.trim() !== "") {
+      res.status(201).json({ received: true });
+      return;
+    }
+    // Paused with the contact form: one switch (Admin › Inquiries › Contact form) for every way in.
+    const { settings } = await loadContactForm(prisma);
+    if (!settings.accepting) {
+      throw new AppError(503, "FORM_CLOSED", "The contact form is not taking messages right now.");
+    }
+    const input = parse(callbackInput, req.body);
+    if (spamCheck && !(await spamCheck(input.turnstileToken, req.ip))) {
+      throw new AppError(403, "SPAM_CHECK_FAILED", "The spam check failed. Please try again.");
+    }
+
+    const now = clock.now();
+    await prisma.$transaction(async (tx) => {
+      const inquiry = await tx.inquiry.create({
+        data: { name: input.name, email: "", phone: input.phone, subject: input.service || CALLBACK_SUBJECT, message: "", createdAt: now },
+      });
+      await tx.notification.create({ data: { type: "NEW_INQUIRY", inquiryId: inquiry.id, createdAt: now } });
+      await recordActivity(tx, { kind: "inquiry", message: `New callback request from ${inquiry.name}`, at: now });
+      const recipients = settings.notifyEmails.length
+        ? settings.notifyEmails
+        : [(await tx.siteSettings.findUniqueOrThrow({ where: { id: 1 }, select: { email: true } })).email];
+      await tx.emailMessage.createMany({
+        data: recipients.map((recipient) => ({
+          locale: input.locale,
+          payload: { inquiryId: inquiry.id },
+          nextAttemptAt: now,
+          recipient,
+          template: INQUIRY_NOTIFICATION,
+        })),
       });
     });
     res.status(201).json({ received: true });

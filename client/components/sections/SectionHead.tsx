@@ -1,0 +1,49 @@
+import type { ReactNode } from "react";
+import { LocaleLink as Link } from "@/i18n/LocaleLink";
+import { cx } from "@/lib/format";
+
+/** A link label without a trailing arrow (the head draws its own). */
+const bare = (label: string) => label.replace(/\s*[→›»]\s*$/u, "");
+
+/**
+ * A section's opening (the design's `.head`): a 3px gold rule across the full width, and under it
+ * in one row the title, a short line and a "see all" link, spread apart; they wrap on narrow
+ * screens. `titleId`: for the section's aria-labelledby. `as`: the heading level (h2 by default).
+ */
+export function SectionHead({
+  titleId,
+  eyebrow,
+  title,
+  lead,
+  link,
+  as: H = "h2",
+  className,
+}: {
+  titleId?: string;
+  eyebrow?: ReactNode;
+  title: ReactNode;
+  lead?: ReactNode;
+  link?: { label: string; href: string } | null;
+  as?: "h2" | "h3";
+  className?: string;
+}) {
+  return (
+    <div className={cx("sec-rule mb-8 flex w-full flex-wrap items-center justify-between gap-6", className)}>
+      <div className="min-w-0">
+        {eyebrow && <p className="t-eyebrow mt-4 text-muted">{eyebrow}</p>}
+        <H id={titleId} className={cx("t-h2", eyebrow ? "mt-2" : "mt-[1.125rem]")}>
+          {title}
+        </H>
+      </div>
+      {lead && <p className="mt-[1.125rem] max-w-[21.25rem] text-ink-soft">{lead}</p>}
+      {link && (
+        <Link
+          href={link.href}
+          className="mt-[1.125rem] border-b border-gold pb-[3px] text-[0.8125rem] text-accent-fg transition-colors hover:border-current"
+        >
+          {bare(link.label)} <span aria-hidden>→</span>
+        </Link>
+      )}
+    </div>
+  );
+}

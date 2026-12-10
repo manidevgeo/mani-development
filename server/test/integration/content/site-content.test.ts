@@ -163,6 +163,8 @@ describe("team", () => {
 
 describe("testimonials", () => {
   it("creates testimonials linked to a project and counts published and drafts", async () => {
+    // Without the design's four reviews the migration adds, so the counts are this test's own.
+    await prisma.testimonial.deleteMany();
     const project = await api(app, "post", "/api/admin/projects", cookie, projectInput(imageId));
     const quote = "გუნდმა სახლი დროულად და ბიუჯეტში ააშენა, ყველაფერი გამჭვირვალე იყო.";
 
@@ -260,7 +262,8 @@ describe("homepage slides", () => {
 describe("menu items", () => {
   it("lists both menus with page and link items, adds an external link and reorders", async () => {
     const before = await api(app, "get", "/api/admin/navigation", cookie);
-    expect(before.body.header.map((i: { labelEn: string }) => i.labelEn)).toEqual(["Services", "Projects", "About"]);
+    // The design's two visible links first, then the earlier links, hidden.
+    expect(before.body.header.map((i: { labelEn: string }) => i.labelEn)).toEqual(["Services", "About", "Services", "Projects"]);
 
     const link = await api(app, "post", "/api/admin/navigation", cookie, {
       location: "header", labelKa: "ინსტაგრამი", labelEn: "Instagram", url: "https://instagram.com/mani", newTab: true, visible: true,
@@ -317,7 +320,7 @@ describe("site settings", () => {
   it("returns the settings the migration created", async () => {
     const res = await api(app, "get", "/api/admin/settings", cookie);
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ companyName: "MANI DEVELOPMENT", email: "info@manidevelopment.ge", whatsappNumber: "" });
+    expect(res.body).toMatchObject({ companyName: "MANI DEVELOPMENT", email: "info@manidevelopment.ge", phone: "+995 568 200 900", whatsappNumber: "995568200900" });
   });
 
   it("saves settings and shows them publicly in one language", async () => {

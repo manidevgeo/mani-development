@@ -47,18 +47,18 @@ describe("runSeed", () => {
       projects: 12,
       services: 7,
       team: 8,
-      testimonials: 5,
+      testimonials: 9, // the design's four reviews from the migration + five samples
       inquiries: 10,
       notes: 4,
       notifications: 2,
       activity: 7,
       slides: 3,
       pages: 6, // five built-in pages from the migration + one sample page
-      navigation: 8, // the migration's menu, untouched
+      navigation: 9, // the migrations' menus (the design's Services link included), untouched
     });
     expect(first.specs).toBeGreaterThan(0);
     expect(first.gallery).toBeGreaterThan(0);
-    expect(first.blocks).toBe(3 + 10 + 7 + 2); // the sample page + About (6), Services (4), Home (7), Projects (1) and Contact (1) from the migrations
+    expect(first.blocks).toBe(3 + 6); // the sample page + About (1), Services (1), Home (2), Projects (1) and Contact (1) from the migrations
   });
 
   it("can run again without errors or duplicates", async () => {

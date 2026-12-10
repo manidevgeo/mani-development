@@ -495,42 +495,10 @@ dialog.drawer[open] {
   }
 }
 
-/* Site header: always fixed at the top; only its background fades in once the page scrolls. */
-.site-header {
-  transition:
-    background-color 0.25s ease,
-    border-color 0.25s ease,
-    color 0.25s ease;
-}
-
-/* Over a photographic hero (Home), until the page scrolls, the header is transparent with white
-   content. The neutral set flips, as in surface-night, so every control in the bar follows: links
-   and icons turn white, the primary button turns white with black text. The hero marks <html> with
-   data-photo-header only while it is on screen (components/sections/home/Hero.tsx). */
-html[data-photo-header] .site-header:not([data-scrolled]) {
-  --ink: #ffffff;
-  --ink-soft: rgb(255 255 255 / 0.88);
-  --paper: var(--brand-black);
-  --paper-2: rgb(255 255 255 / 0.14);
-  --line: rgb(255 255 255 / 0.24);
-  --line-strong: rgb(255 255 255 / 0.45);
-  color: #ffffff;
-}
-/* The matching logo file: white over the photo, the theme's own color everywhere else. */
-.site-header .logo-on-photo {
-  display: none;
-}
-html[data-photo-header] .site-header:not([data-scrolled]) .logo-on-photo {
-  display: inline-flex;
-}
-html[data-photo-header] .site-header:not([data-scrolled]) .logo-on-page {
-  display: none;
-}
-
 /* Hero photographs: a slow crossfade, no movement. Reduced motion makes it instant (above). */
 .hero-slide {
   opacity: 0;
-  transition: opacity 1.6s ease-in-out;
+  transition: opacity 1.2s ease-in-out;
 }
 .hero-slide[data-active] {
   opacity: 1;
@@ -543,8 +511,242 @@ html[data-photo-header] .site-header:not([data-scrolled]) .logo-on-page {
   top: var(--header-h);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .site-header {
-    transition: none;
+/* ═════════════ Website skin: concrete and dark glass (redesign, 2026-12-09) ═════════════
+   Public pages only: app/[lang]/(site)/layout.tsx wraps them in .site-skin, so the admin keeps the
+   tokens above. The page sits on a concrete texture; headings and running text are near-black on it.
+   Content panels are dark translucent "glass" with a gold hairline and 12px corners, and inside them
+   the neutral set flips to light-on-dark (like surface-night), so any component placed in a panel
+   just works. Actions are gold (a gradient, black text, 3px corners). Gold is never small text on
+   the concrete (1.1:1): there the accent text is a deep bronze, and gold stays lines and fills. */
+.site-skin {
+  --concrete: #bdb8ad;
+  --paper: var(--concrete);
+  --paper-2: rgb(255 255 255 / 0.22);
+  --card: #f4f2ec;
+  --ink: #12110f;
+  --ink-soft: #2f2d29; /* 6.8:1 on the concrete */
+  --muted: #45413a; /* 5:1 on the concrete */
+  --line: rgb(18 17 15 / 0.16);
+  --line-strong: rgb(18 17 15 / 0.34);
+  --accent-fg: #3a2d10; /* the design's bronze link text on concrete, ≥7:1 */
+  --accent-hover: var(--brand-black);
+  --focus: #6b5222; /* ≥3:1 on the concrete */
+  --gold-soft: #d4ba84;
+  --gold-light: #e3cfa0;
+  --glass-bg: rgb(25 24 22 / 0.76);
+  --glass-line: rgb(181 151 91 / 0.3);
+  /* Full-width dark bands (an admin section set to "night"): the glass tone, edge to edge. */
+  --band: rgb(20 19 15 / 0.86);
+  --band-2: rgb(255 255 255 / 0.05);
+  --band-card: #26241f;
+  --shadow: 0 8px 28px rgb(0 0 0 / 0.28);
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  /* The design's header is 68px. */
+  --header-h: 4.25rem;
+  /* The design sets every heading in its running face: Arial, with Noto Sans Georgian for Georgian
+     (AR Archy stays the admin's and the brand book's heading face, outside the website). */
+  --stack-display: var(--stack-sans);
+  --font-display: var(--stack-sans);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+/* The concrete texture, fixed behind every page. A pseudo-element (not background-attachment:
+   fixed, which repaints on every scroll and is ignored by iOS). Light, compressed and loaded by CSS
+   only, so it never competes with the hero photo. */
+.site-skin::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* A wash in the concrete's own tone calms the darkest grain, so text set on the page stays
+     legible over any part of the texture. */
+  background:
+    linear-gradient(rgb(189 184 173 / 0.42), rgb(189 184 173 / 0.42)),
+    url("/images/concrete.webp") center / cover no-repeat,
+    var(--concrete);
+}
+/* The browser canvas (overscroll, short pages) in the concrete's own tone. The body must stay
+   transparent: once <html> has a background, the body's own would paint over the texture. */
+html:has(.site-skin) {
+  background-color: #bdb8ad;
+}
+body:has(.site-skin) {
+  background: transparent;
+}
+
+/* Dark contexts: glass panels (anywhere, so the admin's card previews match the website), and inside
+   the skin, dark bands and dialogs. The neutral set flips so text, lines, fields and status colors
+   read on the dark tone. */
+.glass,
+.site-skin :is(.surface-night, .on-dark, dialog.modal) {
+  --paper: #1b1a17;
+  --paper-2: rgb(255 255 255 / 0.07);
+  --card: #26241f;
+  --ink: #ffffff;
+  --ink-soft: #e6e2d8;
+  --muted: #bdb8ad; /* ≥8:1 on the glass */
+  --line: rgb(181 151 91 / 0.22);
+  --line-strong: rgb(181 151 91 / 0.45);
+  --accent-fg: #d4ba84;
+  --accent-hover: #ffffff;
+  --focus: #d4ba84;
+  --night-muted: #bdb8ad;
+  --ok: #7fb592;
+  --ok-soft: #1f3327;
+  --warn: #d9a54c;
+  --warn-soft: #372b14;
+  --danger: #ff8a6b;
+  --danger-soft: #3d1f1a;
+  --info: #8db3d8;
+  --info-soft: #1c2a38;
+  color-scheme: dark;
+}
+
+/* A dark glass panel: the design's cards, about panels, reviews and footer blocks. */
+@utility glass {
+  background-color: var(--glass-bg, rgb(25 24 22 / 0.76));
+  border: 1px solid var(--glass-line, rgb(181 151 91 / 0.3));
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.28);
+  color: #ffffff;
+  /* The frosted blur only where it is cheap: large screens with a mouse. Over a static texture it
+     only softens the grain, so phones get the same tone without the per-frame cost. */
+  @media (min-width: 64rem) and (hover: hover) {
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
+/* A glass card that lifts on hover (links). */
+@utility glass-hover {
+  transition:
+    transform 0.25s var(--ease-arch),
+    box-shadow 0.25s var(--ease-arch),
+    border-color 0.25s ease;
+  &:hover {
+    transform: translateY(-3px);
+    border-color: rgb(181 151 91 / 0.6);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.34);
+  }
+}
+
+/* Section opening: a gold rule across the full width, with the heading under it. */
+@utility sec-rule {
+  border-top: 3px solid var(--brand-gold);
+}
+
+/* The hero's title: gold gradient letters. */
+@utility text-gold-gradient {
+  background: linear-gradient(90deg, #e8d6a6, #b5975b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* The design's page width: 1240px including 5vw gutters on each side, so every section lines up
+   with the header's content. */
+.site-skin .shell {
+  width: calc(min(100%, 77.5rem) - 10vw);
+}
+
+/* The design's headings: bold, plain tracking. Page titles up to 52px, section titles up to 40px. */
+.site-skin :is(.t-display, .t-h1, .t-h2, .t-h3),
+.site-skin :is(.t-display, .t-h1, .t-h2, .t-h3):lang(ka) {
+  font-weight: 700;
+  letter-spacing: normal;
+  line-height: 1.15;
+}
+.site-skin .t-h1,
+.site-skin .t-h1:lang(ka) {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+}
+.site-skin .t-h2,
+.site-skin .t-h2:lang(ka) {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+.site-skin .t-h3,
+.site-skin .t-h3:lang(ka) {
+  font-size: clamp(1.05rem, 1rem + 0.3vw, 1.25rem);
+}
+/* Buttons (components/ui/Button.tsx marks each with btn-<variant>). Unlayered, so on the website
+   these win over the admin's utility colors; the admin itself keeps its own buttons. */
+.site-skin .btn {
+  border-radius: 3px;
+  font-weight: 600;
+}
+/* Phones: a long label (Georgian runs long) wraps inside its button instead of widening the page. */
+@media (max-width: 40rem) {
+  .site-skin .btn {
+    max-width: 100%;
+    height: auto;
+    min-height: 2.75rem;
+    padding-block: 0.6rem;
+    white-space: normal;
+    text-align: center;
+  }
+}
+.site-skin :is(.btn-primary, .btn-accent, .btn-light) {
+  background: linear-gradient(#d4ba84, #b5975b);
+  color: #1c1a16;
+  border: 0;
+  transition:
+    filter 0.25s ease,
+    transform 0.2s ease;
+}
+.site-skin :is(.btn-primary, .btn-accent, .btn-light):hover {
+  background: linear-gradient(#d4ba84, #b5975b);
+  color: #1c1a16;
+  filter: brightness(1.08);
+}
+.site-skin :is(.btn-outline, .btn-onPhoto) {
+  border: 1px solid var(--brand-gold);
+  background: transparent;
+  color: var(--accent-fg);
+}
+.site-skin .btn-onPhoto {
+  color: var(--gold-light);
+}
+.site-skin :is(.btn-outline, .btn-onPhoto):hover {
+  border-color: var(--brand-gold);
+  background: linear-gradient(#d4ba84, #b5975b);
+  color: #1c1a16;
+}
+
+/* Text fields: 6px corners (checkboxes and radios keep their own shape). */
+.site-skin :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+  border-radius: 6px;
+}
+
+/* Dialogs on the website: dark, with a gold hairline. The panel is the dialog's first box. */
+.site-skin dialog.modal > div {
+  border-color: rgb(181 151 91 / 0.4);
+  border-radius: 12px;
+  background-color: #1b1a17;
+  color: #ffffff;
+}
+.site-skin dialog::backdrop {
+  background: rgb(0 0 0 / 0.66);
+}
+
+/* Floating contact buttons: round, gold, white icons. */
+@utility fab {
+  display: grid;
+  place-items: center;
+  width: 2.875rem;
+  height: 2.875rem;
+  border-radius: 9999px;
+  background: linear-gradient(#d9c18c, #b5975b);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.32);
+  transition: transform 0.2s ease;
+  &:hover {
+    transform: scale(1.07);
   }
 }

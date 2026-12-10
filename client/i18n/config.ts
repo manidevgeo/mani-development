@@ -18,7 +18,7 @@ export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 /** Native names are shown in the switcher; `short` is the compact label. */
 export const LOCALE_LABELS: Record<Locale, { native: string; short: string; htmlLang: string; ogLocale: string }> = {
   en: { native: "English", short: "EN", htmlLang: "en", ogLocale: "en_GB" },
-  ka: { native: "ქართული", short: "ქა", htmlLang: "ka", ogLocale: "ka_GE" },
+  ka: { native: "ქართული", short: "KA", htmlLang: "ka", ogLocale: "ka_GE" },
   ru: { native: "Русский", short: "RU", htmlLang: "ru", ogLocale: "ru_RU" },
 };
 
