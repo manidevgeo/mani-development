@@ -64,7 +64,8 @@ export const PAGE_ORIGINALS: Readonly<Record<SystemPageKey, Snapshot>> = {
         "primaryLabelEn": "Request a call",
         "primaryLabelRu": "Оставьте заявку",
         "primaryHref": "/#request",
-        "facts": []
+        "facts": [],
+        "mediaIds": []
       },
       {
         "style": {

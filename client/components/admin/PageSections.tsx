@@ -53,6 +53,7 @@ import { BiRichField } from "@/components/admin/RichTextEditor";
 import type { AdminBlock, AdminElement, ApiImage, BlockInput, ButtonLook, DividerVariant, ElementInput, FeatureLook, PointsLayout, PointsLook, RichTextDoc, Size3, StepsMarker } from "@/lib/api";
 import { builtInImage } from "@/lib/builtin-images";
 import { extractIframeSrc, parseVideoUrl } from "@/lib/embeds";
+import { REQUEST_HREF } from "@/lib/request";
 import { isEmptyDoc, isSafeHref } from "@/lib/richtext";
 import { DEFAULT_SECTION_STYLE, cleanSectionStyle, type SectionStyle } from "@/lib/style";
 
@@ -176,6 +177,8 @@ type SectionBody =
       primaryHref: string;
       secondaryHref: string;
       facts: HeroFact[];
+      /** The photos behind the opening, in order (0–6); none = the website's built-in photos. */
+      images: ApiImage[];
     } & Three<"title" | "lead" | "primaryLabel" | "secondaryLabel", string>)
   | ({
       key: string;
@@ -222,19 +225,19 @@ export const SECTION_TYPES: { type: SectionType; preset?: SectionPreset; group: 
   { type: "embed", group: "Media", label: "Map", description: "A Google map (paste the map's embed code or address).", icon: MapPin },
   { type: "columns", preset: "free", group: "Layout", label: "Free section", description: "Stack any mix of headings, text, photos, buttons and lists, and drag each piece into place.", icon: LayoutTemplate },
   { type: "textImage", group: "Layout", label: "Text and image", description: "Text on one side, a photo on the other.", icon: Columns2 },
-  { type: "cards", group: "Layout", label: "Cards", description: "1–12 small cards, each with a title, short text and an optional photo.", icon: LayoutGrid },
+  { type: "cards", group: "Layout", label: "Cards", description: "1–12 dark glass cards, each with a title, short text and an optional photo.", icon: LayoutGrid },
   { type: "columns", group: "Layout", label: "Columns", description: "2 or 3 columns side by side, each with headings, text, photos, buttons or lists.", icon: Columns3 },
   { type: "feature", group: "Content", label: "Story with photo", description: "A title, longer text and an optional quote, next to a large photo.", icon: BookOpenText },
-  { type: "points", group: "Content", label: "Points", description: "A heading with 1–12 short points, e.g. your values or what you offer.", icon: ListChecks },
-  { type: "stats", group: "Content", label: "Figures", description: "1–8 key numbers in a row, e.g. “15 years” or “120 homes”.", icon: ChartNoAxesColumn },
-  { type: "steps", group: "Content", label: "Steps or timeline", description: "1–12 steps in order, numbered or with your own labels like years.", icon: Milestone },
-  { type: "faq", group: "Content", label: "Questions and answers", description: "Common questions; visitors open each one to read the answer.", icon: MessageCircleQuestion },
-  { type: "team", group: "Live", label: "Team", description: "The people from Team in the admin panel, always up to date.", icon: UsersRound },
-  { type: "servicesList", group: "Live", label: "Services list", description: "The services from Services in the admin panel, always up to date.", icon: BriefcaseBusiness },
-  { type: "slider", group: "Live", label: "Slides", description: "The slides from Homepage slider in the admin panel, shown one after another.", icon: GalleryHorizontal },
-  { type: "servicesOverview", group: "Live", label: "Services overview", description: "A photo and a title beside the services from Services in the admin panel.", icon: LayoutPanelLeft },
+  { type: "points", group: "Content", label: "Points", description: "A heading with 1–12 short points in dark glass cards, e.g. your values.", icon: ListChecks },
+  { type: "stats", group: "Content", label: "Figures", description: "1–8 key numbers in glass cards with gold figures, e.g. “15 years”.", icon: ChartNoAxesColumn },
+  { type: "steps", group: "Content", label: "Steps or timeline", description: "1–12 steps in glass cards, numbered or with your own labels like years.", icon: Milestone },
+  { type: "faq", group: "Content", label: "Questions and answers", description: "Common questions in a glass panel; visitors open each one to read the answer.", icon: MessageCircleQuestion },
+  { type: "team", group: "Live", label: "Team", description: "The people from Team in the admin panel, as glass cards with their photos.", icon: UsersRound },
+  { type: "servicesList", group: "Live", label: "Services list", description: "Every service from Services in the admin panel, with its description and list.", icon: BriefcaseBusiness },
+  { type: "slider", group: "Live", label: "Slides", description: "The slides from Slides in the admin panel, shown one after another.", icon: GalleryHorizontal },
+  { type: "servicesOverview", group: "Live", label: "Services overview", description: "A title and the services from Services as glass cards that open their details.", icon: LayoutPanelLeft },
   { type: "featuredProjects", group: "Live", label: "Featured projects", description: "The projects marked as featured in Projects, always up to date.", icon: Building2 },
-  { type: "testimonials", group: "Live", label: "Testimonials", description: "The testimonials from the admin panel, shown one at a time.", icon: MessageSquareQuote },
+  { type: "testimonials", group: "Live", label: "Testimonials", description: "The quotes from Testimonials, one at a time in a glass panel.", icon: MessageSquareQuote },
   { type: "reviews", group: "Live", label: "Visitor reviews", description: "The visitor reviews you approve, with a form to write one.", icon: Star },
   { type: "projectsExplorer", group: "Live", label: "Project list", description: "The published projects from Projects, with category filters and search.", icon: LayoutList },
   { type: "contact", group: "Live", label: "Contact details and form", description: "The contact details, map and channels from Settings, beside the message form.", icon: Mail },
@@ -327,6 +330,9 @@ const blankStep = (): StepItem => ({ key: newKey("step"), labelKa: "", labelEn: 
 const blankFaq = (): FaqItem => ({ key: newKey("faq"), qKa: "", qEn: "", qRu: "", aKa: "", aEn: "", aRu: "" });
 const blankTeaserPoint = (): TeaserPoint => ({ key: newKey("tp"), titleKa: "", titleEn: "", titleRu: "", bodyKa: "", bodyEn: "", bodyRu: "" });
 const blankTeaserStat = (): TeaserStat => ({ key: newKey("ts"), valueKa: "", valueEn: "", valueRu: "", labelKa: "", labelEn: "", labelRu: "" });
+/** How many photos the home page opening can crossfade (the server allows the same). */
+export const HERO_PHOTOS_MAX = 6;
+
 const blankFact = (): HeroFact => ({ key: newKey("fact"), labelKa: "", labelEn: "", labelRu: "", valueKa: "", valueEn: "", valueRu: "" });
 const blank3 = <K extends string>(name: K) => ({ [`${name}Ka`]: "", [`${name}En`]: "", [`${name}Ru`]: "" }) as Record<`${K}Ka` | `${K}En` | `${K}Ru`, string>;
 
@@ -408,7 +414,7 @@ function newBody(type: SectionType): SectionBody {
     case "servicesList":
       return { key, type };
     case "hero":
-      return { key, type, ...blank3("title"), ...blank3("lead"), ...blank3("primaryLabel"), primaryHref: "", ...blank3("secondaryLabel"), secondaryHref: "", facts: [] };
+      return { key, type, ...blank3("title"), ...blank3("lead"), ...blank3("primaryLabel"), primaryHref: "", ...blank3("secondaryLabel"), secondaryHref: "", facts: [], images: [] };
     case "servicesOverview":
       return { key, type, image: null, imageKey: null, ...blank3("imageAlt"), ...blank3("eyebrow"), ...blank3("title"), ...blank3("lead"), ...blank3("linkLabel") };
     case "slider":
@@ -568,6 +574,7 @@ function bodyFromBlock(b: AdminBlock | AdminElement): SectionBody {
         ...load3("secondaryLabel", b),
         secondaryHref: s(b.secondaryHref),
         facts: (b.facts ?? []).map((i) => ({ key: newKey("fact"), ...load3("label", i), ...load3("value", i) })),
+        images: b.images ?? [],
       };
     case "servicesOverview":
       return {
@@ -736,6 +743,7 @@ function bodyInput(b: SectionBody): BlockInput {
         ...opt3("secondaryLabel", b),
         secondaryHref: orNull(b.secondaryHref),
         facts: b.facts.map((i) => ({ ...req3("label", i), ...req3("value", i) })),
+        mediaIds: b.images.map((i) => i.id),
       };
     case "servicesOverview":
       return {
@@ -915,6 +923,7 @@ function validateBody(b: SectionBody, prefix: string, e: Record<string, string>)
       const secondary = checkLabelledLink(b.secondaryLabelKa, b.secondaryLabelEn, b.secondaryLabelRu, b.secondaryHref, "second button");
       if (secondary) e[k("secondaryHref")] = secondary;
       if (b.facts.length > 4) e[k("facts")] = "At most 4 facts.";
+      if (b.images.length > HERO_PHOTOS_MAX) e[k("mediaIds")] = `At most ${HERO_PHOTOS_MAX} photos.`;
       b.facts.forEach((item, j) => {
         if (!item.labelKa.trim()) e[k(`facts.${j}.labelKa`)] = `Fact ${j + 1}: Georgian label is required.`;
         if (!item.valueKa.trim()) e[k(`facts.${j}.valueKa`)] = `Fact ${j + 1}: Georgian value is required.`;
@@ -950,7 +959,7 @@ function findImageElement(section: Section, elementKey: string | undefined): Ima
 
 /** The photos the picker starts with for a target. */
 export function pickerInitial(section: Section, target: PickTarget): ApiImage[] {
-  if (target.kind === "gallery") return section.type === "gallery" ? section.images : [];
+  if (target.kind === "gallery") return section.type === "gallery" || section.type === "hero" ? section.images : [];
   if (target.kind === "card") {
     const card = section.type === "cards" ? section.items.find((c) => c.key === target.cardKey) : undefined;
     return card?.image ? [card.image] : [];
@@ -1028,6 +1037,47 @@ function PhotoSlot({
         </div>
       </div>
       {!image && builtIn && <p className="mt-1.5 text-[0.8rem] text-muted">Built-in photo: {builtIn.key}</p>}
+      {error && <FieldError>{error}</FieldError>}
+    </div>
+  );
+}
+
+/**
+ * An ordered row of photos (a gallery, the home page opening): choose or upload, move each one
+ * earlier or later, remove it. `empty`: what the row says when there are none.
+ */
+function PhotoList({ label, hint, images, onPick, onChange, error, empty = "No photos yet." }: { label: string; hint?: string; images: ApiImage[]; onPick: () => void; onChange: (images: ApiImage[]) => void; error?: string; empty?: string }) {
+  return (
+    <div className="sm:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[0.82rem] font-medium text-ink-soft">{label}</p>
+        <Button type="button" variant="outline" size="sm" onClick={onPick}>
+          <Plus aria-hidden className="size-4" /> Select or upload photos
+        </Button>
+      </div>
+      {hint && <p className="mt-0.5 text-[0.8rem] text-muted">{hint}</p>}
+      {images.length === 0 ? (
+        <p className="mt-2 border border-dashed border-line-strong px-4 py-6 text-center text-[0.85rem] text-muted">{empty}</p>
+      ) : (
+        <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {images.map((img, i) => (
+            <li key={img.id} className="relative aspect-square overflow-hidden">
+              <Img src={img.src} alt={`Photo ${i + 1}`} sizes="120px" />
+              <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-black/60 to-transparent p-1 text-white">
+                <button type="button" aria-label={`Move photo ${i + 1} earlier`} disabled={i === 0} onClick={() => onChange(move(images, i, -1))} className="grid size-7 place-items-center rounded disabled:opacity-30">
+                  <ArrowUp aria-hidden className="size-3.5 -rotate-90" />
+                </button>
+                <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange(images.filter((_, j) => j !== i))} className="grid size-7 place-items-center rounded">
+                  <X aria-hidden className="size-3.5" />
+                </button>
+                <button type="button" aria-label={`Move photo ${i + 1} later`} disabled={i === images.length - 1} onClick={() => onChange(move(images, i, 1))} className="grid size-7 place-items-center rounded disabled:opacity-30">
+                  <ArrowDown aria-hidden className="size-3.5 -rotate-90" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
       {error && <FieldError>{error}</FieldError>}
     </div>
   );
@@ -1168,37 +1218,13 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
     case "gallery": {
       const b = section;
       return (
-        <div className="sm:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[0.82rem] font-medium text-ink-soft">Photos · {b.images.length} (2–30)</p>
-            <Button type="button" variant="outline" size="sm" onClick={() => pick({ key: b.key, kind: "gallery" })}>
-              <Plus aria-hidden className="size-4" /> Select or upload photos
-            </Button>
-          </div>
-          {b.images.length === 0 ? (
-            <p className="mt-2 border border-dashed border-line-strong px-4 py-6 text-center text-[0.85rem] text-muted">No photos yet.</p>
-          ) : (
-            <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
-              {b.images.map((img, i) => (
-                <li key={img.id} className="relative aspect-square overflow-hidden">
-                  <Img src={img.src} alt={`Photo ${i + 1}`} sizes="120px" />
-                  <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-black/60 to-transparent p-1 text-white">
-                    <button type="button" aria-label={`Move photo ${i + 1} earlier`} disabled={i === 0} onClick={() => update({ images: move(b.images, i, -1) })} className="grid size-7 place-items-center rounded disabled:opacity-30">
-                      <ArrowUp aria-hidden className="size-3.5 -rotate-90" />
-                    </button>
-                    <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => update({ images: b.images.filter((_, j) => j !== i) })} className="grid size-7 place-items-center rounded">
-                      <X aria-hidden className="size-3.5" />
-                    </button>
-                    <button type="button" aria-label={`Move photo ${i + 1} later`} disabled={i === b.images.length - 1} onClick={() => update({ images: move(b.images, i, 1) })} className="grid size-7 place-items-center rounded disabled:opacity-30">
-                      <ArrowDown aria-hidden className="size-3.5 -rotate-90" />
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          {errorFor("mediaIds") && <FieldError>{errorFor("mediaIds")}</FieldError>}
-        </div>
+        <PhotoList
+          label={`Photos · ${b.images.length} (2–30)`}
+          images={b.images}
+          onPick={() => pick({ key: b.key, kind: "gallery" })}
+          onChange={(images) => update({ images })}
+          error={errorFor("mediaIds")}
+        />
       );
     }
     case "textImage": {
@@ -1419,7 +1445,7 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
             {(a) => (
               <Select {...a} value={b.look} onChange={(e) => update({ look: e.target.value as FeatureLook })}>
                 <option value="story">Story (photo beside text)</option>
-                <option value="teaser">Teaser with points and figures</option>
+                <option value="teaser">Story with points, figures and a link</option>
               </Select>
             )}
           </Field>
@@ -1448,9 +1474,9 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
           <Field label="Look">
             {(a) => (
               <Select {...a} value={b.look} onChange={(e) => update({ look: e.target.value as PointsLook })}>
-                <option value="tiles">Tiles</option>
-                <option value="ruled">Gold-ruled list</option>
-                <option value="cards">Bordered cards</option>
+                <option value="tiles">Glass tiles, two per row</option>
+                <option value="ruled">Glass cards with a gold bullet</option>
+                <option value="cards">Glass cards, three per row</option>
               </Select>
             )}
           </Field>
@@ -1570,36 +1596,28 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
     case "servicesList":
       return <FormNote>The services come from Services in the admin panel.</FormNote>;
     case "hero":
-      return heroFields(section, update, errorFor);
+      return heroFields(section, update, pick, errorFor);
     case "servicesOverview": {
       const b = section;
-      const builtIn = !b.image && b.imageKey ? { key: b.imageKey, src: builtInImage(b.imageKey)?.src ?? "" } : null;
       return (
         <>
-          <FormNote>The services listed come from Services in the admin panel.</FormNote>
-          <PhotoSlot
-            label="Photo (optional)"
-            image={b.image}
-            builtIn={builtIn}
-            onPick={() => pick({ key: b.key, kind: "image" })}
-            onClear={() => update({ image: null, imageKey: null })}
-            error={errorFor("mediaId") ?? errorFor("imageKey")}
-          />
-          <BiField label="Photo description" maxLength={200} hint="Only used for the built-in photo. Uploaded photos have their own description." {...bi("imageAlt", b, update, errorFor)} />
+          <FormNote>
+            The visible services from Services in the admin panel, as dark glass cards with a gold icon, the name and the one-line summary. A card opens the service&rsquo;s details (its &ldquo;What&rsquo;s included&rdquo; list) with a request button.
+          </FormNote>
           <BiField label="Small line above the title" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
-          <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
-          <BiField label="Short intro" multiline rows={3} maxLength={400} hint="Optional" {...bi("lead", b, update, errorFor)} />
-          <BiField label="Link label" maxLength={60} hint="Optional. Links to the Services page." {...bi("linkLabel", b, update, errorFor)} />
+          <BiField label="Title" required maxLength={150} hint="Under the gold rule, on the left." {...bi("title", b, update, errorFor)} />
+          <BiField label="Short intro" multiline rows={3} maxLength={400} hint="Optional. One line beside the title." {...bi("lead", b, update, errorFor)} />
+          <BiField label="Link label" maxLength={60} hint="Optional, e.g. All services. Links to the Services page, on the right." {...bi("linkLabel", b, update, errorFor)} />
         </>
       );
     }
     case "slider":
-      return <FormNote>Slides come from Homepage slider in the admin panel.</FormNote>;
+      return <FormNote>Slides come from Slides in the admin panel.</FormNote>;
     case "featuredProjects": {
       const b = section;
       return (
         <>
-          <FormNote>Shows the projects marked as featured in Projects.</FormNote>
+          <FormNote>Shows the projects marked as featured in Projects: one large card and up to two beside it, with a link to all projects.</FormNote>
           <BiField label="Small line above the title" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
           <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
         </>
@@ -1609,8 +1627,8 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const b = section;
       return (
         <>
-          <FormNote>Shows the testimonials from Testimonials in the admin panel.</FormNote>
-          <BiField label="Small line above the testimonials" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
+          <FormNote>Shows the published quotes from Testimonials in the admin panel, one at a time in a dark glass panel.</FormNote>
+          <BiField label="Title" maxLength={80} hint="Optional. Under the gold rule. Empty = “What clients say”." {...bi("eyebrow", b, update, errorFor)} />
         </>
       );
     }
@@ -1618,7 +1636,7 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const b = section;
       return (
         <>
-          <FormNote>Shows the visitor reviews you approve under Reviews in the admin panel.</FormNote>
+          <FormNote>Shows the visitor reviews you approve under Reviews in the admin panel, as dark glass cards beside the average rating, with the form to write one.</FormNote>
           <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
         </>
       );
@@ -1629,7 +1647,7 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const b = section;
       return (
         <>
-          <FormNote>The contact details, channels and map come from Settings in the admin panel. Messages sent with the form arrive under Inquiries.</FormNote>
+          <FormNote>Two dark glass panels: the form, and beside it the contact details, channels and map from Settings in the admin panel. Messages sent with the form arrive under Inquiries.</FormNote>
           <BiField label="Form title" required maxLength={150} {...bi("formTitle", b, update, errorFor)} />
           <BiField label="Name of the details column" maxLength={80} hint="Optional. Not shown: screen readers announce it." {...bi("detailsLabel", b, update, errorFor)} />
         </>
@@ -1690,28 +1708,45 @@ function teaserFields(b: FeatureSection, update: (patch: Partial<FeatureSection>
 
 type HeroSection = Extract<Section, { type: "hero" }>;
 
-/** The home page opening: its title (the page's main heading), intro, two buttons and facts. A plain function. */
-function heroFields(b: HeroSection, update: (patch: Partial<HeroSection>) => void, errorFor: (field: string) => string | undefined): ReactNode {
+/**
+ * The home page opening, as the website draws it: the brand line BUILT TO LAST (fixed, like the
+ * logo), the title (the page's main heading), a gold rule, the intro, the gold main button and the
+ * outlined second one, over photos that crossfade on the right; the facts sit at the bottom right on
+ * wide screens. A plain function.
+ */
+function heroFields(b: HeroSection, update: (patch: Partial<HeroSection>) => void, pick: (target: PickTarget) => void, errorFor: (field: string) => string | undefined): ReactNode {
   const setFact = (key: string, patch: Partial<HeroFact>) => update({ facts: b.facts.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
   return (
     <>
-      <FormNote>{FIXED_SECTION_NOTE}</FormNote>
-      <BiField label="Title" required maxLength={200} hint="The main heading of the home page." {...bi("title", b, update, errorFor)} />
-      <BiField label="Short intro" multiline rows={3} maxLength={400} hint="Optional" {...bi("lead", b, update, errorFor)} />
-      <BiField label="Main button label" maxLength={40} hint="Optional" {...bi("primaryLabel", b, update, errorFor)} />
+      <FormNote>
+        {FIXED_SECTION_NOTE} The gold line BUILT TO LAST above the title is part of the brand and stays the same in every language.
+      </FormNote>
+      <PhotoList
+        label={`Photos · ${b.images.length} (0–${HERO_PHOTOS_MAX})`}
+        hint={`Shown full height on the right, one after another (every 5.5 s). Wide landscape photos work best, at least 1600 px wide. With none, the website's own three photos are used.`}
+        images={b.images}
+        onPick={() => pick({ key: b.key, kind: "gallery" })}
+        onChange={(images) => update({ images })}
+        error={errorFor("mediaIds")}
+        empty="None chosen: the website's built-in photos are shown."
+      />
+      <BiField label="Title" required maxLength={200} hint="The main heading of the home page, under the gold BUILT TO LAST." {...bi("title", b, update, errorFor)} />
+      <BiField label="Short intro" multiline rows={3} maxLength={400} hint="Optional. One or two lines under the gold rule." {...bi("lead", b, update, errorFor)} />
+      <BiField label="Main button label" maxLength={40} hint="Optional. The gold button." {...bi("primaryLabel", b, update, errorFor)} />
       <div className="sm:col-span-2">
-        <Field label="Main button link" error={errorFor("primaryHref")} hint="A site page like /contact, or a full address like https://… (needs a button label)">
-          {(a) => <Input {...a} value={b.primaryHref} placeholder="/contact" onChange={(e) => update({ primaryHref: e.target.value })} />}
+        <Field label="Main button link" error={errorFor("primaryHref")} hint={`${REQUEST_HREF} opens the request form. Or a site page like /contact, or a full address like https://… (needs a button label).`}>
+          {(a) => <Input {...a} value={b.primaryHref} placeholder={REQUEST_HREF} onChange={(e) => update({ primaryHref: e.target.value })} />}
         </Field>
       </div>
-      <BiField label="Second button label" maxLength={40} hint="Optional" {...bi("secondaryLabel", b, update, errorFor)} />
+      <BiField label="Second button label" maxLength={40} hint="Optional. The outlined button beside the main one." {...bi("secondaryLabel", b, update, errorFor)} />
       <div className="sm:col-span-2">
-        <Field label="Second button link" error={errorFor("secondaryHref")} hint="A site page like /projects, or a full address like https://… (needs a button label)">
+        <Field label="Second button link" error={errorFor("secondaryHref")} hint={`A site page like /projects, ${REQUEST_HREF} for the request form, or a full address like https://… (needs a button label).`}>
           {(a) => <Input {...a} value={b.secondaryHref} placeholder="/projects" onChange={(e) => update({ secondaryHref: e.target.value })} />}
         </Field>
       </div>
       <div className="space-y-3 sm:col-span-2">
         <p className="text-[0.82rem] font-medium text-ink-soft">Facts · {b.facts.length} (0–4)</p>
+        <p className="text-[0.8rem] text-muted">Optional. Short facts at the bottom right of the opening, beside a gold line. Shown on computer screens only; phones keep the opening short.</p>
         <Reorderable items={b.facts} onChange={(next) => update({ facts: next })} render={(item, j, grip) => (
           <div key={item.key} className="border border-line p-3">
             <ItemBar grip={grip} name={`fact ${j + 1}`} index={j} count={b.facts.length} min={0} onMove={(dir) => update({ facts: move(b.facts, j, dir) })} onRemove={() => update({ facts: b.facts.filter((x) => x.key !== item.key) })} />

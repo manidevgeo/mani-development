@@ -42,10 +42,10 @@ const safeLink = (link: { label: string; href: string } | null) => (link && link
 export function HeroSection({ block, ed }: { block: Of<"hero">; ed?: TextEditing }): ReactNode {
   // While editing, both buttons show: their labels are edited in place, their links in the side panel.
   return ed ? (
-    <Hero content={{ title: block.title, lead: block.lead, primary: block.primary, secondary: block.secondary, facts: block.facts }} ed={ed} />
+    <Hero content={{ title: block.title, lead: block.lead, primary: block.primary, secondary: block.secondary, facts: block.facts, photos: block.photos }} ed={ed} />
   ) : (
     <Hero
-      content={{ title: block.title, lead: block.lead, primary: safeLink(block.primary), secondary: safeLink(block.secondary), facts: block.facts }}
+      content={{ title: block.title, lead: block.lead, primary: safeLink(block.primary), secondary: safeLink(block.secondary), facts: block.facts, photos: block.photos }}
     />
   );
 }

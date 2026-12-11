@@ -552,7 +552,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
         <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start">
           <div className="space-y-4 rounded-md border border-line bg-card p-5">
             <Toggle checked={draft.isPublished} onChange={(v) => set("isPublished", v)} label="Published" description="Show this project on the website." />
-            <Toggle checked={draft.featured} onChange={(v) => set("featured", v)} label="Feature on homepage" description="Shown in the Selected work grid." />
+            <Toggle checked={draft.featured} onChange={(v) => set("featured", v)} label="Featured" description="Shown in Featured projects sections (Pages › add section › Featured projects): one large card and two beside it." />
           </div>
           {draft.cover && (
             <div className="rounded-md border border-line bg-card p-5">

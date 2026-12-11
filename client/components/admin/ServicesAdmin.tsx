@@ -15,7 +15,8 @@ import { Img } from "@/components/ui/Img";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, errorMessage, fieldErrorsFrom, orNull, saveOrder, type AdminService, type ApiImage, type ServiceInput } from "@/lib/api";
-import { cx } from "@/lib/format";
+import { ServiceIcon } from "@/components/sections/ServiceIcon";
+import { cx, slugify } from "@/lib/format";
 
 type Draft = {
   slug: string;
@@ -181,7 +182,7 @@ export function ServicesAdmin() {
     <>
       <PageHeader
         title="Services"
-        description="Order here is the order on the public Services page and the homepage. Drag or use the arrows to reorder."
+        description="The service cards on the home page and the Services page, in this order. Drag or use the arrows to reorder."
         actions={
           <Button size="sm" onClick={() => setEditing({ item: null, key: Date.now() })}>
             <Plus aria-hidden className="size-4" /> New service
@@ -205,8 +206,9 @@ export function ServicesAdmin() {
                       <div className={cx("flex items-center gap-3 bg-card px-3 py-3 sm:gap-4 sm:px-4", !s.visible && "bg-paper/50")}>
                         <DragHandleButton {...handle} label={`Drag to reorder ${s.titleKa}`} />
                         <span className="t-meta hidden w-6 shrink-0 text-center text-muted tabular-nums sm:block">{String(i + 1).padStart(2, "0")}</span>
-                        <div className={cx("relative hidden size-14 shrink-0 overflow-hidden sm:block", !s.visible && "opacity-50")}>
-                          <Img src={s.image.src} alt="" sizes="56px" />
+                        {/* The gold icon the website draws on this service's card. */}
+                        <div aria-hidden className={cx("glass hidden size-14 shrink-0 place-items-center rounded-[8px] sm:grid", !s.visible && "opacity-50")}>
+                          <ServiceIcon slug={s.slug} index={i} className="size-7" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className={cx("truncate font-medium", !s.visible && "text-muted")}>
@@ -319,16 +321,17 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
         <div className="grid gap-4">
           {general && <ServerErrors message={general} fields={server} known={KNOWN} />}
           <BiField label="Title" required maxLength={80} ka={d.titleKa} en={d.titleEn} ru={d.titleRu} onKa={(v) => set("titleKa", v)} onEn={(v) => set("titleEn", v)} onRu={(v) => set("titleRu", v)} errorKa={err("titleKa")} errorEn={err("titleEn")} errorRu={err("titleRu")} />
-          <BiField label="Summary" required maxLength={200} hint="One line for cards" ka={d.summaryKa} en={d.summaryEn} ru={d.summaryRu} onKa={(v) => set("summaryKa", v)} onEn={(v) => set("summaryEn", v)} onRu={(v) => set("summaryRu", v)} errorKa={err("summaryKa")} errorEn={err("summaryEn")} errorRu={err("summaryRu")} />
-          <BiField label="Description" required multiline rows={4} maxLength={2000} ka={d.descriptionKa} en={d.descriptionEn} ru={d.descriptionRu} onKa={(v) => set("descriptionKa", v)} onEn={(v) => set("descriptionEn", v)} onRu={(v) => set("descriptionRu", v)} errorKa={err("descriptionKa")} errorEn={err("descriptionEn")} errorRu={err("descriptionRu")} />
-          <BiField label="What's included" multiline rows={4} hint="One item per line, up to 12" ka={d.featuresKa} en={d.featuresEn} ru={d.featuresRu} onKa={(v) => set("featuresKa", v)} onEn={(v) => set("featuresEn", v)} onRu={(v) => set("featuresRu", v)} errorKa={err("featuresKa")} errorEn={err("featuresEn")} errorRu={err("featuresRu")} />
-          <Field label="Web address" error={err("slug")} hint="Optional. Made from the title when empty.">
+          <BiField label="Summary" required maxLength={200} hint="One short line under the name on the service card." ka={d.summaryKa} en={d.summaryEn} ru={d.summaryRu} onKa={(v) => set("summaryKa", v)} onEn={(v) => set("summaryEn", v)} onRu={(v) => set("summaryRu", v)} errorKa={err("summaryKa")} errorEn={err("summaryEn")} errorRu={err("summaryRu")} />
+          <BiField label="Description" required multiline rows={4} maxLength={2000} hint="On the Services page, under the summary." ka={d.descriptionKa} en={d.descriptionEn} ru={d.descriptionRu} onKa={(v) => set("descriptionKa", v)} onEn={(v) => set("descriptionEn", v)} onRu={(v) => set("descriptionRu", v)} errorKa={err("descriptionKa")} errorEn={err("descriptionEn")} errorRu={err("descriptionRu")} />
+          <BiField label="What's included" multiline rows={4} hint="One item per line, up to 12. Gold-bulleted points in the card's details window and on the Services page." ka={d.featuresKa} en={d.featuresEn} ru={d.featuresRu} onKa={(v) => set("featuresKa", v)} onEn={(v) => set("featuresEn", v)} onRu={(v) => set("featuresRu", v)} errorKa={err("featuresKa")} errorEn={err("featuresEn")} errorRu={err("featuresRu")} />
+          <Field label="Web address" error={err("slug")} hint="Optional. Made from the title when empty. It also picks the card's gold icon (e.g. a word like design, permit, drainage or waterproofing).">
             {(a) => <Input {...a} value={d.slug} placeholder="e.g. house-construction" onChange={(ev) => set("slug", ev.target.value.toLowerCase())} />}
           </Field>
           <div>
             <p className="text-[0.82rem] font-medium text-ink-soft">
               Image <span className="text-accent-fg">*</span>
             </p>
+            <p className="mt-0.5 text-[0.8rem] text-muted">Kept with the service; the current design shows the gold icon instead.</p>
             <div className="mt-2 flex items-end gap-4">
               <div className="relative aspect-[4/3] w-36 overflow-hidden border border-line bg-paper-2">{d.image && <Img src={d.image.src} alt="Selected service image" sizes="144px" />}</div>
               <Button type="button" variant="outline" size="sm" onClick={() => setPicker(true)}>
@@ -342,10 +345,31 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
             )}
           </div>
           <Toggle checked={d.visible} onChange={(v) => set("visible", v)} label="Visible on website" />
+          <CardPreview d={d} />
         </div>
       </Dialog>
       <ImagePicker open={picker} onClose={() => setPicker(false)} initial={d.image ? [d.image] : []} onSelect={([img]) => img && set("image", img)} title="Choose a service image" />
     </>
+  );
+}
+
+/** The service card as the website draws it (Georgian texts), updating while you type. */
+function CardPreview({ d }: { d: Draft }) {
+  const slug = d.slug || slugify(d.titleEn || d.titleKa);
+  return (
+    <div>
+      <p className="text-[0.82rem] font-medium text-ink-soft">Card preview</p>
+      <div className="mt-2 rounded-[8px] bg-[#bdb8ad] p-4">
+        <div className="glass relative flex min-h-[12.5rem] max-w-[17rem] flex-col px-[1.375rem] pt-[1.625rem] pb-5">
+          <ServiceIcon slug={slug} index={0} />
+          <p className="mt-4 mb-2 text-[1rem] leading-[1.15] font-bold wrap-anywhere text-white">{d.titleKa || "Title"}</p>
+          <p className="max-w-[85%] text-[0.78rem] leading-[1.55] text-[#cfcac0]">{d.summaryKa || "Summary"}</p>
+          <span aria-hidden className="absolute right-[1.125rem] bottom-3.5 text-gold">
+            →
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
 

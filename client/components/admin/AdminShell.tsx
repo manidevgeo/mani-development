@@ -86,7 +86,7 @@ const NAV: NavItem[] = [
   { href: "/admin/pages", label: "Pages", icon: FileText, area: "pages" },
   {
     href: "/admin/slider",
-    label: "Homepage slider",
+    label: "Slides",
     icon: GalleryHorizontalEnd,
     area: "slider",
   },
@@ -160,7 +160,7 @@ const SEGMENT_LABEL: Record<string, string> = {
   admin: "Admin",
   projects: "Projects",
   pages: "Pages",
-  slider: "Homepage slider",
+  slider: "Slides",
   navigation: "Menus",
   services: "Services",
   inquiries: "Inquiries",

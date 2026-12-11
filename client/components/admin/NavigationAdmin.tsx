@@ -27,7 +27,7 @@ import {
 } from "@/lib/api";
 import { cx } from "@/lib/format";
 
-const MENU_LABEL: Record<MenuLocation, string> = { header: "Top menu", footer: "Footer menu" };
+const MENU_LABEL: Record<MenuLocation, string> = { header: "Top menu", footer: "Footer menu (not shown)" };
 const LINK = /^(\/(?!\/)\S*|https:\/\/[^\s/]+\.\S+)$/;
 
 type Draft = { location: MenuLocation; labelKa: string; labelEn: string; labelRu: string; url: string; newTab: boolean; visible: boolean };
@@ -108,7 +108,7 @@ export function NavigationAdmin() {
     <>
       <PageHeader
         title="Menus"
-        description="The links in the website's top menu and footer, in this order. Pages are added from the page editor (Pages → a page → Menu); here you can add other links."
+        description="The links in the website's top menu (and in its phone menu), in this order. Pages are added from the page editor (Pages → a page → Menu); here you can add other links. The current design's footer has no links, so the footer menu is kept for later."
       />
       {error ? (
         <Panel>

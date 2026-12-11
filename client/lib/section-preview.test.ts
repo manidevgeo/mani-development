@@ -164,6 +164,7 @@ describe("toPreviewBlock", () => {
         { key: "f1", labelKa: "წელი", labelEn: "Years", labelRu: "Лет", valueKa: "15", valueEn: "", valueRu: "" },
         { key: "f2", labelKa: "სახლი", labelEn: "Homes", labelRu: "", valueKa: "120", valueEn: "120+", valueRu: "" },
       ],
+      images: [photo],
       style,
     } as Section;
     assert.deepEqual(toPreviewBlock(hero, "ru"), {
@@ -177,6 +178,7 @@ describe("toPreviewBlock", () => {
         { label: "Лет", value: "15" },
         { label: "Homes", value: "120+" },
       ],
+      photos: [photo],
       style,
     });
   });
@@ -294,7 +296,7 @@ describe("toPreviewBlock", () => {
     assert.deepEqual(editing.link, { label: "", href: "" });
     assert.deepEqual(editing.points, [{ title: "", body: "" }]);
 
-    const hero = { key: "h", type: "hero", ...blank("title"), ...blank("lead"), ...blank("primaryLabel"), primaryHref: "/contact", ...blank("secondaryLabel"), secondaryHref: "", facts: [], style } as unknown as Section;
+    const hero = { key: "h", type: "hero", ...blank("title"), ...blank("lead"), ...blank("primaryLabel"), primaryHref: "/contact", ...blank("secondaryLabel"), secondaryHref: "", facts: [], images: [], style } as unknown as Section;
     const shown = toPreviewBlock(hero, "ru");
     assert.ok(shown && shown.type === "hero");
     assert.equal(shown.primary, null);

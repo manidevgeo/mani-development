@@ -17,13 +17,16 @@ export type HeroContent = {
   primary: { label: string; href: string } | null;
   secondary: { label: string; href: string } | null;
   facts: { label: string; value: string }[];
+  /** The photos chosen in the admin (Pages › Home › Home opening); none = the built-in ones. */
+  photos?: { src: string }[];
 };
 
 /**
- * The photographs behind the hero: the design's three, drawn as the design draws them (full height,
- * anchored right, under a shade from the left). The first is the one that stays for reduced motion.
+ * The photographs behind the hero when the admin has chosen none: the design's three, drawn as the
+ * design draws them (full height, anchored right, under a shade from the left). The first is the one
+ * that stays for reduced motion.
  */
-const SLIDES = ["/images/mockup-villa.jpg", "/images/mockup-pool.jpg", "/images/mockup-terrace.jpg"];
+const BUILT_IN_SLIDES = ["/images/mockup-villa.jpg", "/images/mockup-pool.jpg", "/images/mockup-terrace.jpg"];
 const INTERVAL_MS = 5500;
 
 /** The other photos start loading this long after the page is ready, so they never compete with it. */
@@ -60,7 +63,7 @@ export function Hero({ content, ed }: { content?: HeroContent; ed?: TextEditing 
       aria-labelledby="hero-title"
       className="on-dark relative isolate flex min-h-[min(100svh,45rem)] flex-col overflow-hidden bg-[#14130f] text-white"
     >
-      <HeroPhotos still={!!ed}>
+      <HeroPhotos still={!!ed} slides={content?.photos?.length ? content.photos.map((p) => p.src) : BUILT_IN_SLIDES}>
         {(stages) => (
           <>
             <div className="flex flex-1 items-center px-[5vw] pt-[calc(var(--header-h)+env(safe-area-inset-top)+2rem)] pb-[5.625rem]">
@@ -140,7 +143,7 @@ export function Hero({ content, ed }: { content?: HeroContent; ed?: TextEditing 
  * The crossfading photos and their controls. The controls are handed to the hero's text column
  * (`children`) so they sit on its ruled line. `still`: one photo, no controls (the live editor).
  */
-function HeroPhotos({ still, children }: { still: boolean; children: (stages: React.ReactNode) => React.ReactNode }) {
+function HeroPhotos({ still, slides, children }: { still: boolean; slides: string[]; children: (stages: React.ReactNode) => React.ReactNode }) {
   const { t } = useTranslation("home");
   const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
@@ -148,7 +151,10 @@ function HeroPhotos({ still, children }: { still: boolean; children: (stages: Re
   // Only the first photo loads with the page; the others follow once it is quiet, or at once when
   // a visitor picks one.
   const [ready, setReady] = useState(false);
-  const playing = !still && !reduced && !paused && ready;
+  const count = slides.length;
+  const playing = !still && !reduced && !paused && ready && count > 1;
+  // The admin may take photos away while editing: never point past the last one.
+  const current = active % count;
 
   useEffect(() => {
     if (still) return;
@@ -159,10 +165,10 @@ function HeroPhotos({ still, children }: { still: boolean; children: (stages: Re
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => {
-      if (!document.hidden) setActive((i) => (i + 1) % SLIDES.length);
+      if (!document.hidden) setActive((i) => (i + 1) % count);
     }, INTERVAL_MS);
     return () => window.clearInterval(id);
-  }, [playing]);
+  }, [playing, count]);
 
   const show = (i: number) => {
     setReady(true);
@@ -170,22 +176,23 @@ function HeroPhotos({ still, children }: { still: boolean; children: (stages: Re
   };
 
   // The first photo is the page's largest image: fetched early, at high priority.
-  preload(SLIDES[0], { as: "image", fetchPriority: "high" });
+  preload(slides[0], { as: "image", fetchPriority: "high" });
 
-  const stages = still ? null : (
+  // One photo: nothing to step through.
+  const stages = still || count < 2 ? null : (
     // The design's numbered marks: a short line under each number, gold under the photo on screen.
     <div className="flex items-end gap-4" role="group" aria-label={t("hero.photos")}>
       <ol className="flex gap-[1.625rem]">
-        {SLIDES.map((src, i) => (
+        {slides.map((src, i) => (
           <li key={src}>
             <button
               type="button"
               onClick={() => show(i)}
-              aria-current={i === active ? "true" : undefined}
-              aria-label={`${i + 1} / ${SLIDES.length}`}
+              aria-current={i === current ? "true" : undefined}
+              aria-label={`${i + 1} / ${slides.length}`}
               className={cx(
                 "min-h-11 min-w-11 border-b-2 pt-3 pb-2 text-left text-[0.8125rem] tabular-nums transition-[opacity,border-color]",
-                i === active ? "border-gold opacity-100" : "border-white/20 opacity-60 hover:opacity-100",
+                i === current ? "border-gold opacity-100" : "border-white/20 opacity-60 hover:opacity-100",
               )}
             >
               {String(i + 1).padStart(2, "0")}
@@ -210,13 +217,13 @@ function HeroPhotos({ still, children }: { still: boolean; children: (stages: Re
     <>
       <div aria-hidden className="absolute inset-0 -z-10">
         {/* As the design draws them: full height, anchored right; the left is the dark stage. */}
-        {SLIDES.map((src, i) =>
+        {slides.map((src, i) =>
           i === 0 || (ready && !still) ? (
             <div
               key={src}
               className="hero-slide absolute inset-0 bg-[#14130f] bg-[length:auto_100%] bg-right bg-no-repeat"
-              style={{ backgroundImage: `url(${src})` }}
-              data-active={i === active ? "" : undefined}
+              style={{ backgroundImage: `url(${JSON.stringify(src)})` }}
+              data-active={i === current ? "" : undefined}
             />
           ) : null,
         )}

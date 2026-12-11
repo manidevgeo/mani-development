@@ -109,7 +109,7 @@ export function TestimonialsAdmin() {
     <>
       <PageHeader
         title="Testimonials"
-        description="Published quotes rotate in the homepage testimonials section."
+        description="Published quotes rotate, one every 7 seconds, in the reviews card of the home page's contacts row, and in any Testimonials section."
         actions={
           <Button size="sm" onClick={() => setEditing({ item: null, key: Date.now() })}>
             <Plus aria-hidden className="size-4" /> New testimonial
@@ -134,7 +134,7 @@ export function TestimonialsAdmin() {
         ) : !data ? (
           <div className="h-64 animate-pulse bg-paper-2/50" aria-busy="true" />
         ) : rows.length === 0 ? (
-          <EmptyState icon={MessageSquareQuote} title="Nothing here" body={items.length ? "No testimonials in this view." : "Add a client quote to build trust on the homepage."} />
+          <EmptyState icon={MessageSquareQuote} title="Nothing here" body={items.length ? "No testimonials in this view." : "Add a client quote to show in the home page's reviews card."} />
         ) : (
           <ul className="grid gap-px bg-line md:grid-cols-2">
             {rows.map((t) => (
@@ -245,13 +245,13 @@ function TestimonialEditor({ item, onClose, onSaved }: { item: AdminTestimonial 
     >
       <div className="grid gap-4">
         {general && <ServerErrors message={general} fields={server} known={KNOWN} />}
-        <BiField label="Quote" required multiline rows={4} maxLength={400} ka={d.quoteKa} en={d.quoteEn} ru={d.quoteRu} onKa={(v) => set("quoteKa", v)} onEn={(v) => set("quoteEn", v)} onRu={(v) => set("quoteRu", v)} errorKa={err("quoteKa")} errorEn={err("quoteEn")} errorRu={err("quoteRu")} />
+        <BiField label="Quote" required multiline rows={4} maxLength={400} hint="The home page's reviews card is small: two or three sentences read best." ka={d.quoteKa} en={d.quoteEn} ru={d.quoteRu} onKa={(v) => set("quoteKa", v)} onEn={(v) => set("quoteEn", v)} onRu={(v) => set("quoteRu", v)} errorKa={err("quoteKa")} errorEn={err("quoteEn")} errorRu={err("quoteRu")} />
         <BiField label="Author" required maxLength={100} ka={d.authorKa} en={d.authorEn} ru={d.authorRu} onKa={(v) => set("authorKa", v)} onEn={(v) => set("authorEn", v)} onRu={(v) => set("authorRu", v)} errorKa={err("authorKa")} errorEn={err("authorEn")} errorRu={err("authorRu")} />
         <BiField label="Role / company" required maxLength={100} ka={d.roleKa} en={d.roleEn} ru={d.roleRu} onKa={(v) => set("roleKa", v)} onEn={(v) => set("roleEn", v)} onRu={(v) => set("roleRu", v)} errorKa={err("roleKa")} errorEn={err("roleEn")} errorRu={err("roleRu")} />
         <Field
           label="Related project"
           error={err("projectId")}
-          hint={projects.error ? `Projects could not be loaded: ${projects.error.message}` : "Shown under the quote while the project is published."}
+          hint={projects.error ? `Projects could not be loaded: ${projects.error.message}` : "Shown under the quote in Testimonials sections while the project is published (not in the home page's reviews card)."}
         >
           {(a) => (
             <Select {...a} value={d.projectId} onChange={(ev) => set("projectId", ev.target.value)}>
@@ -266,7 +266,7 @@ function TestimonialEditor({ item, onClose, onSaved }: { item: AdminTestimonial 
             </Select>
           )}
         </Field>
-        <Toggle checked={d.published} onChange={(v) => set("published", v)} label="Published" description="Show on the homepage." />
+        <Toggle checked={d.published} onChange={(v) => set("published", v)} label="Published" description="Show in the home page's reviews card and in Testimonials sections." />
       </div>
     </Dialog>
   );

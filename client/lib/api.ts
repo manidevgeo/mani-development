@@ -400,6 +400,8 @@ type BlockInputBase =
       secondaryLabelRu?: string | null;
       secondaryHref?: string | null;
       facts: { labelKa: string; labelEn?: string | null; labelRu?: string | null; valueKa: string; valueEn?: string | null; valueRu?: string | null }[];
+      /** The photos behind the opening, in order (0–6); none = the website's built-in photos. */
+      mediaIds?: string[];
     }
   | { type: "slider" }
   | { type: "servicesOverview"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null; leadKa?: string | null; leadEn?: string | null; leadRu?: string | null; linkLabelKa?: string | null; linkLabelEn?: string | null; linkLabelRu?: string | null; mediaId?: string | null; imageKey?: string | null; imageAltKa?: string | null; imageAltEn?: string | null; imageAltRu?: string | null }
@@ -455,9 +457,11 @@ type AdminBlockBase =
   | ({ id: string; images: ApiImage[] } & Extract<BlockInputBase, { type: "gallery" }>)
   | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "textImage" }>)
   | ({ id: string } & Omit<Extract<BlockInputBase, { type: "cards" }>, "items"> & { items: (CardInput & { image: ApiImage | null })[] })
-  | ({ id: string } & Extract<BlockInputBase, { type: "button" | "list" | "quote" | "divider" | "video" | "embed" | "points" | "stats" | "steps" | "faq" | "team" | "servicesList" | "hero" | "slider" | "featuredProjects" | "testimonials" | "reviews" | "projectsExplorer" | "contact" }>)
+  | ({ id: string } & Extract<BlockInputBase, { type: "button" | "list" | "quote" | "divider" | "video" | "embed" | "points" | "stats" | "steps" | "faq" | "team" | "servicesList" | "slider" | "featuredProjects" | "testimonials" | "reviews" | "projectsExplorer" | "contact" }>)
   | ({ id: string; image: ApiImage | null } & Omit<Extract<BlockInputBase, { type: "feature" }>, "look" | "points" | "stats"> & Required<Pick<Extract<BlockInputBase, { type: "feature" }>, "look" | "points" | "stats">>)
   | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "servicesOverview" }>)
+  // Older saves (before the opening had photos) come without them.
+  | ({ id: string; images?: ApiImage[] } & Extract<BlockInputBase, { type: "hero" }>)
   | { id: string; type: "columns"; columns: { items: AdminElement[] }[] };
 
 export type PageSummary = {
@@ -620,6 +624,8 @@ type PublicBlockBase =
       primary: { label: string; href: string } | null;
       secondary: { label: string; href: string } | null;
       facts: { label: string; value: string }[];
+      /** The photos behind the opening; empty (or missing, from an older API) = the built-in ones. */
+      photos?: ApiImage[];
     }
   | { id: string; type: "slider" }
   | { id: string; type: "servicesOverview"; eyebrow: string; title: string; lead: string; linkLabel: string; image: ApiImage | null; imageKey: string | null; imageAlt: string }

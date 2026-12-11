@@ -282,7 +282,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
 const LIVE_LABEL: Record<LiveType, string> = {
   team: "Team members appear here. Edit them under Team in the admin panel.",
   servicesList: "The services list appears here. Edit it under Services in the admin panel.",
-  slider: "Slides appear here. Edit them under Homepage slider in the admin panel.",
+  slider: "Slides appear here. Edit them under Slides in the admin panel.",
   servicesOverview: "The services overview appears here. Edit the services under Services in the admin panel.",
   featuredProjects: "Featured projects appear here. Mark projects as featured under Projects in the admin panel.",
   testimonials: "Testimonials appear here. Edit them under Testimonials in the admin panel.",

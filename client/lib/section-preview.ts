@@ -141,6 +141,7 @@ export function toPreviewBlock(section: Section, lang: Locale, { editing = false
         primary: link(t(section.primaryLabelKa, section.primaryLabelEn, section.primaryLabelRu), section.primaryHref),
         secondary: link(t(section.secondaryLabelKa, section.secondaryLabelEn, section.secondaryLabelRu), section.secondaryHref),
         facts: section.facts.map((i) => ({ label: t(i.labelKa, i.labelEn, i.labelRu), value: t(i.valueKa, i.valueEn, i.valueRu) })),
+        photos: section.images,
       };
     case "servicesOverview":
       // Live: the website lists the services beside this text; the editor shows a placeholder.

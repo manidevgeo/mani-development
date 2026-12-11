@@ -25,9 +25,9 @@ export const AREAS: {
   },
   {
     key: "slider",
-    label: "Homepage slider",
+    label: "Slides",
     href: "/admin/slider",
-    hint: "Slides on the home page",
+    hint: "Photo slides for the Slides page section",
   },
   {
     key: "navigation",

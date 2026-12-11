@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
 export type Align = "left" | "center" | "right";
 export type Padding = "none" | "small" | "medium" | "large";
 export type Width = "narrow" | "normal" | "wide" | "full";
-/** "night" = the site's black band (as on the About and Services pages). */
+/** "night" = a dark band across the page, in the tone of the website's dark glass panels. */
 export type Surface = "default" | "night";
 /** A thin rule above or below a section. */
 export type Lines = "none" | "top" | "bottom";
@@ -53,21 +53,39 @@ export function cleanPageStyle(s: Partial<PageStyle> | null | undefined): PageSt
   return { background: hexOrNull(s?.background), textColor: hexOrNull(s?.textColor), accent: hexOrNull(s?.accent) };
 }
 
-/** The brand palette (brand book p.14) plus the site's two derived surfaces, offered as presets. */
+/**
+ * The website's own colors (the concrete and dark glass design, globals.css › Website skin), offered
+ * as presets: the concrete and the text set on it, the dark glass and its text, and the brand golds.
+ */
 export const PALETTE: { name: string; hex: string }[] = [
-  { name: "Black", hex: "#010101" },
-  { name: "White", hex: "#ffffff" },
+  { name: "Concrete (page)", hex: "#bdb8ad" },
+  { name: "Text on concrete", hex: "#12110f" },
+  { name: "Soft text on concrete", hex: "#2f2d29" },
+  { name: "Dark glass", hex: "#1b1a17" },
+  { name: "Text on dark glass", hex: "#ffffff" },
+  { name: "Soft text on dark glass", hex: "#e6e2d8" },
   { name: "Muted gold", hex: "#b5975b" },
-  { name: "Orange-red", hex: "#ff4403" },
-  { name: "Off-white (page)", hex: "#f2f1ec" },
-  { name: "Off-white, darker", hex: "#e8e6df" },
-  { name: "Grey text", hex: "#5c5b56" },
-  { name: "Dark grey", hex: "#111111" },
+  { name: "Soft gold", hex: "#d4ba84" },
 ];
 
-/** Site defaults, used for the contrast check when a color is left empty. */
-export const SITE_BACKGROUND = "#f2f1ec";
-export const SITE_TEXT = "#010101";
+/** Site defaults, used for the contrast check when a color is left empty: text on the concrete. */
+export const SITE_BACKGROUND = "#bdb8ad";
+export const SITE_TEXT = "#12110f";
+/** A dark band's own colors: its tone over the concrete, and the white text set on it. */
+export const BAND_BACKGROUND = "#2c2a26";
+export const BAND_TEXT = "#ffffff";
+
+/**
+ * The text and background colors a section ends up with, for the contrast check: its own colors,
+ * else a dark band's (which sets its own text color over the page's), else the page's, else the site's.
+ */
+export function sectionColors(s: Pick<SectionStyle, "background" | "textColor" | "surface">, page: Pick<PageStyle, "background" | "textColor">): { text: string; background: string } {
+  const night = s.surface === "night";
+  return {
+    text: s.textColor ?? (night ? BAND_TEXT : (page.textColor ?? SITE_TEXT)),
+    background: s.background ?? (night ? BAND_BACKGROUND : (page.background ?? SITE_BACKGROUND)),
+  };
+}
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -134,7 +152,10 @@ export const CHROME_STYLE: CssVars = {
   "--ok": "#3a6b4b",
 };
 
-/** Inline colors for a whole page: background, text and accent (links, buttons). */
+/**
+ * Inline colors for a whole page: background, text and accent. On the website the accent colors the
+ * links set on the concrete (`--accent-fg`); the gold buttons and the glass panels keep their own.
+ */
 export function pageColorStyle(s: PageStyle): CssVars | undefined {
   const style: CssVars = {};
   if (isHex(s.background)) {
@@ -150,6 +171,7 @@ export function pageColorStyle(s: PageStyle): CssVars | undefined {
   if (isHex(s.accent)) {
     style["--accent"] = s.accent;
     style["--accent-hover"] = s.accent;
+    style["--accent-fg"] = s.accent;
   }
   return Object.keys(style).length ? style : undefined;
 }
