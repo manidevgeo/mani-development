@@ -38,11 +38,12 @@ const serviceInput = z.strictObject({
   featuresKa: features,
   featuresEn: features,
   featuresRu: features,
-  imageId: z.uuid(),
+  /** Optional: the cards draw a gold icon, not a photo. */
+  imageId: z.uuid().nullish(),
   visible: z.boolean(),
 });
 
-type Row = Service & { image: MediaAsset };
+type Row = Service & { image: MediaAsset | null };
 
 const toAdmin = (s: Row, config: Config) => ({
   id: s.id,
@@ -60,7 +61,7 @@ const toAdmin = (s: Row, config: Config) => ({
   featuresEn: s.featuresEn,
   featuresRu: s.featuresRu,
   imageId: s.imageId,
-  image: toImage(s.image, config),
+  image: s.image ? toImage(s.image, config) : null,
   visible: s.visible,
   position: s.position,
   updatedAt: s.updatedAt.toISOString(),
@@ -73,7 +74,7 @@ const toPublic = (s: Row, config: Config, locale: Locale) => ({
   summary: pick(s.summaryKa, s.summaryEn, s.summaryRu, locale),
   description: pick(s.descriptionKa, s.descriptionEn, s.descriptionRu, locale),
   features: pickList(s.featuresKa, s.featuresEn, s.featuresRu, locale),
-  image: toImage(s.image, config, locale),
+  image: s.image ? toImage(s.image, config, locale) : null,
 });
 
 const notFound = () => new AppError(404, "NOT_FOUND", "That service doesn't exist.");
@@ -88,7 +89,7 @@ export function adminServiceRoutes({ config, prisma }: { config: Config; prisma:
   const columns = (input: z.output<typeof serviceInput>) => {
     const slug = input.slug || slugify(input.titleKa) || slugify(input.titleEn ?? "");
     if (!slug) throw new AppError(400, "VALIDATION_FAILED", "Request validation failed.", { fieldErrors: { slug: [{ code: "required" }] } });
-    return { ...input, slug };
+    return { ...input, imageId: input.imageId ?? null, slug };
   };
 
   router.get("/", async (_req, res) => {
@@ -108,7 +109,7 @@ export function adminServiceRoutes({ config, prisma }: { config: Config; prisma:
 
   router.post("/", async (req, res) => {
     const input = parse(serviceInput, req.body);
-    await assertReadyImages(prisma, [input.imageId]);
+    if (input.imageId) await assertReadyImages(prisma, [input.imageId]);
     try {
       const service = await prisma.$transaction(async (tx) => {
         const last = await tx.service.aggregate({ _max: { position: true } });
@@ -125,7 +126,7 @@ export function adminServiceRoutes({ config, prisma }: { config: Config; prisma:
   router.put("/:id", async (req, res) => {
     const id = parse(idParam, req.params.id);
     const input = parse(serviceInput, req.body);
-    await assertReadyImages(prisma, [input.imageId]);
+    if (input.imageId) await assertReadyImages(prisma, [input.imageId]);
     if (!(await prisma.service.findUnique({ where: { id }, select: { id: true } }))) throw notFound();
     try {
       const service = await prisma.service.update({ where: { id }, data: columns(input), include });

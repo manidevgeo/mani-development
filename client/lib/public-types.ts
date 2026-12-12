@@ -92,7 +92,7 @@ export type PublicService = {
   summary: string;
   description: string;
   features: string[];
-  image: ApiImage;
+  image: ApiImage | null;
 };
 
 export type PublicTeamMember = { id: string; name: string; role: string; bio: string; photo: ApiImage };

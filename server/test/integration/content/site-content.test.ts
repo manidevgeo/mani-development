@@ -84,6 +84,14 @@ describe("services", () => {
     expect(dup.body.error.code).toBe("SLUG_TAKEN");
   });
 
+  it("saves a service without an image", async () => {
+    const res = await api(app, "post", "/api/admin/services", cookie, serviceInput({ imageId: null }));
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ imageId: null, image: null });
+    const pub = await request(app).get("/api/public/services");
+    expect(pub.body.items[0].image).toBeNull();
+  });
+
   it("rejects a photo that doesn't exist", async () => {
     const res = await api(app, "post", "/api/admin/services", cookie, serviceInput({ imageId: "0196a1b2-0000-7000-8000-000000000000" }));
     expect(res.status).toBe(422);

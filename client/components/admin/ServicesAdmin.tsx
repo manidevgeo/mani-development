@@ -2,19 +2,17 @@
 
 import { useState } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
-import { ArrowDown, ArrowUp, Briefcase, Check, Eye, EyeOff, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Briefcase, Check, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { BiField } from "@/components/admin/BiField";
-import { ImagePicker } from "@/components/admin/ImagePicker";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { DragHandleButton, LoadError, ServerErrors, without } from "@/components/admin/parts";
 import { EmptyState, IconButton, PageHeader, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Toggle } from "@/components/ui/Field";
-import { Img } from "@/components/ui/Img";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
-import { api, errorMessage, fieldErrorsFrom, orNull, saveOrder, type AdminService, type ApiImage, type ServiceInput } from "@/lib/api";
+import { api, errorMessage, fieldErrorsFrom, orNull, saveOrder, type AdminService, type ServiceInput } from "@/lib/api";
 import { ServiceIcon } from "@/components/sections/ServiceIcon";
 import { cx, slugify } from "@/lib/format";
 
@@ -32,7 +30,8 @@ type Draft = {
   featuresKa: string;
   featuresEn: string;
   featuresRu: string;
-  image: ApiImage | null;
+  /** An image chosen before images were dropped from the form; kept as is when saving. */
+  imageId: string | null;
   visible: boolean;
 };
 
@@ -50,7 +49,7 @@ const blank = (): Draft => ({
   featuresKa: "",
   featuresEn: "",
   featuresRu: "",
-  image: null,
+  imageId: null,
   visible: true,
 });
 
@@ -68,7 +67,7 @@ const toDraft = (s: AdminService): Draft => ({
   featuresKa: s.featuresKa.join("\n"),
   featuresEn: s.featuresEn.join("\n"),
   featuresRu: s.featuresRu.join("\n"),
-  image: s.image,
+  imageId: s.imageId ?? null,
   visible: s.visible,
 });
 
@@ -94,7 +93,7 @@ function toInput(d: Draft): ServiceInput {
     featuresKa: lines(d.featuresKa),
     featuresEn: lines(d.featuresEn),
     featuresRu: lines(d.featuresRu),
-    imageId: d.image?.id ?? "",
+    imageId: d.imageId,
     visible: d.visible,
   };
 }
@@ -128,7 +127,6 @@ function validate(d: Draft): Record<string, string> {
   if (fe) e.featuresEn = fe;
   if (fr) e.featuresRu = fr;
   if (d.slug.trim() && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.slug.trim())) e.slug = "Lowercase letters, numbers and single hyphens only.";
-  if (!d.image) e.image = "Choose an image.";
   return e;
 }
 
@@ -271,11 +269,10 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
   const [show, setShow] = useState(false);
   const [server, setServer] = useState<Record<string, string>>({});
   const [general, setGeneral] = useState<string | null>(null);
-  const [picker, setPicker] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const local = validate(d);
-  const err = (k: string) => (show ? local[k] : undefined) ?? server[k] ?? (k === "image" ? server.imageId : undefined);
+  const err = (k: string) => (show ? local[k] : undefined) ?? server[k];
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setD((x) => ({ ...x, [k]: v }));
     setServer((s) => without(s, k));
@@ -303,7 +300,7 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
   return (
     <>
       <Dialog
-        open={!picker}
+        open
         onClose={onClose}
         title={item ? "Edit service" : "New service"}
         description={item ? undefined : "Fill in the Georgian texts; English and Russian can follow later."}
@@ -333,7 +330,7 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
               <BiField label="What's included" multiline rows={4} hint="One item per line, up to 12. Each becomes a gold-bulleted point." ka={d.featuresKa} en={d.featuresEn} ru={d.featuresRu} onKa={(v) => set("featuresKa", v)} onEn={(v) => set("featuresEn", v)} onRu={(v) => set("featuresRu", v)} errorKa={err("featuresKa")} errorEn={err("featuresEn")} errorRu={err("featuresRu")} />
             </FormSection>
 
-            <FormSection step={3} title="Address, icon and image">
+            <FormSection step={3} title="Address and icon">
               <Field label="Web address" error={err("slug")} hint="Optional: made from the title when empty. A word in it picks the gold icon (design, permit, drainage, waterproofing…).">
                 {(a) => (
                   <div className="flex items-stretch gap-3">
@@ -345,45 +342,6 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
                   </div>
                 )}
               </Field>
-              <div>
-                <p className="text-[0.82rem] font-medium text-ink-soft">
-                  Image <span aria-hidden className="text-muted">*</span>
-                </p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setPicker(true)}
-                    aria-label={d.image ? "Change image" : "Choose image"}
-                    className={cx(
-                      "group relative grid aspect-[4/3] w-40 shrink-0 place-items-center overflow-hidden border bg-paper-2/50 text-muted transition-colors hover:border-ink hover:text-ink",
-                      d.image ? "border-line" : "border-dashed border-line-strong",
-                      err("image") && "border-danger text-danger",
-                    )}
-                  >
-                    {d.image ? (
-                      <Img src={d.image.src} alt="" sizes="160px" />
-                    ) : (
-                      <span className="grid justify-items-center gap-1.5 text-[0.78rem]">
-                        <ImagePlus aria-hidden className="size-5" />
-                        Choose image
-                      </span>
-                    )}
-                  </button>
-                  <div className="grid max-w-[16rem] gap-2">
-                    <p className="text-[0.8rem] text-muted">Kept with the service for sharing and future layouts; the cards themselves show the gold icon.</p>
-                    {d.image && (
-                      <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setPicker(true)}>
-                        <ImagePlus aria-hidden className="size-4" /> Change
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                {err("image") && (
-                  <p role="alert" className="mt-1.5 text-[0.8rem] text-danger">
-                    {err("image")}
-                  </p>
-                )}
-              </div>
             </FormSection>
           </div>
 
@@ -396,7 +354,6 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
           </aside>
         </div>
       </Dialog>
-      <ImagePicker open={picker} onClose={() => setPicker(false)} initial={d.image ? [d.image] : []} onSelect={([img]) => img && set("image", img)} title="Choose a service image" />
     </>
   );
 }
@@ -470,4 +427,4 @@ function Languages({ d }: { d: Draft }) {
   );
 }
 
-const KNOWN = new Set(["slug", "titleKa", "titleEn", "titleRu", "summaryKa", "summaryEn", "summaryRu", "descriptionKa", "descriptionEn", "descriptionRu", "featuresKa", "featuresEn", "featuresRu", "imageId", "image", "visible"]);
+const KNOWN = new Set(["slug", "titleKa", "titleEn", "titleRu", "summaryKa", "summaryEn", "summaryRu", "descriptionKa", "descriptionEn", "descriptionRu", "featuresKa", "featuresEn", "featuresRu", "imageId", "visible"]);

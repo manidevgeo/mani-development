@@ -793,10 +793,10 @@ export type ServiceInput = {
   featuresKa: string[];
   featuresEn: string[];
   featuresRu: string[];
-  imageId: string;
+  imageId?: string | null;
   visible: boolean;
 };
-export type AdminService = Required<ServiceInput> & { id: string; slug: string; image: ApiImage; position: number; updatedAt: string };
+export type AdminService = Required<ServiceInput> & { id: string; slug: string; image: ApiImage | null; position: number; updatedAt: string };
 
 export type TeamMemberInput = {
   nameKa: string;
