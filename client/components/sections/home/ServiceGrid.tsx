@@ -17,7 +17,10 @@ export type GridService = { id: string; slug: string; title: string; summary: st
  */
 export function ServiceGrid({ services, rows }: { services: GridService[]; rows: number[] }) {
   const [shown, setShown] = useState<number | null>(null);
-  const cols = rows.reduce((a, b) => a * b, 1);
+  // The fewest grid columns every row divides evenly (rows of 4 and 5 → 20). The least common
+  // multiple, not the product: three rows of 4/4/5 would otherwise need 80 columns, whose gaps alone
+  // are wider than the grid.
+  const cols = rows.reduce((a, b) => lcm(a, b), 1);
   const rowOf = (i: number) => {
     let start = 0;
     for (let r = 0; r < rows.length; r++) {
@@ -140,3 +143,6 @@ function ServiceDetails({ service, onClose }: { service: GridService | null; onC
     </dialog>
   );
 }
+
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+const lcm = (a: number, b: number) => (a / gcd(a, b)) * b;

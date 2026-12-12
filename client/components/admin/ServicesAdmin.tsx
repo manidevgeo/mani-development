@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
-import { ArrowDown, ArrowUp, Briefcase, Eye, EyeOff, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Briefcase, Check, Eye, EyeOff, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { BiField } from "@/components/admin/BiField";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
@@ -306,7 +306,8 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
         open={!picker}
         onClose={onClose}
         title={item ? "Edit service" : "New service"}
-        size="lg"
+        description={item ? undefined : "Fill in the Georgian texts; English and Russian can follow later."}
+        size="xl"
         footer={
           <>
             <Button variant="ghost" size="sm" onClick={onClose}>
@@ -318,34 +319,81 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
           </>
         }
       >
-        <div className="grid gap-4">
-          {general && <ServerErrors message={general} fields={server} known={KNOWN} />}
-          <BiField label="Title" required maxLength={80} ka={d.titleKa} en={d.titleEn} ru={d.titleRu} onKa={(v) => set("titleKa", v)} onEn={(v) => set("titleEn", v)} onRu={(v) => set("titleRu", v)} errorKa={err("titleKa")} errorEn={err("titleEn")} errorRu={err("titleRu")} />
-          <BiField label="Summary" required maxLength={200} hint="One short line under the name on the service card." ka={d.summaryKa} en={d.summaryEn} ru={d.summaryRu} onKa={(v) => set("summaryKa", v)} onEn={(v) => set("summaryEn", v)} onRu={(v) => set("summaryRu", v)} errorKa={err("summaryKa")} errorEn={err("summaryEn")} errorRu={err("summaryRu")} />
-          <BiField label="Description" required multiline rows={4} maxLength={2000} hint="On the Services page, under the summary." ka={d.descriptionKa} en={d.descriptionEn} ru={d.descriptionRu} onKa={(v) => set("descriptionKa", v)} onEn={(v) => set("descriptionEn", v)} onRu={(v) => set("descriptionRu", v)} errorKa={err("descriptionKa")} errorEn={err("descriptionEn")} errorRu={err("descriptionRu")} />
-          <BiField label="What's included" multiline rows={4} hint="One item per line, up to 12. Gold-bulleted points in the card's details window and on the Services page." ka={d.featuresKa} en={d.featuresEn} ru={d.featuresRu} onKa={(v) => set("featuresKa", v)} onEn={(v) => set("featuresEn", v)} onRu={(v) => set("featuresRu", v)} errorKa={err("featuresKa")} errorEn={err("featuresEn")} errorRu={err("featuresRu")} />
-          <Field label="Web address" error={err("slug")} hint="Optional. Made from the title when empty. It also picks the card's gold icon (e.g. a word like design, permit, drainage or waterproofing).">
-            {(a) => <Input {...a} value={d.slug} placeholder="e.g. house-construction" onChange={(ev) => set("slug", ev.target.value.toLowerCase())} />}
-          </Field>
-          <div>
-            <p className="text-[0.82rem] font-medium text-ink-soft">
-              Image <span className="text-accent-fg">*</span>
-            </p>
-            <p className="mt-0.5 text-[0.8rem] text-muted">Kept with the service; the current design shows the gold icon instead.</p>
-            <div className="mt-2 flex items-end gap-4">
-              <div className="relative aspect-[4/3] w-36 overflow-hidden border border-line bg-paper-2">{d.image && <Img src={d.image.src} alt="Selected service image" sizes="144px" />}</div>
-              <Button type="button" variant="outline" size="sm" onClick={() => setPicker(true)}>
-                <ImagePlus aria-hidden className="size-4" /> {d.image ? "Change" : "Choose image"}
-              </Button>
-            </div>
-            {err("image") && (
-              <p role="alert" className="mt-1.5 text-[0.8rem] text-danger">
-                {err("image")}
-              </p>
-            )}
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
+          <div className="grid min-w-0 content-start gap-9">
+            {general && <ServerErrors message={general} fields={server} known={KNOWN} />}
+
+            <FormSection step={1} title="Service card" description="The name and one short line, as they appear on the card on the home page.">
+              <BiField label="Title" required maxLength={80} ka={d.titleKa} en={d.titleEn} ru={d.titleRu} onKa={(v) => set("titleKa", v)} onEn={(v) => set("titleEn", v)} onRu={(v) => set("titleRu", v)} errorKa={err("titleKa")} errorEn={err("titleEn")} errorRu={err("titleRu")} />
+              <BiField label="Summary" required maxLength={200} hint="One short line under the name, 10 to 200 characters." ka={d.summaryKa} en={d.summaryEn} ru={d.summaryRu} onKa={(v) => set("summaryKa", v)} onEn={(v) => set("summaryEn", v)} onRu={(v) => set("summaryRu", v)} errorKa={err("summaryKa")} errorEn={err("summaryEn")} errorRu={err("summaryRu")} />
+            </FormSection>
+
+            <FormSection step={2} title="Details" description="Shown when a visitor opens the card, and on the Services page.">
+              <BiField label="Description" required multiline rows={4} maxLength={2000} hint="A few sentences about the service, at least 20 characters." ka={d.descriptionKa} en={d.descriptionEn} ru={d.descriptionRu} onKa={(v) => set("descriptionKa", v)} onEn={(v) => set("descriptionEn", v)} onRu={(v) => set("descriptionRu", v)} errorKa={err("descriptionKa")} errorEn={err("descriptionEn")} errorRu={err("descriptionRu")} />
+              <BiField label="What's included" multiline rows={4} hint="One item per line, up to 12. Each becomes a gold-bulleted point." ka={d.featuresKa} en={d.featuresEn} ru={d.featuresRu} onKa={(v) => set("featuresKa", v)} onEn={(v) => set("featuresEn", v)} onRu={(v) => set("featuresRu", v)} errorKa={err("featuresKa")} errorEn={err("featuresEn")} errorRu={err("featuresRu")} />
+            </FormSection>
+
+            <FormSection step={3} title="Address, icon and image">
+              <Field label="Web address" error={err("slug")} hint="Optional: made from the title when empty. A word in it picks the gold icon (design, permit, drainage, waterproofing…).">
+                {(a) => (
+                  <div className="flex items-stretch gap-3">
+                    <Input {...a} value={d.slug} placeholder={slugify(d.titleEn || d.titleKa) || "e.g. house-construction"} onChange={(ev) => set("slug", ev.target.value.toLowerCase())} />
+                    {/* The icon this address gives the card, updating while you type. */}
+                    <span title="Card icon" className="glass grid size-11 shrink-0 place-items-center rounded-[6px]">
+                      <ServiceIcon slug={d.slug || slugify(d.titleEn || d.titleKa)} index={0} className="size-6" />
+                    </span>
+                  </div>
+                )}
+              </Field>
+              <div>
+                <p className="text-[0.82rem] font-medium text-ink-soft">
+                  Image <span aria-hidden className="text-muted">*</span>
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setPicker(true)}
+                    aria-label={d.image ? "Change image" : "Choose image"}
+                    className={cx(
+                      "group relative grid aspect-[4/3] w-40 shrink-0 place-items-center overflow-hidden border bg-paper-2/50 text-muted transition-colors hover:border-ink hover:text-ink",
+                      d.image ? "border-line" : "border-dashed border-line-strong",
+                      err("image") && "border-danger text-danger",
+                    )}
+                  >
+                    {d.image ? (
+                      <Img src={d.image.src} alt="" sizes="160px" />
+                    ) : (
+                      <span className="grid justify-items-center gap-1.5 text-[0.78rem]">
+                        <ImagePlus aria-hidden className="size-5" />
+                        Choose image
+                      </span>
+                    )}
+                  </button>
+                  <div className="grid max-w-[16rem] gap-2">
+                    <p className="text-[0.8rem] text-muted">Kept with the service for sharing and future layouts; the cards themselves show the gold icon.</p>
+                    {d.image && (
+                      <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setPicker(true)}>
+                        <ImagePlus aria-hidden className="size-4" /> Change
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                {err("image") && (
+                  <p role="alert" className="mt-1.5 text-[0.8rem] text-danger">
+                    {err("image")}
+                  </p>
+                )}
+              </div>
+            </FormSection>
           </div>
-          <Toggle checked={d.visible} onChange={(v) => set("visible", v)} label="Visible on website" />
-          <CardPreview d={d} />
+
+          <aside className="grid content-start gap-5 self-start border-line max-lg:border-t max-lg:pt-6 lg:sticky lg:top-0">
+            <CardPreview d={d} />
+            <Languages d={d} />
+            <div className="border border-line bg-paper/60 p-3.5">
+              <Toggle checked={d.visible} onChange={(v) => set("visible", v)} label="Visible on website" description={d.visible ? "Shown on the home page and the Services page." : "Saved, but hidden from visitors."} />
+            </div>
+          </aside>
         </div>
       </Dialog>
       <ImagePicker open={picker} onClose={() => setPicker(false)} initial={d.image ? [d.image] : []} onSelect={([img]) => img && set("image", img)} title="Choose a service image" />
@@ -353,22 +401,71 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
   );
 }
 
-/** The service card as the website draws it (Georgian texts), updating while you type. */
+/** A numbered group of fields with a heading: the editor's three steps. */
+function FormSection({ step, title, description, children }: { step: number; title: string; description?: string; children: React.ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-5">
+      <header className="flex items-start gap-3 border-b border-line pb-3">
+        <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-[0.72rem] font-semibold text-card tabular-nums">
+          {step}
+        </span>
+        <div>
+          <h3 className="text-[0.95rem] leading-6 font-semibold">{title}</h3>
+          {description && <p className="mt-0.5 text-[0.82rem] text-muted">{description}</p>}
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** The service card as the website draws it (Georgian texts, on the site's concrete), updating while you type. */
 function CardPreview({ d }: { d: Draft }) {
   const slug = d.slug || slugify(d.titleEn || d.titleKa);
   return (
     <div>
-      <p className="text-[0.82rem] font-medium text-ink-soft">Card preview</p>
-      <div className="mt-2 rounded-[8px] bg-[#bdb8ad] p-4">
-        <div className="glass relative flex min-h-[12.5rem] max-w-[17rem] flex-col px-[1.375rem] pt-[1.625rem] pb-5">
+      <p className="text-[0.75rem] font-medium tracking-[0.06em] text-muted uppercase">Card preview</p>
+      <div className="mt-2 bg-[#bdb8ad] bg-[url(/images/concrete.webp)] bg-cover p-4">
+        <div lang="ka" className="glass relative mx-auto flex min-h-[12rem] max-w-[15rem] flex-col rounded-[8px] px-[1.375rem] pt-6 pb-9">
           <ServiceIcon slug={slug} index={0} />
-          <p className="mt-4 mb-2 text-[1rem] leading-[1.15] font-bold wrap-anywhere text-white">{d.titleKa || "Title"}</p>
-          <p className="max-w-[85%] text-[0.78rem] leading-[1.55] text-[#cfcac0]">{d.summaryKa || "Summary"}</p>
+          <p className={cx("mt-4 mb-2 text-[1rem] leading-[1.15] font-bold wrap-anywhere", d.titleKa ? "text-white" : "text-white/40")}>{d.titleKa || "Service title"}</p>
+          <p className={cx("line-clamp-4 max-w-[90%] text-[0.78rem] leading-[1.55] wrap-anywhere", d.summaryKa ? "text-[#cfcac0]" : "text-white/30")}>
+            {d.summaryKa || "One short line about the service"}
+          </p>
           <span aria-hidden className="absolute right-[1.125rem] bottom-3.5 text-gold">
             →
           </span>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Which languages have their texts: the website falls back to Georgian where one is missing. */
+function Languages({ d }: { d: Draft }) {
+  const rows = [
+    { code: "KA", name: "Georgian", done: !!(d.titleKa.trim() && d.summaryKa.trim() && d.descriptionKa.trim()) },
+    { code: "EN", name: "English", done: !!(d.titleEn.trim() && d.summaryEn.trim() && d.descriptionEn.trim()) },
+    { code: "RU", name: "Russian", done: !!(d.titleRu.trim() && d.summaryRu.trim() && d.descriptionRu.trim()) },
+  ];
+  return (
+    <div>
+      <p className="text-[0.75rem] font-medium tracking-[0.06em] text-muted uppercase">Languages</p>
+      <ul className="mt-2 flex flex-wrap gap-2 text-[0.8rem]">
+        {rows.map((r) => (
+          <li
+            key={r.code}
+            title={r.done ? `${r.name}: complete` : `${r.name}: title, summary or description missing`}
+            className={cx("flex items-center gap-1.5 rounded-full border py-1 pr-3 pl-1.5", r.done ? "border-ok/30 bg-ok-soft text-ink" : "border-line-strong text-muted")}
+          >
+            <span className={cx("grid size-4 place-items-center rounded-full", r.done ? "bg-ok text-white" : "border border-line-strong")}>
+              {r.done && <Check aria-hidden className="size-2.5" strokeWidth={3.5} />}
+            </span>
+            <span className="font-semibold">{r.code}</span>
+            <span className="sr-only">{r.done ? `${r.name}: complete` : `${r.name}: title, summary or description missing`}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

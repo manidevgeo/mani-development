@@ -32,6 +32,10 @@ const INTERVAL_MS = 5500;
 /** The other photos start loading this long after the page is ready, so they never compete with it. */
 const PRELOAD_DELAY_MS = 2500;
 
+/** Each photo's left edge fades into the dark stage over its first 40% (at most 30rem), whatever its width. */
+const FEATHER = "linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.35) 15%, #000 min(40%, 30rem))";
+const SLIDE_FEATHER: CSSProperties = { maskImage: FEATHER, WebkitMaskImage: FEATHER };
+
 /** The brand's tagline (brand book p.11): Latin in every language, like the logo. */
 const TAGLINE = "BUILT TO LAST";
 
@@ -216,13 +220,21 @@ function HeroPhotos({ still, slides, children }: { still: boolean; slides: strin
   return (
     <>
       <div aria-hidden className="absolute inset-0 -z-10">
-        {/* As the design draws them: full height, anchored right; the left is the dark stage. */}
+        {/* As the design draws them: full height, anchored right; the left is the dark stage. Each photo's
+            own left edge is feathered into the dark (SLIDE_FEATHER), so a narrow photo blends in as
+            softly as a wide one instead of ending in a hard line mid-screen. */}
         {slides.map((src, i) =>
           i === 0 || (ready && !still) ? (
-            <div
+            // eslint-disable-next-line @next/next/no-img-element -- a decorative backdrop sized to the hero's height; preloaded above
+            <img
               key={src}
-              className="hero-slide absolute inset-0 bg-[#14130f] bg-[length:auto_100%] bg-right bg-no-repeat"
-              style={{ backgroundImage: `url(${JSON.stringify(src)})` }}
+              src={src}
+              alt=""
+              draggable={false}
+              decoding="async"
+              fetchPriority={i === 0 ? "high" : "low"}
+              className="hero-slide absolute top-0 right-0 h-full w-auto max-w-none select-none"
+              style={SLIDE_FEATHER}
               data-active={i === current ? "" : undefined}
             />
           ) : null,

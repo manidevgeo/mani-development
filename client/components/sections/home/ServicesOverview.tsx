@@ -2,6 +2,7 @@ import { SectionHead } from "@/components/sections/SectionHead";
 import { ServiceGrid } from "@/components/sections/home/ServiceGrid";
 import { getT } from "@/i18n/server";
 import { getServices } from "@/lib/public-api";
+import { balancedRows } from "@/lib/service-rows";
 
 /** The editable texts and photo (Home's services section in the database). */
 export type ServicesOverviewTexts = {
@@ -31,10 +32,7 @@ export async function ServicesOverview({ texts }: { texts?: ServicesOverviewText
     linkLabel: t("services.link"),
   };
 
-  // Two balanced rows on wide screens (the design's 4 + 5 for nine services; 3 + 4 for seven);
-  // one row up to five; past ten, rows of four.
-  const n = services.length;
-  const rows = n <= 5 ? [n] : n <= 10 ? [Math.floor(n / 2), Math.ceil(n / 2)] : [4];
+  const rows = balancedRows(services.length);
 
   return (
     <section id="services" className="scroll-mt-[4.375rem]" aria-labelledby="services-title">

@@ -14,7 +14,7 @@ type DialogProps = {
   description?: string;
   children?: ReactNode;
   footer?: ReactNode;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
 };
 
 /**
@@ -56,6 +56,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
         size === "sm" && "max-w-md",
         size === "md" && "max-w-xl",
         size === "lg" && "max-w-3xl",
+        size === "xl" && "max-w-5xl",
       )}
       aria-labelledby={titleId}
       onCancel={(e) => {
