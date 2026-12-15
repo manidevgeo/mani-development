@@ -63,6 +63,13 @@ function migrate(url: string) {
   }
 }
 
+/**
+ * Tables the migrations fill only for an empty database, as demo content for a fresh site: the
+ * tests start them empty and add their own rows. 20261215120000_mockup_services_when_empty adds
+ * the design's nine services; baseline.test.ts runs that migration on its own to check it.
+ */
+const NOT_IN_BASELINE = new Set(["services"]);
+
 async function snapshotBaseline(url: string) {
   const client = new pg.Client({ connectionString: url });
   await client.connect();
@@ -72,6 +79,7 @@ async function snapshotBaseline(url: string) {
       "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'",
     );
     for (const { tablename } of rows) {
+      if (NOT_IN_BASELINE.has(tablename)) continue;
       const count = await client.query(`SELECT 1 FROM "public"."${tablename}" LIMIT 1`);
       if (count.rowCount) {
         await client.query(`CREATE TABLE "test_baseline"."${tablename}" AS SELECT * FROM "public"."${tablename}"`);

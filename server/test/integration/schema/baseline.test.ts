@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { createDatabase } from "../../../src/lib/db.js";
-import { resetDb } from "../../helpers/db.js";
+import { resetDb, sql } from "../../helpers/db.js";
+import { seedService } from "../../helpers/fixtures.js";
 
 /**
  * The rows the migration itself creates, so every environment (including production)
@@ -80,5 +82,42 @@ describe("baseline rows created by the migration", () => {
     expect(await prisma.project.count()).toBe(0);
     expect(await prisma.mediaAsset.count()).toBe(0);
     expect(await prisma.adminUser.count()).toBe(0);
+  });
+});
+
+describe("the design's services for an empty database (20261215120000_mockup_services_when_empty)", () => {
+  // The tests start with no services (test/setup/global-setup.ts leaves them out of the baseline),
+  // so the migration is run again here, on its own.
+  const migration = readFileSync(
+    new URL("../../../prisma/migrations/20261215120000_mockup_services_when_empty/migration.sql", import.meta.url),
+    "utf8",
+  );
+  afterAll(() => resetDb());
+
+  it("adds the nine services, visible and in order, when there are none", async () => {
+    await resetDb();
+    await sql(migration);
+
+    const services = await prisma.service.findMany({ orderBy: { position: "asc" } });
+    expect(services.map((s) => [s.position, s.slug])).toEqual([
+      [0, "consultation"],
+      [1, "architectural-design"],
+      [2, "permits"],
+      [3, "construction"],
+      [4, "waterproofing"],
+      [5, "drainage-sewerage"],
+      [6, "engineering-systems"],
+      [7, "earthworks-machinery"],
+      [8, "security-cctv"],
+    ]);
+    expect(services.every((s) => s.visible && s.imageId === null && s.featuresKa.length === 4)).toBe(true);
+  });
+
+  it("leaves a database that has any service as it is", async () => {
+    await resetDb();
+    await seedService(prisma);
+    await sql(migration);
+
+    expect(await prisma.service.count()).toBe(1);
   });
 });
