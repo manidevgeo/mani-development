@@ -19,9 +19,12 @@ const reviewInput = z.object({
   fullName: z.string().trim().min(2).max(100),
   text: z.string().trim().min(20).max(1000),
   rating: z.number().int().min(1).max(5),
-  locale: z.enum(LOCALES).default("ka"),
+  // Pages in a language the admin added send its own code: keep the review, file it under Georgian.
+  locale: z.enum(LOCALES).catch("ka"),
   turnstileToken: z.string().max(2048).optional(),
 });
+// Only the fields above are read: a visitor can't send `status` (or anything else) to publish their
+// own review. Every new review starts as `pending` and goes live only when an admin approves it.
 
 export function publicReviewRoutes({
   prisma,

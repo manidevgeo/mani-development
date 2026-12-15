@@ -126,7 +126,6 @@
     "reviews": "Client reviews",
     "client": "Client",
     "map": "Office location on the map",
-    "stars": "Rated 5 out of 5",
     "review": "Review {{n}} of {{total}}"
   },
   "aboutCta": "One team, from idea to handover."

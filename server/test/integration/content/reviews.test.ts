@@ -38,6 +38,24 @@ describe("POST /api/public/reviews", () => {
     expect(activity.map((a) => a.message)).toEqual(["New review from Giorgi Beridze"]);
   });
 
+  it("keeps every new review pending, even when the visitor asks to publish it", async () => {
+    const res = await submit(review({ status: "approved", reviewedAt: "2026-11-24T09:00:00Z", id: "0190f3a0-0000-7000-8000-000000000000" }));
+
+    expect(res.status).toBe(201);
+    const stored = await prisma.review.findFirstOrThrow();
+    expect(stored).toMatchObject({ status: "pending", reviewedAt: null });
+    expect(stored.id).not.toBe("0190f3a0-0000-7000-8000-000000000000");
+    // Not on the website until an admin approves it.
+    expect((await request(app).get("/api/public/reviews")).body.items).toEqual([]);
+  });
+
+  it("files a review from a page in an added language under Georgian", async () => {
+    const res = await submit(review({ locale: "he" }));
+
+    expect(res.status).toBe(201);
+    expect(await prisma.review.findFirstOrThrow()).toMatchObject({ locale: "ka", status: "pending" });
+  });
+
   it("treats a filled-in honeypot as success but stores nothing", async () => {
     const res = await submit(review({ website: "http://spam.example" }));
 

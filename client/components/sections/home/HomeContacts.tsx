@@ -1,16 +1,31 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, PenLine } from "lucide-react";
 import { ContactLink } from "@/components/contact/ContactLink";
 import { useSiteSettings } from "@/components/layout/SiteSettings";
+import { Dialog } from "@/components/ui/Dialog";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/i18n/client";
 import { mapsHref } from "@/lib/contact";
 import { cx } from "@/lib/format";
-import { contactHref, type PublicTestimonial } from "@/lib/public-types";
+import { contactHref } from "@/lib/public-types";
+import { EMPTY_REVIEW, ReviewForm, type ReviewDraft } from "./ReviewForm";
 
 const REVIEW_MS = 7000;
+
+/**
+ * One review in the contacts row: a visitor's (approved in Admin › Reviews; it has a date) or one the
+ * admin wrote (Admin › Testimonials; it may have a role, like "Homeowner").
+ */
+export type ContactReview = {
+  id: string;
+  text: string;
+  author: string;
+  rating: number;
+  role?: string;
+  date?: { iso: string; text: string };
+};
 
 /** The reviews' back and next buttons: round, gold-ruled, filled gold on hover. */
 const ARROW =
@@ -18,15 +33,16 @@ const ARROW =
 
 /**
  * Home's closing row (the design's `#contacts`): how to reach the company over a photograph, what
- * clients say (one review at a time, moving on every 7 s), and the office on a map. The details come
- * from Admin › Settings and the reviews from Admin › Testimonials; anything not filled in is left out.
+ * clients say (one review at a time, moving on every 7 s) with the button to write one, and the
+ * office on a map. The details come from Admin › Settings; anything not filled in is left out.
  */
-export function HomeContacts({ reviews }: { reviews: PublicTestimonial[] }) {
+export function HomeContacts({ reviews }: { reviews: ContactReview[] }) {
   return (
     <section id="contacts" aria-labelledby="contacts-title" className="scroll-mt-[4.375rem]">
       <div className="mx-auto grid max-w-[77.5rem] gap-[1.125rem] px-[5vw] pb-5 min-[1001px]:grid-cols-[1fr_1.25fr_1.2fr]">
         <ContactCard />
-        {reviews.length > 0 && <ReviewsCard reviews={reviews} />}
+        {/* Always shown, even before the first review, so visitors can always write one. */}
+        <ReviewsCard reviews={reviews} />
         <MapCard />
       </div>
     </section>
@@ -81,24 +97,31 @@ function ContactCard() {
   );
 }
 
-/** The design's reviews: five gold stars, the quote, who said it; back and next buttons under the card. */
-function ReviewsCard({ reviews }: { reviews: PublicTestimonial[] }) {
+/**
+ * The design's reviews: the stars, the quote, who said it; back and next buttons under the card. The
+ * "Write a review" button opens the form; what visitors send waits in Admin › Reviews until approved.
+ */
+function ReviewsCard({ reviews }: { reviews: ContactReview[] }) {
   const { t } = useTranslation("common");
   const { t: th } = useTranslation("home");
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
-  const i = index % reviews.length;
-  const r = reviews[i];
-  const step = (by: number) => setIndex((i + by + reviews.length) % reviews.length);
+  const [writing, setWriting] = useState(false);
+  /** Kept while the dialog is closed, so an accidental Escape or outside click doesn't lose the text. */
+  const [draft, setDraft] = useState<ReviewDraft>(EMPTY_REVIEW);
+  const count = reviews.length;
+  const i = count ? index % count : 0;
+  const r = reviews[i] as ContactReview | undefined;
+  const step = (by: number) => setIndex((i + by + count) % count);
 
   useEffect(() => {
-    if (reduced || held || reviews.length < 2) return;
+    if (reduced || held || writing || count < 2) return;
     const id = window.setInterval(() => {
-      if (!document.hidden) setIndex((v) => (v + 1) % reviews.length);
+      if (!document.hidden) setIndex((v) => (v + 1) % count);
     }, REVIEW_MS);
     return () => window.clearInterval(id);
-  }, [reduced, held, reviews.length]);
+  }, [reduced, held, writing, count]);
 
   return (
     <div
@@ -108,28 +131,46 @@ function ReviewsCard({ reviews }: { reviews: PublicTestimonial[] }) {
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <h2 className="mb-4 text-[1rem] leading-[1.15] font-bold">{t("contacts.reviews")}</h2>
-      <figure className="glass relative min-h-[9.375rem] p-[1.375rem]">
-        <p className="text-[1.125rem] tracking-[3px] text-gold" role="img" aria-label={t("contacts.stars")}>
-          <span aria-hidden>★★★★★</span>
-        </p>
-        <blockquote key={r.id} className="rise-in mt-2 mb-3.5 text-[0.875rem]">
-          <p>„{r.quote}“</p>
-        </blockquote>
-        <figcaption>
-          <b className="font-semibold">{r.author}</b>
-          <span className="block text-[0.75rem] text-[#bdb8ad]">{r.role || t("contacts.client")}</span>
-        </figcaption>
-      </figure>
-      {reviews.length > 1 && (
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+        <h2 className="text-[1rem] leading-[1.15] font-bold">{t("contacts.reviews")}</h2>
+        <button
+          type="button"
+          onClick={() => setWriting(true)}
+          aria-haspopup="dialog"
+          className="inline-flex min-h-10 items-center gap-2 rounded-full border-[1.5px] border-gold bg-white/75 px-4 text-[0.8125rem] font-semibold text-ink shadow-[0_2px_8px_rgb(0_0_0/0.08)] transition-colors hover:bg-gold hover:text-[#1c1a16] focus-visible:bg-gold focus-visible:text-[#1c1a16]"
+        >
+          <PenLine aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+          {th("reviews.write")}
+        </button>
+      </div>
+      {r ? (
+        <figure className="glass relative min-h-[9.375rem] p-[1.375rem]">
+          <RatingStars value={r.rating} />
+          {/* Visitors' text as written: line breaks kept, long words wrap. */}
+          <blockquote key={r.id} className="rise-in mt-2 mb-3.5 text-[0.875rem] break-words whitespace-pre-line">
+            <p>„{r.text}“</p>
+          </blockquote>
+          <figcaption className="min-w-0">
+            <b className="block truncate font-semibold">{r.author}</b>
+            <span className="block text-[0.75rem] text-[#bdb8ad]">
+              {r.role ? r.role : r.date ? <time dateTime={r.date.iso}>{r.date.text}</time> : t("contacts.client")}
+            </span>
+          </figcaption>
+        </figure>
+      ) : (
+        <div className="glass grid min-h-[9.375rem] place-items-center p-[1.375rem] text-center">
+          <p className="max-w-[26ch] text-[0.875rem] leading-relaxed">{th("reviews.empty")}</p>
+        </div>
+      )}
+      {count > 1 && (
         <div className="mt-3 flex items-center justify-center gap-3">
           <button type="button" onClick={() => step(-1)} aria-label={th("reviews.previous")} className={ARROW}>
             <ChevronLeft aria-hidden className="size-[1.125rem] rtl:-scale-x-100" strokeWidth={1.75} />
           </button>
           <span className="min-w-[3ch] text-center text-[0.875rem] font-medium tabular-nums text-ink">
-            <span className="sr-only">{t("contacts.review", { n: i + 1, total: reviews.length })}</span>
+            <span className="sr-only">{t("contacts.review", { n: i + 1, total: count })}</span>
             <span aria-hidden>
-              {i + 1} / {reviews.length}
+              {i + 1} / {count}
             </span>
           </span>
           <button type="button" onClick={() => step(1)} aria-label={th("reviews.next")} className={ARROW}>
@@ -137,7 +178,26 @@ function ReviewsCard({ reviews }: { reviews: PublicTestimonial[] }) {
           </button>
         </div>
       )}
+
+      <Dialog open={writing} onClose={() => setWriting(false)} title={th("reviews.write")}>
+        {/* Mounted only while open, so the spam check starts fresh each time; the draft lives above. */}
+        {writing && <ReviewForm values={draft} setValues={setDraft} onSent={() => setDraft(EMPTY_REVIEW)} onClose={() => setWriting(false)} />}
+      </Dialog>
     </div>
+  );
+}
+
+/** 1–5 gold stars (empty ones dimmed), read out as "4 out of 5 stars". */
+function RatingStars({ value }: { value: number }) {
+  const { t } = useTranslation("home");
+  return (
+    <p className="text-[1.125rem] tracking-[3px]" role="img" aria-label={t("reviews.stars", { count: value })}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <span key={n} aria-hidden className={n <= value ? "text-gold" : "text-[#bdb8ad]/45"}>
+          ★
+        </span>
+      ))}
+    </p>
   );
 }
 
