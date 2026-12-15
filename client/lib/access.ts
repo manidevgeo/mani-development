@@ -1,5 +1,8 @@
 import type { AccessArea, AccessLevel, SessionRole } from "@/lib/api";
 
+/** Marks an English text for the admin's translations (shown with t(…), see i18n/admin/index.ts). */
+const msg = (text: string) => text;
+
 /**
  * What a role may do in each admin area (the same list as server/src/modules/access/permissions.ts,
  * which enforces it). Levels: no access, view only, can edit (which includes creating and deleting).
@@ -13,77 +16,77 @@ export const AREAS: {
 }[] = [
   {
     key: "projects",
-    label: "Projects",
+    label: msg("Projects"),
     href: "/admin/projects",
-    hint: "Projects, their photos and progress",
+    hint: msg("Projects, their photos and progress"),
   },
   {
     key: "pages",
-    label: "Pages",
+    label: msg("Pages"),
     href: "/admin/pages",
-    hint: "Website pages and the in-page editor",
+    hint: msg("Website pages and the in-page editor"),
   },
   {
     key: "slider",
-    label: "Slides",
+    label: msg("Slides"),
     href: "/admin/slider",
-    hint: "Photo slides for the Slides page section",
+    hint: msg("Photo slides for the Slides page section"),
   },
   {
     key: "navigation",
-    label: "Menus",
+    label: msg("Menus"),
     href: "/admin/navigation",
-    hint: "Header and footer menus",
+    hint: msg("Header and footer menus"),
   },
   {
     key: "services",
-    label: "Services",
+    label: msg("Services"),
     href: "/admin/services",
-    hint: "The services list",
+    hint: msg("The services list"),
   },
   {
     key: "inquiries",
-    label: "Inquiries",
+    label: msg("Inquiries"),
     href: "/admin/inquiries",
-    hint: "Messages from the contact form",
+    hint: msg("Messages from the contact form"),
   },
   {
     key: "testimonials",
-    label: "Testimonials",
+    label: msg("Testimonials"),
     href: "/admin/testimonials",
-    hint: "Client quotes",
+    hint: msg("Client quotes"),
   },
   {
     key: "reviews",
-    label: "Reviews",
+    label: msg("Reviews"),
     href: "/admin/reviews",
-    hint: "Reviews visitors send",
+    hint: msg("Reviews visitors send"),
   },
-  { key: "team", label: "Team", href: "/admin/team", hint: "Team members" },
+  { key: "team", label: msg("Team"), href: "/admin/team", hint: "Team members" },
   {
     key: "media",
-    label: "Media",
+    label: msg("Media"),
     href: "/admin/media",
-    hint: "The photo library (editors can always pick and upload photos)",
+    hint: msg("The photo library (editors can always pick and upload photos)"),
   },
   {
     key: "redirects",
-    label: "Redirects",
+    label: msg("Redirects"),
     href: "/admin/redirects",
-    hint: "Old addresses forwarded to new ones",
+    hint: msg("Old addresses forwarded to new ones"),
   },
   {
     key: "settings",
-    label: "Settings",
+    label: msg("Settings"),
     href: "/admin/settings",
-    hint: "Company details, logo, chat buttons, search engines",
+    hint: msg("Company details, logo, chat buttons, search engines"),
   },
 ];
 
 export const LEVELS: { value: AccessLevel; label: string }[] = [
-  { value: "none", label: "No access" },
-  { value: "view", label: "View only" },
-  { value: "edit", label: "Can edit" },
+  { value: "none", label: msg("No access") },
+  { value: "view", label: msg("View only") },
+  { value: "edit", label: msg("Can edit") },
 ];
 
 const RANK: Record<AccessLevel, number> = { none: 0, view: 1, edit: 2 };

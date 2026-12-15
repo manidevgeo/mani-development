@@ -20,7 +20,9 @@ import { useAdminSession } from "@/hooks/useAdminSession";
 import { useApiData } from "@/hooks/useApiData";
 import { AREAS, can, canUseMedia } from "@/lib/access";
 import type { DashboardData, ProjectStatus } from "@/lib/api";
-import { STATUS_LABEL, cx, timeAgo } from "@/lib/format";
+import { INQUIRY_STATUS_LABEL, STATUS_LABEL, cx, timeAgo } from "@/lib/format";
+import { useT } from "@/components/admin/i18n";
+import { msg } from "@/i18n/admin";
 
 const ChartSkeleton = () => (
   <div className="h-52 animate-pulse rounded bg-paper-2" />
@@ -35,21 +37,22 @@ const InquiriesChart = dynamic(
 );
 
 const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
+  msg("Jan"),
+  msg("Feb"),
+  msg("Mar"),
+  msg("Apr"),
+  msg("May"),
+  msg("Jun"),
+  msg("Jul"),
+  msg("Aug"),
+  msg("Sep"),
+  msg("Oct"),
+  msg("Nov"),
+  msg("Dec"),
 ];
 
 export function Dashboard() {
+  const t = useT();
   const { data, error, reload } = useApiData<DashboardData>(
     "/api/admin/dashboard",
   );
@@ -62,30 +65,28 @@ export function Dashboard() {
   const statusData = useMemo(
     () =>
       (Object.keys(STATUS_LABEL) as ProjectStatus[]).map((s) => ({
-        label: STATUS_LABEL[s],
+        label: t(STATUS_LABEL[s]),
         value: data?.projects?.byStatus[s] ?? 0,
       })),
-    [data],
+    [data, t],
   );
   // "2026-11" → "Nov"; the server counts the last six calendar months.
   const monthly = useMemo(
     () =>
       (data?.inquiries?.perMonth ?? []).map((m) => ({
-        label: MONTHS[Number(m.month.slice(5, 7)) - 1] ?? m.month,
+        label: t(MONTHS[Number(m.month.slice(5, 7)) - 1] ?? m.month),
         value: m.count,
       })),
-    [data],
+    [data, t],
   );
 
   if (error) {
     return (
       <>
-        <PageHeader title="Overview" />
+        <PageHeader title={t("Overview")} />
         <Panel bodyClassName="px-6 py-14 text-center">
           <p className="text-[0.9rem] text-danger">{error.message}</p>
-          <Button variant="outline" size="sm" className="mt-4" onClick={reload}>
-            Try again
-          </Button>
+          <Button variant="outline" size="sm" className="mt-4" onClick={reload}>{t("Try again")}</Button>
         </Panel>
       </>
     );
@@ -106,21 +107,21 @@ export function Dashboard() {
     ...(seesProjects
       ? [
           {
-            label: "Total projects",
+            label: t("Total projects"),
             value: n(data?.projects?.total),
-            note: `${n(ps?.planning)} in planning`,
+            note: t("{value} in planning", { value: n(ps?.planning) }),
             href: "/admin/projects",
           },
           {
-            label: "Active projects",
+            label: t("Active projects"),
             value: n(ps?.["in-progress"]),
-            note: "Under construction",
+            note: t("Under construction"),
             href: "/admin/projects?status=in-progress",
           },
           {
-            label: "Completed",
+            label: t("Completed"),
             value: n(ps?.completed),
-            note: "Delivered to clients",
+            note: t("Delivered to clients"),
             href: "/admin/projects?status=completed",
           },
         ]
@@ -128,15 +129,15 @@ export function Dashboard() {
     ...(seesInquiries
       ? [
           {
-            label: "Total inquiries",
+            label: t("Total inquiries"),
             value: n(data?.inquiries?.total),
-            note: `${n(qs?.["in-progress"])} in progress`,
+            note: t("{value} in progress", { value: n(qs?.["in-progress"]) }),
             href: "/admin/inquiries",
           },
           {
-            label: "New inquiries",
+            label: t("New inquiries"),
             value: n(qs?.new),
-            note: qs?.new ? "Awaiting first reply" : "Inbox clear",
+            note: qs?.new ? t("Awaiting first reply") : t("Inbox clear"),
             href: "/admin/inquiries?status=new",
           },
         ]
@@ -150,25 +151,25 @@ export function Dashboard() {
     show: boolean;
   }[] = [
     {
-      label: "Add a project",
+      label: t("Add a project"),
       href: "/admin/projects/new",
       icon: FilePlus2,
       show: can(role, "projects", "edit"),
     },
     {
-      label: "Review inquiries",
+      label: t("Review inquiries"),
       href: "/admin/inquiries",
       icon: Inbox,
       show: seesInquiries,
     },
     {
-      label: "Upload media",
+      label: t("Upload media"),
       href: "/admin/media",
       icon: ImageIcon,
       show: can(role, "media") || canUseMedia(role),
     },
     {
-      label: "Company settings",
+      label: t("Company settings"),
       href: "/admin/settings",
       icon: Settings,
       show: can(role, "settings"),
@@ -181,28 +182,23 @@ export function Dashboard() {
   return (
     <>
       <PageHeader
-        title="Overview"
+        title={t("Overview")}
         description={
           seesProjects || seesInquiries
-            ? "Portfolio, pipeline and inbox at a glance."
-            : `Signed in as ${role?.name ?? ""}.`
+            ? t("Portfolio, pipeline and inbox at a glance.")
+            : t("Signed in as {value}.", { value: role?.name ?? "" })
         }
         actions={
           can(role, "projects", "edit") ? (
-            <ButtonLink href="/admin/projects/new" size="sm">
-              New project
-            </ButtonLink>
+            <ButtonLink href="/admin/projects/new" size="sm">{t("New project")}</ButtonLink>
           ) : undefined
         }
       />
 
       {!seesProjects && !seesInquiries && role && (
-        <Panel title="What you can open" bodyClassName="p-3">
+        <Panel title={t("What you can open")} bodyClassName="p-3">
           {myAreas.length === 0 ? (
-            <p className="px-2 py-6 text-center text-[0.88rem] text-muted">
-              Your role doesn&apos;t include any area yet. Ask an Owner to
-              change it.
-            </p>
+            <p className="px-2 py-6 text-center text-[0.88rem] text-muted">{t("Your role doesn't include any area yet. Ask an Owner to change it.")}</p>
           ) : (
             <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {myAreas.map((a) => (
@@ -215,8 +211,8 @@ export function Dashboard() {
                       {a.label}
                       <span className="t-meta text-muted">
                         {role.permissions[a.key] === "edit"
-                          ? "Can edit"
-                          : "View only"}
+                          ? t("Can edit")
+                          : t("View only")}
                       </span>
                     </span>
                     <span className="text-[0.82rem] text-muted">{a.hint}</span>
@@ -239,9 +235,9 @@ export function Dashboard() {
                 : "",
           )}
         >
-          {tiles.map((t, i) => (
+          {tiles.map((tile, i) => (
             <li
-              key={t.label}
+              key={tile.label}
               className={
                 tiles.length === 5 && i === 4
                   ? "col-span-2 md:col-span-1"
@@ -251,20 +247,20 @@ export function Dashboard() {
               }
             >
               <Link
-                href={t.href}
+                href={tile.href}
                 className="group block h-full rounded-md border border-line bg-card p-4 transition-colors hover:border-line-strong sm:p-5"
               >
                 <p className="flex items-center justify-between text-[0.8rem] text-muted">
-                  {t.label}
+                  {tile.label}
                   <ArrowUpRight
                     aria-hidden
                     className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100"
                   />
                 </p>
                 <p className="mt-3 font-display text-[2.4rem] leading-none tabular-nums">
-                  {t.value}
+                  {tile.value}
                 </p>
-                <p className="mt-2 text-[0.78rem] text-muted">{t.note}</p>
+                <p className="mt-2 text-[0.78rem] text-muted">{tile.note}</p>
               </Link>
             </li>
           ))}
@@ -279,12 +275,12 @@ export function Dashboard() {
           )}
         >
           {seesProjects && (
-            <Panel title="Projects by status" bodyClassName="p-5">
+            <Panel title={t("Projects by status")} bodyClassName="p-5">
               {data ? <StatusChart data={statusData} /> : <ChartSkeleton />}
             </Panel>
           )}
           {seesInquiries && (
-            <Panel title="Inquiries per month" bodyClassName="p-5">
+            <Panel title={t("Inquiries per month")} bodyClassName="p-5">
               {data ? <InquiriesChart data={monthly} /> : <ChartSkeleton />}
             </Panel>
           )}
@@ -294,21 +290,17 @@ export function Dashboard() {
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
         {seesInquiries && (
           <Panel
-            title="Recent inquiries"
+            title={t("Recent inquiries")}
             className="xl:col-span-2"
             action={
               <Link
                 href="/admin/inquiries"
                 className="text-[0.82rem] text-muted hover:text-ink"
-              >
-                View all
-              </Link>
+              >{t("View all")}</Link>
             }
           >
             {data && recentInquiries.length === 0 && (
-              <p className="px-5 py-8 text-center text-[0.85rem] text-muted">
-                No inquiries yet.
-              </p>
+              <p className="px-5 py-8 text-center text-[0.85rem] text-muted">{t("No inquiries yet.")}</p>
             )}
             <ul>
               {recentInquiries.map((q) => (
@@ -333,9 +325,9 @@ export function Dashboard() {
                       </span>
                     </span>
                     <span className="hidden text-[0.78rem] text-muted sm:block">
-                      {now ? timeAgo(q.createdAt, now) : ""}
+                      {now ? timeAgo(q.createdAt, now, t) : ""}
                     </span>
-                    <StatusBadge status={q.status} kind="inquiry" />
+                    <StatusBadge status={q.status} kind="inquiry" label={t(INQUIRY_STATUS_LABEL[q.status])} />
                   </Link>
                 </li>
               ))}
@@ -345,7 +337,7 @@ export function Dashboard() {
 
         {myShortcuts.length > 0 && (
           <Panel
-            title="Shortcuts"
+            title={t("Shortcuts")}
             className={cx(!seesInquiries && "xl:col-span-3")}
             bodyClassName={cx(
               "grid grid-cols-2 gap-2 p-3",
@@ -372,7 +364,7 @@ export function Dashboard() {
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
         {seesProjects && (
-          <Panel title="Recent project updates" className="xl:col-span-2">
+          <Panel title={t("Recent project updates")} className="xl:col-span-2">
             <ul>
               {recentProjects.map((p) => (
                 <li key={p.id} className="border-b border-line last:border-0">
@@ -403,7 +395,7 @@ export function Dashboard() {
                         {p.progress}%
                       </span>
                     </span>
-                    <StatusBadge status={p.status} className="max-sm:hidden" />
+                    <StatusBadge status={p.status} label={t(STATUS_LABEL[p.status])} className="max-sm:hidden" />
                   </Link>
                 </li>
               ))}
@@ -411,14 +403,12 @@ export function Dashboard() {
           </Panel>
         )}
         <Panel
-          title="Activity"
+          title={t("Activity")}
           className={cx(!seesProjects && "xl:col-span-3")}
         >
           <ol className="max-h-96 overflow-y-auto px-5 py-2">
             {data && activity.length === 0 && (
-              <li className="py-6 text-center text-[0.85rem] text-muted">
-                Nothing yet.
-              </li>
+              <li className="py-6 text-center text-[0.85rem] text-muted">{t("Nothing yet.")}</li>
             )}
             {activity.slice(0, 12).map((a) => (
               <li
@@ -431,7 +421,7 @@ export function Dashboard() {
                 />
                 <p className="text-[0.85rem]">{a.message}</p>
                 <p className="t-meta mt-0.5 text-muted">
-                  {now ? timeAgo(a.at, now) : ""}
+                  {now ? timeAgo(a.at, now, t) : ""}
                 </p>
               </li>
             ))}

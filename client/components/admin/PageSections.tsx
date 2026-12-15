@@ -56,6 +56,8 @@ import { extractIframeSrc, parseVideoUrl } from "@/lib/embeds";
 import { REQUEST_HREF } from "@/lib/request";
 import { isEmptyDoc, isSafeHref } from "@/lib/richtext";
 import { DEFAULT_SECTION_STYLE, cleanSectionStyle, type SectionStyle } from "@/lib/style";
+import { useT } from "@/components/admin/i18n";
+import { msg, type Translate } from "@/i18n/admin";
 
 export type CardItem = { key: string; titleKa: string; titleEn: string; titleRu: string; textKa: string; textEn: string; textRu: string; image: ApiImage | null };
 export type ButtonItem = { key: string; labelKa: string; labelEn: string; labelRu: string; href: string; look: ButtonLook; newTab: boolean };
@@ -203,52 +205,52 @@ type SectionGroup = "Basic" | "Media" | "Layout" | "Content" | "Live";
 
 /** The group headings in the chooser, in order. */
 const GROUPS: { group: SectionGroup; label: string }[] = [
-  { group: "Basic", label: "Basic" },
-  { group: "Media", label: "Media" },
-  { group: "Layout", label: "Layout" },
-  { group: "Content", label: "Content" },
-  { group: "Live", label: "From your admin lists" },
+  { group: msg("Basic"), label: msg("Basic") },
+  { group: msg("Media"), label: msg("Media") },
+  { group: msg("Layout"), label: msg("Layout") },
+  { group: msg("Content"), label: msg("Content") },
+  { group: msg("Live"), label: msg("From your admin lists") },
 ];
 
 /** What the "Add section" chooser offers, by group, in order. */
 export const SECTION_TYPES: { type: SectionType; preset?: SectionPreset; group: SectionGroup; label: string; description: string; icon: LucideIcon }[] = [
-  { type: "heading", group: "Basic", label: "Heading", description: "A section title (large or small) to structure the page.", icon: Heading },
-  { type: "text", group: "Basic", label: "Text", description: "Paragraphs with bold, italic, links and bullet lists.", icon: Pilcrow },
-  { type: "button", group: "Basic", label: "Buttons", description: "1–3 buttons or links in a row, e.g. “Call us” or “See projects”.", icon: MousePointerClick },
-  { type: "list", group: "Basic", label: "List", description: "A bulleted or numbered list of short points.", icon: List },
-  { type: "quote", group: "Basic", label: "Quote", description: "A highlighted quote with an optional author.", icon: Quote },
-  { type: "divider", group: "Basic", label: "Divider or space", description: "A thin line, or empty space between sections.", icon: Minus },
-  { type: "image", group: "Media", label: "Image", description: "One photo across the text column, with an optional caption.", icon: ImageIcon },
-  { type: "gallery", group: "Media", label: "Gallery", description: "A grid of 2–30 photos; visitors can open each one larger.", icon: Images },
-  { type: "banner", group: "Media", label: "Banner", description: "Full-width photo with a title, short text and an optional button.", icon: RectangleHorizontal },
-  { type: "video", group: "Media", label: "Video", description: "A YouTube or Vimeo video, played on the page.", icon: Video },
-  { type: "embed", group: "Media", label: "Map", description: "A Google map (paste the map's embed code or address).", icon: MapPin },
-  { type: "columns", preset: "free", group: "Layout", label: "Free section", description: "Stack any mix of headings, text, photos, buttons and lists, and drag each piece into place.", icon: LayoutTemplate },
-  { type: "textImage", group: "Layout", label: "Text and image", description: "Text on one side, a photo on the other.", icon: Columns2 },
-  { type: "cards", group: "Layout", label: "Cards", description: "1–12 dark glass cards, each with a title, short text and an optional photo.", icon: LayoutGrid },
-  { type: "columns", group: "Layout", label: "Columns", description: "2 or 3 columns side by side, each with headings, text, photos, buttons or lists.", icon: Columns3 },
-  { type: "feature", group: "Content", label: "Story with photo", description: "A title, longer text and an optional quote, next to a large photo.", icon: BookOpenText },
-  { type: "points", group: "Content", label: "Points", description: "A heading with 1–12 short points in dark glass cards, e.g. your values.", icon: ListChecks },
-  { type: "stats", group: "Content", label: "Figures", description: "1–8 key numbers in glass cards with gold figures, e.g. “15 years”.", icon: ChartNoAxesColumn },
-  { type: "steps", group: "Content", label: "Steps or timeline", description: "1–12 steps in glass cards, numbered or with your own labels like years.", icon: Milestone },
-  { type: "faq", group: "Content", label: "Questions and answers", description: "Common questions in a glass panel; visitors open each one to read the answer.", icon: MessageCircleQuestion },
-  { type: "team", group: "Live", label: "Team", description: "The people from Team in the admin panel, as glass cards with their photos.", icon: UsersRound },
-  { type: "servicesList", group: "Live", label: "Services list", description: "Every service from Services in the admin panel, with its description and list.", icon: BriefcaseBusiness },
-  { type: "slider", group: "Live", label: "Slides", description: "The slides from Slides in the admin panel, shown one after another.", icon: GalleryHorizontal },
-  { type: "servicesOverview", group: "Live", label: "Services overview", description: "A title and the services from Services as glass cards that open their details.", icon: LayoutPanelLeft },
-  { type: "featuredProjects", group: "Live", label: "Featured projects", description: "The projects marked as featured in Projects, always up to date.", icon: Building2 },
-  { type: "testimonials", group: "Live", label: "Testimonials", description: "The quotes from Testimonials, one at a time in a glass panel.", icon: MessageSquareQuote },
-  { type: "reviews", group: "Live", label: "Visitor reviews", description: "The visitor reviews you approve, with a form to write one.", icon: Star },
-  { type: "projectsExplorer", group: "Live", label: "Project list", description: "The published projects from Projects, with category filters and search.", icon: LayoutList },
-  { type: "contact", group: "Live", label: "Contact details and form", description: "The contact details, map and channels from Settings, beside the message form.", icon: Mail },
+  { type: "heading", group: msg("Basic"), label: msg("Heading"), description: msg("A section title (large or small) to structure the page."), icon: Heading },
+  { type: "text", group: msg("Basic"), label: msg("Text"), description: msg("Paragraphs with bold, italic, links and bullet lists."), icon: Pilcrow },
+  { type: "button", group: msg("Basic"), label: msg("Buttons"), description: msg("1–3 buttons or links in a row, e.g. “Call us” or “See projects”."), icon: MousePointerClick },
+  { type: "list", group: msg("Basic"), label: msg("List"), description: msg("A bulleted or numbered list of short points."), icon: List },
+  { type: "quote", group: msg("Basic"), label: msg("Quote"), description: msg("A highlighted quote with an optional author."), icon: Quote },
+  { type: "divider", group: msg("Basic"), label: msg("Divider or space"), description: msg("A thin line, or empty space between sections."), icon: Minus },
+  { type: "image", group: msg("Media"), label: msg("Image"), description: msg("One photo across the text column, with an optional caption."), icon: ImageIcon },
+  { type: "gallery", group: msg("Media"), label: msg("Gallery"), description: msg("A grid of 2–30 photos; visitors can open each one larger."), icon: Images },
+  { type: "banner", group: msg("Media"), label: msg("Banner"), description: msg("Full-width photo with a title, short text and an optional button."), icon: RectangleHorizontal },
+  { type: "video", group: msg("Media"), label: msg("Video"), description: msg("A YouTube or Vimeo video, played on the page."), icon: Video },
+  { type: "embed", group: msg("Media"), label: msg("Map"), description: msg("A Google map (paste the map's embed code or address)."), icon: MapPin },
+  { type: "columns", preset: "free", group: msg("Layout"), label: msg("Free section"), description: msg("Stack any mix of headings, text, photos, buttons and lists, and drag each piece into place."), icon: LayoutTemplate },
+  { type: "textImage", group: msg("Layout"), label: msg("Text and image"), description: msg("Text on one side, a photo on the other."), icon: Columns2 },
+  { type: "cards", group: msg("Layout"), label: msg("Cards"), description: msg("1–12 dark glass cards, each with a title, short text and an optional photo."), icon: LayoutGrid },
+  { type: "columns", group: msg("Layout"), label: msg("Columns"), description: msg("2 or 3 columns side by side, each with headings, text, photos, buttons or lists."), icon: Columns3 },
+  { type: "feature", group: msg("Content"), label: msg("Story with photo"), description: msg("A title, longer text and an optional quote, next to a large photo."), icon: BookOpenText },
+  { type: "points", group: msg("Content"), label: msg("Points"), description: msg("A heading with 1–12 short points in dark glass cards, e.g. your values."), icon: ListChecks },
+  { type: "stats", group: msg("Content"), label: msg("Figures"), description: msg("1–8 key numbers in glass cards with gold figures, e.g. “15 years”."), icon: ChartNoAxesColumn },
+  { type: "steps", group: msg("Content"), label: msg("Steps or timeline"), description: msg("1–12 steps in glass cards, numbered or with your own labels like years."), icon: Milestone },
+  { type: "faq", group: msg("Content"), label: msg("Questions and answers"), description: msg("Common questions in a glass panel; visitors open each one to read the answer."), icon: MessageCircleQuestion },
+  { type: "team", group: msg("Live"), label: msg("Team"), description: msg("The people from Team in the admin panel, as glass cards with their photos."), icon: UsersRound },
+  { type: "servicesList", group: msg("Live"), label: msg("Services list"), description: msg("Every service from Services in the admin panel, with its description and list."), icon: BriefcaseBusiness },
+  { type: "slider", group: msg("Live"), label: msg("Slides"), description: msg("The slides from Slides in the admin panel, shown one after another."), icon: GalleryHorizontal },
+  { type: "servicesOverview", group: msg("Live"), label: msg("Services overview"), description: msg("A title and the services from Services as glass cards that open their details."), icon: LayoutPanelLeft },
+  { type: "featuredProjects", group: msg("Live"), label: msg("Featured projects"), description: msg("The projects marked as featured in Projects, always up to date."), icon: Building2 },
+  { type: "testimonials", group: msg("Live"), label: msg("Testimonials"), description: msg("The quotes from Testimonials, one at a time in a glass panel."), icon: MessageSquareQuote },
+  { type: "reviews", group: msg("Live"), label: msg("Visitor reviews"), description: msg("The visitor reviews you approve, with a form to write one."), icon: Star },
+  { type: "projectsExplorer", group: msg("Live"), label: msg("Project list"), description: msg("The published projects from Projects, with category filters and search."), icon: LayoutList },
+  { type: "contact", group: msg("Live"), label: msg("Contact details and form"), description: msg("The contact details, map and channels from Settings, beside the message form."), icon: Mail },
 ];
 
 /** Section types that aren't offered in the chooser, by name. */
-const OTHER_LABELS: Partial<Record<SectionType, string>> = { hero: "Home opening" };
+const OTHER_LABELS: Partial<Record<SectionType, string>> = { hero: msg("Home opening") };
 
 /** The home page opening: always the first section of Home, and nowhere else. */
 const isFixedSection = (s: { type: SectionType }) => s.type === "hero";
-export const FIXED_SECTION_NOTE = "The opening of the home page stays first.";
+export const FIXED_SECTION_NOTE = msg("The opening of the home page stays first.");
 
 /** How many sections at the top can't move and can't have anything moved above them (0 or 1). */
 export const lockedTop = (sections: { type: SectionType }[]) => (sections[0] && isFixedSection(sections[0]) ? 1 : 0);
@@ -266,11 +268,11 @@ export function allowedMove(sections: { type: SectionType }[], from: number, to:
 
 /** What can go inside a column. */
 export const ELEMENT_TYPES: { type: ElementType; label: string; icon: LucideIcon }[] = [
-  { type: "heading", label: "Heading", icon: Heading },
-  { type: "text", label: "Text", icon: Pilcrow },
-  { type: "image", label: "Photo", icon: ImageIcon },
-  { type: "button", label: "Buttons", icon: MousePointerClick },
-  { type: "list", label: "List", icon: List },
+  { type: "heading", label: msg("Heading"), icon: Heading },
+  { type: "text", label: msg("Text"), icon: Pilcrow },
+  { type: "image", label: msg("Photo"), icon: ImageIcon },
+  { type: "button", label: msg("Buttons"), icon: MousePointerClick },
+  { type: "list", label: msg("List"), icon: List },
 ];
 
 export const sectionLabel = (type: SectionType) => SECTION_TYPES.find((s) => s.type === type && !s.preset)?.label ?? OTHER_LABELS[type] ?? type;
@@ -284,28 +286,29 @@ const COLUMN_MAX_ITEMS = 8;
 const columnLimit = (columnCount: number) => (columnCount === 1 ? FREE_SECTION_MAX_ITEMS : COLUMN_MAX_ITEMS);
 
 /** The name of a section as the editors show it: a one-column Columns section is the Free section. */
-export const sectionName = (s: { type: SectionType } & Partial<{ columns: unknown[] }>) =>
-  s.type === "columns" && s.columns?.length === 1 ? "Free section" : sectionLabel(s.type);
+export const sectionName = (s: { type: SectionType } & Partial<{ columns: unknown[] }>, t: Translate) =>
+  s.type === "columns" && s.columns?.length === 1 ? t("Free section") : t(sectionLabel(s.type));
 
 /** The "Add section" choices, grouped. Used by the page form and the live editor. */
 export function SectionChooserList({ onChoose }: { onChoose: (type: SectionType, preset?: SectionPreset) => void }) {
+  const t = useT();
   return (
     <div className="space-y-5">
       {GROUPS.map(({ group, label }) => (
-        <section key={group} aria-label={label}>
-          <h3 className="mb-2 text-[0.85rem] font-semibold text-ink-soft">{label}</h3>
+        <section key={group} aria-label={t(label)}>
+          <h3 className="mb-2 text-[0.85rem] font-semibold text-ink-soft">{t(label)}</h3>
           <ul className="grid gap-2 sm:grid-cols-2">
-            {SECTION_TYPES.filter((t) => t.group === group).map((t) => (
-              <li key={t.preset ?? t.type}>
+            {SECTION_TYPES.filter((sectionType) => sectionType.group === group).map((sectionType) => (
+              <li key={sectionType.preset ?? sectionType.type}>
                 <button
                   type="button"
-                  onClick={() => onChoose(t.type, t.preset)}
+                  onClick={() => onChoose(sectionType.type, sectionType.preset)}
                   className="flex h-full w-full items-start gap-3 border border-line p-3 text-left hover:border-ink hover:bg-paper-2 focus-visible:border-ink"
                 >
-                  <t.icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
+                  <sectionType.icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
                   <span>
-                    <span className="block text-[0.9rem] font-medium">{t.label}</span>
-                    <span className="block text-[0.8rem] text-muted">{t.description}</span>
+                    <span className="block text-[0.9rem] font-medium">{t(sectionType.label)}</span>
+                    <span className="block text-[0.8rem] text-muted">{t(sectionType.description)}</span>
                   </span>
                 </button>
               </li>
@@ -774,169 +777,169 @@ function bodyInput(b: SectionBody): BlockInput {
 const MAP_LINK = /^https:\/\/www\.google\.com\/maps\/embed/i;
 
 /** A link with its own label (both or neither), as the server checks it; the message goes on the link field. */
-function checkLabelledLink(labelKa: string, labelEn: string, labelRu: string, href: string, what: string): string | undefined {
+function checkLabelledLink(labelKa: string, labelEn: string, labelRu: string, href: string, what: string, t: Translate): string | undefined {
   const hasLabel = !!(labelKa.trim() || labelEn.trim() || labelRu.trim());
   const hasHref = !!href.trim();
-  if (hasLabel !== hasHref || (hasHref && !labelKa.trim())) return `Give the ${what} a Georgian label and a link, or leave both empty.`;
-  if (hasHref && !isSafeHref(href.trim())) return "Use a link starting with https://, http://, mailto:, tel: or a site path like /contact.";
+  if (hasLabel !== hasHref || (hasHref && !labelKa.trim())) return t("Give the {what} a Georgian label and a link, or leave both empty.", { what: t(what) });
+  if (hasHref && !isSafeHref(href.trim())) return t("Use a link starting with https://, http://, mailto:, tel: or a site path like /contact.");
   return undefined;
 }
 
 /** Browser-side checks with the same keys the server uses (`blocks.N.field`). The server checks again. */
-export function validateSection(b: Section, i: number, e: Record<string, string>) {
-  validateBody(b, `blocks.${i}.`, e);
+export function validateSection(b: Section, i: number, e: Record<string, string>, t: Translate) {
+  validateBody(b, `blocks.${i}.`, e, t);
 }
 
-function validateBody(b: SectionBody, prefix: string, e: Record<string, string>) {
+function validateBody(b: SectionBody, prefix: string, e: Record<string, string>, t: Translate) {
   const k = (f: string) => `${prefix}${f}`;
   switch (b.type) {
     case "heading":
-      if (!b.textKa.trim()) e[k("textKa")] = "Georgian heading text is required.";
+      if (!b.textKa.trim()) e[k("textKa")] = t("Georgian heading text is required.");
       break;
     case "text":
-      if (isEmptyDoc(b.docKa)) e[k("docKa")] = "Georgian text is required.";
+      if (isEmptyDoc(b.docKa)) e[k("docKa")] = t("Georgian text is required.");
       break;
     case "image":
-      if (!b.image) e[k("mediaId")] = "Choose or upload an image.";
+      if (!b.image) e[k("mediaId")] = t("Choose or upload an image.");
       break;
     case "banner": {
-      if (!b.image) e[k("mediaId")] = "Choose or upload a photo.";
-      if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
+      if (!b.image) e[k("mediaId")] = t("Choose or upload a photo.");
+      if (!b.titleKa.trim()) e[k("titleKa")] = t("Georgian title is required.");
       const hasLabel = !!(b.buttonLabelKa.trim() || b.buttonLabelEn.trim() || b.buttonLabelRu.trim());
       const hasHref = !!b.buttonHref.trim();
-      if (hasLabel !== hasHref || (hasHref && !b.buttonLabelKa.trim())) e[k("buttonHref")] = "Give the button a Georgian label and a link, or leave both empty.";
-      else if (hasHref && !isSafeHref(b.buttonHref.trim())) e[k("buttonHref")] = "Use a link starting with https://, http://, mailto:, tel: or a site path like /contact.";
+      if (hasLabel !== hasHref || (hasHref && !b.buttonLabelKa.trim())) e[k("buttonHref")] = t("Give the button a Georgian label and a link, or leave both empty.");
+      else if (hasHref && !isSafeHref(b.buttonHref.trim())) e[k("buttonHref")] = t("Use a link starting with https://, http://, mailto:, tel: or a site path like /contact.");
       break;
     }
     case "gallery":
-      if (b.images.length < 2) e[k("mediaIds")] = "Choose at least 2 photos.";
-      else if (b.images.length > 30) e[k("mediaIds")] = "At most 30 photos.";
+      if (b.images.length < 2) e[k("mediaIds")] = t("Choose at least 2 photos.");
+      else if (b.images.length > 30) e[k("mediaIds")] = t("At most 30 photos.");
       break;
     case "textImage":
-      if (!b.image) e[k("mediaId")] = "Choose or upload a photo.";
-      if (isEmptyDoc(b.docKa)) e[k("docKa")] = "Georgian text is required.";
+      if (!b.image) e[k("mediaId")] = t("Choose or upload a photo.");
+      if (isEmptyDoc(b.docKa)) e[k("docKa")] = t("Georgian text is required.");
       break;
     case "cards":
-      if (b.items.length < 1) e[k("items")] = "Add at least one card.";
-      else if (b.items.length > 12) e[k("items")] = "At most 12 cards.";
+      if (b.items.length < 1) e[k("items")] = t("Add at least one card.");
+      else if (b.items.length > 12) e[k("items")] = t("At most 12 cards.");
       b.items.forEach((item, j) => {
-        if (!item.titleKa.trim()) e[k(`items.${j}.titleKa`)] = `Card ${j + 1}: Georgian title is required.`;
+        if (!item.titleKa.trim()) e[k(`items.${j}.titleKa`)] = t("Card {value}: Georgian title is required.", { value: j + 1 });
       });
       break;
     case "button":
-      if (b.items.length < 1) e[k("items")] = "Add at least one button.";
-      else if (b.items.length > 3) e[k("items")] = "At most 3 buttons.";
+      if (b.items.length < 1) e[k("items")] = t("Add at least one button.");
+      else if (b.items.length > 3) e[k("items")] = t("At most 3 buttons.");
       b.items.forEach((item, j) => {
-        if (!item.labelKa.trim()) e[k(`items.${j}.labelKa`)] = `Button ${j + 1}: Georgian label is required.`;
-        if (!item.href.trim()) e[k(`items.${j}.href`)] = `Button ${j + 1}: add a link.`;
-        else if (!isSafeHref(item.href.trim())) e[k(`items.${j}.href`)] = `Button ${j + 1}: use a link starting with https://, mailto:, tel: or a site path like /contact.`;
+        if (!item.labelKa.trim()) e[k(`items.${j}.labelKa`)] = t("Button {value}: Georgian label is required.", { value: j + 1 });
+        if (!item.href.trim()) e[k(`items.${j}.href`)] = t("Button {value}: add a link.", { value: j + 1 });
+        else if (!isSafeHref(item.href.trim())) e[k(`items.${j}.href`)] = t("Button {value}: use a link starting with https://, mailto:, tel: or a site path like /contact.", { value: j + 1 });
       });
       break;
     case "list":
-      if (b.items.length < 1) e[k("items")] = "Add at least one point.";
-      else if (b.items.length > 30) e[k("items")] = "At most 30 points.";
+      if (b.items.length < 1) e[k("items")] = t("Add at least one point.");
+      else if (b.items.length > 30) e[k("items")] = t("At most 30 points.");
       b.items.forEach((item, j) => {
-        if (!item.textKa.trim()) e[k(`items.${j}.textKa`)] = `Point ${j + 1}: Georgian text is required.`;
+        if (!item.textKa.trim()) e[k(`items.${j}.textKa`)] = t("Point {value}: Georgian text is required.", { value: j + 1 });
       });
       break;
     case "quote":
-      if (!b.textKa.trim()) e[k("textKa")] = "Georgian quote text is required.";
+      if (!b.textKa.trim()) e[k("textKa")] = t("Georgian quote text is required.");
       break;
     case "divider":
       break;
     case "video":
-      if (!parseVideoUrl(b.url)) e[k("url")] = "Paste a link to one YouTube or Vimeo video, e.g. https://www.youtube.com/watch?v=…";
+      if (!parseVideoUrl(b.url)) e[k("url")] = t("Paste a link to one YouTube or Vimeo video, e.g. https://www.youtube.com/watch?v=…");
       break;
     case "embed":
-      if (!MAP_LINK.test(extractIframeSrc(b.url)) && !parseVideoUrl(extractIframeSrc(b.url))) e[k("url")] = "Paste the map's embed code from Google Maps (Share → Embed a map).";
-      if (!b.titleKa.trim()) e[k("titleKa")] = "A Georgian title is required (screen readers announce it).";
+      if (!MAP_LINK.test(extractIframeSrc(b.url)) && !parseVideoUrl(extractIframeSrc(b.url))) e[k("url")] = t("Paste the map's embed code from Google Maps (Share → Embed a map).");
+      if (!b.titleKa.trim()) e[k("titleKa")] = t("A Georgian title is required (screen readers announce it).");
       break;
     case "columns":
-      if (b.columns.length < 1 || b.columns.length > 3) e[k("columns")] = "Use 1, 2 or 3 columns.";
+      if (b.columns.length < 1 || b.columns.length > 3) e[k("columns")] = t("Use 1, 2 or 3 columns.");
       b.columns.forEach((column, c) => {
         const limit = columnLimit(b.columns.length);
-        if (column.items.length > limit) e[k(`columns.${c}.items`)] = b.columns.length === 1 ? `At most ${limit} pieces.` : `Column ${c + 1}: at most ${limit} items.`;
-        column.items.forEach((item, j) => validateBody(item, `${prefix}columns.${c}.items.${j}.`, e));
+        if (column.items.length > limit) e[k(`columns.${c}.items`)] = b.columns.length === 1 ? t("At most {limit} pieces.", { limit }) : t("Column {value}: at most {limit} items.", { value: c + 1, limit });
+        column.items.forEach((item, j) => validateBody(item, `${prefix}columns.${c}.items.${j}.`, e, t));
       });
       break;
     case "feature": {
-      if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
-      if (isEmptyDoc(b.docKa)) e[k("docKa")] = "Georgian text is required.";
+      if (!b.titleKa.trim()) e[k("titleKa")] = t("Georgian title is required.");
+      if (isEmptyDoc(b.docKa)) e[k("docKa")] = t("Georgian text is required.");
       // The teaser's points, figures and link are saved with either look, so they are always checked.
-      if (b.points.length > 6) e[k("points")] = "At most 6 points.";
+      if (b.points.length > 6) e[k("points")] = t("At most 6 points.");
       b.points.forEach((item, j) => {
-        if (!item.titleKa.trim()) e[k(`points.${j}.titleKa`)] = `Point ${j + 1}: Georgian title is required.`;
-        if (!item.bodyKa.trim()) e[k(`points.${j}.bodyKa`)] = `Point ${j + 1}: Georgian text is required.`;
+        if (!item.titleKa.trim()) e[k(`points.${j}.titleKa`)] = t("Point {value}: Georgian title is required.", { value: j + 1 });
+        if (!item.bodyKa.trim()) e[k(`points.${j}.bodyKa`)] = t("Point {value}: Georgian text is required.", { value: j + 1 });
       });
-      if (b.stats.length > 6) e[k("stats")] = "At most 6 figures.";
+      if (b.stats.length > 6) e[k("stats")] = t("At most 6 figures.");
       b.stats.forEach((item, j) => {
-        if (!item.valueKa.trim()) e[k(`stats.${j}.valueKa`)] = `Figure ${j + 1}: Georgian number is required.`;
-        if (!item.labelKa.trim()) e[k(`stats.${j}.labelKa`)] = `Figure ${j + 1}: Georgian label is required.`;
+        if (!item.valueKa.trim()) e[k(`stats.${j}.valueKa`)] = t("Figure {value}: Georgian number is required.", { value: j + 1 });
+        if (!item.labelKa.trim()) e[k(`stats.${j}.labelKa`)] = t("Figure {value}: Georgian label is required.", { value: j + 1 });
       });
-      const link = checkLabelledLink(b.linkLabelKa, b.linkLabelEn, b.linkLabelRu, b.linkHref, "link");
+      const link = checkLabelledLink(b.linkLabelKa, b.linkLabelEn, b.linkLabelRu, b.linkHref, msg("link"), t);
       if (link) e[k("linkHref")] = link;
       break;
     }
     case "points":
-      if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
-      if (b.items.length < 1) e[k("items")] = "Add at least one point.";
-      else if (b.items.length > 12) e[k("items")] = "At most 12 points.";
+      if (!b.titleKa.trim()) e[k("titleKa")] = t("Georgian title is required.");
+      if (b.items.length < 1) e[k("items")] = t("Add at least one point.");
+      else if (b.items.length > 12) e[k("items")] = t("At most 12 points.");
       b.items.forEach((item, j) => {
-        if (!item.titleKa.trim()) e[k(`items.${j}.titleKa`)] = `Point ${j + 1}: Georgian title is required.`;
-        if (!item.bodyKa.trim()) e[k(`items.${j}.bodyKa`)] = `Point ${j + 1}: Georgian text is required.`;
+        if (!item.titleKa.trim()) e[k(`items.${j}.titleKa`)] = t("Point {value}: Georgian title is required.", { value: j + 1 });
+        if (!item.bodyKa.trim()) e[k(`items.${j}.bodyKa`)] = t("Point {value}: Georgian text is required.", { value: j + 1 });
       });
       break;
     case "stats":
-      if (b.items.length < 1) e[k("items")] = "Add at least one figure.";
-      else if (b.items.length > 8) e[k("items")] = "At most 8 figures.";
+      if (b.items.length < 1) e[k("items")] = t("Add at least one figure.");
+      else if (b.items.length > 8) e[k("items")] = t("At most 8 figures.");
       b.items.forEach((item, j) => {
-        if (!item.valueKa.trim()) e[k(`items.${j}.valueKa`)] = `Figure ${j + 1}: Georgian number is required.`;
-        if (!item.labelKa.trim()) e[k(`items.${j}.labelKa`)] = `Figure ${j + 1}: Georgian label is required.`;
+        if (!item.valueKa.trim()) e[k(`items.${j}.valueKa`)] = t("Figure {value}: Georgian number is required.", { value: j + 1 });
+        if (!item.labelKa.trim()) e[k(`items.${j}.labelKa`)] = t("Figure {value}: Georgian label is required.", { value: j + 1 });
       });
       break;
     case "steps":
-      if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
-      if (b.items.length < 1) e[k("items")] = "Add at least one step.";
-      else if (b.items.length > 12) e[k("items")] = "At most 12 steps.";
+      if (!b.titleKa.trim()) e[k("titleKa")] = t("Georgian title is required.");
+      if (b.items.length < 1) e[k("items")] = t("Add at least one step.");
+      else if (b.items.length > 12) e[k("items")] = t("At most 12 steps.");
       b.items.forEach((item, j) => {
-        if (!item.titleKa.trim()) e[k(`items.${j}.titleKa`)] = `Step ${j + 1}: Georgian title is required.`;
+        if (!item.titleKa.trim()) e[k(`items.${j}.titleKa`)] = t("Step {value}: Georgian title is required.", { value: j + 1 });
       });
       break;
     case "faq":
-      if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
-      if (b.items.length < 1) e[k("items")] = "Add at least one question.";
-      else if (b.items.length > 30) e[k("items")] = "At most 30 questions.";
+      if (!b.titleKa.trim()) e[k("titleKa")] = t("Georgian title is required.");
+      if (b.items.length < 1) e[k("items")] = t("Add at least one question.");
+      else if (b.items.length > 30) e[k("items")] = t("At most 30 questions.");
       b.items.forEach((item, j) => {
-        if (!item.qKa.trim()) e[k(`items.${j}.qKa`)] = `Question ${j + 1}: Georgian question is required.`;
-        if (!item.aKa.trim()) e[k(`items.${j}.aKa`)] = `Question ${j + 1}: Georgian answer is required.`;
+        if (!item.qKa.trim()) e[k(`items.${j}.qKa`)] = t("Question {value}: Georgian question is required.", { value: j + 1 });
+        if (!item.aKa.trim()) e[k(`items.${j}.aKa`)] = t("Question {value}: Georgian answer is required.", { value: j + 1 });
       });
       break;
     case "team":
-      if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
+      if (!b.titleKa.trim()) e[k("titleKa")] = t("Georgian title is required.");
       break;
     case "servicesList":
       break;
     case "hero": {
-      if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
-      const primary = checkLabelledLink(b.primaryLabelKa, b.primaryLabelEn, b.primaryLabelRu, b.primaryHref, "main button");
+      if (!b.titleKa.trim()) e[k("titleKa")] = t("Georgian title is required.");
+      const primary = checkLabelledLink(b.primaryLabelKa, b.primaryLabelEn, b.primaryLabelRu, b.primaryHref, msg("main button"), t);
       if (primary) e[k("primaryHref")] = primary;
-      const secondary = checkLabelledLink(b.secondaryLabelKa, b.secondaryLabelEn, b.secondaryLabelRu, b.secondaryHref, "second button");
+      const secondary = checkLabelledLink(b.secondaryLabelKa, b.secondaryLabelEn, b.secondaryLabelRu, b.secondaryHref, msg("second button"), t);
       if (secondary) e[k("secondaryHref")] = secondary;
-      if (b.facts.length > 4) e[k("facts")] = "At most 4 facts.";
-      if (b.images.length > HERO_PHOTOS_MAX) e[k("mediaIds")] = `At most ${HERO_PHOTOS_MAX} photos.`;
+      if (b.facts.length > 4) e[k("facts")] = t("At most 4 facts.");
+      if (b.images.length > HERO_PHOTOS_MAX) e[k("mediaIds")] = t("At most {HERO_PHOTOS_MAX} photos.", { HERO_PHOTOS_MAX });
       b.facts.forEach((item, j) => {
-        if (!item.labelKa.trim()) e[k(`facts.${j}.labelKa`)] = `Fact ${j + 1}: Georgian label is required.`;
-        if (!item.valueKa.trim()) e[k(`facts.${j}.valueKa`)] = `Fact ${j + 1}: Georgian value is required.`;
+        if (!item.labelKa.trim()) e[k(`facts.${j}.labelKa`)] = t("Fact {value}: Georgian label is required.", { value: j + 1 });
+        if (!item.valueKa.trim()) e[k(`facts.${j}.valueKa`)] = t("Fact {value}: Georgian value is required.", { value: j + 1 });
       });
       break;
     }
     case "servicesOverview":
     case "featuredProjects":
     case "reviews":
-      if (!b.titleKa.trim()) e[k("titleKa")] = "Georgian title is required.";
+      if (!b.titleKa.trim()) e[k("titleKa")] = t("Georgian title is required.");
       break;
     case "contact":
-      if (!b.formTitleKa.trim()) e[k("formTitleKa")] = "Georgian form title is required.";
+      if (!b.formTitleKa.trim()) e[k("formTitleKa")] = t("Georgian form title is required.");
       break;
     case "slider":
     case "testimonials":
@@ -997,6 +1000,8 @@ type EditorProps<T extends Section> = {
   update: (patch: Partial<T>) => void;
   pick: (target: PickTarget) => void;
   errorFor: (field: string) => string | undefined;
+  /** The admin's translator, from useT() in the component that calls these plain functions. */
+  t: Translate;
 };
 
 function PhotoSlot({
@@ -1017,26 +1022,25 @@ function PhotoSlot({
   error?: string;
   wide?: boolean;
 }) {
+  const t = useT();
   const shown = image?.src || builtIn?.src || undefined;
   return (
     <div className="sm:col-span-2">
       <p className="text-[0.82rem] font-medium text-ink-soft">{label}</p>
       <div className="mt-2 flex flex-wrap items-end gap-4">
         <div className={`relative overflow-hidden border border-line bg-paper-2 ${wide ? "aspect-[21/9] w-72" : "aspect-[4/3] w-56"}`}>
-          {shown ? <Img src={shown} alt="" sizes="288px" /> : <span className="grid h-full place-items-center text-[0.8rem] text-muted">No photo</span>}
+          {shown ? <Img src={shown} alt="" sizes="288px" /> : <span className="grid h-full place-items-center text-[0.8rem] text-muted">{t("No photo")}</span>}
         </div>
         <div className="flex gap-2">
           <Button type="button" variant="outline" size="sm" onClick={onPick}>
-            <ImagePlus aria-hidden className="size-4" /> {shown ? "Change photo" : "Choose or upload photo"}
+            <ImagePlus aria-hidden className="size-4" /> {shown ? t("Change photo") : t("Choose or upload photo")}
           </Button>
           {shown && onClear && (
-            <Button type="button" variant="ghost" size="sm" onClick={onClear}>
-              Remove photo
-            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={onClear}>{t("Remove photo")}</Button>
           )}
         </div>
       </div>
-      {!image && builtIn && <p className="mt-1.5 text-[0.8rem] text-muted">Built-in photo: {builtIn.key}</p>}
+      {!image && builtIn && <p className="mt-1.5 text-[0.8rem] text-muted">{t("Built-in photo: {key}", { key: builtIn.key })}</p>}
       {error && <FieldError>{error}</FieldError>}
     </div>
   );
@@ -1046,31 +1050,31 @@ function PhotoSlot({
  * An ordered row of photos (a gallery, the home page opening): choose or upload, move each one
  * earlier or later, remove it. `empty`: what the row says when there are none.
  */
-function PhotoList({ label, hint, images, onPick, onChange, error, empty = "No photos yet." }: { label: string; hint?: string; images: ApiImage[]; onPick: () => void; onChange: (images: ApiImage[]) => void; error?: string; empty?: string }) {
+function PhotoList({ label, hint, images, onPick, onChange, error, empty = msg("No photos yet.") }: { label: string; hint?: string; images: ApiImage[]; onPick: () => void; onChange: (images: ApiImage[]) => void; error?: string; empty?: string }) {
+  const t = useT();
   return (
     <div className="sm:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[0.82rem] font-medium text-ink-soft">{label}</p>
         <Button type="button" variant="outline" size="sm" onClick={onPick}>
-          <Plus aria-hidden className="size-4" /> Select or upload photos
-        </Button>
+          <Plus aria-hidden className="size-4" />{" "}{t("Select or upload photos")}</Button>
       </div>
       {hint && <p className="mt-0.5 text-[0.8rem] text-muted">{hint}</p>}
       {images.length === 0 ? (
-        <p className="mt-2 border border-dashed border-line-strong px-4 py-6 text-center text-[0.85rem] text-muted">{empty}</p>
+        <p className="mt-2 border border-dashed border-line-strong px-4 py-6 text-center text-[0.85rem] text-muted">{t(empty)}</p>
       ) : (
         <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
           {images.map((img, i) => (
             <li key={img.id} className="relative aspect-square overflow-hidden">
-              <Img src={img.src} alt={`Photo ${i + 1}`} sizes="120px" />
+              <Img src={img.src} alt={t("Photo {value}", { value: i + 1 })} sizes="120px" />
               <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-black/60 to-transparent p-1 text-white">
-                <button type="button" aria-label={`Move photo ${i + 1} earlier`} disabled={i === 0} onClick={() => onChange(move(images, i, -1))} className="grid size-7 place-items-center rounded disabled:opacity-30">
+                <button type="button" aria-label={t("Move photo {value} earlier", { value: i + 1 })} disabled={i === 0} onClick={() => onChange(move(images, i, -1))} className="grid size-7 place-items-center rounded disabled:opacity-30">
                   <ArrowUp aria-hidden className="size-3.5 -rotate-90" />
                 </button>
-                <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange(images.filter((_, j) => j !== i))} className="grid size-7 place-items-center rounded">
+                <button type="button" aria-label={t("Remove photo {value}", { value: i + 1 })} onClick={() => onChange(images.filter((_, j) => j !== i))} className="grid size-7 place-items-center rounded">
                   <X aria-hidden className="size-3.5" />
                 </button>
-                <button type="button" aria-label={`Move photo ${i + 1} later`} disabled={i === images.length - 1} onClick={() => onChange(move(images, i, 1))} className="grid size-7 place-items-center rounded disabled:opacity-30">
+                <button type="button" aria-label={t("Move photo {value} later", { value: i + 1 })} disabled={i === images.length - 1} onClick={() => onChange(move(images, i, 1))} className="grid size-7 place-items-center rounded disabled:opacity-30">
                   <ArrowDown aria-hidden className="size-3.5 -rotate-90" />
                 </button>
               </div>
@@ -1094,6 +1098,7 @@ function FieldError({ children }: { children: ReactNode }) {
 /** The header of one repeated item (card, button, point, column element): its name and move/remove tools. */
 /** A list whose items are dragged into place by the grip on their bar (ItemBar's `handle`). */
 function Reorderable<T extends { key: string }>({ items, onChange, render }: { items: T[]; onChange: (items: T[]) => void; render: (item: T, index: number, grip: ReactNode) => ReactNode }) {
+  const t = useT();
   return (
     <SortableList ids={items.map((x) => x.key)} onMove={(from, to) => onChange(arrayMove(items, from, to))}>
       {items.map((item, j) => (
@@ -1109,8 +1114,8 @@ function Reorderable<T extends { key: string }>({ items, onChange, render }: { i
                   ref={handle.setActivatorNodeRef}
                   {...handle.attributes}
                   {...handle.listeners}
-                  aria-label={`Drag to move item ${j + 1}. With the keyboard: Space to pick up, arrow keys to move, Space to drop.`}
-                  title="Drag to move"
+                  aria-label={t("Drag to move item {value}. With the keyboard: Space to pick up, arrow keys to move, Space to drop.", { value: j + 1 })}
+                  title={t("Drag to move")}
                   className="-ml-1 grid size-7 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 hover:text-ink active:cursor-grabbing"
                 >
                   <GripVertical aria-hidden className="size-4" />
@@ -1125,6 +1130,7 @@ function Reorderable<T extends { key: string }>({ items, onChange, render }: { i
 }
 
 function ItemBar({ name, index, count, min, onMove, onRemove, grip }: { name: string; index: number; count: number; min: number; onMove: (dir: -1 | 1) => void; onRemove: () => void; grip?: ReactNode }) {
+  const t = useT();
   return (
     <div className="mb-2 flex items-center justify-between">
       <div className="flex items-center gap-1">
@@ -1132,9 +1138,9 @@ function ItemBar({ name, index, count, min, onMove, onRemove, grip }: { name: st
         <p className="t-meta text-muted">{name.charAt(0).toUpperCase() + name.slice(1)}</p>
       </div>
       <div className="flex">
-        <IconButton label={`Move ${name} earlier`} icon={ArrowUp} disabled={index === 0} onClick={() => onMove(-1)} />
-        <IconButton label={`Move ${name} later`} icon={ArrowDown} disabled={index === count - 1} onClick={() => onMove(1)} />
-        <IconButton label={`Remove ${name}`} icon={Trash2} tone="danger" disabled={count <= min} onClick={onRemove} />
+        <IconButton label={t("Move {name} earlier", { name })} icon={ArrowUp} disabled={index === 0} onClick={() => onMove(-1)} />
+        <IconButton label={t("Move {name} later", { name })} icon={ArrowDown} disabled={index === count - 1} onClick={() => onMove(1)} />
+        <IconButton label={t("Remove {name}", { name })} icon={Trash2} tone="danger" disabled={count <= min} onClick={onRemove} />
       </div>
     </div>
   );
@@ -1165,37 +1171,37 @@ function FormNote({ children }: { children: ReactNode }) {
  * The form fields for one section. A plain function (no hooks), so the page form can call it and
  * then show any error messages that no field displayed.
  */
-export function sectionFields({ section, update, pick, errorFor }: EditorProps<Section>): ReactNode {
+export function sectionFields({ section, update, pick, errorFor, t }: EditorProps<Section>): ReactNode {
   switch (section.type) {
     case "heading": {
       const b = section;
       return (
         <>
-          <Field label="Size">
+          <Field label={t("Size")}>
             {(a) => (
               <Select {...a} value={b.level} onChange={(e) => update({ level: Number(e.target.value) as 2 | 3 })}>
-                <option value={2}>Section heading (H2)</option>
-                <option value={3}>Sub-heading (H3)</option>
+                <option value={2}>{t("Section heading (H2)")}</option>
+                <option value={3}>{t("Sub-heading (H3)")}</option>
               </Select>
             )}
           </Field>
           <div className="max-sm:hidden" />
-          <BiField label="Heading" required maxLength={150} ka={b.textKa} en={b.textEn} ru={b.textRu} onKa={(v) => update({ textKa: v })} onEn={(v) => update({ textEn: v })} onRu={(v) => update({ textRu: v })} errorKa={errorFor("textKa")} errorEn={errorFor("textEn")} errorRu={errorFor("textRu")} />
+          <BiField label={t("Heading")} required maxLength={150} ka={b.textKa} en={b.textEn} ru={b.textRu} onKa={(v) => update({ textKa: v })} onEn={(v) => update({ textEn: v })} onRu={(v) => update({ textRu: v })} errorKa={errorFor("textKa")} errorEn={errorFor("textEn")} errorRu={errorFor("textRu")} />
         </>
       );
     }
     case "text": {
       const b = section;
       return (
-        <BiRichField label="Text" required ka={b.docKa} en={b.docEn} ru={b.docRu} onKa={(d) => update({ docKa: d })} onEn={(d) => update({ docEn: d })} onRu={(d) => update({ docRu: d })} errorKa={errorFor("docKa")} errorEn={errorFor("docEn")} errorRu={errorFor("docRu")} />
+        <BiRichField label={t("Text")} required ka={b.docKa} en={b.docEn} ru={b.docRu} onKa={(d) => update({ docKa: d })} onEn={(d) => update({ docEn: d })} onRu={(d) => update({ docRu: d })} errorKa={errorFor("docKa")} errorEn={errorFor("docEn")} errorRu={errorFor("docRu")} />
       );
     }
     case "image": {
       const b = section;
       return (
         <>
-          <PhotoSlot label="Photo *" image={b.image} onPick={() => pick({ key: b.key, kind: "image" })} error={errorFor("mediaId")} />
-          <BiField label="Caption" maxLength={200} ka={b.captionKa} en={b.captionEn} ru={b.captionRu} onKa={(v) => update({ captionKa: v })} onEn={(v) => update({ captionEn: v })} onRu={(v) => update({ captionRu: v })} errorKa={errorFor("captionKa")} errorEn={errorFor("captionEn")} errorRu={errorFor("captionRu")} />
+          <PhotoSlot label={t("Photo *")} image={b.image} onPick={() => pick({ key: b.key, kind: "image" })} error={errorFor("mediaId")} />
+          <BiField label={t("Caption")} maxLength={200} ka={b.captionKa} en={b.captionEn} ru={b.captionRu} onKa={(v) => update({ captionKa: v })} onEn={(v) => update({ captionEn: v })} onRu={(v) => update({ captionRu: v })} errorKa={errorFor("captionKa")} errorEn={errorFor("captionEn")} errorRu={errorFor("captionRu")} />
         </>
       );
     }
@@ -1203,13 +1209,13 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const b = section;
       return (
         <>
-          <PhotoSlot label="Background photo *" wide image={b.image} onPick={() => pick({ key: b.key, kind: "image" })} error={errorFor("mediaId")} />
-          <BiField label="Title" required maxLength={120} ka={b.titleKa} en={b.titleEn} ru={b.titleRu} onKa={(v) => update({ titleKa: v })} onEn={(v) => update({ titleEn: v })} onRu={(v) => update({ titleRu: v })} errorKa={errorFor("titleKa")} errorEn={errorFor("titleEn")} errorRu={errorFor("titleRu")} />
-          <BiField label="Short text" multiline rows={3} maxLength={300} ka={b.textKa} en={b.textEn} ru={b.textRu} onKa={(v) => update({ textKa: v })} onEn={(v) => update({ textEn: v })} onRu={(v) => update({ textRu: v })} errorKa={errorFor("textKa")} errorEn={errorFor("textEn")} errorRu={errorFor("textRu")} />
-          <BiField label="Button label" maxLength={40} hint="Optional" ka={b.buttonLabelKa} en={b.buttonLabelEn} ru={b.buttonLabelRu} onKa={(v) => update({ buttonLabelKa: v })} onEn={(v) => update({ buttonLabelEn: v })} onRu={(v) => update({ buttonLabelRu: v })} errorKa={errorFor("buttonLabelKa")} errorEn={errorFor("buttonLabelEn")} errorRu={errorFor("buttonLabelRu")} />
+          <PhotoSlot label={t("Background photo *")} wide image={b.image} onPick={() => pick({ key: b.key, kind: "image" })} error={errorFor("mediaId")} />
+          <BiField label={t("Title")} required maxLength={120} ka={b.titleKa} en={b.titleEn} ru={b.titleRu} onKa={(v) => update({ titleKa: v })} onEn={(v) => update({ titleEn: v })} onRu={(v) => update({ titleRu: v })} errorKa={errorFor("titleKa")} errorEn={errorFor("titleEn")} errorRu={errorFor("titleRu")} />
+          <BiField label={t("Short text")} multiline rows={3} maxLength={300} ka={b.textKa} en={b.textEn} ru={b.textRu} onKa={(v) => update({ textKa: v })} onEn={(v) => update({ textEn: v })} onRu={(v) => update({ textRu: v })} errorKa={errorFor("textKa")} errorEn={errorFor("textEn")} errorRu={errorFor("textRu")} />
+          <BiField label={t("Button label")} maxLength={40} hint={t("Optional")} ka={b.buttonLabelKa} en={b.buttonLabelEn} ru={b.buttonLabelRu} onKa={(v) => update({ buttonLabelKa: v })} onEn={(v) => update({ buttonLabelEn: v })} onRu={(v) => update({ buttonLabelRu: v })} errorKa={errorFor("buttonLabelKa")} errorEn={errorFor("buttonLabelEn")} errorRu={errorFor("buttonLabelRu")} />
           <div className="sm:col-span-2">
-            <Field label="Button link" error={errorFor("buttonHref")} hint="A site page like /contact, or a full address like https://… (needs a button label)">
-              {(a) => <Input {...a} value={b.buttonHref} placeholder="/contact" onChange={(e) => update({ buttonHref: e.target.value })} />}
+            <Field label={t("Button link")} error={errorFor("buttonHref")} hint={t("A site page like /contact, or a full address like https://… (needs a button label)")}>
+              {(a) => <Input {...a} value={b.buttonHref} placeholder={t("/contact")} onChange={(e) => update({ buttonHref: e.target.value })} />}
             </Field>
           </div>
         </>
@@ -1219,7 +1225,7 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const b = section;
       return (
         <PhotoList
-          label={`Photos · ${b.images.length} (2–30)`}
+          label={t("Photos · {count} (2–30)", { count: b.images.length })}
           images={b.images}
           onPick={() => pick({ key: b.key, kind: "gallery" })}
           onChange={(images) => update({ images })}
@@ -1231,18 +1237,18 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const b = section;
       return (
         <>
-          <PhotoSlot label="Photo *" image={b.image} onPick={() => pick({ key: b.key, kind: "image" })} error={errorFor("mediaId")} />
-          <Field label="Photo side">
+          <PhotoSlot label={t("Photo *")} image={b.image} onPick={() => pick({ key: b.key, kind: "image" })} error={errorFor("mediaId")} />
+          <Field label={t("Photo side")}>
             {(a) => (
               <Select {...a} value={b.imageSide} onChange={(e) => update({ imageSide: e.target.value as "left" | "right" })}>
-                <option value="right">Photo on the right</option>
-                <option value="left">Photo on the left</option>
+                <option value="right">{t("Photo on the right")}</option>
+                <option value="left">{t("Photo on the left")}</option>
               </Select>
             )}
           </Field>
           <div className="max-sm:hidden" />
-          <BiField label="Title" maxLength={120} hint="Optional" ka={b.titleKa} en={b.titleEn} ru={b.titleRu} onKa={(v) => update({ titleKa: v })} onEn={(v) => update({ titleEn: v })} onRu={(v) => update({ titleRu: v })} errorKa={errorFor("titleKa")} errorEn={errorFor("titleEn")} errorRu={errorFor("titleRu")} />
-          <BiRichField label="Text" required ka={b.docKa} en={b.docEn} ru={b.docRu} onKa={(d) => update({ docKa: d })} onEn={(d) => update({ docEn: d })} onRu={(d) => update({ docRu: d })} errorKa={errorFor("docKa")} errorEn={errorFor("docEn")} errorRu={errorFor("docRu")} />
+          <BiField label={t("Title")} maxLength={120} hint={t("Optional")} ka={b.titleKa} en={b.titleEn} ru={b.titleRu} onKa={(v) => update({ titleKa: v })} onEn={(v) => update({ titleEn: v })} onRu={(v) => update({ titleRu: v })} errorKa={errorFor("titleKa")} errorEn={errorFor("titleEn")} errorRu={errorFor("titleRu")} />
+          <BiRichField label={t("Text")} required ka={b.docKa} en={b.docEn} ru={b.docRu} onKa={(d) => update({ docKa: d })} onEn={(d) => update({ docEn: d })} onRu={(d) => update({ docRu: d })} errorKa={errorFor("docKa")} errorEn={errorFor("docEn")} errorRu={errorFor("docRu")} />
         </>
       );
     }
@@ -1251,16 +1257,16 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const setItem = (key: string, patch: Partial<CardItem>) => update({ items: b.items.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
       return (
         <>
-          <BiField label="Section title" maxLength={120} hint="Optional" ka={b.titleKa} en={b.titleEn} ru={b.titleRu} onKa={(v) => update({ titleKa: v })} onEn={(v) => update({ titleEn: v })} onRu={(v) => update({ titleRu: v })} errorKa={errorFor("titleKa")} errorEn={errorFor("titleEn")} errorRu={errorFor("titleRu")} />
+          <BiField label={t("Section title")} maxLength={120} hint={t("Optional")} ka={b.titleKa} en={b.titleEn} ru={b.titleRu} onKa={(v) => update({ titleKa: v })} onEn={(v) => update({ titleEn: v })} onRu={(v) => update({ titleRu: v })} errorKa={errorFor("titleKa")} errorEn={errorFor("titleEn")} errorRu={errorFor("titleRu")} />
           <div className="space-y-3 sm:col-span-2">
             <Reorderable items={b.items} onChange={(next) => update({ items: next })} render={(item, j, grip) => (
               <div key={item.key} className="border border-line p-3">
                 <ItemBar grip={grip} name={`card ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <BiField label="Card title" required maxLength={80} ka={item.titleKa} en={item.titleEn} ru={item.titleRu} onKa={(v) => setItem(item.key, { titleKa: v })} onEn={(v) => setItem(item.key, { titleEn: v })} onRu={(v) => setItem(item.key, { titleRu: v })} errorKa={errorFor(`items.${j}.titleKa`)} errorEn={errorFor(`items.${j}.titleEn`)} errorRu={errorFor(`items.${j}.titleRu`)} />
-                  <BiField label="Card text" multiline rows={3} maxLength={300} ka={item.textKa} en={item.textEn} ru={item.textRu} onKa={(v) => setItem(item.key, { textKa: v })} onEn={(v) => setItem(item.key, { textEn: v })} onRu={(v) => setItem(item.key, { textRu: v })} errorKa={errorFor(`items.${j}.textKa`)} errorEn={errorFor(`items.${j}.textEn`)} errorRu={errorFor(`items.${j}.textRu`)} />
+                  <BiField label={t("Card title")} required maxLength={80} ka={item.titleKa} en={item.titleEn} ru={item.titleRu} onKa={(v) => setItem(item.key, { titleKa: v })} onEn={(v) => setItem(item.key, { titleEn: v })} onRu={(v) => setItem(item.key, { titleRu: v })} errorKa={errorFor(`items.${j}.titleKa`)} errorEn={errorFor(`items.${j}.titleEn`)} errorRu={errorFor(`items.${j}.titleRu`)} />
+                  <BiField label={t("Card text")} multiline rows={3} maxLength={300} ka={item.textKa} en={item.textEn} ru={item.textRu} onKa={(v) => setItem(item.key, { textKa: v })} onEn={(v) => setItem(item.key, { textEn: v })} onRu={(v) => setItem(item.key, { textRu: v })} errorKa={errorFor(`items.${j}.textKa`)} errorEn={errorFor(`items.${j}.textEn`)} errorRu={errorFor(`items.${j}.textRu`)} />
                   <PhotoSlot
-                    label="Photo (optional)"
+                    label={t("Photo (optional)")}
                     image={item.image}
                     onPick={() => pick({ key: b.key, kind: "card", cardKey: item.key })}
                     onClear={() => setItem(item.key, { image: null })}
@@ -1270,8 +1276,7 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
               </div>
             )} />
             <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 12} onClick={() => update({ items: [...b.items, blankCard()] })}>
-              <Plus aria-hidden className="size-4" /> Add card ({b.items.length}/12)
-            </Button>
+              <Plus aria-hidden className="size-4" />{" "}{t("Add card ({count}/12)", { count: b.items.length })}</Button>
             {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
           </div>
         </>
@@ -1286,30 +1291,29 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
             <div key={item.key} className="border border-line p-3">
               <ItemBar grip={grip} name={`button ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
               <div className="grid gap-4 sm:grid-cols-2">
-                <BiField label="Label" required maxLength={40} ka={item.labelKa} en={item.labelEn} ru={item.labelRu} onKa={(v) => setItem(item.key, { labelKa: v })} onEn={(v) => setItem(item.key, { labelEn: v })} onRu={(v) => setItem(item.key, { labelRu: v })} errorKa={errorFor(`items.${j}.labelKa`)} errorEn={errorFor(`items.${j}.labelEn`)} errorRu={errorFor(`items.${j}.labelRu`)} />
+                <BiField label={t("Label")} required maxLength={40} ka={item.labelKa} en={item.labelEn} ru={item.labelRu} onKa={(v) => setItem(item.key, { labelKa: v })} onEn={(v) => setItem(item.key, { labelEn: v })} onRu={(v) => setItem(item.key, { labelRu: v })} errorKa={errorFor(`items.${j}.labelKa`)} errorEn={errorFor(`items.${j}.labelEn`)} errorRu={errorFor(`items.${j}.labelRu`)} />
                 <div className="sm:col-span-2">
-                  <Field label="Link" required error={errorFor(`items.${j}.href`)} hint="A site page like /contact, a phone number like tel:+995…, or a full address like https://…">
-                    {(a) => <Input {...a} value={item.href} placeholder="/contact" onChange={(e) => setItem(item.key, { href: e.target.value })} />}
+                  <Field label={t("Link")} required error={errorFor(`items.${j}.href`)} hint={t("A site page like /contact, a phone number like tel:+995…, or a full address like https://…")}>
+                    {(a) => <Input {...a} value={item.href} placeholder={t("/contact")} onChange={(e) => setItem(item.key, { href: e.target.value })} />}
                   </Field>
                 </div>
-                <Field label="Look">
+                <Field label={t("Look")}>
                   {(a) => (
                     <Select {...a} value={item.look} onChange={(e) => setItem(item.key, { look: e.target.value as ButtonLook })}>
-                      <option value="primary">Filled button</option>
-                      <option value="secondary">Outlined button</option>
-                      <option value="link">Text link</option>
+                      <option value="primary">{t("Filled button")}</option>
+                      <option value="secondary">{t("Outlined button")}</option>
+                      <option value="link">{t("Text link")}</option>
                     </Select>
                   )}
                 </Field>
                 <div className="self-end pb-2">
-                  <Toggle label="Open in a new tab" checked={item.newTab} onChange={(v) => setItem(item.key, { newTab: v })} />
+                  <Toggle label={t("Open in a new tab")} checked={item.newTab} onChange={(v) => setItem(item.key, { newTab: v })} />
                 </div>
               </div>
             </div>
           )} />
           <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 3} onClick={() => update({ items: [...b.items, blankButton()] })}>
-            <Plus aria-hidden className="size-4" /> Add button ({b.items.length}/3)
-          </Button>
+            <Plus aria-hidden className="size-4" />{" "}{t("Add button ({count}/3)", { count: b.items.length })}</Button>
           {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
         </div>
       );
@@ -1319,11 +1323,11 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const setItem = (key: string, patch: Partial<ListItem>) => update({ items: b.items.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
       return (
         <>
-          <Field label="Style">
+          <Field label={t("Style")}>
             {(a) => (
               <Select {...a} value={b.ordered ? "numbered" : "bulleted"} onChange={(e) => update({ ordered: e.target.value === "numbered" })}>
-                <option value="bulleted">Bulleted (•)</option>
-                <option value="numbered">Numbered (1, 2, 3)</option>
+                <option value="bulleted">{t("Bulleted (•)")}</option>
+                <option value="numbered">{t("Numbered (1, 2, 3)")}</option>
               </Select>
             )}
           </Field>
@@ -1332,12 +1336,11 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
             <Reorderable items={b.items} onChange={(next) => update({ items: next })} render={(item, j, grip) => (
               <div key={item.key} className="border border-line p-3">
                 <ItemBar grip={grip} name={`point ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
-                <BiField label="Text" required maxLength={300} ka={item.textKa} en={item.textEn} ru={item.textRu} onKa={(v) => setItem(item.key, { textKa: v })} onEn={(v) => setItem(item.key, { textEn: v })} onRu={(v) => setItem(item.key, { textRu: v })} errorKa={errorFor(`items.${j}.textKa`)} errorEn={errorFor(`items.${j}.textEn`)} errorRu={errorFor(`items.${j}.textRu`)} />
+                <BiField label={t("Text")} required maxLength={300} ka={item.textKa} en={item.textEn} ru={item.textRu} onKa={(v) => setItem(item.key, { textKa: v })} onEn={(v) => setItem(item.key, { textEn: v })} onRu={(v) => setItem(item.key, { textRu: v })} errorKa={errorFor(`items.${j}.textKa`)} errorEn={errorFor(`items.${j}.textEn`)} errorRu={errorFor(`items.${j}.textRu`)} />
               </div>
             )} />
             <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 30} onClick={() => update({ items: [...b.items, blankListItem()] })}>
-              <Plus aria-hidden className="size-4" /> Add point ({b.items.length}/30)
-            </Button>
+              <Plus aria-hidden className="size-4" />{" "}{t("Add point ({count}/30)", { count: b.items.length })}</Button>
             {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
           </div>
         </>
@@ -1347,8 +1350,8 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const b = section;
       return (
         <>
-          <BiField label="Quote" required multiline rows={3} maxLength={500} ka={b.textKa} en={b.textEn} ru={b.textRu} onKa={(v) => update({ textKa: v })} onEn={(v) => update({ textEn: v })} onRu={(v) => update({ textRu: v })} errorKa={errorFor("textKa")} errorEn={errorFor("textEn")} errorRu={errorFor("textRu")} />
-          <BiField label="Who said it" hint="Optional" maxLength={120} ka={b.sourceKa} en={b.sourceEn} ru={b.sourceRu} onKa={(v) => update({ sourceKa: v })} onEn={(v) => update({ sourceEn: v })} onRu={(v) => update({ sourceRu: v })} errorKa={errorFor("sourceKa")} errorEn={errorFor("sourceEn")} errorRu={errorFor("sourceRu")} />
+          <BiField label={t("Quote")} required multiline rows={3} maxLength={500} ka={b.textKa} en={b.textEn} ru={b.textRu} onKa={(v) => update({ textKa: v })} onEn={(v) => update({ textEn: v })} onRu={(v) => update({ textRu: v })} errorKa={errorFor("textKa")} errorEn={errorFor("textEn")} errorRu={errorFor("textRu")} />
+          <BiField label={t("Who said it")} hint={t("Optional")} maxLength={120} ka={b.sourceKa} en={b.sourceEn} ru={b.sourceRu} onKa={(v) => update({ sourceKa: v })} onEn={(v) => update({ sourceEn: v })} onRu={(v) => update({ sourceRu: v })} errorKa={errorFor("sourceKa")} errorEn={errorFor("sourceEn")} errorRu={errorFor("sourceRu")} />
         </>
       );
     }
@@ -1356,20 +1359,20 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const b = section;
       return (
         <>
-          <Field label="Kind">
+          <Field label={t("Kind")}>
             {(a) => (
               <Select {...a} value={b.variant} onChange={(e) => update({ variant: e.target.value as DividerVariant })}>
-                <option value="line">A thin line</option>
-                <option value="space">Empty space</option>
+                <option value="line">{t("A thin line")}</option>
+                <option value="space">{t("Empty space")}</option>
               </Select>
             )}
           </Field>
-          <Field label="Size">
+          <Field label={t("Size")}>
             {(a) => (
               <Select {...a} value={b.size} onChange={(e) => update({ size: e.target.value as Size3 })}>
-                <option value="small">Small</option>
-                <option value="medium">Medium</option>
-                <option value="large">Large</option>
+                <option value="small">{t("Small")}</option>
+                <option value="medium">{t("Medium")}</option>
+                <option value="large">{t("Large")}</option>
               </Select>
             )}
           </Field>
@@ -1381,11 +1384,11 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       return (
         <>
           <div className="sm:col-span-2">
-            <Field label="Video link" required error={errorFor("url")} hint="Copy the address of the video on YouTube or Vimeo and paste it here.">
-              {(a) => <Input {...a} value={b.url} placeholder="https://www.youtube.com/watch?v=…" onChange={(e) => update({ url: e.target.value })} />}
+            <Field label={t("Video link")} required error={errorFor("url")} hint={t("Copy the address of the video on YouTube or Vimeo and paste it here.")}>
+              {(a) => <Input {...a} value={b.url} placeholder={t("https://www.youtube.com/watch?v=…")} onChange={(e) => update({ url: e.target.value })} />}
             </Field>
           </div>
-          <BiField label="Caption" hint="Optional" maxLength={200} ka={b.captionKa} en={b.captionEn} ru={b.captionRu} onKa={(v) => update({ captionKa: v })} onEn={(v) => update({ captionEn: v })} onRu={(v) => update({ captionRu: v })} errorKa={errorFor("captionKa")} errorEn={errorFor("captionEn")} errorRu={errorFor("captionRu")} />
+          <BiField label={t("Caption")} hint={t("Optional")} maxLength={200} ka={b.captionKa} en={b.captionEn} ru={b.captionRu} onKa={(v) => update({ captionKa: v })} onEn={(v) => update({ captionEn: v })} onRu={(v) => update({ captionRu: v })} errorKa={errorFor("captionKa")} errorEn={errorFor("captionEn")} errorRu={errorFor("captionRu")} />
         </>
       );
     }
@@ -1394,17 +1397,17 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       return (
         <>
           <div className="sm:col-span-2">
-            <Field label="Map" required error={errorFor("url")} hint="In Google Maps: Share → Embed a map → Copy HTML, then paste it here. Only the map address is kept.">
-              {(a) => <Input {...a} value={b.url} placeholder="https://www.google.com/maps/embed?pb=…" onChange={(e) => update({ url: extractIframeSrc(e.target.value) })} />}
+            <Field label={t("Map")} required error={errorFor("url")} hint={t("In Google Maps: Share → Embed a map → Copy HTML, then paste it here. Only the map address is kept.")}>
+              {(a) => <Input {...a} value={b.url} placeholder={t("https://www.google.com/maps/embed?pb=…")} onChange={(e) => update({ url: extractIframeSrc(e.target.value) })} />}
             </Field>
           </div>
-          <BiField label="Title" required maxLength={120} hint="Names the map for screen readers, e.g. “Our office”." ka={b.titleKa} en={b.titleEn} ru={b.titleRu} onKa={(v) => update({ titleKa: v })} onEn={(v) => update({ titleEn: v })} onRu={(v) => update({ titleRu: v })} errorKa={errorFor("titleKa")} errorEn={errorFor("titleEn")} errorRu={errorFor("titleRu")} />
-          <Field label="Height">
+          <BiField label={t("Title")} required maxLength={120} hint={t("Names the map for screen readers, e.g. “Our office”.")} ka={b.titleKa} en={b.titleEn} ru={b.titleRu} onKa={(v) => update({ titleKa: v })} onEn={(v) => update({ titleEn: v })} onRu={(v) => update({ titleRu: v })} errorKa={errorFor("titleKa")} errorEn={errorFor("titleEn")} errorRu={errorFor("titleRu")} />
+          <Field label={t("Height")}>
             {(a) => (
               <Select {...a} value={b.height} onChange={(e) => update({ height: e.target.value as Size3 })}>
-                <option value="small">Small</option>
-                <option value="medium">Medium</option>
-                <option value="large">Large</option>
+                <option value="small">{t("Small")}</option>
+                <option value="medium">{t("Medium")}</option>
+                <option value="large">{t("Large")}</option>
               </Select>
             )}
           </Field>
@@ -1412,45 +1415,45 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       );
     }
     case "columns":
-      return columnsFields({ section, update, pick, errorFor });
+      return columnsFields({ section, update, pick, errorFor, t });
     case "feature": {
       const b = section;
       const builtIn = !b.image && b.imageKey ? { key: b.imageKey, src: builtInImage(b.imageKey)?.src ?? "" } : null;
       return (
         <>
           <PhotoSlot
-            label="Photo (optional)"
+            label={t("Photo (optional)")}
             image={b.image}
             builtIn={builtIn}
             onPick={() => pick({ key: b.key, kind: "image" })}
             onClear={() => update({ image: null, imageKey: null })}
             error={errorFor("mediaId") ?? errorFor("imageKey")}
           />
-          <Field label="Photo side">
+          <Field label={t("Photo side")}>
             {(a) => (
               <Select {...a} value={b.imageSide} onChange={(e) => update({ imageSide: e.target.value as "left" | "right" })}>
-                <option value="left">Photo on the left</option>
-                <option value="right">Photo on the right</option>
+                <option value="left">{t("Photo on the left")}</option>
+                <option value="right">{t("Photo on the right")}</option>
               </Select>
             )}
           </Field>
           <div className="max-sm:hidden" />
-          <BiField label="Photo description" maxLength={200} hint="Only used for the built-in photo. Uploaded photos have their own description." {...bi("imageAlt", b, update, errorFor)} />
-          <BiField label="Small line above the title" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
-          <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
-          <BiRichField label="Text" required ka={b.docKa} en={b.docEn} ru={b.docRu} onKa={(d) => update({ docKa: d })} onEn={(d) => update({ docEn: d })} onRu={(d) => update({ docRu: d })} errorKa={errorFor("docKa")} errorEn={errorFor("docEn")} errorRu={errorFor("docRu")} />
-          <BiField label="Quote" multiline rows={3} maxLength={400} hint="Optional" {...bi("quote", b, update, errorFor)} />
-          <BiField label="Who said it" maxLength={120} hint="Optional" {...bi("quoteSource", b, update, errorFor)} />
-          <Field label="Look">
+          <BiField label={t("Photo description")} maxLength={200} hint={t("Only used for the built-in photo. Uploaded photos have their own description.")} {...bi("imageAlt", b, update, errorFor)} />
+          <BiField label={t("Small line above the title")} maxLength={80} hint={t("Optional")} {...bi("eyebrow", b, update, errorFor)} />
+          <BiField label={t("Title")} required maxLength={150} {...bi("title", b, update, errorFor)} />
+          <BiRichField label={t("Text")} required ka={b.docKa} en={b.docEn} ru={b.docRu} onKa={(d) => update({ docKa: d })} onEn={(d) => update({ docEn: d })} onRu={(d) => update({ docRu: d })} errorKa={errorFor("docKa")} errorEn={errorFor("docEn")} errorRu={errorFor("docRu")} />
+          <BiField label={t("Quote")} multiline rows={3} maxLength={400} hint={t("Optional")} {...bi("quote", b, update, errorFor)} />
+          <BiField label={t("Who said it")} maxLength={120} hint={t("Optional")} {...bi("quoteSource", b, update, errorFor)} />
+          <Field label={t("Look")}>
             {(a) => (
               <Select {...a} value={b.look} onChange={(e) => update({ look: e.target.value as FeatureLook })}>
-                <option value="story">Story (photo beside text)</option>
-                <option value="teaser">Story with points, figures and a link</option>
+                <option value="story">{t("Story (photo beside text)")}</option>
+                <option value="teaser">{t("Story with points, figures and a link")}</option>
               </Select>
             )}
           </Field>
           <div className="max-sm:hidden" />
-          {b.look === "teaser" && teaserFields(b, update, errorFor)}
+          {b.look === "teaser" && teaserFields(b, update, errorFor, t)}
         </>
       );
     }
@@ -1459,24 +1462,24 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const setItem = (key: string, patch: Partial<PointItem>) => update({ items: b.items.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
       return (
         <>
-          <BiField label="Small line above the title" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
-          <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
-          <BiField label="Short intro" multiline rows={3} maxLength={400} hint="Optional" {...bi("lead", b, update, errorFor)} />
-          <BiField label="Note under the points" maxLength={300} hint="Optional" {...bi("note", b, update, errorFor)} />
-          <Field label="Layout">
+          <BiField label={t("Small line above the title")} maxLength={80} hint={t("Optional")} {...bi("eyebrow", b, update, errorFor)} />
+          <BiField label={t("Title")} required maxLength={150} {...bi("title", b, update, errorFor)} />
+          <BiField label={t("Short intro")} multiline rows={3} maxLength={400} hint={t("Optional")} {...bi("lead", b, update, errorFor)} />
+          <BiField label={t("Note under the points")} maxLength={300} hint={t("Optional")} {...bi("note", b, update, errorFor)} />
+          <Field label={t("Layout")}>
             {(a) => (
               <Select {...a} value={b.layout} onChange={(e) => update({ layout: e.target.value as PointsLayout })}>
-                <option value="side">Heading beside the points</option>
-                <option value="stacked">Heading above the points</option>
+                <option value="side">{t("Heading beside the points")}</option>
+                <option value="stacked">{t("Heading above the points")}</option>
               </Select>
             )}
           </Field>
-          <Field label="Look">
+          <Field label={t("Look")}>
             {(a) => (
               <Select {...a} value={b.look} onChange={(e) => update({ look: e.target.value as PointsLook })}>
-                <option value="tiles">Glass tiles, two per row</option>
-                <option value="ruled">Glass cards with a gold bullet</option>
-                <option value="cards">Glass cards, three per row</option>
+                <option value="tiles">{t("Glass tiles, two per row")}</option>
+                <option value="ruled">{t("Glass cards with a gold bullet")}</option>
+                <option value="cards">{t("Glass cards, three per row")}</option>
               </Select>
             )}
           </Field>
@@ -1485,15 +1488,14 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
               <div key={item.key} className="border border-line p-3">
                 <ItemBar grip={grip} name={`point ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <BiField label="Title" required maxLength={120} {...bi("title", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
-                  <BiField label="Text" required multiline rows={3} maxLength={600} {...bi("body", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
-                  <BiField label="Small line" maxLength={160} hint="Optional small line, e.g. Best for: …" {...bi("extra", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
+                  <BiField label={t("Title")} required maxLength={120} {...bi("title", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
+                  <BiField label={t("Text")} required multiline rows={3} maxLength={600} {...bi("body", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
+                  <BiField label={t("Small line")} maxLength={160} hint={t("Optional small line, e.g. Best for: …")} {...bi("extra", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                 </div>
               </div>
             )} />
             <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 12} onClick={() => update({ items: [...b.items, blankPoint()] })}>
-              <Plus aria-hidden className="size-4" /> Add point ({b.items.length}/12)
-            </Button>
+              <Plus aria-hidden className="size-4" />{" "}{t("Add point ({count}/12)", { count: b.items.length })}</Button>
             {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
           </div>
         </>
@@ -1504,21 +1506,20 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const setItem = (key: string, patch: Partial<StatItem>) => update({ items: b.items.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
       return (
         <>
-          <BiField label="Name of the figures" maxLength={80} hint="Optional. Not shown; read out by screen readers, e.g. “Key figures”." {...bi("label", b, update, errorFor)} />
+          <BiField label={t("Name of the figures")} maxLength={80} hint={t("Optional. Not shown; read out by screen readers, e.g. “Key figures”.")} {...bi("label", b, update, errorFor)} />
           <div className="space-y-3 sm:col-span-2">
             <Reorderable items={b.items} onChange={(next) => update({ items: next })} render={(item, j, grip) => (
               <div key={item.key} className="border border-line p-3">
                 <ItemBar grip={grip} name={`figure ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <BiField label="Number" required maxLength={20} hint="e.g. 15+ or 120" {...bi("value", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
-                  <BiField label="What it counts" required maxLength={80} hint="e.g. Years of work" {...bi("label", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
-                  <BiField label="Note" maxLength={200} hint="Optional" {...bi("note", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
+                  <BiField label={t("Number")} required maxLength={20} hint={t("e.g. 15+ or 120")} {...bi("value", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
+                  <BiField label={t("What it counts")} required maxLength={80} hint={t("e.g. Years of work")} {...bi("label", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
+                  <BiField label={t("Note")} maxLength={200} hint={t("Optional")} {...bi("note", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                 </div>
               </div>
             )} />
             <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 8} onClick={() => update({ items: [...b.items, blankStat()] })}>
-              <Plus aria-hidden className="size-4" /> Add figure ({b.items.length}/8)
-            </Button>
+              <Plus aria-hidden className="size-4" />{" "}{t("Add figure ({count}/8)", { count: b.items.length })}</Button>
             {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
           </div>
         </>
@@ -1529,13 +1530,13 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const setItem = (key: string, patch: Partial<StepItem>) => update({ items: b.items.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
       return (
         <>
-          <BiField label="Small line above the title" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
-          <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
-          <Field label="Step markers">
+          <BiField label={t("Small line above the title")} maxLength={80} hint={t("Optional")} {...bi("eyebrow", b, update, errorFor)} />
+          <BiField label={t("Title")} required maxLength={150} {...bi("title", b, update, errorFor)} />
+          <Field label={t("Step markers")}>
             {(a) => (
               <Select {...a} value={b.marker} onChange={(e) => update({ marker: e.target.value as StepsMarker })}>
-                <option value="number">Numbered 01, 02…</option>
-                <option value="label">Your own labels, e.g. years</option>
+                <option value="number">{t("Numbered 01, 02…")}</option>
+                <option value="label">{t("Your own labels, e.g. years")}</option>
               </Select>
             )}
           </Field>
@@ -1545,15 +1546,14 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
               <div key={item.key} className="border border-line p-3">
                 <ItemBar grip={grip} name={`step ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {b.marker === "label" && <BiField label="Label" maxLength={20} hint="e.g. 2015" {...bi("label", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />}
-                  <BiField label="Title" required maxLength={120} {...bi("title", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
-                  <BiField label="Text" multiline rows={3} maxLength={600} hint="Optional" {...bi("body", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
+                  {b.marker === "label" && <BiField label={t("Label")} maxLength={20} hint={t("e.g. 2015")} {...bi("label", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />}
+                  <BiField label={t("Title")} required maxLength={120} {...bi("title", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
+                  <BiField label={t("Text")} multiline rows={3} maxLength={600} hint={t("Optional")} {...bi("body", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                 </div>
               </div>
             )} />
             <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 12} onClick={() => update({ items: [...b.items, blankStep()] })}>
-              <Plus aria-hidden className="size-4" /> Add step ({b.items.length}/12)
-            </Button>
+              <Plus aria-hidden className="size-4" />{" "}{t("Add step ({count}/12)", { count: b.items.length })}</Button>
             {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
           </div>
         </>
@@ -1564,20 +1564,19 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const setItem = (key: string, patch: Partial<FaqItem>) => update({ items: b.items.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
       return (
         <>
-          <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
+          <BiField label={t("Title")} required maxLength={150} {...bi("title", b, update, errorFor)} />
           <div className="space-y-3 sm:col-span-2">
             <Reorderable items={b.items} onChange={(next) => update({ items: next })} render={(item, j, grip) => (
               <div key={item.key} className="border border-line p-3">
                 <ItemBar grip={grip} name={`question ${j + 1}`} index={j} count={b.items.length} min={1} onMove={(dir) => update({ items: move(b.items, j, dir) })} onRemove={() => update({ items: b.items.filter((x) => x.key !== item.key) })} />
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <BiField label="Question" required maxLength={200} {...bi("q", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
-                  <BiField label="Answer" required multiline rows={4} maxLength={2000} {...bi("a", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
+                  <BiField label={t("Question")} required maxLength={200} {...bi("q", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
+                  <BiField label={t("Answer")} required multiline rows={4} maxLength={2000} {...bi("a", item, (p) => setItem(item.key, p), errorFor, `items.${j}.`)} />
                 </div>
               </div>
             )} />
             <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 30} onClick={() => update({ items: [...b.items, blankFaq()] })}>
-              <Plus aria-hidden className="size-4" /> Add question ({b.items.length}/30)
-            </Button>
+              <Plus aria-hidden className="size-4" />{" "}{t("Add question ({count}/30)", { count: b.items.length })}</Button>
             {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
           </div>
         </>
@@ -1587,38 +1586,36 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const b = section;
       return (
         <>
-          <FormNote>The people come from Team in the admin panel.</FormNote>
-          <BiField label="Small line above the title" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
-          <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
+          <FormNote>{t("The people come from Team in the admin panel.")}</FormNote>
+          <BiField label={t("Small line above the title")} maxLength={80} hint={t("Optional")} {...bi("eyebrow", b, update, errorFor)} />
+          <BiField label={t("Title")} required maxLength={150} {...bi("title", b, update, errorFor)} />
         </>
       );
     }
     case "servicesList":
-      return <FormNote>The services come from Services in the admin panel.</FormNote>;
+      return <FormNote>{t("The services come from Services in the admin panel.")}</FormNote>;
     case "hero":
-      return heroFields(section, update, pick, errorFor);
+      return heroFields(section, update, pick, errorFor, t);
     case "servicesOverview": {
       const b = section;
       return (
         <>
-          <FormNote>
-            The visible services from Services in the admin panel, as dark glass cards with a gold icon, the name and the one-line summary. A card opens the service&rsquo;s details (its &ldquo;What&rsquo;s included&rdquo; list) with a request button.
-          </FormNote>
-          <BiField label="Small line above the title" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
-          <BiField label="Title" required maxLength={150} hint="Under the gold rule, on the left." {...bi("title", b, update, errorFor)} />
-          <BiField label="Link label" maxLength={60} hint="Optional, e.g. All services. Links to the Services page, on the right." {...bi("linkLabel", b, update, errorFor)} />
+          <FormNote>{t("The visible services from Services in the admin panel, as dark glass cards with a gold icon, the name and the one-line summary. A card opens the service’s details (its “What’s included” list) with a request button.")}</FormNote>
+          <BiField label={t("Small line above the title")} maxLength={80} hint={t("Optional")} {...bi("eyebrow", b, update, errorFor)} />
+          <BiField label={t("Title")} required maxLength={150} hint={t("Under the gold rule, on the left.")} {...bi("title", b, update, errorFor)} />
+          <BiField label={t("Link label")} maxLength={60} hint={t("Optional, e.g. All services. Links to the Services page, on the right.")} {...bi("linkLabel", b, update, errorFor)} />
         </>
       );
     }
     case "slider":
-      return <FormNote>Slides come from Slides in the admin panel.</FormNote>;
+      return <FormNote>{t("Slides come from Slides in the admin panel.")}</FormNote>;
     case "featuredProjects": {
       const b = section;
       return (
         <>
-          <FormNote>Shows the projects marked as featured in Projects: one large card and up to two beside it, with a link to all projects.</FormNote>
-          <BiField label="Small line above the title" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
-          <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
+          <FormNote>{t("Shows the projects marked as featured in Projects: one large card and up to two beside it, with a link to all projects.")}</FormNote>
+          <BiField label={t("Small line above the title")} maxLength={80} hint={t("Optional")} {...bi("eyebrow", b, update, errorFor)} />
+          <BiField label={t("Title")} required maxLength={150} {...bi("title", b, update, errorFor)} />
         </>
       );
     }
@@ -1626,8 +1623,8 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const b = section;
       return (
         <>
-          <FormNote>Shows the published quotes from Testimonials in the admin panel, one at a time in a dark glass panel.</FormNote>
-          <BiField label="Title" maxLength={80} hint="Optional. Under the gold rule. Empty = “What clients say”." {...bi("eyebrow", b, update, errorFor)} />
+          <FormNote>{t("Shows the published quotes from Testimonials in the admin panel, one at a time in a dark glass panel.")}</FormNote>
+          <BiField label={t("Title")} maxLength={80} hint={t("Optional. Under the gold rule. Empty = “What clients say”.")} {...bi("eyebrow", b, update, errorFor)} />
         </>
       );
     }
@@ -1635,20 +1632,20 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
       const b = section;
       return (
         <>
-          <FormNote>Shows the visitor reviews you approve under Reviews in the admin panel, as dark glass cards beside the average rating, with the form to write one.</FormNote>
-          <BiField label="Title" required maxLength={150} {...bi("title", b, update, errorFor)} />
+          <FormNote>{t("Shows the visitor reviews you approve under Reviews in the admin panel, as dark glass cards beside the average rating, with the form to write one.")}</FormNote>
+          <BiField label={t("Title")} required maxLength={150} {...bi("title", b, update, errorFor)} />
         </>
       );
     }
     case "projectsExplorer":
-      return <FormNote>The projects come from Projects in the admin panel. Visitors can filter them by category and search them.</FormNote>;
+      return <FormNote>{t("The projects come from Projects in the admin panel. Visitors can filter them by category and search them.")}</FormNote>;
     case "contact": {
       const b = section;
       return (
         <>
-          <FormNote>Two dark glass panels: the form, and beside it the contact details, channels and map from Settings in the admin panel. Messages sent with the form arrive under Inquiries.</FormNote>
-          <BiField label="Form title" required maxLength={150} {...bi("formTitle", b, update, errorFor)} />
-          <BiField label="Name of the details column" maxLength={80} hint="Optional. Not shown: screen readers announce it." {...bi("detailsLabel", b, update, errorFor)} />
+          <FormNote>{t("Two dark glass panels: the form, and beside it the contact details, channels and map from Settings in the admin panel. Messages sent with the form arrive under Inquiries.")}</FormNote>
+          <BiField label={t("Form title")} required maxLength={150} {...bi("formTitle", b, update, errorFor)} />
+          <BiField label={t("Name of the details column")} maxLength={80} hint={t("Optional. Not shown: screen readers announce it.")} {...bi("detailsLabel", b, update, errorFor)} />
         </>
       );
     }
@@ -1658,47 +1655,45 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
 type FeatureSection = Extract<Section, { type: "feature" }>;
 
 /** The teaser look's points, figures and link. A plain function. */
-function teaserFields(b: FeatureSection, update: (patch: Partial<FeatureSection>) => void, errorFor: (field: string) => string | undefined): ReactNode {
+function teaserFields(b: FeatureSection, update: (patch: Partial<FeatureSection>) => void, errorFor: (field: string) => string | undefined, t: Translate): ReactNode {
   const setPoint = (key: string, patch: Partial<TeaserPoint>) => update({ points: b.points.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
   const setStat = (key: string, patch: Partial<TeaserStat>) => update({ stats: b.stats.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
   return (
     <>
       <div className="space-y-3 sm:col-span-2">
-        <p className="text-[0.82rem] font-medium text-ink-soft">Points · {b.points.length} (0–6)</p>
+        <p className="text-[0.82rem] font-medium text-ink-soft">{t("Points · {count} (0–6)", { count: b.points.length })}</p>
         <Reorderable items={b.points} onChange={(next) => update({ points: next })} render={(item, j, grip) => (
           <div key={item.key} className="border border-line p-3">
             <ItemBar grip={grip} name={`point ${j + 1}`} index={j} count={b.points.length} min={0} onMove={(dir) => update({ points: move(b.points, j, dir) })} onRemove={() => update({ points: b.points.filter((x) => x.key !== item.key) })} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <BiField label="Title" required maxLength={120} {...bi("title", item, (p) => setPoint(item.key, p), errorFor, `points.${j}.`)} />
-              <BiField label="Text" required multiline rows={3} maxLength={400} {...bi("body", item, (p) => setPoint(item.key, p), errorFor, `points.${j}.`)} />
+              <BiField label={t("Title")} required maxLength={120} {...bi("title", item, (p) => setPoint(item.key, p), errorFor, `points.${j}.`)} />
+              <BiField label={t("Text")} required multiline rows={3} maxLength={400} {...bi("body", item, (p) => setPoint(item.key, p), errorFor, `points.${j}.`)} />
             </div>
           </div>
         )} />
         <Button type="button" variant="ghost" size="sm" disabled={b.points.length >= 6} onClick={() => update({ points: [...b.points, blankTeaserPoint()] })}>
-          <Plus aria-hidden className="size-4" /> Add point ({b.points.length}/6)
-        </Button>
+          <Plus aria-hidden className="size-4" />{" "}{t("Add point ({count}/6)", { count: b.points.length })}</Button>
         {errorFor("points") && <FieldError>{errorFor("points")}</FieldError>}
       </div>
       <div className="space-y-3 sm:col-span-2">
-        <p className="text-[0.82rem] font-medium text-ink-soft">Figures · {b.stats.length} (0–6)</p>
+        <p className="text-[0.82rem] font-medium text-ink-soft">{t("Figures · {count} (0–6)", { count: b.stats.length })}</p>
         <Reorderable items={b.stats} onChange={(next) => update({ stats: next })} render={(item, j, grip) => (
           <div key={item.key} className="border border-line p-3">
             <ItemBar grip={grip} name={`figure ${j + 1}`} index={j} count={b.stats.length} min={0} onMove={(dir) => update({ stats: move(b.stats, j, dir) })} onRemove={() => update({ stats: b.stats.filter((x) => x.key !== item.key) })} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <BiField label="Number" required maxLength={20} hint="e.g. 15+ or 120" {...bi("value", item, (p) => setStat(item.key, p), errorFor, `stats.${j}.`)} />
-              <BiField label="What it counts" required maxLength={80} hint="e.g. Years of work" {...bi("label", item, (p) => setStat(item.key, p), errorFor, `stats.${j}.`)} />
+              <BiField label={t("Number")} required maxLength={20} hint={t("e.g. 15+ or 120")} {...bi("value", item, (p) => setStat(item.key, p), errorFor, `stats.${j}.`)} />
+              <BiField label={t("What it counts")} required maxLength={80} hint={t("e.g. Years of work")} {...bi("label", item, (p) => setStat(item.key, p), errorFor, `stats.${j}.`)} />
             </div>
           </div>
         )} />
         <Button type="button" variant="ghost" size="sm" disabled={b.stats.length >= 6} onClick={() => update({ stats: [...b.stats, blankTeaserStat()] })}>
-          <Plus aria-hidden className="size-4" /> Add figure ({b.stats.length}/6)
-        </Button>
+          <Plus aria-hidden className="size-4" />{" "}{t("Add figure ({count}/6)", { count: b.stats.length })}</Button>
         {errorFor("stats") && <FieldError>{errorFor("stats")}</FieldError>}
       </div>
-      <BiField label="Link label" maxLength={60} hint="Optional, e.g. More about us" {...bi("linkLabel", b, update, errorFor)} />
+      <BiField label={t("Link label")} maxLength={60} hint={t("Optional, e.g. More about us")} {...bi("linkLabel", b, update, errorFor)} />
       <div className="sm:col-span-2">
-        <Field label="Link" error={errorFor("linkHref")} hint="A site page like /about, or a full address like https://… (needs a link label)">
-          {(a) => <Input {...a} value={b.linkHref} placeholder="/about" onChange={(e) => update({ linkHref: e.target.value })} />}
+        <Field label={t("Link")} error={errorFor("linkHref")} hint={t("A site page like /about, or a full address like https://… (needs a link label)")}>
+          {(a) => <Input {...a} value={b.linkHref} placeholder={t("/about")} onChange={(e) => update({ linkHref: e.target.value })} />}
         </Field>
       </div>
     </>
@@ -1713,51 +1708,49 @@ type HeroSection = Extract<Section, { type: "hero" }>;
  * outlined second one, over photos that crossfade on the right; the facts sit at the bottom right on
  * wide screens. A plain function.
  */
-function heroFields(b: HeroSection, update: (patch: Partial<HeroSection>) => void, pick: (target: PickTarget) => void, errorFor: (field: string) => string | undefined): ReactNode {
+function heroFields(b: HeroSection, update: (patch: Partial<HeroSection>) => void, pick: (target: PickTarget) => void, errorFor: (field: string) => string | undefined, t: Translate): ReactNode {
   const setFact = (key: string, patch: Partial<HeroFact>) => update({ facts: b.facts.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
   return (
     <>
       <FormNote>
-        {FIXED_SECTION_NOTE} The gold line BUILT TO LAST above the title is part of the brand and stays the same in every language.
-      </FormNote>
+        {t(FIXED_SECTION_NOTE)} {t("The gold line BUILT TO LAST above the title is part of the brand and stays the same in every language.")}</FormNote>
       <PhotoList
-        label={`Photos · ${b.images.length} (0–${HERO_PHOTOS_MAX})`}
-        hint={`Shown full height on the right, one after another (every 5.5 s). Wide landscape photos work best, at least 1600 px wide. With none, the website's own three photos are used.`}
+        label={t("Photos · {count} (0–{HERO_PHOTOS_MAX})", { count: b.images.length, HERO_PHOTOS_MAX })}
+        hint={t("Shown full height on the right, one after another (every 5.5 s). Wide landscape photos work best, at least 1600 px wide. With none, the website's own three photos are used.")}
         images={b.images}
         onPick={() => pick({ key: b.key, kind: "gallery" })}
         onChange={(images) => update({ images })}
         error={errorFor("mediaIds")}
-        empty="None chosen: the website's built-in photos are shown."
+        empty={t("None chosen: the website's built-in photos are shown.")}
       />
-      <BiField label="Title" required maxLength={200} hint="The main heading of the home page, under the gold BUILT TO LAST." {...bi("title", b, update, errorFor)} />
-      <BiField label="Short intro" multiline rows={3} maxLength={400} hint="Optional. One or two lines under the gold rule." {...bi("lead", b, update, errorFor)} />
-      <BiField label="Main button label" maxLength={40} hint="Optional. The gold button." {...bi("primaryLabel", b, update, errorFor)} />
+      <BiField label={t("Title")} required maxLength={200} hint={t("The main heading of the home page, under the gold BUILT TO LAST.")} {...bi("title", b, update, errorFor)} />
+      <BiField label={t("Short intro")} multiline rows={3} maxLength={400} hint={t("Optional. One or two lines under the gold rule.")} {...bi("lead", b, update, errorFor)} />
+      <BiField label={t("Main button label")} maxLength={40} hint={t("Optional. The gold button.")} {...bi("primaryLabel", b, update, errorFor)} />
       <div className="sm:col-span-2">
-        <Field label="Main button link" error={errorFor("primaryHref")} hint={`${REQUEST_HREF} opens the request form. Or a site page like /contact, or a full address like https://… (needs a button label).`}>
+        <Field label={t("Main button link")} error={errorFor("primaryHref")} hint={t("{REQUEST_HREF} opens the request form. Or a site page like /contact, or a full address like https://… (needs a button label).", { REQUEST_HREF })}>
           {(a) => <Input {...a} value={b.primaryHref} placeholder={REQUEST_HREF} onChange={(e) => update({ primaryHref: e.target.value })} />}
         </Field>
       </div>
-      <BiField label="Second button label" maxLength={40} hint="Optional. The outlined button beside the main one." {...bi("secondaryLabel", b, update, errorFor)} />
+      <BiField label={t("Second button label")} maxLength={40} hint={t("Optional. The outlined button beside the main one.")} {...bi("secondaryLabel", b, update, errorFor)} />
       <div className="sm:col-span-2">
-        <Field label="Second button link" error={errorFor("secondaryHref")} hint={`A site page like /projects, ${REQUEST_HREF} for the request form, or a full address like https://… (needs a button label).`}>
-          {(a) => <Input {...a} value={b.secondaryHref} placeholder="/projects" onChange={(e) => update({ secondaryHref: e.target.value })} />}
+        <Field label={t("Second button link")} error={errorFor("secondaryHref")} hint={t("A site page like /projects, {REQUEST_HREF} for the request form, or a full address like https://… (needs a button label).", { REQUEST_HREF })}>
+          {(a) => <Input {...a} value={b.secondaryHref} placeholder={t("/projects")} onChange={(e) => update({ secondaryHref: e.target.value })} />}
         </Field>
       </div>
       <div className="space-y-3 sm:col-span-2">
-        <p className="text-[0.82rem] font-medium text-ink-soft">Facts · {b.facts.length} (0–4)</p>
-        <p className="text-[0.8rem] text-muted">Optional. Short facts at the bottom right of the opening, beside a gold line. Shown on computer screens only; phones keep the opening short.</p>
+        <p className="text-[0.82rem] font-medium text-ink-soft">{t("Facts · {count} (0–4)", { count: b.facts.length })}</p>
+        <p className="text-[0.8rem] text-muted">{t("Optional. Short facts at the bottom right of the opening, beside a gold line. Shown on computer screens only; phones keep the opening short.")}</p>
         <Reorderable items={b.facts} onChange={(next) => update({ facts: next })} render={(item, j, grip) => (
           <div key={item.key} className="border border-line p-3">
             <ItemBar grip={grip} name={`fact ${j + 1}`} index={j} count={b.facts.length} min={0} onMove={(dir) => update({ facts: move(b.facts, j, dir) })} onRemove={() => update({ facts: b.facts.filter((x) => x.key !== item.key) })} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <BiField label="Label" required maxLength={60} hint="e.g. Founded" {...bi("label", item, (p) => setFact(item.key, p), errorFor, `facts.${j}.`)} />
-              <BiField label="Value" required maxLength={40} hint="e.g. 2010" {...bi("value", item, (p) => setFact(item.key, p), errorFor, `facts.${j}.`)} />
+              <BiField label={t("Label")} required maxLength={60} hint={t("e.g. Founded")} {...bi("label", item, (p) => setFact(item.key, p), errorFor, `facts.${j}.`)} />
+              <BiField label={t("Value")} required maxLength={40} hint={t("e.g. 2010")} {...bi("value", item, (p) => setFact(item.key, p), errorFor, `facts.${j}.`)} />
             </div>
           </div>
         )} />
         <Button type="button" variant="ghost" size="sm" disabled={b.facts.length >= 4} onClick={() => update({ facts: [...b.facts, blankFact()] })}>
-          <Plus aria-hidden className="size-4" /> Add fact ({b.facts.length}/4)
-        </Button>
+          <Plus aria-hidden className="size-4" />{" "}{t("Add fact ({count}/4)", { count: b.facts.length })}</Button>
         {errorFor("facts") && <FieldError>{errorFor("facts")}</FieldError>}
       </div>
     </>
@@ -1765,7 +1758,7 @@ function heroFields(b: HeroSection, update: (patch: Partial<HeroSection>) => voi
 }
 
 /** The columns form: the number of columns, then each column's stack of elements. A plain function. */
-function columnsFields({ section: b, update, pick, errorFor }: EditorProps<Extract<Section, { type: "columns" }>>): ReactNode {
+function columnsFields({ section: b, update, pick, errorFor, t }: EditorProps<Extract<Section, { type: "columns" }>>): ReactNode {
   const setColumns = (columns: Column[]) => update({ columns });
   const setCount = (count: number) => {
     if (count === b.columns.length) return;
@@ -1780,27 +1773,27 @@ function columnsFields({ section: b, update, pick, errorFor }: EditorProps<Extra
   const limit = columnLimit(b.columns.length);
   return (
     <>
-      <Field label="Layout" error={errorFor("columns")} hint={free ? "One column: the pieces stack in the order you drag them into." : undefined}>
+      <Field label={t("Layout")} error={errorFor("columns")} hint={free ? t("One column: the pieces stack in the order you drag them into.") : undefined}>
         {(a) => (
           <Select {...a} value={b.columns.length} onChange={(e) => setCount(Number(e.target.value))}>
-            <option value={1}>Free section (one column)</option>
-            <option value={2}>2 columns side by side</option>
-            <option value={3}>3 columns side by side</option>
+            <option value={1}>{t("Free section (one column)")}</option>
+            <option value={2}>{t("2 columns side by side")}</option>
+            <option value={3}>{t("3 columns side by side")}</option>
           </Select>
         )}
       </Field>
       <div className="max-sm:hidden" />
       {b.columns.map((column, c) => (
         <fieldset key={column.key} className="space-y-3 border border-line-strong p-3 sm:col-span-2">
-          <legend className="px-1 text-[0.85rem] font-semibold">{free ? "Pieces" : `Column ${c + 1}`}</legend>
-          {column.items.length === 0 && <p className="text-[0.85rem] text-muted">Empty. Add a heading, text, photo, buttons or a list below.</p>}
+          <legend className="px-1 text-[0.85rem] font-semibold">{free ? t("Pieces") : t("Column {value}", { value: c + 1 })}</legend>
+          {column.items.length === 0 && <p className="text-[0.85rem] text-muted">{t("Empty. Add a heading, text, photo, buttons or a list below.")}</p>}
           <Reorderable
             items={column.items}
             onChange={(next) => setItems(c, next)}
             render={(element, j, grip) => {
             const prefix = `columns.${c}.items.${j}.`;
-            const kind = ELEMENT_TYPES.find((t) => t.type === element.type)?.label.toLowerCase() ?? element.type;
-            const name = free ? `${kind} ${j + 1}` : `${kind} ${j + 1} in column ${c + 1}`;
+            const kind = t(ELEMENT_TYPES.find((elementType) => elementType.type === element.type)?.label ?? element.type).toLowerCase();
+            const name = free ? t("{kind} {number}", { kind, number: j + 1 }) : t("{kind} {number} in column {column}", { kind, number: j + 1, column: c + 1 });
             const asSection = { ...element, style: DEFAULT_SECTION_STYLE } as Section;
             return (
               <div key={element.key} className="border border-line bg-card p-3">
@@ -1808,6 +1801,7 @@ function columnsFields({ section: b, update, pick, errorFor }: EditorProps<Extra
                 <div className="grid gap-4 sm:grid-cols-2">
                   {sectionFields({
                     section: asSection,
+                    t,
                     update: (patch) => setItems(c, column.items.map((x) => (x.key === element.key ? ({ ...x, ...patch, key: x.key, type: x.type } as Element) : x))),
                     pick: () => pick({ key: b.key, kind: "element", elementKey: element.key }),
                     errorFor: (field) => errorFor(prefix + field),
@@ -1818,10 +1812,10 @@ function columnsFields({ section: b, update, pick, errorFor }: EditorProps<Extra
             }}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[0.8rem] text-muted">Add:</span>
-            {ELEMENT_TYPES.map((t) => (
-              <Button key={t.type} type="button" variant="ghost" size="sm" disabled={column.items.length >= limit} onClick={() => setItems(c, [...column.items, newElement(t.type)])}>
-                <t.icon aria-hidden className="size-4" /> {t.label}
+            <span className="text-[0.8rem] text-muted">{t("Add:")}</span>
+            {ELEMENT_TYPES.map((elementType) => (
+              <Button key={elementType.type} type="button" variant="ghost" size="sm" disabled={column.items.length >= limit} onClick={() => setItems(c, [...column.items, newElement(elementType.type)])}>
+                <elementType.icon aria-hidden className="size-4" /> {t(elementType.label)}
               </Button>
             ))}
           </div>

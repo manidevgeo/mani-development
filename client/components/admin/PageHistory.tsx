@@ -20,6 +20,7 @@ import {
   versionMeta,
   type HistoryTarget,
 } from "@/lib/page-history";
+import { useT } from "@/components/admin/i18n";
 
 /** One key per target, for the button that is loading. Version ids are uuids, so "original" never clashes. */
 const keyOf = (target: HistoryTarget) => (target.kind === "original" ? "original" : target.id);
@@ -45,6 +46,7 @@ export function PageHistory({
   /** Called with the newest load (a version or the original) only; the editor applies it with applyLoaded. */
   onLoaded: (loaded: LoadedVersion) => void;
 }) {
+  const t = useT();
   const toast = useToast();
   const list = useApiData<VersionList>(open ? `/api/admin/pages/${pageId}/versions` : null);
   const { reload } = list;
@@ -81,12 +83,12 @@ export function PageHistory({
       onClose();
       toast({
         tone: "info",
-        title: target.kind === "original" ? "Original launch version loaded" : "Version loaded",
-        body: "Check it, then Save to publish it. Cancel leaves the website as it is.",
+        title: target.kind === "original" ? t("Original launch version loaded") : t("Version loaded"),
+        body: t("Check it, then Save to publish it. Cancel leaves the website as it is."),
       });
     } catch (error) {
       if (!isCurrent()) return;
-      const { title, body, reload: again } = loadErrorToast(target.kind, error);
+      const { title, body, reload: again } = loadErrorToast(target.kind, error, t);
       toast({ tone: "error", title, body });
       if (again) reload();
     } finally {
@@ -103,43 +105,41 @@ export function PageHistory({
       <Dialog
         open={open}
         onClose={onClose}
-        title="Page history"
+        title={t("Page history")}
         description={
           hasOriginal
-            ? "The last 20 saved versions of this page, and how it looked at launch. Loading one puts it in the editor; the website changes only when you save."
-            : "The last 20 saved versions of this page. Loading one puts it in the editor; the website changes only when you save."
+            ? t("The last 20 saved versions of this page, and how it looked at launch. Loading one puts it in the editor; the website changes only when you save.")
+            : t("The last 20 saved versions of this page. Loading one puts it in the editor; the website changes only when you save.")
         }
       >
         {list.error ? (
           <p className="py-6 text-center text-[0.88rem] text-muted">
-            {list.error.status === 404 ? "History isn't available yet." : `Could not load the history. ${list.error.message}`}
+            {list.error.status === 404 ? t("History isn't available yet.") : t("Could not load the history. {message}", { message: list.error.message })}
           </p>
         ) : !list.data ? (
           <div className="h-40 animate-pulse rounded-md bg-paper-2" aria-busy="true" />
         ) : (
           <>
             {items.length === 0 ? (
-              <p className="py-6 text-center text-[0.88rem] text-muted">No saved versions yet. Each save adds one.</p>
+              <p className="py-6 text-center text-[0.88rem] text-muted">{t("No saved versions yet. Each save adds one.")}</p>
             ) : (
               <ol className="divide-y divide-line">
                 {items.map((item, i) => (
                   <li key={item.id} className="flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
                       <p className="text-[0.9rem] font-medium">
-                        {versionLabel(item)}
-                        {i === 0 && <span className="ml-2 text-[0.78rem] font-normal text-muted">Latest</span>}
+                        {versionLabel(item, t)}
+                        {i === 0 && <span className="ml-2 text-[0.78rem] font-normal text-muted">{t("Latest")}</span>}
                       </p>
-                      <p className="text-[0.8rem] text-muted">{versionMeta(item)}</p>
+                      <p className="text-[0.8rem] text-muted">{versionMeta(item, t)}</p>
                     </div>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => choose({ kind: "version", id: item.id })}
                       loading={loadingKey === item.id}
-                      aria-label={`Load ${versionLabel(item)}, ${versionMeta(item)}`}
-                    >
-                      Load
-                    </Button>
+                      aria-label={t("Load {value}, {value2}", { value: versionLabel(item, t), value2: versionMeta(item, t) })}
+                    >{t("Load")}</Button>
                   </li>
                 ))}
               </ol>
@@ -147,18 +147,16 @@ export function PageHistory({
             {hasOriginal && (
               <div className="flex items-center justify-between gap-3 border-t border-line py-3">
                 <div className="min-w-0">
-                  <p className="text-[0.9rem] font-medium">{ORIGINAL_LABEL}</p>
-                  <p className="text-[0.8rem] text-muted">How this page looked when the website launched.</p>
+                  <p className="text-[0.9rem] font-medium">{t(ORIGINAL_LABEL)}</p>
+                  <p className="text-[0.8rem] text-muted">{t("How this page looked when the website launched.")}</p>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => choose({ kind: "original" })}
                   loading={loadingKey === "original"}
-                  aria-label={`Reset to original: ${ORIGINAL_LABEL}`}
-                >
-                  Reset to original
-                </Button>
+                  aria-label={t("Reset to original: {label}", { label: t(ORIGINAL_LABEL) })}
+                >{t("Reset to original")}</Button>
               </div>
             )}
           </>
@@ -167,9 +165,9 @@ export function PageHistory({
       <ConfirmDialog
         open={confirm?.open ?? false}
         onClose={closeConfirm}
-        title="Discard unsaved changes?"
-        description={discardPrompt(confirm?.target.kind ?? "version").description}
-        confirmLabel={discardPrompt(confirm?.target.kind ?? "version").confirmLabel}
+        title={t("Discard unsaved changes?")}
+        description={discardPrompt(confirm?.target.kind ?? "version", t).description}
+        confirmLabel={discardPrompt(confirm?.target.kind ?? "version", t).confirmLabel}
         onConfirm={() => {
           const target = confirm?.target;
           closeConfirm();
@@ -182,21 +180,22 @@ export function PageHistory({
 
 /** The button that opens the History panel. */
 export function HistoryButton({ onClick, className }: { onClick: () => void; className?: string }) {
+  const t = useT();
   return (
     <Button type="button" variant="outline" size="sm" onClick={onClick} className={className}>
-      <History aria-hidden className="size-4" /> History
-    </Button>
+      <History aria-hidden className="size-4" />{" "}{t("History")}</Button>
   );
 }
 
 /** What loading a version left out or changed; shown until the admin saves or loads something else. */
 export function RestoreNoticeBox({ notice, className }: { notice: RestoreNotice | null; className?: string }) {
+  const t = useT();
   if (!notice || isEmptyNotice(notice)) return null;
   return (
     <div role="status" className={className ?? "mb-6 border border-warn/40 bg-card px-4 py-3 text-[0.85rem]"}>
-      <p className="font-medium">Some of this version couldn&rsquo;t come back</p>
+      <p className="font-medium">{t("Some of this version couldn’t come back")}</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted">
-        {noticeLines(notice, (type) => sectionLabel(type as SectionType)).map((line) => (
+        {noticeLines(notice, (type) => t(sectionLabel(type as SectionType)), t).map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>

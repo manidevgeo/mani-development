@@ -11,20 +11,22 @@ import { useThemePref, type ThemePreference } from "@/hooks/useThemePref";
 import { AREAS, LEVELS } from "@/lib/access";
 import { api, ApiError, describeIssue, errorMessage } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { useT } from "@/components/admin/i18n";
 
 /**
  * Your account (every role): who you are, what your role lets you do, your password and the
  * admin theme. Reached from the account menu at the top right.
  */
 export function AccountAdmin() {
+  const t = useT();
   const session = useAdminSession();
   if (!session) return null;
   const { role } = session;
   return (
     <>
       <PageHeader
-        title="Your account"
-        description={`Signed in as ${session.name} (${session.email}).`}
+        title={t("Your account")}
+        description={t("Signed in as {name} ({email}).", { name: session.name, email: session.email })}
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-6">
@@ -32,17 +34,12 @@ export function AccountAdmin() {
           <PasswordPanel />
         </div>
         <aside className="xl:sticky xl:top-24 xl:self-start">
-          <Panel title={`Your role: ${role.name}`} bodyClassName="p-5">
+          <Panel title={t("Your role: {name}", { name: role.name })} bodyClassName="p-5">
             {role.isOwner ? (
-              <p className="text-[0.88rem] text-muted">
-                Full access to every part of the admin panel, including people
-                and roles.
-              </p>
+              <p className="text-[0.88rem] text-muted">{t("Full access to every part of the admin panel, including people and roles.")}</p>
             ) : (
               <>
-                <p className="text-[0.85rem] text-muted">
-                  What your role lets you do. Only an Owner can change it.
-                </p>
+                <p className="text-[0.85rem] text-muted">{t("What your role lets you do. Only an Owner can change it.")}</p>
                 <ul className="mt-4 divide-y divide-line text-[0.88rem]">
                   {AREAS.map((a) => {
                     const level = role.permissions[a.key];
@@ -52,7 +49,7 @@ export function AccountAdmin() {
                         className="flex items-center justify-between gap-3 py-2"
                       >
                         <span className={cx(level === "none" && "text-muted")}>
-                          {a.label}
+                          {t(a.label)}
                         </span>
                         <span
                           className={cx(
@@ -65,7 +62,7 @@ export function AccountAdmin() {
                           ) : (
                             <Check aria-hidden className="size-3.5" />
                           )}
-                          {LEVELS.find((l) => l.value === level)?.label}
+                          {t(LEVELS.find((l) => l.value === level)?.label ?? "")}
                         </span>
                       </li>
                     );
@@ -81,39 +78,38 @@ export function AccountAdmin() {
 }
 
 function AppearancePanel() {
+  const t = useT();
   const [theme, setTheme] = useThemePref();
   const themes: { value: ThemePreference; label: string; icon: typeof Sun }[] =
     [
-      { value: "light", label: "Light", icon: Sun },
-      { value: "dark", label: "Dark", icon: Moon },
-      { value: "system", label: "Match system", icon: Monitor },
+      { value: "light", label: t("Light"), icon: Sun },
+      { value: "dark", label: t("Dark"), icon: Moon },
+      { value: "system", label: t("Match system"), icon: Monitor },
     ];
   return (
-    <Panel title="Appearance" bodyClassName="p-5">
-      <p className="text-[0.85rem] text-muted" id="theme-label">
-        Light or dark, for this browser only. Applied right away.
-      </p>
+    <Panel title={t("Appearance")} bodyClassName="p-5">
+      <p className="text-[0.85rem] text-muted" id="theme-label">{t("Light or dark, for this browser only. Applied right away.")}</p>
       <div
         role="radiogroup"
         aria-labelledby="theme-label"
         className="mt-3 grid gap-2 sm:grid-cols-3"
       >
-        {themes.map((t) => (
+        {themes.map((option) => (
           <button
-            key={t.value}
+            key={option.value}
             type="button"
             role="radio"
-            aria-checked={theme === t.value}
-            onClick={() => setTheme(t.value)}
+            aria-checked={theme === option.value}
+            onClick={() => setTheme(option.value)}
             className={cx(
               "flex items-center gap-3 border p-4 text-left text-[0.88rem] transition-colors",
-              theme === t.value
+              theme === option.value
                 ? "border-ink bg-paper"
                 : "border-line hover:border-line-strong",
             )}
           >
-            <t.icon aria-hidden className="size-4.5" />
-            {t.label}
+            <option.icon aria-hidden className="size-4.5" />
+            {option.label}
           </button>
         ))}
       </div>
@@ -122,6 +118,7 @@ function AppearancePanel() {
 }
 
 function PasswordPanel() {
+  const t = useT();
   const toast = useToast();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -137,10 +134,10 @@ function PasswordPanel() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     const found: typeof errors = {};
-    if (!current) found.current = "Enter your current password.";
+    if (!current) found.current = t("Enter your current password.");
     if (Array.from(next).length < 12)
-      found.next = "Use at least 12 characters.";
-    if (repeat !== next) found.repeat = "The two passwords don't match.";
+      found.next = t("Use at least 12 characters.");
+    if (repeat !== next) found.repeat = t("The two passwords don't match.");
     setErrors(found);
     if (Object.keys(found).length) return;
     setSaving(true);
@@ -154,12 +151,12 @@ function PasswordPanel() {
       setRepeat("");
       toast({
         tone: "success",
-        title: "Password changed",
-        body: "Other devices were signed out.",
+        title: t("Password changed"),
+        body: t("Other devices were signed out."),
       });
     } catch (err) {
       if (err instanceof ApiError && err.code === "INVALID_CREDENTIALS")
-        setErrors({ current: "The current password is incorrect." });
+        setErrors({ current: t("The current password is incorrect.") });
       else if (err instanceof ApiError && err.fieldErrors.newPassword?.[0])
         setErrors({ next: describeIssue(err.fieldErrors.newPassword[0]) });
       else setErrors({ general: errorMessage(err) });
@@ -170,7 +167,7 @@ function PasswordPanel() {
 
   return (
     <section id="password" className="scroll-mt-24">
-      <Panel title="Change password" bodyClassName="p-5">
+      <Panel title={t("Change password")} bodyClassName="p-5">
         <form
           onSubmit={submit}
           noValidate
@@ -184,7 +181,7 @@ function PasswordPanel() {
               {errors.general}
             </p>
           )}
-          <Field label="Current password" error={errors.current}>
+          <Field label={t("Current password")} error={errors.current}>
             {(a) => (
               <Input
                 {...a}
@@ -196,9 +193,9 @@ function PasswordPanel() {
             )}
           </Field>
           <Field
-            label="New password"
+            label={t("New password")}
             error={errors.next}
-            hint="At least 12 characters."
+            hint={t("At least 12 characters.")}
           >
             {(a) => (
               <Input
@@ -210,7 +207,7 @@ function PasswordPanel() {
               />
             )}
           </Field>
-          <Field label="Repeat new password" error={errors.repeat}>
+          <Field label={t("Repeat new password")} error={errors.repeat}>
             {(a) => (
               <Input
                 {...a}
@@ -222,9 +219,7 @@ function PasswordPanel() {
             )}
           </Field>
           <div className="sm:col-span-3">
-            <Button type="submit" size="sm" variant="outline" loading={saving}>
-              Change password
-            </Button>
+            <Button type="submit" size="sm" variant="outline" loading={saving}>{t("Change password")}</Button>
           </div>
         </form>
       </Panel>

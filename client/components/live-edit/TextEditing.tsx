@@ -13,8 +13,10 @@ import { isEmptyDoc } from "@/lib/richtext";
 import { CHROME_STYLE } from "@/lib/style";
 import { fieldKey, getField, setField, type FieldPath } from "@/lib/text-editing";
 import { InlineText } from "./InlineText";
+import { useT } from "@/components/admin/i18n";
+import { msg, type Translate } from "@/i18n/admin";
 
-export const LANG_NAME: Record<Locale, string> = { ka: "Georgian", en: "English", ru: "Russian" };
+export const LANG_NAME: Record<Locale, string> = { ka: msg("Georgian"), en: msg("English"), ru: msg("Russian") };
 
 export type TextOpts = {
   /** What the text is, e.g. "Title"; the language is added. */
@@ -39,7 +41,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
  * In-place editing for one section in one language. `update` merges a patch into the section, as
  * the live editor's other fields do; only the top-level field that changed is sent.
  */
-export function makeTextEditing(section: Section, lang: Locale, update: (patch: Partial<Section>) => void): TextEditing {
+export function makeTextEditing(section: Section, lang: Locale, update: (patch: Partial<Section>) => void, t: Translate): TextEditing {
   const set = (path: FieldPath, value: unknown) => {
     const top = fieldKey(path, lang)[0]!;
     const next = setField(section, path, lang, value) as unknown as Record<string, unknown>;
@@ -62,7 +64,8 @@ export function makeTextEditing(section: Section, lang: Locale, update: (patch: 
 
   return {
     text(path, { label, placeholder, multiline, maxLength, className }) {
-      const hint = placeholder ?? label;
+      // The sections name their fields in English (components/sections); shown in the admin's language.
+      const hint = t(placeholder ?? label);
       const ka = str(getField(section, path, "ka"));
       const en = str(getField(section, path, "en"));
       // For English, an empty field shows the Georgian text as a hint (that's what visitors would
@@ -73,7 +76,7 @@ export function makeTextEditing(section: Section, lang: Locale, update: (patch: 
           value={str(getField(section, path, lang))}
           onChange={(v) => set(path, v)}
           placeholder={ph}
-          label={`${label} (${LANG_NAME[lang]})`}
+          label={`${t(label)} (${t(LANG_NAME[lang])})`}
           multiline={multiline}
           maxLength={maxLength}
           className={className}
@@ -162,7 +165,7 @@ export function RichField({
   onChange,
   lang,
   kaEmpty,
-  label = "Text",
+  label = msg("Text"),
   className,
 }: {
   value: RichTextDoc | null;
@@ -172,15 +175,16 @@ export function RichField({
   label?: string;
   className?: string;
 }) {
+  const t = useT();
   const empty = !value || isEmptyDoc(value);
   return (
     <div>
       {lang !== "ka" && empty && (
         <p style={CHROME_STYLE} className="mb-2 inline-block rounded-full bg-paper-2 px-3 py-1 text-[0.75rem] text-muted">
-          {lang === "ru" ? "Empty = English text is shown (or Georgian)." : kaEmpty ? "Empty in both languages" : "English is empty: visitors see the Georgian text"}
+          {lang === "ru" ? t("Empty = English text is shown (or Georgian).") : kaEmpty ? t("Empty in both languages") : t("English is empty: visitors see the Georgian text")}
         </p>
       )}
-      <InlineRichText value={value} onChange={onChange} lang={lang} label={`${label} (${LANG_NAME[lang]})`} className={className} />
+      <InlineRichText value={value} onChange={onChange} lang={lang} label={`${t(label)} (${t(LANG_NAME[lang])})`} className={className} />
     </div>
   );
 }

@@ -2,17 +2,19 @@
 
 import { useId } from "react";
 import { cx } from "@/lib/format";
+import { msg } from "@/i18n/admin";
+import { useT } from "@/components/admin/i18n";
 
 /** Shown under an empty English or Russian box: what the website shows instead. */
-export const EN_FALLBACK_HINT = "Optional. Empty = Georgian text is shown.";
-export const RU_FALLBACK_HINT = "Optional. Empty = English text is shown (or Georgian).";
+export const EN_FALLBACK_HINT = msg("Optional. Empty = Georgian text is shown.");
+export const RU_FALLBACK_HINT = msg("Optional. Empty = English text is shown (or Georgian).");
 
 type Lang = "ka" | "en" | "ru";
 
 const LANGS: { lang: Lang; code: string; name: string; placeholder: string }[] = [
-  { lang: "ka", code: "KA", name: "Georgian", placeholder: "" },
-  { lang: "en", code: "EN", name: "English", placeholder: "Optional · empty shows the Georgian" },
-  { lang: "ru", code: "RU", name: "Russian", placeholder: "Optional · empty shows the English (or Georgian)" },
+  { lang: "ka", code: "KA", name: msg("Georgian"), placeholder: "" },
+  { lang: "en", code: "EN", name: msg("English"), placeholder: msg("Optional · empty shows the Georgian") },
+  { lang: "ru", code: "RU", name: msg("Russian"), placeholder: msg("Optional · empty shows the English (or Georgian)") },
 ];
 
 /**
@@ -60,6 +62,7 @@ export function BiField({
   hint?: string;
   className?: string;
 }) {
+  const t = useT();
   const id = useId();
   const values: Record<Lang, string> = { ka, en, ru };
   const setters: Record<Lang, (v: string) => void> = { ka: onKa, en: onEn, ru: onRu };
@@ -93,7 +96,7 @@ export function BiField({
             id: boxId,
             lang,
             value,
-            placeholder: placeholder || undefined,
+            placeholder: placeholder ? t(placeholder) : undefined,
             "aria-invalid": error ? true : undefined,
             "aria-describedby": error ? `${id}-errors` : hint ? `${id}-hint` : undefined,
             className:
@@ -111,7 +114,7 @@ export function BiField({
                 <span aria-hidden>{code}</span>
                 {/* The box's name is just "<label> · <language>"; the label covers the badge so a click focuses the box. */}
                 <label htmlFor={boxId} className="absolute inset-0 cursor-text">
-                  <span className="sr-only">{`${label} · ${name}`}</span>
+                  <span className="sr-only">{`${label} · ${t(name)}`}</span>
                 </label>
               </div>
               {multiline ? (
@@ -145,7 +148,7 @@ export function BiField({
         <ul id={`${id}-errors`} role="alert" className="grid gap-0.5 text-[0.8rem] text-danger">
           {failing.map((l) => (
             <li key={l.lang}>
-              <span className="font-medium">{l.name}:</span> {errors[l.lang]}
+              <span className="font-medium">{t(l.name)}:</span> {errors[l.lang]}
             </li>
           ))}
         </ul>

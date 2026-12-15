@@ -57,15 +57,18 @@ export function cleanPageStyle(s: Partial<PageStyle> | null | undefined): PageSt
  * The website's own colors (the concrete and dark glass design, globals.css › Website skin), offered
  * as presets: the concrete and the text set on it, the dark glass and its text, and the brand golds.
  */
+/** Marks an English text for the admin's translations (shown with t(…), see i18n/admin/index.ts). */
+const msg = (text: string) => text;
+
 export const PALETTE: { name: string; hex: string }[] = [
-  { name: "Concrete (page)", hex: "#bdb8ad" },
-  { name: "Text on concrete", hex: "#12110f" },
-  { name: "Soft text on concrete", hex: "#2f2d29" },
-  { name: "Dark glass", hex: "#1b1a17" },
-  { name: "Text on dark glass", hex: "#ffffff" },
-  { name: "Soft text on dark glass", hex: "#e6e2d8" },
-  { name: "Muted gold", hex: "#b5975b" },
-  { name: "Soft gold", hex: "#d4ba84" },
+  { name: msg("Concrete (page)"), hex: "#bdb8ad" },
+  { name: msg("Text on concrete"), hex: "#12110f" },
+  { name: msg("Soft text on concrete"), hex: "#2f2d29" },
+  { name: msg("Dark glass"), hex: "#1b1a17" },
+  { name: msg("Text on dark glass"), hex: "#ffffff" },
+  { name: msg("Soft text on dark glass"), hex: "#e6e2d8" },
+  { name: msg("Muted gold"), hex: "#b5975b" },
+  { name: msg("Soft gold"), hex: "#d4ba84" },
 ];
 
 /** Site defaults, used for the contrast check when a color is left empty: text on the concrete. */

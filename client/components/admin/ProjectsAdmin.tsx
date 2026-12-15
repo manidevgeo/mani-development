@@ -13,11 +13,13 @@ import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, errorMessage, type AdminProject, type ProjectCategory, type ProjectPatch, type ProjectStatus } from "@/lib/api";
 import { CATEGORY_LABEL, STATUS_LABEL, cx, formatDate } from "@/lib/format";
+import { useT } from "@/components/admin/i18n";
 
 type SortKey = "position" | "title" | "status" | "progress" | "updatedAt";
 const STATUSES = Object.keys(STATUS_LABEL) as ProjectStatus[];
 
 export function ProjectsAdmin() {
+  const t = useT();
   const { data, error: loadError, reload, update } = useApiData<{ items: AdminProject[] }>("/api/admin/projects");
   const projects = data?.items ?? null;
   const setProjects = (fn: (items: AdminProject[]) => AdminProject[]) => update((d) => ({ items: fn(d.items) }));
@@ -80,9 +82,9 @@ export function ProjectsAdmin() {
     try {
       const res = await api<{ items: AdminProject[] }>("/api/admin/projects/order", { method: "PUT", body: { ids } });
       setProjects(() => res.items);
-      toast({ tone: "success", title: `Moved to place ${to + 1}`, body: p.titleKa });
+      toast({ tone: "success", title: t("Moved to place {value}", { value: to + 1 }), body: p.titleKa });
     } catch (error) {
-      toast({ tone: "error", title: "Could not save the order", body: errorMessage(error, p.titleKa) });
+      toast({ tone: "error", title: t("Could not save the order"), body: errorMessage(error, p.titleKa) });
       reload();
     }
   }
@@ -93,23 +95,23 @@ export function ProjectsAdmin() {
       setProjects((items) => items.map((x) => (x.id === p.id ? updated : x)));
       toast({ tone: "success", title: success, body: p.titleKa });
     } catch (error) {
-      toast({ tone: "error", title: "Could not save", body: errorMessage(error, p.titleKa) });
+      toast({ tone: "error", title: t("Could not save"), body: errorMessage(error, p.titleKa) });
     }
   }
 
   // Marking a project completed sets it to 100% and, if missing, today's completion date (server side).
-  const changeStatus = (p: AdminProject, next: ProjectStatus) => void save(p, { status: next }, `Status: ${STATUS_LABEL[next]}`);
+  const changeStatus = (p: AdminProject, next: ProjectStatus) => void save(p, { status: next }, t("Status: {status}", { status: t(STATUS_LABEL[next]) }));
 
-  const toggleFeatured = (p: AdminProject) => void save(p, { featured: !p.featured }, p.featured ? "No longer featured" : "Featured");
-  const togglePublished = (p: AdminProject) => void save(p, { isPublished: !p.isPublished }, p.isPublished ? "Unpublished" : "Published");
+  const toggleFeatured = (p: AdminProject) => void save(p, { featured: !p.featured }, p.featured ? t("No longer featured") : t("Featured"));
+  const togglePublished = (p: AdminProject) => void save(p, { isPublished: !p.isPublished }, p.isPublished ? t("Unpublished") : t("Published"));
 
   async function remove(p: AdminProject) {
     try {
       await api(`/api/admin/projects/${p.id}`, { method: "DELETE" });
       setProjects((items) => items.filter((x) => x.id !== p.id));
-      toast({ tone: "success", title: "Project deleted", body: p.titleKa });
+      toast({ tone: "success", title: t("Project deleted"), body: p.titleKa });
     } catch (error) {
-      toast({ tone: "error", title: "Could not delete", body: error instanceof Error ? error.message : p.titleKa });
+      toast({ tone: "error", title: t("Could not delete"), body: error instanceof Error ? error.message : p.titleKa });
     }
   }
 
@@ -122,48 +124,45 @@ export function ProjectsAdmin() {
   return (
     <>
       <PageHeader
-        title="Projects"
-        description="Published projects appear on the Projects page. Featured ones also show in Featured projects sections."
+        title={t("Projects")}
+        description={t("Published projects appear on the Projects page. Featured ones also show in Featured projects sections.")}
         actions={
           <ButtonLink href="/admin/projects/new" size="sm">
-            <Plus aria-hidden className="size-4" /> New project
-          </ButtonLink>
+            <Plus aria-hidden className="size-4" />{" "}{t("New project")}</ButtonLink>
         }
       />
 
       <Panel>
         <div className="flex flex-col gap-3 border-b border-line p-3 lg:flex-row lg:items-center lg:justify-between">
           <FilterTabs
-            label="Filter by status"
+            label={t("Filter by status")}
             value={status}
             onChange={setStatus}
-            options={[{ value: "all", label: "All", count: counts.all }, ...STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s], count: counts[s] ?? 0 }))]}
+            options={[{ value: "all", label: t("All"), count: counts.all }, ...STATUSES.map((s) => ({ value: s, label: t(STATUS_LABEL[s]), count: counts[s] ?? 0 }))]}
           />
           <div className="flex gap-2">
             <label className="relative flex-1 lg:w-60">
-              <span className="sr-only">Search projects</span>
+              <span className="sr-only">{t("Search projects")}</span>
               <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
               <input
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search title, place, slug"
+                placeholder={t("Search title, place, slug")}
                 className="h-9 w-full border border-line-strong bg-card pr-3 pl-9 text-[0.85rem] focus:border-ink focus:outline-none"
               />
             </label>
-            <label className="sr-only" htmlFor="cat">
-              Category
-            </label>
+            <label className="sr-only" htmlFor="cat">{t("Category")}</label>
             <select
               id="cat"
               value={category}
               onChange={(e) => setCategory(e.target.value as ProjectCategory | "all")}
               className="h-9 border border-line-strong bg-card px-3 text-[0.85rem] focus:border-ink focus:outline-none"
             >
-              <option value="all">All categories</option>
+              <option value="all">{t("All categories")}</option>
               {(Object.keys(CATEGORY_LABEL) as ProjectCategory[]).map((c) => (
                 <option key={c} value={c}>
-                  {CATEGORY_LABEL[c]}
+                  {t(CATEGORY_LABEL[c])}
                 </option>
               ))}
             </select>
@@ -173,17 +172,15 @@ export function ProjectsAdmin() {
         {loadError ? (
           <div className="px-6 py-14 text-center">
             <p className="text-[0.9rem] text-danger">{loadError.message}</p>
-            <Button variant="outline" size="sm" className="mt-4" onClick={reload}>
-              Try again
-            </Button>
+            <Button variant="outline" size="sm" className="mt-4" onClick={reload}>{t("Try again")}</Button>
           </div>
         ) : projects === null ? (
           <div className="h-64 animate-pulse bg-paper-2/50" aria-busy="true" />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={Building2}
-            title={list.length ? "No projects match" : "No projects yet"}
-            body={list.length ? "Try another status, category or search term." : "Create your first project, then publish it to show it on the website."}
+            title={list.length ? t("No projects match") : t("No projects yet")}
+            body={list.length ? t("Try another status, category or search term.") : t("Create your first project, then publish it to show it on the website.")}
             action={
               list.length ? (
                 <Button
@@ -194,39 +191,31 @@ export function ProjectsAdmin() {
                     setCategory("all");
                     setStatus("all");
                   }}
-                >
-                  Clear filters
-                </Button>
+                >{t("Clear filters")}</Button>
               ) : (
-                <ButtonLink href="/admin/projects/new" size="sm">
-                  New project
-                </ButtonLink>
+                <ButtonLink href="/admin/projects/new" size="sm">{t("New project")}</ButtonLink>
               )
             }
           />
         ) : (
           <>
             {!orderMode && (
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line px-4 py-2.5 text-[0.82rem] text-muted">
-                The website shows projects in the order of the # column. To change it, clear the filters and sort by #.
-                <button type="button" onClick={showOrder} className="font-medium text-ink underline underline-offset-2 hover:text-accent-fg">
-                  Show order
-                </button>
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line px-4 py-2.5 text-[0.82rem] text-muted">{t("The website shows projects in the order of the # column. To change it, clear the filters and sort by #.")}<button type="button" onClick={showOrder} className="font-medium text-ink underline underline-offset-2 hover:text-accent-fg">{t("Show order")}</button>
               </p>
             )}
             <div className="hidden overflow-x-auto md:block">
               <table className={tableClass}>
-                <caption className="sr-only">Projects, sortable by column</caption>
+                <caption className="sr-only">{t("Projects, sortable by column")}</caption>
                 <thead className={theadClass}>
                   <tr>
                     <SortHeader label="#" active={sort.key === "position"} dir={sort.dir} onClick={() => toggleSort("position")} className="w-20" />
-                    <SortHeader label="Project" active={sort.key === "title"} dir={sort.dir} onClick={() => toggleSort("title")} />
-                    <th scope="col" className="px-4 py-3 text-left font-medium max-xl:hidden">Category</th>
-                    <SortHeader label="Status" active={sort.key === "status"} dir={sort.dir} onClick={() => toggleSort("status")} />
-                    <SortHeader label="Progress" active={sort.key === "progress"} dir={sort.dir} onClick={() => toggleSort("progress")} />
-                    <SortHeader label="Updated" active={sort.key === "updatedAt"} dir={sort.dir} onClick={() => toggleSort("updatedAt")} className="max-lg:hidden" />
+                    <SortHeader label={t("Project")} active={sort.key === "title"} dir={sort.dir} onClick={() => toggleSort("title")} />
+                    <th scope="col" className="px-4 py-3 text-left font-medium max-xl:hidden">{t("Category")}</th>
+                    <SortHeader label={t("Status")} active={sort.key === "status"} dir={sort.dir} onClick={() => toggleSort("status")} />
+                    <SortHeader label={t("Progress")} active={sort.key === "progress"} dir={sort.dir} onClick={() => toggleSort("progress")} />
+                    <SortHeader label={t("Updated")} active={sort.key === "updatedAt"} dir={sort.dir} onClick={() => toggleSort("updatedAt")} className="max-lg:hidden" />
                     <th scope="col" className="px-4 py-3 text-right font-medium">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t("Actions")}</span>
                     </th>
                   </tr>
                 </thead>
@@ -246,12 +235,12 @@ export function ProjectsAdmin() {
                               {p.titleKa}
                             </Link>
                             <span className="block truncate text-[0.8rem] text-muted">
-                              {p.isPublished ? "Published" : "Draft"} · {p.locationKa}
+                              {p.isPublished ? t("Published") : t("Draft")} · {p.locationKa}
                             </span>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-ink-soft max-xl:hidden">{CATEGORY_LABEL[p.category]}</td>
+                      <td className="px-4 py-3 text-ink-soft max-xl:hidden">{t(CATEGORY_LABEL[p.category])}</td>
                       <td className="px-4 py-3">
                         <StatusSelect project={p} onChange={changeStatus} />
                       </td>
@@ -263,7 +252,7 @@ export function ProjectsAdmin() {
                           <span className="tabular-nums text-muted">{p.progress}%</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-muted max-lg:hidden">{formatDate(p.updatedAt)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap text-muted max-lg:hidden">{formatDate(p.updatedAt, t)}</td>
                       <td className="px-4 py-3">
                         <RowActions project={p} onFeature={toggleFeatured} onPublish={togglePublished} onDelete={setToDelete} />
                       </td>
@@ -288,7 +277,7 @@ export function ProjectsAdmin() {
                         {p.titleKa}
                       </Link>
                       <p className="truncate text-[0.8rem] text-muted">
-                        {p.isPublished ? "Published" : "Draft"} · {CATEGORY_LABEL[p.category]}
+                        {p.isPublished ? t("Published") : t("Draft")} · {t(CATEGORY_LABEL[p.category])}
                       </p>
                       <div className="mt-2">
                         <StatusSelect project={p} onChange={changeStatus} />
@@ -297,7 +286,7 @@ export function ProjectsAdmin() {
                   </div>
                   <div className="mt-3 flex items-center justify-between">
                     <span className="t-meta text-muted">
-                      {p.progress}% · {formatDate(p.updatedAt)}
+                      {p.progress}% · {formatDate(p.updatedAt, t)}
                     </span>
                     <RowActions project={p} onFeature={toggleFeatured} onPublish={togglePublished} onDelete={setToDelete} />
                   </div>
@@ -311,9 +300,9 @@ export function ProjectsAdmin() {
       <ConfirmDialog
         open={!!toDelete}
         onClose={() => setToDelete(null)}
-        title={`Delete "${toDelete?.titleKa}"?`}
-        description="The project will be removed from the website and the admin. This cannot be undone."
-        confirmLabel="Delete project"
+        title={t("Delete \"{titleKa}\"?", { titleKa: toDelete?.titleKa })}
+        description={t("The project will be removed from the website and the admin. This cannot be undone.")}
+        confirmLabel={t("Delete project")}
         onConfirm={() => {
           if (toDelete) void remove(toDelete);
           setToDelete(null);
@@ -325,6 +314,7 @@ export function ProjectsAdmin() {
 
 /** The project's place (1-based). Type a number and press Enter, or leave the box, to move it there. */
 function PlaceCell({ project: p, total, editable, onMove }: { project: AdminProject; total: number; editable: boolean; onMove: (p: AdminProject, to: number) => void }) {
+  const t = useT();
   const place = p.position + 1;
   if (!editable) return <span className="tabular-nums text-muted">{place}</span>;
   const commit = (input: HTMLInputElement) => {
@@ -346,8 +336,8 @@ function PlaceCell({ project: p, total, editable, onMove }: { project: AdminProj
       min={1}
       max={total}
       defaultValue={place}
-      aria-label={`Place of ${p.titleKa} (1 to ${total})`}
-      title="Type a place and press Enter"
+      aria-label={t("Place of {titleKa} (1 to {total})", { titleKa: p.titleKa, total })}
+      title={t("Type a place and press Enter")}
       onFocus={(e) => e.currentTarget.select()}
       onBlur={(e) => commit(e.currentTarget)}
       onKeyDown={(e) => {
@@ -363,11 +353,11 @@ function PlaceCell({ project: p, total, editable, onMove }: { project: AdminProj
 }
 
 function StatusSelect({ project, onChange }: { project: AdminProject; onChange: (p: AdminProject, s: ProjectStatus) => void }) {
+  const t = useT();
   return (
     <div className="relative inline-flex">
-      <StatusBadge status={project.status} className="pointer-events-none pr-6" />
-      <label className="sr-only" htmlFor={`st-${project.id}`}>
-        Change status for {project.titleKa}
+      <StatusBadge status={project.status} label={t(STATUS_LABEL[project.status])} className="pointer-events-none pr-6" />
+      <label className="sr-only" htmlFor={`st-${project.id}`}>{t("Change status for {titleKa}", { titleKa: project.titleKa })}
       </label>
       <select
         id={`st-${project.id}`}
@@ -377,7 +367,7 @@ function StatusSelect({ project, onChange }: { project: AdminProject; onChange: 
       >
         {STATUSES.map((s) => (
           <option key={s} value={s}>
-            {STATUS_LABEL[s]}
+            {t(STATUS_LABEL[s])}
           </option>
         ))}
       </select>
@@ -399,14 +389,15 @@ function RowActions({
   onPublish: (p: AdminProject) => void;
   onDelete: (p: AdminProject) => void;
 }) {
+  const t = useT();
   return (
     <div className="flex items-center justify-end gap-0.5">
       <button
         type="button"
         onClick={() => onPublish(p)}
         aria-pressed={p.isPublished}
-        aria-label={p.isPublished ? `Unpublish ${p.titleKa}` : `Publish ${p.titleKa}`}
-        title={p.isPublished ? "Published (click to hide)" : "Draft (click to publish)"}
+        aria-label={p.isPublished ? t("Unpublish {titleKa}", { titleKa: p.titleKa }) : t("Publish {titleKa}", { titleKa: p.titleKa })}
+        title={p.isPublished ? t("Published (click to hide)") : t("Draft (click to publish)")}
         className={cx("grid size-9 place-items-center hover:bg-paper-2", p.isPublished ? "text-ok" : "text-muted")}
       >
         {p.isPublished ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
@@ -415,8 +406,8 @@ function RowActions({
         type="button"
         onClick={() => onFeature(p)}
         aria-pressed={p.featured}
-        aria-label={p.featured ? `Unfeature ${p.titleKa}` : `Feature ${p.titleKa}`}
-        title={p.featured ? "Featured" : "Feature"}
+        aria-label={p.featured ? t("Unfeature {titleKa}", { titleKa: p.titleKa }) : t("Feature {titleKa}", { titleKa: p.titleKa })}
+        title={p.featured ? t("Featured") : t("Feature")}
         className={cx("grid size-9 place-items-center hover:bg-paper-2", p.featured ? "text-accent-fg" : "text-muted")}
       >
         <Star aria-hidden className={cx("size-4", p.featured && "fill-current")} />
@@ -426,16 +417,16 @@ function RowActions({
           href={`/projects/${p.slug}`}
           target="_blank"
           className="grid size-9 place-items-center text-muted hover:bg-paper-2 hover:text-ink"
-          aria-label={`View ${p.titleKa} on website (new tab)`}
-          title="View on website"
+          aria-label={t("View {titleKa} on website (new tab)", { titleKa: p.titleKa })}
+          title={t("View on website")}
         >
           <ExternalLink aria-hidden className="size-4" />
         </Link>
       )}
-      <Link href={`/admin/projects/${p.id}/edit`} className="grid size-9 place-items-center text-muted hover:bg-paper-2 hover:text-ink" aria-label={`Edit ${p.titleKa}`} title="Edit">
+      <Link href={`/admin/projects/${p.id}/edit`} className="grid size-9 place-items-center text-muted hover:bg-paper-2 hover:text-ink" aria-label={t("Edit {titleKa}", { titleKa: p.titleKa })} title={t("Edit")}>
         <Pencil aria-hidden className="size-4" />
       </Link>
-      <IconButton label={`Delete ${p.titleKa}`} icon={Trash2} tone="danger" onClick={() => onDelete(p)} />
+      <IconButton label={t("Delete {titleKa}", { titleKa: p.titleKa })} icon={Trash2} tone="danger" onClick={() => onDelete(p)} />
     </div>
   );
 }

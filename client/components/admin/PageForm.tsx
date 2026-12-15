@@ -41,6 +41,8 @@ import { api, ApiError, errorsFrom, type AdminPage, type ApiImage, type LoadedVe
 import { slugify } from "@/lib/format";
 import { applyLoaded, loadedSaveFields } from "@/lib/page-history";
 import { DEFAULT_PAGE_STYLE, cleanPageStyle, type PageStyle } from "@/lib/style";
+import { useT } from "@/components/admin/i18n";
+import { type Translate } from "@/i18n/admin";
 
 type MenuDraft = {
   labelKa: string;
@@ -122,20 +124,21 @@ function toInput(d: Draft): PageInput {
   };
 }
 
-function validate(d: Draft, isSystem: boolean): Record<string, string> {
+function validate(d: Draft, isSystem: boolean, t: Translate): Record<string, string> {
   const e: Record<string, string> = {};
-  if (!d.titleKa.trim()) e.titleKa = "Georgian title is required.";
-  if (!isSystem && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(d.slug)) e.slug = "Use lowercase Latin letters, numbers and single hyphens.";
-  d.sections.forEach((b, i) => validateSection(b, i, e));
+  if (!d.titleKa.trim()) e.titleKa = t("Georgian title is required.");
+  if (!isSystem && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(d.slug)) e.slug = t("Use lowercase Latin letters, numbers and single hyphens.");
+  d.sections.forEach((b, i) => validateSection(b, i, e, t));
   for (const where of ["header", "footer"] as const) {
     const p = d.menu[where].position.trim();
-    if (d.menu[where].show && p && !/^[1-9]\d?$/.test(p)) e[`menu.${where}.position`] = "Use a number from 1 to 12, or leave empty.";
+    if (d.menu[where].show && p && !/^[1-9]\d?$/.test(p)) e[`menu.${where}.position`] = t("Use a number from 1 to 12, or leave empty.");
   }
-  Object.assign(e, validateSeo(d.seo));
+  Object.assign(e, validateSeo(d.seo, t));
   return e;
 }
 
 export function PageForm({ pageId }: { pageId?: string }) {
+  const t = useT();
   const router = useRouter();
   const toast = useToast();
   const isNew = !pageId;
@@ -164,7 +167,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
   const [notice, setNotice] = useState<RestoreNotice | null>(null);
 
   const isSystem = adopted?.kind === "system";
-  const clientErrors = validate(draft, isSystem);
+  const clientErrors = validate(draft, isSystem, t);
   const err = (k: string) => serverErrors[k] ?? (showErrors ? clientErrors[k] : undefined);
   const sectionErrors = (i: number) =>
     Object.entries({ ...(showErrors ? clientErrors : {}), ...serverErrors }).filter(([k]) => k.startsWith(`blocks.${i}.`) || k === `blocks.${i}`);
@@ -180,11 +183,9 @@ export function PageForm({ pageId }: { pageId?: string }) {
   if (pageId && loadError) {
     return (
       <div className="rounded-md border border-line bg-card p-10 text-center">
-        <p className="font-medium">{loadError.status === 404 ? "Page not found" : "Could not load the page"}</p>
-        <p className="mt-1 text-[0.88rem] text-muted">{loadError.status === 404 ? "It may have been deleted." : loadError.message}</p>
-        <Link href="/admin/pages" className="mt-4 inline-block text-[0.88rem] underline">
-          Back to pages
-        </Link>
+        <p className="font-medium">{loadError.status === 404 ? t("Page not found") : t("Could not load the page")}</p>
+        <p className="mt-1 text-[0.88rem] text-muted">{loadError.status === 404 ? t("It may have been deleted.") : loadError.message}</p>
+        <Link href="/admin/pages" className="mt-4 inline-block text-[0.88rem] underline">{t("Back to pages")}</Link>
       </div>
     );
   }
@@ -241,7 +242,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
     setServerErrors({});
     const count = Object.keys(clientErrors).length;
     if (count) {
-      toast({ tone: "error", title: "Check the highlighted fields", body: `${count} field(s) need attention.` });
+      toast({ tone: "error", title: t("Check the highlighted fields"), body: t(count === 1 ? "{count} field needs attention." : "{count} fields need attention.", { count }) });
       return;
     }
     setSaving(true);
@@ -250,7 +251,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
       const saved = isNew
         ? await api<AdminPage>("/api/admin/pages", { method: "POST", body })
         : await api<AdminPage>(`/api/admin/pages/${pageId}`, { method: "PUT", body });
-      toast({ tone: "success", title: isNew ? "Page created" : "Changes saved", body: saved.isPublished ? `${saved.titleKa} is live on the website.` : `${saved.titleKa} is saved as a draft.` });
+      toast({ tone: "success", title: isNew ? t("Page created") : t("Changes saved"), body: saved.isPublished ? t("{titleKa} is live on the website.", { titleKa: saved.titleKa }) : t("{titleKa} is saved as a draft.", { titleKa: saved.titleKa }) });
       if (isNew) {
         // A new page opens in its own editor, so the admin can go on with it.
         router.replace(`/admin/pages/${saved.id}/edit`);
@@ -264,20 +265,20 @@ export function PageForm({ pageId }: { pageId?: string }) {
       const { fields, message } = errorsFrom(error);
       setServerErrors(fields);
       if (draft.restoredFrom && error instanceof ApiError && error.code === "INVALID_REFERENCE") {
-        toast({ tone: "error", title: "Could not save", body: "A photo in this version was deleted meanwhile. Open History and load the version again." });
+        toast({ tone: "error", title: t("Could not save"), body: t("A photo in this version was deleted meanwhile. Open History and load the version again.") });
         return;
       }
-      toast({ tone: "error", title: "Could not save", body: Object.keys(fields).length ? "Check the highlighted fields." : message });
+      toast({ tone: "error", title: t("Could not save"), body: Object.keys(fields).length ? t("Check the highlighted fields.") : message });
     }
   }
 
   async function remove() {
     try {
       await api(`/api/admin/pages/${pageId}`, { method: "DELETE" });
-      toast({ tone: "success", title: "Page deleted", body: draft.titleKa });
+      toast({ tone: "success", title: t("Page deleted"), body: draft.titleKa });
       router.push("/admin/pages");
     } catch (error) {
-      toast({ tone: "error", title: "Could not delete", body: error instanceof Error ? error.message : "" });
+      toast({ tone: "error", title: t("Could not delete"), body: error instanceof Error ? error.message : "" });
     }
   }
 
@@ -292,28 +293,26 @@ export function PageForm({ pageId }: { pageId?: string }) {
     <form onSubmit={submit} noValidate>
       <ReadOnlyFieldset>
       <PageHeader
-        title={isNew ? "New page" : `Edit ${adopted?.titleKa ?? ""}`}
-        description={`Public address: ${publicPath}${draft.isPublished ? "" : " (draft: not shown on the website)"}`}
+        title={isNew ? t("New page") : t("Edit {value}", { value: adopted?.titleKa ?? "" })}
+        description={t("Public address: {publicPath}{value}", { publicPath, value: draft.isPublished ? "" : t(" (draft: not shown on the website)") })}
         actions={
           <>
             {!isNew && <HistoryButton onClick={() => setHistoryOpen(true)} />}
             {!isNew && !isSystem && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDelete(true)} className="text-danger">
-                <Trash2 aria-hidden className="size-4" /> Delete
-              </Button>
+                <Trash2 aria-hidden className="size-4" />{" "}{t("Delete")}</Button>
             )}
             {!isNew && adopted?.isPublished && (
               // The saved address, not the one being typed: the page only exists there once saved.
               <a href={publicPathOf(adopted)} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")}>
-                <ExternalLink aria-hidden className="size-4" /> View on website
-                <span className="sr-only"> (new tab)</span>
+                <ExternalLink aria-hidden className="size-4" />{" "}{t("View on website")}<span className="sr-only">{" "}{t("(new tab)")}</span>
               </a>
             )}
             <Button type="button" variant="outline" size="sm" onClick={cancel}>
-              {dirty || isNew ? "Cancel" : "Back to pages"}
+              {dirty || isNew ? t("Cancel") : t("Back to pages")}
             </Button>
             <Button type="submit" size="sm" loading={saving}>
-              {isNew ? "Create page" : "Save changes"}
+              {isNew ? t("Create page") : t("Save changes")}
             </Button>
           </>
         }
@@ -333,13 +332,13 @@ export function PageForm({ pageId }: { pageId?: string }) {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-6">
-          <Panel title="Page" description="Georgian is the main language. English and Russian are optional; empty English fields show the Georgian text, empty Russian fields the English (or Georgian) text.">
-            <BiField label="Title" required maxLength={120} ka={draft.titleKa} en={draft.titleEn} ru={draft.titleRu} onKa={setTitleKa} onEn={setTitleEn} onRu={setTitleRu} errorKa={err("titleKa")} errorEn={err("titleEn")} errorRu={err("titleRu")} />
-            <BiField label="Small line above the heading" maxLength={80} hint="Optional" ka={draft.eyebrowKa} en={draft.eyebrowEn} ru={draft.eyebrowRu} onKa={(v) => set("eyebrowKa", v)} onEn={(v) => set("eyebrowEn", v)} onRu={(v) => set("eyebrowRu", v)} errorKa={err("eyebrowKa")} errorEn={err("eyebrowEn")} errorRu={err("eyebrowRu")} />
-            <BiField label="Headline" maxLength={200} hint="Optional. The big heading on the page; empty = the page title." ka={draft.headlineKa} en={draft.headlineEn} ru={draft.headlineRu} onKa={(v) => set("headlineKa", v)} onEn={(v) => set("headlineEn", v)} onRu={(v) => set("headlineRu", v)} errorKa={err("headlineKa")} errorEn={err("headlineEn")} errorRu={err("headlineRu")} />
+          <Panel title={t("Page")} description={t("Georgian is the main language. English and Russian are optional; empty English fields show the Georgian text, empty Russian fields the English (or Georgian) text.")}>
+            <BiField label={t("Title")} required maxLength={120} ka={draft.titleKa} en={draft.titleEn} ru={draft.titleRu} onKa={setTitleKa} onEn={setTitleEn} onRu={setTitleRu} errorKa={err("titleKa")} errorEn={err("titleEn")} errorRu={err("titleRu")} />
+            <BiField label={t("Small line above the heading")} maxLength={80} hint={t("Optional")} ka={draft.eyebrowKa} en={draft.eyebrowEn} ru={draft.eyebrowRu} onKa={(v) => set("eyebrowKa", v)} onEn={(v) => set("eyebrowEn", v)} onRu={(v) => set("eyebrowRu", v)} errorKa={err("eyebrowKa")} errorEn={err("eyebrowEn")} errorRu={err("eyebrowRu")} />
+            <BiField label={t("Headline")} maxLength={200} hint={t("Optional. The big heading on the page; empty = the page title.")} ka={draft.headlineKa} en={draft.headlineEn} ru={draft.headlineRu} onKa={(v) => set("headlineKa", v)} onEn={(v) => set("headlineEn", v)} onRu={(v) => set("headlineRu", v)} errorKa={err("headlineKa")} errorEn={err("headlineEn")} errorRu={err("headlineRu")} />
             {!isSystem && (
               <div className="sm:col-span-2">
-                <Field label="URL slug" required error={err("slug")} hint={`/${draft.slug || "your-page"} · Latin letters, numbers and hyphens`}>
+                <Field label={t("URL slug")} required error={err("slug")} hint={t("/{value} · Latin letters, numbers and hyphens", { value: draft.slug || "your-page" })}>
                   {(a) => (
                     <Input
                       {...a}
@@ -353,20 +352,17 @@ export function PageForm({ pageId }: { pageId?: string }) {
                 </Field>
               </div>
             )}
-            <BiField label="Intro" multiline rows={3} maxLength={400} hint="Short text under the title" ka={draft.introKa} en={draft.introEn} ru={draft.introRu} onKa={(v) => set("introKa", v)} onEn={(v) => set("introEn", v)} onRu={(v) => set("introRu", v)} errorKa={err("introKa")} errorEn={err("introEn")} errorRu={err("introRu")} />
+            <BiField label={t("Intro")} multiline rows={3} maxLength={400} hint={t("Short text under the title")} ka={draft.introKa} en={draft.introEn} ru={draft.introRu} onKa={(v) => set("introKa", v)} onEn={(v) => set("introEn", v)} onRu={(v) => set("introRu", v)} errorKa={err("introKa")} errorEn={err("introEn")} errorRu={err("introRu")} />
           </Panel>
 
-          <section aria-label="Page sections" className="space-y-4">
+          <section aria-label={t("Page sections")} className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[0.95rem] font-semibold">Sections · {draft.sections.length}</h2>
+              <h2 className="text-[0.95rem] font-semibold">{t("Sections · {count}", { count: draft.sections.length })}</h2>
               <Button type="button" variant="outline" size="sm" onClick={() => setChooserOpen(true)}>
-                <Plus aria-hidden className="size-4" /> Add section
-              </Button>
+                <Plus aria-hidden className="size-4" />{" "}{t("Add section")}</Button>
             </div>
             {draft.sections.length === 0 && (
-              <p className="rounded-md border border-dashed border-line-strong px-4 py-10 text-center text-[0.88rem] text-muted">
-                No sections yet. Use &ldquo;Add section&rdquo; to add text, photos, a banner, a gallery or cards.
-              </p>
+              <p className="rounded-md border border-dashed border-line-strong px-4 py-10 text-center text-[0.88rem] text-muted">{t("No sections yet. Use “Add section” to add text, photos, a banner, a gallery or cards.")}</p>
             )}
             <SortableList ids={draft.sections.map((b) => b.key)} onMove={moveSection}>
             {draft.sections.map((b, i) => {
@@ -379,7 +375,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
                 if (msg) shown.add(key);
                 return msg;
               };
-              const editor = sectionFields({ section: b, update: (patch) => updateSection(b.key, patch), pick: setPicking, errorFor });
+              const editor = sectionFields({ section: b, update: (patch) => updateSection(b.key, patch), pick: setPicking, errorFor, t });
               // Messages for fields the form doesn't show next to an input.
               const leftover = errors.filter(([k]) => !shown.has(k));
               return (
@@ -394,24 +390,24 @@ export function PageForm({ pageId }: { pageId?: string }) {
                           ref={handle.setActivatorNodeRef}
                           {...handle.attributes}
                           {...handle.listeners}
-                          aria-label={`Drag to reorder section ${i + 1} (${sectionName(b)}). With the keyboard: Space to pick up, arrow keys to move, Space to drop.`}
-                          title="Drag to reorder"
+                          aria-label={t("Drag to reorder section {value} ({value2}). With the keyboard: Space to pick up, arrow keys to move, Space to drop.", { value: i + 1, value2: sectionName(b, t) })}
+                          title={t("Drag to reorder")}
                           className="grid size-8 cursor-grab touch-none place-items-center text-muted hover:bg-paper-2 hover:text-ink active:cursor-grabbing"
                         >
                           <GripVertical aria-hidden className="size-4" />
                         </button>
                       )}
                       <p className="t-meta text-muted">
-                        {i + 1} · {sectionName(b)}
+                        {i + 1} · {sectionName(b, t)}
                       </p>
                     </div>
                     {fixed ? (
-                      <p className="text-[0.8rem] text-muted">{FIXED_SECTION_NOTE}</p>
+                      <p className="text-[0.8rem] text-muted">{t(FIXED_SECTION_NOTE)}</p>
                     ) : (
                       <div className="flex items-center">
-                        <IconButton label={`Move section ${i + 1} up`} icon={ArrowUp} disabled={i - 1 < top} onClick={() => moveSection(i, i - 1)} />
-                        <IconButton label={`Move section ${i + 1} down`} icon={ArrowDown} disabled={i === draft.sections.length - 1} onClick={() => moveSection(i, i + 1)} />
-                        <IconButton label={`Remove section ${i + 1}`} icon={Trash2} tone="danger" onClick={() => setSections((list) => list.filter((x) => x.key !== b.key))} />
+                        <IconButton label={t("Move section {value} up", { value: i + 1 })} icon={ArrowUp} disabled={i - 1 < top} onClick={() => moveSection(i, i - 1)} />
+                        <IconButton label={t("Move section {value} down", { value: i + 1 })} icon={ArrowDown} disabled={i === draft.sections.length - 1} onClick={() => moveSection(i, i + 1)} />
+                        <IconButton label={t("Remove section {value}", { value: i + 1 })} icon={Trash2} tone="danger" onClick={() => setSections((list) => list.filter((x) => x.key !== b.key))} />
                       </div>
                     )}
                   </div>
@@ -434,8 +430,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
             </SortableList>
             {draft.sections.length > 0 && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setChooserOpen(true)}>
-                <Plus aria-hidden className="size-4" /> Add section
-              </Button>
+                <Plus aria-hidden className="size-4" />{" "}{t("Add section")}</Button>
             )}
           </section>
 
@@ -455,30 +450,28 @@ export function PageForm({ pageId }: { pageId?: string }) {
         <aside className="space-y-4 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)] xl:self-start xl:overflow-y-auto">
           <div className="rounded-md border border-line bg-card p-5">
             {isSystem ? (
-              <p className="text-[0.85rem] text-muted">Built-in page: always published, and its address can&rsquo;t change.</p>
+              <p className="text-[0.85rem] text-muted">{t("Built-in page: always published, and its address can’t change.")}</p>
             ) : (
-              <Toggle checked={draft.isPublished} onChange={(v) => set("isPublished", v)} label="Published" description="Show this page on the website." />
+              <Toggle checked={draft.isPublished} onChange={(v) => set("isPublished", v)} label={t("Published")} description={t("Show this page on the website.")} />
             )}
           </div>
 
           <fieldset className="space-y-4 rounded-md border border-line bg-card p-5">
-            <legend className="sr-only">Menu</legend>
+            <legend className="sr-only">{t("Menu")}</legend>
             <div>
-              <h2 aria-hidden className="text-[0.95rem] font-semibold">
-                Menu
-              </h2>
-              <p className="mt-0.5 text-[0.8rem] text-muted">Where this page appears in the site menus.{!draft.isPublished && !isSystem ? " Draft pages are never shown." : ""}</p>
+              <h2 aria-hidden className="text-[0.95rem] font-semibold">{t("Menu")}</h2>
+              <p className="mt-0.5 text-[0.8rem] text-muted">{t("Where this page appears in the site menus.")}{!draft.isPublished && !isSystem ? t(" Draft pages are never shown.") : ""}</p>
             </div>
             {(["header", "footer"] as const).map((where) => (
               <div key={where} className="space-y-2">
                 <Toggle
                   checked={draft.menu[where].show}
                   onChange={(v) => setMenu({ [where]: { ...draft.menu[where], show: v } })}
-                  label={where === "header" ? "Show in top menu" : "Show in footer menu"}
-                  description={where === "footer" ? "Kept for later: the current design's footer has no links." : undefined}
+                  label={where === "header" ? t("Show in top menu") : t("Show in footer menu")}
+                  description={where === "footer" ? t("Kept for later: the current design's footer has no links.") : undefined}
                 />
                 {draft.menu[where].show && (
-                  <Field label="Position" error={err(`menu.${where}.position`) ?? err(`menu.${where}`)} hint="1 = first. Empty = keep its place, or add at the end.">
+                  <Field label={t("Position")} error={err(`menu.${where}.position`) ?? err(`menu.${where}`)} hint={t("1 = first. Empty = keep its place, or add at the end.")}>
                     {(a) => (
                       <Input
                         {...a}
@@ -500,28 +493,28 @@ export function PageForm({ pageId }: { pageId?: string }) {
                 )}
               </div>
             ))}
-            <Field label="Menu label · Georgian" error={err("menu.labelKa")} hint="Optional, up to 40 characters">
-              {(a) => <Input {...a} lang="ka" maxLength={40} placeholder={draft.titleKa || "Page title"} value={draft.menu.labelKa} onChange={(e) => setMenu({ labelKa: e.target.value })} />}
+            <Field label={t("Menu label · Georgian")} error={err("menu.labelKa")} hint={t("Optional, up to 40 characters")}>
+              {(a) => <Input {...a} lang="ka" maxLength={40} placeholder={draft.titleKa || t("Page title")} value={draft.menu.labelKa} onChange={(e) => setMenu({ labelKa: e.target.value })} />}
             </Field>
-            <Field label="Menu label · English" error={err("menu.labelEn")} hint="Optional. Empty = page title">
-              {(a) => <Input {...a} lang="en" maxLength={40} placeholder={draft.titleEn || draft.titleKa || "Page title"} value={draft.menu.labelEn} onChange={(e) => setMenu({ labelEn: e.target.value })} />}
+            <Field label={t("Menu label · English")} error={err("menu.labelEn")} hint={t("Optional. Empty = page title")}>
+              {(a) => <Input {...a} lang="en" maxLength={40} placeholder={draft.titleEn || draft.titleKa || t("Page title")} value={draft.menu.labelEn} onChange={(e) => setMenu({ labelEn: e.target.value })} />}
             </Field>
-            <Field label="Menu label · Russian" error={err("menu.labelRu")} hint="Optional. Empty = page title">
-              {(a) => <Input {...a} lang="ru" maxLength={40} placeholder={draft.titleRu || draft.titleEn || draft.titleKa || "Page title"} value={draft.menu.labelRu} onChange={(e) => setMenu({ labelRu: e.target.value })} />}
+            <Field label={t("Menu label · Russian")} error={err("menu.labelRu")} hint={t("Optional. Empty = page title")}>
+              {(a) => <Input {...a} lang="ru" maxLength={40} placeholder={draft.titleRu || draft.titleEn || draft.titleKa || t("Page title")} value={draft.menu.labelRu} onChange={(e) => setMenu({ labelRu: e.target.value })} />}
             </Field>
           </fieldset>
 
           <PageColorsPanel value={draft.style} onChange={(patch) => setDraft((d) => ({ ...d, style: { ...d.style, ...patch } }))} />
 
-          {dirty && <p className="text-[0.8rem] text-warn">You have unsaved changes.</p>}
+          {dirty && <p className="text-[0.8rem] text-warn">{t("You have unsaved changes.")}</p>}
         </aside>
       </div>
 
       <Dialog
         open={chooserOpen}
         onClose={() => setChooserOpen(false)}
-        title="Add a section"
-        description="Choose what to add at the end of the page. You can move it afterwards."
+        title={t("Add a section")}
+        description={t("Choose what to add at the end of the page. You can move it afterwards.")}
         size="lg"
       >
         <SectionChooserList onChoose={addSection} />
@@ -533,23 +526,23 @@ export function PageForm({ pageId }: { pageId?: string }) {
         multiple={picking?.kind === "gallery"}
         initial={pickerInitial}
         onSelect={onPicked}
-        title={picking?.kind === "gallery" ? "Select photos" : "Choose a photo"}
+        title={picking?.kind === "gallery" ? t("Select photos") : t("Choose a photo")}
       />
       {pageId && <PageHistory pageId={pageId} open={historyOpen} onClose={() => setHistoryOpen(false)} dirty={dirty} onLoaded={applyVersion} />}
       <ConfirmDialog
         open={confirmLeave}
         onClose={() => setConfirmLeave(false)}
-        title="Discard unsaved changes?"
-        description="Your edits to this page will be lost."
-        confirmLabel="Discard"
+        title={t("Discard unsaved changes?")}
+        description={t("Your edits to this page will be lost.")}
+        confirmLabel={t("Discard")}
         onConfirm={() => router.push("/admin/pages")}
       />
       <ConfirmDialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
-        title={`Delete "${adopted?.titleKa}"?`}
-        description="The page and its menu links will be removed from the website. This cannot be undone."
-        confirmLabel="Delete page"
+        title={t("Delete \"{titleKa}\"?", { titleKa: adopted?.titleKa })}
+        description={t("The page and its menu links will be removed from the website. This cannot be undone.")}
+        confirmLabel={t("Delete page")}
         onConfirm={() => {
           setConfirmDelete(false);
           void remove();

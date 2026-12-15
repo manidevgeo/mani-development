@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "i18n:check": "node scripts/check-i18n.mjs",
+    "i18n:check": "node scripts/check-i18n.mjs && node scripts/check-admin-i18n.mjs",
     "test": "node --experimental-transform-types --no-warnings --test \"lib/**/*.test.ts\"",
     "test:e2e": "playwright test",
     "test:e2e:report": "playwright show-report"

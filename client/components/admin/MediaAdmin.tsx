@@ -14,8 +14,10 @@ import { useApiData } from "@/hooks/useApiData";
 import { api, errorMessage, orNull, type MediaAsset, type MediaUsage } from "@/lib/api";
 import { IMAGE_TYPES, uploadImage } from "@/lib/media";
 import { MEDIA_CATEGORY_LABEL, cx, formatBytes, formatDate } from "@/lib/format";
+import { useT } from "@/components/admin/i18n";
 
 export function MediaAdmin() {
+  const t = useT();
   const { data, error, reload, update } = useApiData<{ items: MediaAsset[] }>("/api/admin/media");
   const media = useMemo(() => data?.items ?? [], [data]);
   const toast = useToast();
@@ -44,14 +46,14 @@ export function MediaAdmin() {
         setFocusId(asset.id);
         added++;
       } catch (err) {
-        toast({ tone: "error", title: "Upload failed", body: err instanceof Error ? err.message : file.name });
+        toast({ tone: "error", title: t("Upload failed"), body: err instanceof Error ? err.message : file.name });
       } finally {
         setUploading((n) => n - 1);
       }
     }
     if (added) {
       setQ("");
-      toast({ tone: "success", title: `${added} image${added > 1 ? "s" : ""} uploaded` });
+      toast({ tone: "success", title: t(added === 1 ? "{count} image uploaded" : "{count} images uploaded", { count: added }) });
     }
   }
 
@@ -64,8 +66,8 @@ export function MediaAdmin() {
   return (
     <>
       <PageHeader
-        title="Media library"
-        description="Images available to projects, pages, services, team profiles and the slider."
+        title={t("Media library")}
+        description={t("Images available to projects, pages, services, team profiles and the slider.")}
         actions={
           <>
             <input
@@ -80,8 +82,7 @@ export function MediaAdmin() {
               }}
             />
             <Button size="sm" loading={uploading > 0} onClick={() => fileInput.current?.click()}>
-              <Upload aria-hidden className="size-4" /> Upload images
-            </Button>
+              <Upload aria-hidden className="size-4" />{" "}{t("Upload images")}</Button>
           </>
         }
       />
@@ -100,15 +101,15 @@ export function MediaAdmin() {
       >
         <div className="min-w-0 rounded-md border border-line bg-card">
           <div className="flex flex-col gap-3 border-b border-line p-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="px-1 text-[0.85rem] text-muted">{data ? `${media.length} image${media.length === 1 ? "" : "s"}` : "Loading…"}</p>
+            <p className="px-1 text-[0.85rem] text-muted">{data ? t(media.length === 1 ? "{count} image" : "{count} images", { count: media.length }) : t("Loading…")}</p>
             <label className="relative sm:w-64">
-              <span className="sr-only">Search media</span>
+              <span className="sr-only">{t("Search media")}</span>
               <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
               <input
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search by file name or alt text"
+                placeholder={t("Search by file name or alt text")}
                 className="h-9 w-full border border-line-strong bg-card pr-3 pl-9 text-[0.85rem] focus:border-ink focus:outline-none"
               />
             </label>
@@ -121,12 +122,10 @@ export function MediaAdmin() {
           ) : items.length === 0 ? (
             <EmptyState
               icon={ImageOff}
-              title={media.length ? "No images match" : "Library is empty"}
-              body={media.length ? "Try a different search." : "Upload images or drop them here."}
+              title={media.length ? t("No images match") : t("Library is empty")}
+              body={media.length ? t("Try a different search.") : t("Upload images or drop them here.")}
               action={
-                <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-                  Upload images
-                </Button>
+                <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>{t("Upload images")}</Button>
               }
             />
           ) : (
@@ -136,22 +135,22 @@ export function MediaAdmin() {
                   <button
                     type="button"
                     onClick={() => setFocusId(m.id)}
-                    aria-label={`Details for ${m.filename}`}
+                    aria-label={t("Details for {filename}", { filename: m.filename })}
                     aria-pressed={focusId === m.id}
                     className={cx("relative block aspect-square w-full overflow-hidden bg-paper-2 ring-offset-2 ring-offset-card", focusId === m.id && "ring-2 ring-ink")}
                   >
                     <Img src={m.src} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 30vw, 45vw" />
                   </button>
                   <p className="mt-1.5 truncate text-[0.78rem]">{m.filename}</p>
-                  <p className="t-meta text-muted">{formatDate(m.createdAt)}</p>
+                  <p className="t-meta text-muted">{formatDate(m.createdAt, t)}</p>
                 </li>
               ))}
             </ul>
           )}
-          <p className="border-t border-line px-4 py-3 text-[0.78rem] text-muted">Tip: drag image files onto this area to upload. JPEG, PNG, WebP or AVIF, up to 10 MB each.</p>
+          <p className="border-t border-line px-4 py-3 text-[0.78rem] text-muted">{t("Tip: drag image files onto this area to upload. JPEG, PNG, WebP or AVIF, up to 10 MB each.")}</p>
         </div>
 
-        <aside className="xl:sticky xl:top-24 xl:self-start" aria-label="Media details">
+        <aside className="xl:sticky xl:top-24 xl:self-start" aria-label={t("Media details")}>
           {focused ? (
             <MediaDetails
               key={focused.id}
@@ -165,13 +164,13 @@ export function MediaAdmin() {
               onCopy={() => {
                 const url = new URL(focused.src, window.location.origin).href;
                 navigator.clipboard?.writeText(url).then(
-                  () => toast({ tone: "info", title: "Address copied", body: url }),
-                  () => toast({ tone: "error", title: "Clipboard unavailable" }),
+                  () => toast({ tone: "info", title: t("Address copied"), body: url }),
+                  () => toast({ tone: "error", title: t("Clipboard unavailable") }),
                 );
               }}
             />
           ) : (
-            <div className="rounded-md border border-dashed border-line-strong p-8 text-center text-[0.85rem] text-muted">Select an image to see its details.</div>
+            <div className="rounded-md border border-dashed border-line-strong p-8 text-center text-[0.85rem] text-muted">{t("Select an image to see its details.")}</div>
           )}
         </aside>
       </div>
@@ -192,6 +191,7 @@ function MediaDetails({
   onSaved: (a: MediaAsset) => void;
   onDeleted: (id: string) => void;
 }) {
+  const t = useT();
   const toast = useToast();
   const [altKa, setAltKa] = useState(asset.altKa);
   const [altEn, setAltEn] = useState(asset.altEn ?? "");
@@ -222,9 +222,9 @@ function MediaDetails({
         body: { altKa: altKa.trim(), altEn: orNull(altEn), altRu: orNull(altRu), category },
       });
       onSaved(saved);
-      toast({ tone: "success", title: "Image details saved", body: saved.filename });
+      toast({ tone: "success", title: t("Image details saved"), body: saved.filename });
     } catch (err) {
-      toast({ tone: "error", title: "Couldn't save", body: errorMessage(err) });
+      toast({ tone: "error", title: t("Couldn't save"), body: errorMessage(err) });
     } finally {
       setSaving(false);
     }
@@ -236,10 +236,10 @@ function MediaDetails({
       await api(`/api/admin/media/${asset.id}`, { method: "DELETE" });
       setConfirming(false);
       onDeleted(asset.id);
-      toast({ tone: "success", title: "Image deleted", body: asset.filename });
+      toast({ tone: "success", title: t("Image deleted"), body: asset.filename });
     } catch (err) {
       setConfirming(false);
-      toast({ tone: "error", title: "Couldn't delete", body: errorMessage(err) });
+      toast({ tone: "error", title: t("Couldn't delete"), body: errorMessage(err) });
       // Someone may have started using it meanwhile: refresh the list of places.
       api<{ usedBy: MediaUsage[] }>(`/api/admin/media/${asset.id}/usage`).then((r) => setUsedBy(r.usedBy), () => {});
     } finally {
@@ -251,7 +251,7 @@ function MediaDetails({
     <div className="rounded-md border border-line bg-card">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
         <h2 className="truncate text-[0.92rem] font-semibold">{asset.filename}</h2>
-        <button type="button" onClick={onClose} className="grid size-8 place-items-center text-muted hover:bg-paper-2 hover:text-ink" aria-label="Close details">
+        <button type="button" onClick={onClose} className="grid size-8 place-items-center text-muted hover:bg-paper-2 hover:text-ink" aria-label={t("Close details")}>
           <X aria-hidden className="size-4" />
         </button>
       </div>
@@ -261,57 +261,54 @@ function MediaDetails({
       <div className="space-y-4 p-4">
         <dl className="grid grid-cols-3 gap-2 text-[0.8rem]">
           <div>
-            <dt className="t-meta text-muted">Size</dt>
+            <dt className="t-meta text-muted">{t("Size")}</dt>
             <dd className="mt-0.5 tabular-nums">{formatBytes(asset.bytes)}</dd>
           </div>
           <div>
-            <dt className="t-meta text-muted">Pixels</dt>
+            <dt className="t-meta text-muted">{t("Pixels")}</dt>
             <dd className="mt-0.5 tabular-nums">
               {asset.width}×{asset.height}
             </dd>
           </div>
           <div>
-            <dt className="t-meta text-muted">Added</dt>
-            <dd className="mt-0.5">{formatDate(asset.createdAt)}</dd>
+            <dt className="t-meta text-muted">{t("Added")}</dt>
+            <dd className="mt-0.5">{formatDate(asset.createdAt, t)}</dd>
           </div>
         </dl>
-        <Field label="Alt text · Georgian" hint="Describes the photo for screen readers and Google.">
+        <Field label={t("Alt text · Georgian")} hint={t("Describes the photo for screen readers and Google.")}>
           {(p) => <Input {...p} value={altKa} maxLength={300} onChange={(e) => setAltKa(e.target.value)} />}
         </Field>
-        <Field label="Alt text · English">
+        <Field label={t("Alt text · English")}>
           {(p) => <Input {...p} value={altEn} maxLength={300} onChange={(e) => setAltEn(e.target.value)} />}
         </Field>
-        <Field label="Alt text · Russian">
+        <Field label={t("Alt text · Russian")}>
           {(p) => <Input {...p} value={altRu} maxLength={300} onChange={(e) => setAltRu(e.target.value)} />}
         </Field>
-        <Field label="Category">
+        <Field label={t("Category")}>
           {(p) => (
             <Select {...p} value={category} onChange={(e) => setCategory(e.target.value as MediaAsset["category"])}>
               {Object.entries(MEDIA_CATEGORY_LABEL).map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </Select>
           )}
         </Field>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" disabled={!dirty} loading={saving} onClick={() => void save()}>
-            Save details
-          </Button>
+          <Button size="sm" disabled={!dirty} loading={saving} onClick={() => void save()}>{t("Save details")}</Button>
           <Button size="sm" variant="ghost" onClick={onCopy}>
-            <Copy aria-hidden className="size-4" /> Copy address
-          </Button>
+            <Copy aria-hidden className="size-4" />{" "}{t("Copy address")}</Button>
         </div>
 
         <div className="border-t border-line pt-4">
-          <p className="t-meta text-muted">Used in</p>
+          <p className="t-meta text-muted">{t("Used in")}</p>
           {usageError ? (
-            <p className="mt-1 text-[0.85rem] text-muted">Couldn&apos;t check where this image is used.</p>
+            <p className="mt-1 text-[0.85rem] text-muted">{t("Couldn't check where this image is used.")}</p>
           ) : usedBy === null ? (
-            <p className="mt-1 text-[0.85rem] text-muted">Checking…</p>
+            <p className="mt-1 text-[0.85rem] text-muted">{t("Checking…")}</p>
           ) : usedBy.length === 0 ? (
-            <p className="mt-1 text-[0.85rem] text-muted">Not used anywhere.</p>
+            <p className="mt-1 text-[0.85rem] text-muted">{t("Not used anywhere.")}</p>
           ) : (
             <ul className="mt-1 space-y-1 text-[0.85rem]">
               {usedBy.map((u) => (
@@ -331,17 +328,16 @@ function MediaDetails({
             disabled={usedBy === null || usedBy.length > 0}
             onClick={() => setConfirming(true)}
           >
-            <Trash2 aria-hidden className="size-4" /> Delete image
-          </Button>
-          {usedBy && usedBy.length > 0 && <p className="mt-1.5 text-[0.78rem] text-muted">Remove it from the places above before deleting.</p>}
+            <Trash2 aria-hidden className="size-4" />{" "}{t("Delete image")}</Button>
+          {usedBy && usedBy.length > 0 && <p className="mt-1.5 text-[0.78rem] text-muted">{t("Remove it from the places above before deleting.")}</p>}
         </div>
       </div>
       <ConfirmDialog
         open={confirming}
         onClose={() => setConfirming(false)}
-        title={`Delete "${asset.filename}"?`}
-        description="The image file is removed for good. This can't be undone."
-        confirmLabel="Delete image"
+        title={t("Delete \"{filename}\"?", { filename: asset.filename })}
+        description={t("The image file is removed for good. This can't be undone.")}
+        confirmLabel={t("Delete image")}
         loading={deleting}
         onConfirm={() => void remove()}
       />

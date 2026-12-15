@@ -23,6 +23,19 @@ export class ApiError extends Error {
   }
 }
 
+// ─── Messages for the admin ───
+// In English here; the admin panel registers its translator (components/admin/i18n.tsx), so they show
+// in the admin's language. Messages from the server go through it too (i18n/admin/*/server.json).
+
+type MessageTranslator = (text: string, vars?: Record<string, string | number>) => string;
+const fill: MessageTranslator = (text, vars) => (vars ? text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole)) : text);
+let tr: MessageTranslator = fill;
+
+/** Called once by the admin's i18n module. */
+export function setMessageTranslator(translate: MessageTranslator) {
+  tr = translate;
+}
+
 type Options = { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown; signal?: AbortSignal };
 
 export async function api<T>(path: string, { method = "GET", body, signal }: Options = {}): Promise<T> {
@@ -39,7 +52,7 @@ export async function api<T>(path: string, { method = "GET", body, signal }: Opt
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new ApiError(0, "NETWORK", "Can't reach the server. Is the API running?");
+    throw new ApiError(0, "NETWORK", tr("Can't reach the server. Is the API running?"));
   }
   if (res.status === 204 || res.status === 202) return undefined as T;
   const data: unknown = await res.json().catch(() => null);
@@ -49,7 +62,8 @@ export async function api<T>(path: string, { method = "GET", body, signal }: Opt
       window.dispatchEvent(new Event(UNAUTHENTICATED_EVENT));
     }
     const err = (data as { error?: { code?: string; message?: string; details?: { fieldErrors?: FieldErrors } } } | null)?.error;
-    throw new ApiError(res.status, err?.code ?? "UNKNOWN", err?.message ?? `Request failed (${res.status}).`, err?.details?.fieldErrors ?? {});
+    // The server writes its messages in English; the admin sees them in its own language.
+    throw new ApiError(res.status, err?.code ?? "UNKNOWN", err?.message ? tr(err.message) : tr("Request failed ({status}).", { status: res.status }), err?.details?.fieldErrors ?? {});
   }
   return data as T;
 }
@@ -58,120 +72,120 @@ export async function api<T>(path: string, { method = "GET", body, signal }: Opt
 export function describeIssue(issue: FieldIssue): string {
   switch (issue.code) {
     case "too_small":
-      if (issue.minimum !== undefined && issue.minimum < 1) return `Must be ${issue.minimum} or more.`;
-      return issue.minimum === 1 ? "Required." : `At least ${issue.minimum} characters.`;
+      if (issue.minimum !== undefined && issue.minimum < 1) return tr("Must be {minimum} or more.", { minimum: issue.minimum });
+      return issue.minimum === 1 ? tr("Required.") : tr("At least {minimum} characters.", { minimum: issue.minimum ?? 1 });
     case "too_big":
-      return `At most ${issue.maximum} characters.`;
+      return tr("At most {maximum} characters.", { maximum: issue.maximum ?? 0 });
     case "too_short":
-      return "Too short (at least 12 characters).";
+      return tr("Too short (at least 12 characters).");
     case "too_long":
-      return "Too long (at most 128 characters).";
+      return tr("Too long (at most 128 characters).");
     case "same_as_email":
-      return "Don't use your email address as the password.";
+      return tr("Don't use your email address as the password.");
     case "too_common":
-      return "This password is too common. Choose a harder one.";
+      return tr("This password is too common. Choose a harder one.");
     case "repeated_character":
-      return "Don't repeat a single character.";
+      return tr("Don't repeat a single character.");
     case "required":
-      return "Required.";
+      return tr("Required.");
     case "invalid_phone":
-      return "Enter a valid phone number (digits, spaces, + ( ) -).";
+      return tr("Enter a valid phone number (digits, spaces, + ( ) -).");
     case "invalid_whatsapp":
-      return "Digits only, with the country code, e.g. 995555123456.";
+      return tr("Digits only, with the country code, e.g. 995555123456.");
     case "invalid_username":
-      return "Letters, numbers and dots only.";
+      return tr("Letters, numbers and dots only.");
     case "not_google_maps":
-      return "Paste a Google Maps link (https://maps.app.goo.gl/… or https://www.google.com/maps/…).";
+      return tr("Paste a Google Maps link (https://maps.app.goo.gl/… or https://www.google.com/maps/…).");
     case "invalid_gtm_id":
-      return "Should look like GTM-XXXXXXX.";
+      return tr("Should look like GTM-XXXXXXX.");
     case "invalid_token":
-      return "Letters, numbers, - and _ only.";
+      return tr("Letters, numbers, - and _ only.");
     case "invalid_url":
-      return "Use a full address starting with https://.";
+      return tr("Use a full address starting with https://.");
     case "invalid_path":
-      return "Use a site path starting with /, e.g. /old-page (no spaces, ? or #).";
+      return tr("Use a site path starting with /, e.g. /old-page (no spaces, ? or #).");
     case "live_address":
-      return "A live page or project uses this address. Only addresses that no longer exist can redirect.";
+      return tr("A live page or project uses this address. Only addresses that no longer exist can redirect.");
     case "same_as_from":
-      return "Must be different from the old address.";
+      return tr("Must be different from the old address.");
     case "redirects_on":
-      return "This address already redirects elsewhere. Point to its final address instead.";
+      return tr("This address already redirects elsewhere. Point to its final address instead.");
     case "page_or_link_required":
-      return "Enter a link.";
+      return tr("Enter a link.");
     case "invalid_image":
-      return "The file isn't a valid image.";
+      return tr("The file isn't a valid image.");
     case "reserved_slug":
-      return "This address is reserved. Choose another.";
+      return tr("This address is reserved. Choose another.");
     case "before_start":
-      return "Must be on or after the start date.";
+      return tr("Must be on or after the start date.");
     case "required_when_completed":
-      return "Completed projects need a completion date.";
+      return tr("Completed projects need a completion date.");
     case "must_be_100_when_completed":
-      return "Completed projects must be at 100%.";
+      return tr("Completed projects must be at 100%.");
     case "button_needs_label_and_link":
-      return "Give the button both a label and a link, or leave both empty.";
+      return tr("Give the button both a label and a link, or leave both empty.");
     case "unsafe_link":
-      return "Use a link starting with https://, http://, mailto:, tel: or a site path like /contact.";
+      return tr("Use a link starting with https://, http://, mailto:, tel: or a site path like /contact.");
     case "menu_full":
-      return "This menu already has 12 entries. Remove one first.";
+      return tr("This menu already has 12 entries. Remove one first.");
     case "unsupported_embed":
-      return "Paste the map's embed code from Google Maps (Share → Embed a map).";
+      return tr("Paste the map's embed code from Google Maps (Share → Embed a map).");
     case "hero_first_on_home":
-      return "The opening of the home page must stay first, shown, and only once.";
+      return tr("The opening of the home page must stay first, shown, and only once.");
     case "hero_only_on_home":
-      return "The home opening can only be on the home page.";
+      return tr("The home opening can only be on the home page.");
     case "unknown_restore_source":
-      return "The loaded version belongs to another page. Open this page's history and load it again.";
+      return tr("The loaded version belongs to another page. Open this page's history and load it again.");
     case "one_photo_only":
-      return "Choose either an uploaded photo or the built-in one, not both.";
+      return tr("Choose either an uploaded photo or the built-in one, not both.");
     case "unsupported_video":
-      return "Paste a link to one YouTube or Vimeo video.";
+      return tr("Paste a link to one YouTube or Vimeo video.");
     case "invalid_format":
-      return "Invalid format.";
+      return tr("Invalid format.");
     case "invalid_type":
-      return "Required.";
+      return tr("Required.");
     case "unrecognized_key":
-      return "Not allowed.";
+      return tr("Not allowed.");
     default:
-      return `Invalid (${issue.code}).`;
+      return tr("Invalid ({code}).", { code: issue.code });
   }
 }
 
 /** A short, friendly sentence for an API error (by its code), for toasts and banners. */
 export function errorMessage(error: unknown, fallback = "Unexpected error. Please try again."): string {
-  if (!(error instanceof ApiError)) return error instanceof Error && error.message ? error.message : fallback;
+  if (!(error instanceof ApiError)) return tr(error instanceof Error && error.message ? error.message : fallback);
   switch (error.code) {
     case "ORDER_MISMATCH":
-      return "The list changed in another tab or by someone else. It has been reloaded; please try again.";
+      return tr("The list changed in another tab or by someone else. It has been reloaded; please try again.");
     case "SLIDE_LIMIT":
-      return "The slider holds at most 8 slides. Delete one first.";
+      return tr("The slider holds at most 8 slides. Delete one first.");
     case "MENU_FULL":
-      return "This menu already has 12 items. Remove one first.";
+      return tr("This menu already has 12 items. Remove one first.");
     case "REDIRECT_EXISTS":
-      return "That old address already redirects somewhere. Delete that redirect first.";
+      return tr("That old address already redirects somewhere. Delete that redirect first.");
     case "ALREADY_IN_MENU":
-      return "That page is already in this menu.";
+      return tr("That page is already in this menu.");
     case "INVALID_REFERENCE":
-      return error.message || "A chosen item no longer exists. Reload and try again.";
+      return tr(error.message || "A chosen item no longer exists. Reload and try again.");
     case "RATE_LIMITED":
-      return "Too many requests. Please wait a few minutes and try again.";
+      return tr("Too many requests. Please wait a few minutes and try again.");
     case "VALIDATION_FAILED":
-      return "Check the highlighted fields.";
+      return tr("Check the highlighted fields.");
     default:
-      return error.message || fallback;
+      return tr(error.message || fallback);
   }
 }
 
 /** Field errors as `{ field: "message" }`, plus a general message for errors without fields. */
 export function errorsFrom(error: unknown): { fields: Record<string, string>; message: string } {
-  if (!(error instanceof ApiError)) return { fields: {}, message: "Unexpected error. Please try again." };
+  if (!(error instanceof ApiError)) return { fields: {}, message: tr("Unexpected error. Please try again.") };
   const fields: Record<string, string> = {};
   for (const [key, issues] of Object.entries(error.fieldErrors)) {
     if (issues[0]) fields[key] = describeIssue(issues[0]);
   }
-  if (error.code === "SLUG_TAKEN") fields.slug = "Another item already uses this address.";
-  if (error.code === "REDIRECT_EXISTS") fields.fromPath = "This address already redirects somewhere.";
-  return { fields, message: error.code === "VALIDATION_FAILED" ? error.message : errorMessage(error) };
+  if (error.code === "SLUG_TAKEN") fields.slug = tr("Another item already uses this address.");
+  if (error.code === "REDIRECT_EXISTS") fields.fromPath = tr("This address already redirects somewhere.");
+  return { fields, message: error.code === "VALIDATION_FAILED" ? tr(error.message) : errorMessage(error) };
 }
 
 /**
@@ -183,7 +197,7 @@ export function fieldErrorsFrom(error: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, message] of Object.entries(fields)) {
     const base = key.split(".")[0]!;
-    const shown = key === base ? message : `Item ${Number(key.split(".")[1]) + 1}: ${message}`;
+    const shown = key === base ? message : tr("Item {number}: {message}", { number: Number(key.split(".")[1]) + 1, message });
     out[base] ??= shown;
   }
   return out;

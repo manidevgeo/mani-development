@@ -45,6 +45,8 @@ import { UI_RESOURCES } from "@/i18n/resources";
 import { api, errorMessage, type AdminFormField, type AdminRequestForm, type AdminRequestSettings, type ContactFieldOption, type ContactFieldType } from "@/lib/api";
 import { cx } from "@/lib/format";
 import type { PublicRequestField, PublicRequestSettings } from "@/lib/public-types";
+import { TextWith, useT } from "@/components/admin/i18n";
+import { msg, type Translate } from "@/i18n/admin";
 
 /**
  * Admin › Inquiries › Request form: what the website's "Request a call" dialog asks (Fields) and how
@@ -58,30 +60,30 @@ type Lang = "ka" | "en" | "ru";
 type AdminContactField = AdminFormField;
 
 const TYPES: Record<ContactFieldType, { label: string; hint: string; icon: LucideIcon }> = {
-  text: { label: "Short answer", hint: "One line, e.g. the plot's address", icon: Type },
-  textarea: { label: "Paragraph", hint: "Several lines of free text", icon: AlignLeft },
-  email: { label: "Email", hint: "Checked to look like an email address", icon: Mail },
-  number: { label: "Number", hint: "e.g. plot size or number of floors", icon: Hash },
-  phone: { label: "Phone number", hint: "e.g. a second number to call", icon: Phone },
-  date: { label: "Date", hint: "e.g. a good day to call", icon: CalendarDays },
-  select: { label: "Dropdown", hint: "Pick one from a compact list", icon: ListCollapse },
-  radio: { label: "Single choice", hint: "Pick one; every choice is visible", icon: CircleDot },
-  checkboxes: { label: "Checkboxes", hint: "Pick any number of choices", icon: ListChecks },
-  checkbox: { label: "Yes/no box", hint: "One tick box, e.g. consent to be called", icon: SquareCheck },
-  section: { label: "Section", hint: "A heading that groups the fields below it", icon: Heading },
+  text: { label: msg("Short answer"), hint: msg("One line, e.g. the plot's address"), icon: Type },
+  textarea: { label: msg("Paragraph"), hint: msg("Several lines of free text"), icon: AlignLeft },
+  email: { label: msg("Email"), hint: msg("Checked to look like an email address"), icon: Mail },
+  number: { label: msg("Number"), hint: msg("e.g. plot size or number of floors"), icon: Hash },
+  phone: { label: msg("Phone number"), hint: msg("e.g. a second number to call"), icon: Phone },
+  date: { label: msg("Date"), hint: msg("e.g. a good day to call"), icon: CalendarDays },
+  select: { label: msg("Dropdown"), hint: msg("Pick one from a compact list"), icon: ListCollapse },
+  radio: { label: msg("Single choice"), hint: msg("Pick one; every choice is visible"), icon: CircleDot },
+  checkboxes: { label: msg("Checkboxes"), hint: msg("Pick any number of choices"), icon: ListChecks },
+  checkbox: { label: msg("Yes/no box"), hint: msg("One tick box, e.g. consent to be called"), icon: SquareCheck },
+  section: { label: msg("Section"), hint: msg("A heading that groups the fields below it"), icon: Heading },
 };
 const CUSTOM_TYPES: ContactFieldType[] = ["text", "textarea", "email", "phone", "number", "date", "select", "radio", "checkboxes", "checkbox", "section"];
 const CHOICE_TYPES = new Set<ContactFieldType>(["select", "radio", "checkboxes"]);
 const PLACEHOLDER_TYPES = new Set<ContactFieldType>(["text", "textarea", "number", "phone", "select", "email"]);
-const BUILT_IN: Record<string, string> = { name: "Name", phone: "Phone number", service: "Service" };
+const BUILT_IN: Record<string, string> = { name: msg("Name"), phone: msg("Phone number"), service: msg("Service") };
 /** Name and phone are always asked: the company calls back. */
 const LOCKED = new Set(["name", "phone"]);
 const MAX_FIELDS = 20;
 const MAX_OPTIONS = 20;
 const LANGS: { value: Lang; label: string; long: string }[] = [
-  { value: "ka", label: "KA", long: "Georgian" },
-  { value: "en", label: "EN", long: "English" },
-  { value: "ru", label: "RU", long: "Russian" },
+  { value: "ka", label: "KA", long: msg("Georgian") },
+  { value: "en", label: "EN", long: msg("English") },
+  { value: "ru", label: "RU", long: msg("Russian") },
 ];
 
 const isBuiltIn = (key: string) => key in BUILT_IN;
@@ -128,51 +130,51 @@ function blankField(type: ContactFieldType): AdminContactField {
 }
 
 /** Problems with one field, by input (the API's rules). */
-function validateField(f: AdminContactField): Record<string, string> {
+function validateField(f: AdminContactField, t: Translate): Record<string, string> {
   const e: Record<string, string> = {};
   const over = (v: string | null, max: number) => (v ?? "").trim().length > max;
-  if (!f.labelKa.trim()) e.labelKa = f.type === "section" ? "Add a heading." : "Add a label.";
+  if (!f.labelKa.trim()) e.labelKa = f.type === "section" ? t("Add a heading.") : t("Add a label.");
   for (const [k, max] of [["labelKa", 120], ["labelEn", 120], ["labelRu", 120], ["placeholderKa", 150], ["placeholderEn", 150], ["placeholderRu", 150], ["helpKa", 300], ["helpEn", 300], ["helpRu", 300]] as const) {
-    if (!e[k] && over(f[k], max)) e[k] = `At most ${max} characters.`;
+    if (!e[k] && over(f[k], max)) e[k] = t("At most {max} characters.", { max });
   }
   if (CHOICE_TYPES.has(f.type) && f.key !== "service") {
-    if (f.options.length === 0) e.options = "Add at least one choice.";
-    else if (f.options.some((o) => !o.labelKa.trim())) e.options = "Every choice needs its Georgian text.";
-    else if (f.options.some((o) => over(o.labelKa, 100) || over(o.labelEn, 100) || over(o.labelRu, 100))) e.options = "Each choice: at most 100 characters.";
+    if (f.options.length === 0) e.options = t("Add at least one choice.");
+    else if (f.options.some((o) => !o.labelKa.trim())) e.options = t("Every choice needs its Georgian text.");
+    else if (f.options.some((o) => over(o.labelKa, 100) || over(o.labelEn, 100) || over(o.labelRu, 100))) e.options = t("Each choice: at most 100 characters.");
   }
   return e;
 }
 
 /** The API's codes for a refused save, in words (paths like "fields.3.options" or "settings.submitEn"). */
 const CODE_TEXT: Record<string, string> = {
-  duplicate_key: "two fields share the same key",
-  type_not_allowed: "this type isn't allowed for this field",
-  always_required: "name and phone must stay visible and required",
-  options_required: "it needs at least one choice",
-  duplicate_option: "two choices share the same id",
-  too_small: "a text is missing",
-  too_big: "a text is too long",
+  duplicate_key: msg("two fields share the same key"),
+  type_not_allowed: msg("this type isn't allowed for this field"),
+  always_required: msg("name and phone must stay visible and required"),
+  options_required: msg("it needs at least one choice"),
+  duplicate_option: msg("two choices share the same id"),
+  too_small: msg("a text is missing"),
+  too_big: msg("a text is too long"),
 };
 const SETTING_NAME: Record<string, string> = {
-  closed: "Paused notice",
-  title: "Heading",
-  intro: "Intro",
-  submit: "Button text",
-  note: "Note under the button",
-  success: "Thank-you message",
+  closed: msg("Paused notice"),
+  title: msg("Heading"),
+  intro: msg("Intro"),
+  submit: msg("Button text"),
+  note: msg("Note under the button"),
+  success: msg("Thank-you message"),
 };
-function describeSaveError(error: unknown, fields: AdminContactField[]): string {
+function describeSaveError(error: unknown, fields: AdminContactField[], t: Translate): string {
   const details = (error as { fieldErrors?: Record<string, { code: string }[]> }).fieldErrors ?? {};
   const lines = Object.entries(details).map(([path, issues]) => {
     const [root, second] = path.split(".");
-    const what = issues.map((i) => CODE_TEXT[i.code] ?? i.code.replace(/_/g, " ")).join(", ");
+    const what = issues.map((i) => t(CODE_TEXT[i.code] ?? i.code.replace(/_/g, " "))).join(", ");
     if (root === "settings" && second) {
-      const name = SETTING_NAME[second.replace(/(Ka|En|Ru)$/, "")] ?? second;
+      const name = t(SETTING_NAME[second.replace(/(Ka|En|Ru)$/, "")] ?? second);
       return `${name}: ${what}`;
     }
     const index = Number(second);
     const field = Number.isInteger(index) ? fields[index] : undefined;
-    return field ? `“${field.labelKa || TYPES[field.type].label}”: ${what}` : what;
+    return field ? `“${field.labelKa || t(TYPES[field.type].label)}”: ${what}` : what;
   });
   return [errorMessage(error), ...lines].join(" · ");
 }
@@ -213,6 +215,7 @@ function usePreviewServices(lang: Lang): RequestService[] {
 }
 
 export function RequestFormAdmin() {
+  const t = useT();
   const { data, error, reload, update } = useApiData<AdminRequestForm>("/api/admin/request-form");
   const readOnly = useReadOnly();
   const toast = useToast();
@@ -275,11 +278,11 @@ export function RequestFormAdmin() {
       setDraft(null);
       toast({
         tone: "success",
-        title: "Request form saved",
-        body: result.settings.accepting ? "The website shows the new form within a few seconds." : "The form is paused: the website shows your notice within a few seconds.",
+        title: t("Request form saved"),
+        body: result.settings.accepting ? t("The website shows the new form within a few seconds.") : t("The form is paused: the website shows your notice within a few seconds."),
       });
     } catch (e) {
-      setSaveError(describeSaveError(e, current.fields));
+      setSaveError(describeSaveError(e, current.fields, t));
     } finally {
       setSaving(false);
     }
@@ -291,27 +294,24 @@ export function RequestFormAdmin() {
   const pausedLive = !!data && !data.settings.accepting;
 
   const tabs: { id: Pane | "preview"; label: string; dot: boolean }[] = [
-    { id: "fields", label: `Fields${fields ? ` (${fields.length})` : ""}`, dot: fieldsDirty },
-    { id: "settings", label: "Settings", dot: settingsDirty },
-    { id: "preview", label: "Preview", dot: false },
+    { id: "fields", label: fields ? t("Fields ({count})", { count: fields.length }) : t("Fields"), dot: fieldsDirty },
+    { id: "settings", label: t("Settings"), dot: settingsDirty },
+    { id: "preview", label: t("Preview"), dot: false },
   ];
   const activeTab = previewOnly ? "preview" : pane;
 
   return (
     <>
       <PageHeader
-        title="Request form"
-        description="Choose what the “Request a call” form on the website asks and what visitors read. Nothing changes on the website until you save."
+        title={t("Request form")}
+        description={t("Choose what the “Request a call” form on the website asks and what visitors read. Nothing changes on the website until you save.")}
         actions={
           <>
             {pane === "fields" && (
               <Button variant="ghost" size="sm" onClick={() => setConfirmReset(true)} disabled={!data}>
-                <RotateCcw aria-hidden className="size-4" /> Original form
-              </Button>
+                <RotateCcw aria-hidden className="size-4" />{" "}{t("Original form")}</Button>
             )}
-            <Button size="sm" onClick={() => void save()} loading={saving} disabled={!dirty}>
-              Save changes
-            </Button>
+            <Button size="sm" onClick={() => void save()} loading={saving} disabled={!dirty}>{t("Save changes")}</Button>
           </>
         }
       />
@@ -329,8 +329,7 @@ export function RequestFormAdmin() {
               <p className="flex items-start gap-2.5 text-[0.88rem] text-ink">
                 <CirclePause aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
                 <span>
-                  <span className="font-medium">The request form is paused.</span> Visitors see a notice instead of the form and can&apos;t send requests.
-                </span>
+                  <span className="font-medium">{t("The request form is paused.")}</span>{" "}{t("Visitors see a notice instead of the form and can't send requests.")}</span>
               </p>
               {!readOnly && current.settings.accepting === false && (
                 <Button
@@ -342,33 +341,31 @@ export function RequestFormAdmin() {
                     setScreen("form");
                     setPane("settings");
                   }}
-                >
-                  Take requests again
-                </Button>
+                >{t("Take requests again")}</Button>
               )}
             </div>
           )}
 
-          <div role="tablist" aria-label="Request form" className="mb-4 grid w-full grid-cols-3 gap-1 bg-paper-2 p-1 lg:max-w-sm lg:grid-cols-2">
-            {tabs.map((t) => (
+          <div role="tablist" aria-label={t("Request form")} className="mb-4 grid w-full grid-cols-3 gap-1 bg-paper-2 p-1 lg:max-w-sm lg:grid-cols-2">
+            {tabs.map((tab) => (
               <button
-                key={t.id}
+                key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={activeTab === t.id}
+                aria-selected={activeTab === tab.id}
                 onClick={() => {
-                  if (t.id === "preview") return setPreviewOnly(true);
-                  setPane(t.id);
+                  if (tab.id === "preview") return setPreviewOnly(true);
+                  setPane(tab.id);
                   setPreviewOnly(false);
                 }}
                 className={cx(
                   "relative h-10 text-[0.88rem]",
-                  t.id === "preview" && "lg:hidden",
-                  activeTab === t.id ? "bg-card font-medium shadow-sm" : "text-muted hover:text-ink",
+                  tab.id === "preview" && "lg:hidden",
+                  activeTab === tab.id ? "bg-card font-medium shadow-sm" : "text-muted hover:text-ink",
                 )}
               >
-                {t.label}
-                {t.dot && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-warn align-middle" aria-label="unsaved changes" />}
+                {tab.label}
+                {tab.dot && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-warn align-middle" aria-label={t("unsaved changes")} />}
               </button>
             ))}
           </div>
@@ -377,12 +374,11 @@ export function RequestFormAdmin() {
             {/* ── Fields ── */}
             <div className={cx("min-w-0", (previewOnly || pane !== "fields") && "max-lg:hidden", pane !== "fields" && "lg:hidden")}>
               <Panel
-                title="Fields"
+                title={t("Fields")}
                 action={
                   !readOnly && (
                     <Button size="sm" variant="outline" onClick={() => setPicking(true)} disabled={fields.length >= MAX_FIELDS}>
-                      <Plus aria-hidden className="size-4" /> Add field
-                    </Button>
+                      <Plus aria-hidden className="size-4" />{" "}{t("Add field")}</Button>
                   )
                 }
               >
@@ -396,7 +392,7 @@ export function RequestFormAdmin() {
                               field={f}
                               index={i}
                               count={fields.length}
-                              handle={<DragHandleButton {...handle} label={`Drag to reorder ${f.labelKa}`} />}
+                              handle={<DragHandleButton {...handle} label={t("Drag to reorder {labelKa}", { labelKa: f.labelKa })} />}
                               onMove={move}
                               onToggle={() => patch(i, { visible: !f.visible })}
                               onEdit={() => setEditing({ field: f, index: i, key: Date.now() })}
@@ -414,17 +410,15 @@ export function RequestFormAdmin() {
                     onClick={() => setPicking(true)}
                     className="m-4 flex w-[calc(100%-2rem)] items-center justify-center gap-2 border border-dashed border-line-strong px-4 py-5 text-[0.88rem] text-muted transition-colors hover:border-ink hover:text-ink"
                   >
-                    <Plus aria-hidden className="size-4" /> Add your own question or a section
-                  </button>
+                    <Plus aria-hidden className="size-4" />{" "}{t("Add your own question or a section")}</button>
                 )}
               </Panel>
               <p className="mt-3 text-[0.8rem] text-muted">
                 <Lock aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
-                Name and phone are always asked, so you can call back. The service&apos;s choices are your{" "}
-                <Link href="/admin/services" className="underline underline-offset-2 hover:text-ink">
-                  services
-                </Link>
-                . Standard fields can&apos;t be deleted, only hidden.
+                <TextWith
+                  text={t("Name and phone are always asked, so you can call back. The service's choices are your {services}. Standard fields can't be deleted, only hidden.")}
+                  values={{ services: <Link href="/admin/services" className="underline underline-offset-2 hover:text-ink">{t("services")}</Link> }}
+                />
               </p>
             </div>
 
@@ -447,15 +441,15 @@ export function RequestFormAdmin() {
 
             {/* ── Live preview ── */}
             <div className={cx("min-w-0 lg:sticky lg:top-24", !previewOnly && "max-lg:hidden")}>
-              <Panel title="Preview" action={<LangSwitch value={lang} onChange={setLang} label="Preview language" />}>
+              <Panel title={t("Preview")} action={<LangSwitch value={lang} onChange={setLang} label={t("Preview language")} />}>
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-paper-2/60 px-5 py-2.5">
-                  <p className="text-[0.8rem] text-muted">{dirty ? "Showing unsaved changes. " : ""}Nothing is sent from here.</p>
-                  <div role="radiogroup" aria-label="Preview shows" className="inline-grid grid-cols-3 gap-0.5 bg-paper-2 p-0.5">
+                  <p className="text-[0.8rem] text-muted">{dirty ? t("Showing unsaved changes. Nothing is sent from here.") : t("Nothing is sent from here.")}</p>
+                  <div role="radiogroup" aria-label={t("Preview shows")} className="inline-grid grid-cols-3 gap-0.5 bg-paper-2 p-0.5">
                     {(
                       [
-                        ["form", "Form"],
-                        ["sent", "Thank-you"],
-                        ["paused", "Paused"],
+                        ["form", msg("Form")],
+                        ["sent", msg("Thank-you")],
+                        ["paused", msg("Paused")],
                       ] as const
                     ).map(([value, label]) => (
                       <button
@@ -466,7 +460,7 @@ export function RequestFormAdmin() {
                         onClick={() => setScreen(value)}
                         className={cx("h-7 px-2.5 text-[0.75rem]", shownScreen === value ? "bg-card font-semibold shadow-sm" : "text-muted hover:text-ink")}
                       >
-                        {label}
+                        {t(label)}
                       </button>
                     ))}
                   </div>
@@ -485,7 +479,7 @@ export function RequestFormAdmin() {
                             sent: shownScreen === "sent",
                             onSubmit: () => {
                               setScreen("sent");
-                              toast({ tone: "info", title: "The form is filled in correctly", body: "This is what visitors see after sending." });
+                              toast({ tone: "info", title: t("The form is filled in correctly"), body: t("This is what visitors see after sending.") });
                             },
                             onAgain: () => setScreen("form"),
                           }}
@@ -502,13 +496,13 @@ export function RequestFormAdmin() {
           {dirty && !readOnly && (
             <div className="sticky bottom-4 z-20 mt-6 flex flex-col gap-3 rounded-md border border-line bg-card px-4 py-3 shadow-lg sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 text-[0.88rem]">
-                <p className="font-medium">You have unsaved changes</p>
+                <p className="font-medium">{t("You have unsaved changes")}</p>
                 {saveError ? (
                   <p role="alert" className="mt-0.5 text-[0.82rem] text-danger">
                     {saveError}
                   </p>
                 ) : (
-                  <p className="mt-0.5 text-[0.82rem] text-muted">The website keeps the current form until you save.</p>
+                  <p className="mt-0.5 text-[0.82rem] text-muted">{t("The website keeps the current form until you save.")}</p>
                 )}
               </div>
               <div className="flex shrink-0 gap-2">
@@ -520,12 +514,8 @@ export function RequestFormAdmin() {
                     setSaveError(null);
                     setScreen(null);
                   }}
-                >
-                  Discard
-                </Button>
-                <Button size="sm" loading={saving} onClick={() => void save()}>
-                  Save changes
-                </Button>
+                >{t("Discard")}</Button>
+                <Button size="sm" loading={saving} onClick={() => void save()}>{t("Save changes")}</Button>
               </div>
             </div>
           )}
@@ -556,9 +546,9 @@ export function RequestFormAdmin() {
       <ConfirmDialog
         open={toDelete !== null}
         onClose={() => setToDelete(null)}
-        title={`Delete “${toDelete !== null ? (fields?.[toDelete]?.labelKa ?? "") : ""}”?`}
-        description="It disappears from the form when you save. Requests that were already sent keep their answers."
-        confirmLabel="Delete field"
+        title={t("Delete “{value}”?", { value: toDelete !== null ? (fields?.[toDelete]?.labelKa ?? "") : "" })}
+        description={t("It disappears from the form when you save. Requests that were already sent keep their answers.")}
+        confirmLabel={t("Delete field")}
         onConfirm={() => {
           if (fields && toDelete !== null) changeFields(fields.filter((_, i) => i !== toDelete));
           setToDelete(null);
@@ -567,9 +557,9 @@ export function RequestFormAdmin() {
       <ConfirmDialog
         open={confirmReset}
         onClose={() => setConfirmReset(false)}
-        title="Start over with the original fields?"
-        description="Your own fields are removed and the standard ones get their original wording. Settings stay as they are. Nothing changes on the website until you save."
-        confirmLabel="Use the original fields"
+        title={t("Start over with the original fields?")}
+        description={t("Your own fields are removed and the standard ones get their original wording. Settings stay as they are. Nothing changes on the website until you save.")}
+        confirmLabel={t("Use the original fields")}
         onConfirm={() => {
           if (data) changeFields(data.defaults.fields);
           setConfirmReset(false);
@@ -588,11 +578,11 @@ const wkey = (k: WordingKey, l: Lang) => `${k}${SUFFIX[l]}` as const;
 type RequestCopy = (typeof UI_RESOURCES)["en"]["common"]["request"];
 /** The form's own wording; `fallback` is what the website shows when it is left empty. */
 const WORDING: { key: Exclude<WordingKey, "closed">; label: string; hint?: string; max: number; rows?: number; screen: Screen; fallback: (r: RequestCopy) => string }[] = [
-  { key: "title", label: "Heading", max: 60, screen: "form", fallback: (r) => r.title },
-  { key: "intro", label: "Intro under the heading", hint: "Optional, e.g. how soon you call back.", max: 300, rows: 2, screen: "form", fallback: () => "No intro" },
-  { key: "submit", label: "Button", max: 40, screen: "form", fallback: (r) => r.send },
-  { key: "note", label: "Note under the button", hint: "Optional, e.g. how you use their details.", max: 300, rows: 2, screen: "form", fallback: () => "No note" },
-  { key: "success", label: "Thank-you message", hint: "{name} becomes the visitor's first name.", max: 300, rows: 3, screen: "sent", fallback: (r) => r.sent },
+  { key: "title", label: msg("Heading"), max: 60, screen: "form", fallback: (r) => r.title },
+  { key: "intro", label: msg("Intro under the heading"), hint: msg("Optional, e.g. how soon you call back."), max: 300, rows: 2, screen: "form", fallback: () => msg("No intro") },
+  { key: "submit", label: msg("Button"), max: 40, screen: "form", fallback: (r) => r.send },
+  { key: "note", label: msg("Note under the button"), hint: msg("Optional, e.g. how you use their details."), max: 300, rows: 2, screen: "form", fallback: () => msg("No note") },
+  { key: "success", label: msg("Thank-you message"), hint: msg("{name} becomes the visitor's first name."), max: 300, rows: 3, screen: "sent", fallback: (r) => r.sent },
 ];
 
 function SettingsPane({
@@ -610,6 +600,7 @@ function SettingsPane({
   onScreen: (screen: Screen) => void;
   onDefaults: () => void;
 }) {
+  const t = useT();
   const readOnly = useReadOnly();
   const copy = UI_RESOURCES[lang].common.request;
   const word = (k: WordingKey) => s[wkey(k, lang)];
@@ -621,7 +612,7 @@ function SettingsPane({
 
   return (
     <div className="grid min-w-0 gap-6">
-      <Panel title="Taking requests" bodyClassName="grid gap-5 p-5">
+      <Panel title={t("Taking requests")} bodyClassName="grid gap-5 p-5">
         <Toggle
           checked={s.accepting}
           onChange={(accepting) => {
@@ -629,13 +620,13 @@ function SettingsPane({
             onScreen(accepting ? "form" : "paused");
           }}
           disabled={readOnly}
-          label="Accept call requests from the website"
-          description="Turn off to pause the form, e.g. over the holidays. Visitors then see a notice instead of the form, and nothing can be sent."
+          label={t("Accept call requests from the website")}
+          description={t("Turn off to pause the form, e.g. over the holidays. Visitors then see a notice instead of the form, and nothing can be sent.")}
         />
         <div className={cx("grid gap-1.5 border-l-2 pl-4 transition-opacity", s.accepting ? "border-line opacity-70" : "border-warn")}>
-          <LangLabel label="Notice while paused" lang={lang} onLang={onLang} customised={new Set(LANGS.filter((l) => s[wkey("closed", l.value)]).map((l) => l.value))} />
+          <LangLabel label={t("Notice while paused")} lang={lang} onLang={onLang} customised={new Set(LANGS.filter((l) => s[wkey("closed", l.value)]).map((l) => l.value))} />
           <Textarea
-            aria-label={`Notice while paused, ${LANGS.find((l) => l.value === lang)!.long}`}
+            aria-label={t("Notice while paused, {long}", { long: t(LANGS.find((l) => l.value === lang)!.long) })}
             lang={lang}
             rows={3}
             maxLength={closedMax}
@@ -646,41 +637,37 @@ function SettingsPane({
             onChange={(e) => setWord("closed", e.target.value)}
           />
           <p className="text-[0.8rem] text-muted">
-            {word("closed") ? `${word("closed")!.length}/${closedMax}` : "Empty: the standard notice shown in grey is used."} Mention when you&apos;ll be back, or another way to reach you.
-          </p>
+            {word("closed") ? `${word("closed")!.length}/${closedMax}` : t("Empty: the standard notice shown in grey is used.")}{" "}{t("Mention when you'll be back, or another way to reach you.")}</p>
         </div>
       </Panel>
 
-      <Panel title="Email notifications" bodyClassName="p-5">
+      <Panel title={t("Email notifications")} bodyClassName="p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-start gap-2.5 text-[0.86rem] text-ink-soft">
             <BellRing aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-            <span>Who is emailed about each call request, and which other emails each address gets, is chosen in one place.</span>
+            <span>{t("Who is emailed about each call request, and which other emails each address gets, is chosen in one place.")}</span>
           </p>
           <Link
             href="/admin/email-notifications"
             className="inline-flex h-9 shrink-0 items-center justify-center border border-line-strong px-3.5 text-[0.84rem] font-medium transition-colors hover:border-ink"
-          >
-            Email notifications
-          </Link>
+          >{t("Email notifications")}</Link>
         </div>
       </Panel>
 
       <Panel
-        title="Wording"
+        title={t("Wording")}
         action={
           anyWording &&
           !readOnly && (
             <Button size="sm" variant="ghost" onClick={onDefaults}>
-              <RotateCcw aria-hidden className="size-4" /> Standard wording
-            </Button>
+              <RotateCcw aria-hidden className="size-4" />{" "}{t("Standard wording")}</Button>
           )
         }
         bodyClassName="grid gap-5 p-5"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-xs text-[0.82rem] text-muted">Leave a box empty to keep the standard text, shown in grey. Each language is set on its own.</p>
-          <LangSwitch value={lang} onChange={onLang} label="Wording language" customised={customised} />
+          <p className="max-w-xs text-[0.82rem] text-muted">{t("Leave a box empty to keep the standard text, shown in grey. Each language is set on its own.")}</p>
+          <LangSwitch value={lang} onChange={onLang} label={t("Wording language")} customised={customised} />
         </div>
         {WORDING.map(({ key, label, hint, max, rows, screen, fallback }) => {
           const value = word(key) ?? "";
@@ -689,12 +676,12 @@ function SettingsPane({
             readOnly,
             maxLength: max,
             value,
-            placeholder: fallback(copy),
+            placeholder: t(fallback(copy)),
             onFocus: () => onScreen(screen),
             onChange: (e: { target: { value: string } }) => setWord(key, e.target.value),
           };
           return (
-            <Field key={key} label={label} hint={[hint, value ? `${value.length}/${max}` : "Standard text"].filter(Boolean).join(" · ")}>
+            <Field key={key} label={t(label)} hint={[hint && t(hint), value ? `${value.length}/${max}` : t("Standard text")].filter(Boolean).join(" · ")}>
               {(a) => (rows ? <Textarea {...a} {...common} rows={rows} /> : <Input {...a} {...common} />)}
             </Field>
           );
@@ -706,6 +693,7 @@ function SettingsPane({
 
 /** KA / EN / RU, as radio buttons; a dot marks languages with wording of their own. */
 function LangSwitch({ value, onChange, label, customised }: { value: Lang; onChange: (l: Lang) => void; label: string; customised?: Set<Lang> }) {
+  const t = useT();
   return (
     <div role="radiogroup" aria-label={label} className="inline-grid shrink-0 grid-cols-3 gap-0.5 self-start bg-paper-2 p-0.5">
       {LANGS.map((l) => (
@@ -714,8 +702,8 @@ function LangSwitch({ value, onChange, label, customised }: { value: Lang; onCha
           type="button"
           role="radio"
           aria-checked={value === l.value}
-          aria-label={customised?.has(l.value) ? `${l.long}, has its own wording` : l.long}
-          title={l.long}
+          aria-label={customised?.has(l.value) ? t("{long}, has its own wording", { long: t(l.long) }) : t(l.long)}
+          title={t(l.long)}
           onClick={() => onChange(l.value)}
           className={cx("relative h-7 px-2.5 text-[0.75rem] tracking-[0.04em]", value === l.value ? "bg-card font-semibold shadow-sm" : "text-muted hover:text-ink")}
         >
@@ -729,10 +717,11 @@ function LangSwitch({ value, onChange, label, customised }: { value: Lang; onCha
 
 /** A label with the language switch beside it, for a single text edited one language at a time. */
 function LangLabel({ label, lang, onLang, customised }: { label: string; lang: Lang; onLang: (l: Lang) => void; customised: Set<Lang> }) {
+  const t = useT();
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-[0.82rem] font-medium text-ink-soft">{label}</span>
-      <LangSwitch value={lang} onChange={onLang} label={`${label}: language`} customised={customised} />
+      <LangSwitch value={lang} onChange={onLang} label={t("{label}: language", { label })} customised={customised} />
     </div>
   );
 }
@@ -756,13 +745,14 @@ function FieldRow({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const t = useT();
   const builtIn = isBuiltIn(f.key);
   const locked = LOCKED.has(f.key);
   const section = f.type === "section";
   const Icon = TYPES[f.type].icon;
   const meta = section
-    ? "Section heading"
-    : [TYPES[f.type].label, f.required ? "Required" : "Optional", f.width === "full" ? "Full width" : "Half width", f.key === "service" ? "Your services" : CHOICE_TYPES.has(f.type) ? `${f.options.length} choice${f.options.length === 1 ? "" : "s"}` : ""]
+    ? t("Section heading")
+    : [t(TYPES[f.type].label), f.required ? t("Required") : t("Optional"), f.width === "full" ? t("Full width") : t("Half width"), f.key === "service" ? t("Your services") : CHOICE_TYPES.has(f.type) ? t(f.options.length === 1 ? "{count} choice" : "{count} choices", { count: f.options.length }) : ""]
         .filter(Boolean)
         .join(" · ");
   return (
@@ -773,7 +763,7 @@ function FieldRow({
       </span>
       <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-left">
         <span className={cx("block truncate text-[0.92rem]", section ? "font-semibold" : "font-medium", !f.visible && "text-muted")}>
-          {f.labelKa || <span className="text-muted italic">Untitled</span>}
+          {f.labelKa || <span className="text-muted italic">{t("Untitled")}</span>}
           {f.required && !section && (
             <span aria-hidden className="ml-0.5 text-muted">
               *
@@ -782,33 +772,33 @@ function FieldRow({
         </span>
         <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.78rem] text-muted">
           <span className="truncate">{meta}</span>
-          {builtIn && <span className="rounded-full bg-paper-2 px-2 py-px text-[0.68rem]">Standard</span>}
-          {!f.visible && <span className="rounded-full bg-paper-2 px-2 py-px text-[0.68rem]">Hidden</span>}
-          {!f.labelEn && <span className="rounded-full bg-warn-soft px-2 py-px text-[0.68rem] text-warn">No English</span>}
-          {!f.labelRu && <span className="rounded-full bg-warn-soft px-2 py-px text-[0.68rem] text-warn">No Russian</span>}
+          {builtIn && <span className="rounded-full bg-paper-2 px-2 py-px text-[0.68rem]">{t("Standard")}</span>}
+          {!f.visible && <span className="rounded-full bg-paper-2 px-2 py-px text-[0.68rem]">{t("Hidden")}</span>}
+          {!f.labelEn && <span className="rounded-full bg-warn-soft px-2 py-px text-[0.68rem] text-warn">{t("No English")}</span>}
+          {!f.labelRu && <span className="rounded-full bg-warn-soft px-2 py-px text-[0.68rem] text-warn">{t("No Russian")}</span>}
         </span>
       </button>
       <div className="flex shrink-0 items-center">
         <span className="max-sm:hidden">
-          <IconButton label={`Move ${f.labelKa} up`} icon={ArrowUp} disabled={index === 0} onClick={() => onMove(index, index - 1)} />
+          <IconButton label={t("Move {labelKa} up", { labelKa: f.labelKa })} icon={ArrowUp} disabled={index === 0} onClick={() => onMove(index, index - 1)} />
         </span>
         <span className="max-sm:hidden">
-          <IconButton label={`Move ${f.labelKa} down`} icon={ArrowDown} disabled={index === count - 1} onClick={() => onMove(index, index + 1)} />
+          <IconButton label={t("Move {labelKa} down", { labelKa: f.labelKa })} icon={ArrowDown} disabled={index === count - 1} onClick={() => onMove(index, index + 1)} />
         </span>
         <IconButton
-          label={locked ? `${f.labelKa} is always shown` : f.visible ? `Hide ${f.labelKa}` : `Show ${f.labelKa}`}
+          label={locked ? t("{labelKa} is always shown", { labelKa: f.labelKa }) : f.visible ? t("Hide {labelKa}", { labelKa: f.labelKa }) : t("Show {labelKa}", { labelKa: f.labelKa })}
           icon={f.visible ? Eye : EyeOff}
           disabled={locked}
           onClick={onToggle}
         />
-        <IconButton viewSafe label={`Edit ${f.labelKa}`} icon={Pencil} onClick={onEdit} />
+        <IconButton viewSafe label={t("Edit {labelKa}", { labelKa: f.labelKa })} icon={Pencil} onClick={onEdit} />
         {builtIn ? (
-          <span className="grid size-9 place-items-center text-muted/60" title="Standard field: hide it instead of deleting">
+          <span className="grid size-9 place-items-center text-muted/60" title={t("Standard field: hide it instead of deleting")}>
             <Lock aria-hidden className="size-3.5" />
-            <span className="sr-only">Standard field, can&apos;t be deleted</span>
+            <span className="sr-only">{t("Standard field, can't be deleted")}</span>
           </span>
         ) : (
-          <IconButton label={`Delete ${f.labelKa}`} icon={Trash2} tone="danger" onClick={onDelete} />
+          <IconButton label={t("Delete {labelKa}", { labelKa: f.labelKa })} icon={Trash2} tone="danger" onClick={onDelete} />
         )}
       </div>
     </div>
@@ -816,8 +806,9 @@ function FieldRow({
 }
 
 function TypePicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (type: ContactFieldType) => void }) {
+  const t = useT();
   return (
-    <Dialog open={open} onClose={onClose} title="Add a field" description="Choose what kind of answer you need. You can change the wording right after." size="lg">
+    <Dialog open={open} onClose={onClose} title={t("Add a field")} description={t("Choose what kind of answer you need. You can change the wording right after.")} size="lg">
       <div className="grid gap-2 sm:grid-cols-2">
         {CUSTOM_TYPES.map((type) => {
           const { label, hint, icon: Icon } = TYPES[type];
@@ -835,8 +826,8 @@ function TypePicker({ open, onClose, onPick }: { open: boolean; onClose: () => v
                 <Icon aria-hidden className="size-[1.15rem]" />
               </span>
               <span className="min-w-0">
-                <span className="block text-[0.92rem] font-medium">{label}</span>
-                <span className="mt-0.5 block text-[0.8rem] text-muted">{hint}</span>
+                <span className="block text-[0.92rem] font-medium">{t(label)}</span>
+                <span className="mt-0.5 block text-[0.8rem] text-muted">{t(hint)}</span>
               </span>
             </button>
           );
@@ -857,6 +848,7 @@ function FieldEditor({
   onClose: () => void;
   onApply: (field: AdminContactField) => void;
 }) {
+  const t = useT();
   const readOnly = useReadOnly();
   const [f, setF] = useState(initial);
   const [show, setShow] = useState(false);
@@ -864,7 +856,7 @@ function FieldEditor({
   const locked = LOCKED.has(f.key);
   const section = f.type === "section";
   const choice = CHOICE_TYPES.has(f.type);
-  const errors = validateField(f);
+  const errors = validateField(f, t);
   const err = (k: string) => (show ? errors[k] : undefined);
   const set = <K extends keyof AdminContactField>(k: K, v: AdminContactField[K]) => setF((x) => ({ ...x, [k]: v }));
   const text = (v: string) => (v.trim() ? v : null);
@@ -886,33 +878,33 @@ function FieldEditor({
     onApply(f);
   }
 
-  const labelName = section ? "Heading" : f.type === "checkbox" ? "Text beside the box" : "Label";
+  const labelName = section ? t("Heading") : f.type === "checkbox" ? t("Text beside the box") : t("Label");
   const placeholderHint: Partial<Record<ContactFieldType, string>> = {
-    select: "Shown before a choice is made, e.g. “Choose a service”.",
-    textarea: "Example text in the empty box, e.g. a question that helps people write.",
+    select: t("Shown before a choice is made, e.g. “Choose a service”."),
+    textarea: t("Example text in the empty box, e.g. a question that helps people write."),
   };
 
   return (
     <Dialog
       open
       onClose={onClose}
-      title={isNew ? `New field: ${TYPES[f.type].label}` : `Edit ${builtIn ? `“${BUILT_IN[f.key]}”` : "field"}`}
+      title={isNew ? t("New field: {label}", { label: t(TYPES[f.type].label) }) : builtIn ? t("Edit “{name}”", { name: t(BUILT_IN[f.key]!) }) : t("Edit field")}
       description={
         locked
-          ? "A standard field. You can change its wording; it is always shown and required, because you call back on it."
+          ? t("A standard field. You can change its wording; it is always shown and required, because you call back on it.")
           : builtIn
-            ? "A standard field. You can change its wording, make it optional or hide it, but not delete it."
+            ? t("A standard field. You can change its wording, make it optional or hide it, but not delete it.")
             : undefined
       }
       size="lg"
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            {readOnly ? "Close" : "Cancel"}
+            {readOnly ? t("Close") : t("Cancel")}
           </Button>
           {!readOnly && (
             <Button size="sm" onClick={apply}>
-              {isNew ? "Add to form" : "Apply"}
+              {isNew ? t("Add to form") : t("Apply")}
             </Button>
           )}
         </>
@@ -920,12 +912,12 @@ function FieldEditor({
     >
       <div className="grid gap-5">
         {!builtIn ? (
-          <Field label="Type">
+          <Field label={t("Type")}>
             {(a) => (
               <Select {...a} value={f.type} onChange={(e) => changeType(e.target.value as ContactFieldType)}>
-                {CUSTOM_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {TYPES[t].label}: {TYPES[t].hint}
+                {CUSTOM_TYPES.map((customType) => (
+                  <option key={customType} value={customType}>
+                    {t(TYPES[customType].label)}: {t(TYPES[customType].hint)}
                   </option>
                 ))}
               </Select>
@@ -933,12 +925,10 @@ function FieldEditor({
           </Field>
         ) : (
           f.key === "service" && (
-            <p className="border-l-2 border-gold bg-paper-2/60 px-3.5 py-2.5 text-[0.84rem] text-ink-soft">
-              A dropdown of your visible services, in the visitor&apos;s language. Change the choices in{" "}
-              <Link href="/admin/services" className="underline underline-offset-2 hover:text-ink">
-                Admin › Services
-              </Link>
-              .
+            <p className="border-l-2 border-gold bg-paper-2/60 px-3.5 py-2.5 text-[0.84rem] text-ink-soft"><TextWith
+                text={t("A dropdown of your visible services, in the visitor's language. Change the choices in {services}.")}
+                values={{ services: <Link href="/admin/services" className="underline underline-offset-2 hover:text-ink">{t("Admin › Services")}</Link> }}
+              />
             </p>
           )
         )}
@@ -960,8 +950,8 @@ function FieldEditor({
 
         {PLACEHOLDER_TYPES.has(f.type) && (
           <BiField
-            label="Placeholder"
-            hint={placeholderHint[f.type] ?? "Optional example text shown in the empty box."}
+            label={t("Placeholder")}
+            hint={placeholderHint[f.type] ?? t("Optional example text shown in the empty box.")}
             maxLength={150}
             ka={f.placeholderKa}
             en={f.placeholderEn ?? ""}
@@ -980,8 +970,8 @@ function FieldEditor({
         )}
 
         <BiField
-          label={section ? "Description" : "Help text"}
-          hint={section ? "Optional. A sentence under the heading." : "Optional. Shown under the field."}
+          label={section ? t("Description") : t("Help text")}
+          hint={section ? t("Optional. A sentence under the heading.") : t("Optional. Shown under the field.")}
           multiline
           rows={2}
           maxLength={300}
@@ -1002,26 +992,26 @@ function FieldEditor({
               checked={f.required}
               onChange={(v) => set("required", v)}
               disabled={locked}
-              label="Required"
-              description={locked ? "Always required." : f.type === "checkbox" ? "The box must be ticked to send." : "The form can't be sent without it."}
+              label={t("Required")}
+              description={locked ? t("Always required.") : f.type === "checkbox" ? t("The box must be ticked to send.") : t("The form can't be sent without it.")}
             />
           )}
           <Toggle
             checked={f.visible}
             onChange={(v) => set("visible", v)}
             disabled={locked}
-            label="Shown on the website"
-            description={locked ? "Always shown." : "Hidden fields keep their settings for later."}
+            label={t("Shown on the website")}
+            description={locked ? t("Always shown.") : t("Hidden fields keep their settings for later.")}
           />
           {!section && (
             <Segmented
-              label="Width"
+              label={t("Width")}
               className="sm:col-span-2"
               value={f.width}
               onChange={(v) => set("width", v as AdminContactField["width"])}
               options={[
-                { value: "half", label: "Half: two side by side on wider screens" },
-                { value: "full", label: "Full width" },
+                { value: "half", label: t("Half: two side by side on wider screens") },
+                { value: "full", label: t("Full width") },
               ]}
             />
           )}
@@ -1033,13 +1023,13 @@ function FieldEditor({
 
 /** The choices of a dropdown, single choice or checkboxes field, in three languages. */
 function OptionsEditor({ options, onChange, error }: { options: ContactFieldOption[]; onChange: (o: ContactFieldOption[]) => void; error?: string }) {
+  const t = useT();
   const set = (i: number, changes: Partial<ContactFieldOption>) => onChange(options.map((o, j) => (j === i ? { ...o, ...changes } : o)));
   const orNull = (v: string) => (v.trim() ? v : null);
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[0.82rem] font-medium text-ink-soft">
-          Choices <span className="text-muted">*</span>
+        <p className="text-[0.82rem] font-medium text-ink-soft">{t("Choices")}{" "}<span className="text-muted">*</span>
         </p>
         <span className="t-meta text-muted">
           {options.length}/{MAX_OPTIONS}
@@ -1047,9 +1037,9 @@ function OptionsEditor({ options, onChange, error }: { options: ContactFieldOpti
       </div>
       <div className="mt-2 hidden grid-cols-[1.5rem_1fr_1fr_1fr_5.5rem] gap-2 px-3 text-[0.72rem] tracking-[0.04em] text-muted uppercase sm:grid">
         <span />
-        <span>Georgian *</span>
-        <span>English</span>
-        <span>Russian</span>
+        <span>{t("Georgian *")}</span>
+        <span>{t("English")}</span>
+        <span>{t("Russian")}</span>
         <span />
       </div>
       <ol className={cx("mt-1 divide-y divide-line border", error ? "border-danger" : "border-line")}>
@@ -1057,16 +1047,16 @@ function OptionsEditor({ options, onChange, error }: { options: ContactFieldOpti
           <li key={o.id} className="grid grid-cols-[1.5rem_1fr_auto] items-center gap-2 p-2.5 sm:grid-cols-[1.5rem_1fr_1fr_1fr_5.5rem] sm:px-3">
             <span className="t-meta text-center text-muted tabular-nums">{i + 1}</span>
             <div className="col-span-1 grid gap-2 max-sm:col-start-2 sm:contents">
-              <Input aria-label={`Choice ${i + 1}, Georgian`} placeholder="Georgian *" value={o.labelKa} maxLength={100} onChange={(e) => set(i, { labelKa: e.target.value })} className="h-9 text-[0.88rem]" />
-              <Input aria-label={`Choice ${i + 1}, English`} placeholder="English" value={o.labelEn ?? ""} maxLength={100} onChange={(e) => set(i, { labelEn: orNull(e.target.value) })} className="h-9 text-[0.88rem]" />
-              <Input aria-label={`Choice ${i + 1}, Russian`} placeholder="Russian" value={o.labelRu ?? ""} maxLength={100} onChange={(e) => set(i, { labelRu: orNull(e.target.value) })} className="h-9 text-[0.88rem]" />
+              <Input aria-label={t("Choice {value}, Georgian", { value: i + 1 })} placeholder={t("Georgian *")} value={o.labelKa} maxLength={100} onChange={(e) => set(i, { labelKa: e.target.value })} className="h-9 text-[0.88rem]" />
+              <Input aria-label={t("Choice {value}, English", { value: i + 1 })} placeholder={t("English")} value={o.labelEn ?? ""} maxLength={100} onChange={(e) => set(i, { labelEn: orNull(e.target.value) })} className="h-9 text-[0.88rem]" />
+              <Input aria-label={t("Choice {value}, Russian", { value: i + 1 })} placeholder={t("Russian")} value={o.labelRu ?? ""} maxLength={100} onChange={(e) => set(i, { labelRu: orNull(e.target.value) })} className="h-9 text-[0.88rem]" />
             </div>
             <div className="flex items-center justify-end self-start max-sm:flex-col sm:self-center">
-              <IconButton label={`Move choice ${i + 1} up`} icon={ArrowUp} disabled={i === 0} onClick={() => onChange(arrayMove(options, i, i - 1))} />
+              <IconButton label={t("Move choice {value} up", { value: i + 1 })} icon={ArrowUp} disabled={i === 0} onClick={() => onChange(arrayMove(options, i, i - 1))} />
               <span className="max-sm:hidden">
-                <IconButton label={`Move choice ${i + 1} down`} icon={ArrowDown} disabled={i === options.length - 1} onClick={() => onChange(arrayMove(options, i, i + 1))} />
+                <IconButton label={t("Move choice {value} down", { value: i + 1 })} icon={ArrowDown} disabled={i === options.length - 1} onClick={() => onChange(arrayMove(options, i, i + 1))} />
               </span>
-              <IconButton label={`Remove choice ${i + 1}`} icon={X} tone="danger" disabled={options.length <= 1} onClick={() => onChange(options.filter((_, j) => j !== i))} />
+              <IconButton label={t("Remove choice {value}", { value: i + 1 })} icon={X} tone="danger" disabled={options.length <= 1} onClick={() => onChange(options.filter((_, j) => j !== i))} />
             </div>
           </li>
         ))}
@@ -1077,8 +1067,7 @@ function OptionsEditor({ options, onChange, error }: { options: ContactFieldOpti
         </p>
       )}
       <Button type="button" variant="outline" size="sm" className="mt-3" disabled={options.length >= MAX_OPTIONS} onClick={() => onChange([...options, blankOption()])}>
-        <Plus aria-hidden className="size-4" /> Add choice
-      </Button>
+        <Plus aria-hidden className="size-4" />{" "}{t("Add choice")}</Button>
     </div>
   );
 }

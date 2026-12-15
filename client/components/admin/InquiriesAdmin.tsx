@@ -15,11 +15,13 @@ import { useApiData } from "@/hooks/useApiData";
 import { useDebounced } from "@/hooks/useDebounced";
 import { announceAdminChange, api, errorMessage, type InquiryDetail as Detail, type InquiryList, type InquiryNote, type InquiryStatus } from "@/lib/api";
 import { INQUIRY_STATUS_LABEL, cx, formatDate, timeAgo } from "@/lib/format";
+import { useT } from "@/components/admin/i18n";
 
 const STATUSES = Object.keys(INQUIRY_STATUS_LABEL) as InquiryStatus[];
 const PAGE_SIZE = 20;
 
 export function InquiriesAdmin() {
+  const t = useT();
   const params = useSearchParams();
   const router = useRouter();
   const toast = useToast();
@@ -70,9 +72,9 @@ export function InquiriesAdmin() {
       detail.update(() => updated);
       list.reload();
       announceAdminChange();
-      toast({ tone: "success", title: "Status updated", body: `${i.name}: ${INQUIRY_STATUS_LABEL[next]}` });
+      toast({ tone: "success", title: t("Status updated"), body: `${i.name}: ${t(INQUIRY_STATUS_LABEL[next])}` });
     } catch (error) {
-      toast({ tone: "error", title: "Could not update status", body: errorMessage(error) });
+      toast({ tone: "error", title: t("Could not update status"), body: errorMessage(error) });
     }
   }
 
@@ -80,13 +82,13 @@ export function InquiriesAdmin() {
     setDeleting(true);
     try {
       await api(`/api/admin/inquiries/${i.id}`, { method: "DELETE" });
-      toast({ tone: "success", title: "Inquiry deleted" });
+      toast({ tone: "success", title: t("Inquiry deleted") });
       setToDelete(null);
       select(null);
       list.reload();
       announceAdminChange();
     } catch (error) {
-      toast({ tone: "error", title: "Could not delete", body: errorMessage(error) });
+      toast({ tone: "error", title: t("Could not delete"), body: errorMessage(error) });
     } finally {
       setDeleting(false);
     }
@@ -95,12 +97,11 @@ export function InquiriesAdmin() {
   return (
     <>
       <PageHeader
-        title="Inquiries"
-        description="Messages sent through the website contact form."
+        title={t("Inquiries")}
+        description={t("Messages sent through the website contact form.")}
         actions={
           <Link href="/admin/inquiries/form" className={buttonClass("outline", "sm")}>
-            <ClipboardList aria-hidden className="size-4" /> Edit the form
-          </Link>
+            <ClipboardList aria-hidden className="size-4" />{" "}{t("Edit the form")}</Link>
         }
       />
       <div className="grid overflow-hidden rounded-md border border-line bg-card lg:h-[calc(100dvh-14rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(20rem,26rem)_1fr]">
@@ -108,7 +109,7 @@ export function InquiriesAdmin() {
         <div className={cx("flex min-h-0 flex-col border-line lg:border-r", selectedId && "max-lg:hidden")}>
           <div className="space-y-2 border-b border-line p-3">
             <label className="relative block">
-              <span className="sr-only">Search inquiries</span>
+              <span className="sr-only">{t("Search inquiries")}</span>
               <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
               <input
                 type="search"
@@ -117,35 +118,33 @@ export function InquiriesAdmin() {
                   setQ(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Search name, email, subject, message"
+                placeholder={t("Search name, email, subject, message")}
                 className="h-9 w-full border border-line-strong bg-card pr-3 pl-9 text-[0.85rem] focus:border-ink focus:outline-none"
               />
             </label>
             <FilterTabs
-              label="Filter by status"
+              label={t("Filter by status")}
               value={status}
               onChange={setStatus}
-              options={[{ value: "all", label: "All", count: counts?.all }, ...STATUSES.map((s) => ({ value: s, label: INQUIRY_STATUS_LABEL[s], count: counts?.[s] }))]}
+              options={[{ value: "all", label: t("All"), count: counts?.all }, ...STATUSES.map((s) => ({ value: s, label: t(INQUIRY_STATUS_LABEL[s]), count: counts?.[s] }))]}
             />
           </div>
           {list.error && !data ? (
             <div className="px-6 py-14 text-center">
               <p className="text-[0.9rem] text-danger">{list.error.message}</p>
-              <Button variant="outline" size="sm" className="mt-4" onClick={list.reload}>
-                Try again
-              </Button>
+              <Button variant="outline" size="sm" className="mt-4" onClick={list.reload}>{t("Try again")}</Button>
             </div>
           ) : !data ? (
             <div className="h-64 animate-pulse bg-paper-2/50" aria-busy="true" />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={Inbox}
-              title={term || status !== "all" ? "No matching inquiries" : "Inbox empty"}
-              body={term || status !== "all" ? "Adjust the search or status filter." : "Messages from the contact form will appear here."}
+              title={term || status !== "all" ? t("No matching inquiries") : t("Inbox empty")}
+              body={term || status !== "all" ? t("Adjust the search or status filter.") : t("Messages from the contact form will appear here.")}
             />
           ) : (
             <>
-              <ul className={cx("min-h-0 flex-1 overflow-y-auto", list.loading && "opacity-60")} aria-label="Inquiries" aria-busy={list.loading}>
+              <ul className={cx("min-h-0 flex-1 overflow-y-auto", list.loading && "opacity-60")} aria-label={t("Inquiries")} aria-busy={list.loading}>
                 {rows.map((i) => (
                   <li key={i.id}>
                     <button
@@ -159,7 +158,7 @@ export function InquiriesAdmin() {
                           {i.status === "new" && <span aria-hidden className="mr-2 inline-block size-1.5 rounded-full bg-accent align-middle" />}
                           {i.name}
                         </span>
-                        <span className="t-meta shrink-0 text-muted">{now ? timeAgo(i.createdAt, now) : ""}</span>
+                        <span className="t-meta shrink-0 text-muted">{now ? timeAgo(i.createdAt, now, t) : ""}</span>
                       </span>
                       <span className="mt-0.5 block truncate text-[0.85rem]">{i.subject}</span>
                       <span className="mt-0.5 block truncate text-[0.8rem] text-muted">{i.message}</span>
@@ -168,15 +167,12 @@ export function InquiriesAdmin() {
                 ))}
               </ul>
               {pages > 1 && (
-                <nav aria-label="Pages" className="flex items-center justify-between gap-2 border-t border-line px-3 py-2 text-[0.82rem]">
+                <nav aria-label={t("Pages")} className="flex items-center justify-between gap-2 border-t border-line px-3 py-2 text-[0.82rem]">
                   <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                    <ChevronLeft aria-hidden className="size-4" /> Newer
-                  </Button>
-                  <span className="text-muted tabular-nums">
-                    Page {page} of {pages}
+                    <ChevronLeft aria-hidden className="size-4" />{" "}{t("Newer")}</Button>
+                  <span className="text-muted tabular-nums">{t("Page {page} of {pages}", { page, pages })}
                   </span>
-                  <Button variant="ghost" size="sm" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
-                    Older <ChevronRight aria-hidden className="size-4" />
+                  <Button variant="ghost" size="sm" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>{t("Older")}{" "}<ChevronRight aria-hidden className="size-4" />
                   </Button>
                 </nav>
               )}
@@ -187,13 +183,12 @@ export function InquiriesAdmin() {
         {/* Detail */}
         <div className={cx("min-h-0 overflow-y-auto", !selectedId && "max-lg:hidden")}>
           {!selectedId ? (
-            <EmptyState icon={Mail} title="Select an inquiry" body="Choose a message from the list to read it, update its status and add internal notes." />
+            <EmptyState icon={Mail} title={t("Select an inquiry")} body={t("Choose a message from the list to read it, update its status and add internal notes.")} />
           ) : detail.error ? (
             <div className="p-5 sm:p-7">
               <button type="button" onClick={() => select(null)} className="-ml-1 mb-4 inline-flex items-center gap-1.5 text-[0.85rem] text-muted hover:text-ink lg:hidden">
-                <ArrowLeft aria-hidden className="size-4" /> All inquiries
-              </button>
-              <p className="text-[0.9rem] text-danger">{detail.error.status === 404 ? "This inquiry no longer exists." : detail.error.message}</p>
+                <ArrowLeft aria-hidden className="size-4" />{" "}{t("All inquiries")}</button>
+              <p className="text-[0.9rem] text-danger">{detail.error.status === 404 ? t("This inquiry no longer exists.") : detail.error.message}</p>
             </div>
           ) : !selected ? (
             <div className="m-6 h-64 animate-pulse rounded bg-paper-2/50" aria-busy="true" />
@@ -213,9 +208,9 @@ export function InquiriesAdmin() {
       <ConfirmDialog
         open={!!toDelete}
         onClose={() => setToDelete(null)}
-        title="Delete this inquiry?"
-        description={`The message from ${toDelete?.name ?? ""} and its notes will be permanently removed.`}
-        confirmLabel="Delete inquiry"
+        title={t("Delete this inquiry?")}
+        description={t("The message from {value} and its notes will be permanently removed.", { value: toDelete?.name ?? "" })}
+        confirmLabel={t("Delete inquiry")}
         loading={deleting}
         onConfirm={() => toDelete && void remove(toDelete)}
       />
@@ -236,6 +231,7 @@ function InquiryDetail({
   onStatus: (s: InquiryStatus) => void;
   onNotes: (notes: InquiryNote[]) => void;
 }) {
+  const t = useT();
   const toast = useToast();
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -245,11 +241,11 @@ function InquiryDetail({
     e.preventDefault();
     const text = note.trim();
     if (!text) {
-      setNoteError("Write something before adding a note.");
+      setNoteError(t("Write something before adding a note."));
       return;
     }
     if (text.length > 2000) {
-      setNoteError("Keep notes under 2000 characters.");
+      setNoteError(t("Keep notes under 2000 characters."));
       return;
     }
     setAdding(true);
@@ -270,33 +266,31 @@ function InquiryDetail({
       await api(`/api/admin/inquiries/${i.id}/notes/${n.id}`, { method: "DELETE" });
       onNotes(i.notes.filter((x) => x.id !== n.id));
     } catch (error) {
-      toast({ tone: "error", title: "Could not remove note", body: errorMessage(error) });
+      toast({ tone: "error", title: t("Could not remove note"), body: errorMessage(error) });
     }
   }
 
   return (
     <article className="p-5 sm:p-7">
       <button type="button" onClick={onBack} className="-ml-1 mb-4 inline-flex items-center gap-1.5 text-[0.85rem] text-muted hover:text-ink lg:hidden">
-        <ArrowLeft aria-hidden className="size-4" /> All inquiries
-      </button>
+        <ArrowLeft aria-hidden className="size-4" />{" "}{t("All inquiries")}</button>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <StatusBadge status={i.status} kind="inquiry" />
+          <StatusBadge status={i.status} kind="inquiry" label={t(INQUIRY_STATUS_LABEL[i.status])} />
           <h2 className="mt-3 font-display text-2xl leading-tight">{i.subject}</h2>
-          <p className="t-meta mt-2 text-muted">Received {formatDate(i.createdAt)}</p>
+          <p className="t-meta mt-2 text-muted">{t("Received")}{" "}{formatDate(i.createdAt, t)}</p>
         </div>
         <Button variant="ghost" size="sm" onClick={onDelete} className="text-danger">
-          <Trash2 aria-hidden className="size-4" /> Delete
-        </Button>
+          <Trash2 aria-hidden className="size-4" />{" "}{t("Delete")}</Button>
       </div>
 
       <dl className="mt-6 grid gap-3 border border-line p-4 text-[0.88rem] sm:grid-cols-3">
         <div>
-          <dt className="t-meta text-muted">From</dt>
+          <dt className="t-meta text-muted">{t("From")}</dt>
           <dd className="mt-1 font-medium">{i.name}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="t-meta text-muted">Email</dt>
+          <dt className="t-meta text-muted">{t("Email")}</dt>
           <dd className="mt-1 truncate">
             {/* A callback request (the website's Request form) leaves a phone number only. */}
             {i.email ? (
@@ -305,12 +299,12 @@ function InquiryDetail({
                 {i.email}
               </a>
             ) : (
-              <span className="text-muted">Not given (callback request)</span>
+              <span className="text-muted">{t("Not given (callback request)")}</span>
             )}
           </dd>
         </div>
         <div>
-          <dt className="t-meta text-muted">Phone</dt>
+          <dt className="t-meta text-muted">{t("Phone")}</dt>
           <dd className="mt-1">
             {i.phone ? (
               <a href={`tel:${i.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 hover:text-accent-fg">
@@ -318,7 +312,7 @@ function InquiryDetail({
                 {i.phone}
               </a>
             ) : (
-              <span className="text-muted">Not provided</span>
+              <span className="text-muted">{t("Not provided")}</span>
             )}
           </dd>
         </div>
@@ -341,9 +335,7 @@ function InquiryDetail({
       {i.message && <div className="mt-6 text-[0.95rem] leading-relaxed whitespace-pre-line">{i.message}</div>}
 
       <div className="mt-8">
-        <p className="t-meta mb-2 text-muted" id="status-label">
-          Status
-        </p>
+        <p className="t-meta mb-2 text-muted" id="status-label">{t("Status")}</p>
         <div role="radiogroup" aria-labelledby="status-label" className="inline-grid grid-cols-3 gap-1 bg-paper-2 p-1">
           {STATUSES.map((s) => (
             <button
@@ -354,37 +346,32 @@ function InquiryDetail({
               onClick={() => i.status !== s && onStatus(s)}
               className={cx("h-9 px-3 text-[0.82rem] sm:px-4", i.status === s ? "bg-card font-medium shadow-sm" : "text-muted hover:text-ink")}
             >
-              {INQUIRY_STATUS_LABEL[s]}
+              {t(INQUIRY_STATUS_LABEL[s])}
             </button>
           ))}
         </div>
       </div>
 
       <section className="mt-8 border-t border-line pt-6" aria-labelledby="notes-h">
-        <h3 id="notes-h" className="text-[0.95rem] font-semibold">
-          Internal notes <span className="font-normal text-muted">· {i.notes.length}</span>
+        <h3 id="notes-h" className="text-[0.95rem] font-semibold">{t("Internal notes")}{" "}<span className="font-normal text-muted">· {i.notes.length}</span>
         </h3>
-        <p className="mt-0.5 text-[0.82rem] text-muted">Only visible to the studio team.</p>
+        <p className="mt-0.5 text-[0.82rem] text-muted">{t("Only visible to the studio team.")}</p>
         {i.notes.length > 0 && (
           <ol className="mt-4 space-y-3">
             {i.notes.map((n) => (
               <li key={n.id} className="group bg-warn-soft/60 px-4 py-3 text-[0.88rem]">
                 <div className="flex items-start justify-between gap-3">
                   <p className="whitespace-pre-line">{n.text}</p>
-                  <button type="button" onClick={() => void removeNote(n)} className="shrink-0 text-[0.75rem] text-muted hover:text-danger" aria-label="Delete note">
-                    Remove
-                  </button>
+                  <button type="button" onClick={() => void removeNote(n)} className="shrink-0 text-[0.75rem] text-muted hover:text-danger" aria-label={t("Delete note")}>{t("Remove")}</button>
                 </div>
-                <p className="t-meta mt-1.5 text-muted">{formatDate(n.createdAt)}</p>
+                <p className="t-meta mt-1.5 text-muted">{formatDate(n.createdAt, t)}</p>
               </li>
             ))}
           </ol>
         )}
         <form onSubmit={addNote} className="mt-4" noValidate>
           <ReadOnlyFieldset>
-          <label htmlFor="note" className="sr-only">
-            Add a note
-          </label>
+          <label htmlFor="note" className="sr-only">{t("Add a note")}</label>
           <textarea
             id="note"
             rows={3}
@@ -395,7 +382,7 @@ function InquiryDetail({
               setNote(e.target.value);
               if (noteError) setNoteError(null);
             }}
-            placeholder="Add a note, e.g. called back, site visit booked…"
+            placeholder={t("Add a note, e.g. called back, site visit booked…")}
             className="w-full border border-line-strong bg-card px-3.5 py-2.5 text-[0.9rem] focus:border-ink focus:outline-none aria-invalid:border-danger"
           />
           {noteError && (
@@ -403,9 +390,7 @@ function InquiryDetail({
               {noteError}
             </p>
           )}
-          <Button type="submit" size="sm" variant="outline" className="mt-2" loading={adding}>
-            Add note
-          </Button>
+          <Button type="submit" size="sm" variant="outline" className="mt-2" loading={adding}>{t("Add note")}</Button>
           </ReadOnlyFieldset>
         </form>
       </section>

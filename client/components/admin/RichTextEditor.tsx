@@ -9,6 +9,7 @@ import type { RichTextDoc } from "@/lib/api";
 import { cx } from "@/lib/format";
 import { isEmptyDoc, isSafeHref } from "@/lib/richtext";
 import { CHROME_STYLE } from "@/lib/style";
+import { useT } from "@/components/admin/i18n";
 
 /**
  * Only what the API accepts (API_CONTRACTS §8.1): paragraphs, bulleted and numbered lists, quotes,
@@ -194,6 +195,7 @@ export function RichTextEditor({ value, onChange, label, required, lang, error, 
 }
 
 function Toolbar({ editor, linkOpen, setLinkOpen }: { editor: Editor; linkOpen: boolean; setLinkOpen: (open: boolean) => void }) {
+  const t = useT();
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -214,19 +216,19 @@ function Toolbar({ editor, linkOpen, setLinkOpen }: { editor: Editor; linkOpen: 
 
   return (
     <div className="border-b border-line bg-paper/60">
-      <div role="toolbar" aria-label="Text formatting" className="flex flex-wrap items-center gap-0.5 p-1">
-        <Tool label="Bold" shortcut="Ctrl+B" icon={Bold} active={state.bold} onClick={() => run((c) => c.toggleBold())} />
-        <Tool label="Italic" shortcut="Ctrl+I" icon={Italic} active={state.italic} onClick={() => run((c) => c.toggleItalic())} />
-        <Tool label="Underline" shortcut="Ctrl+U" icon={Underline} active={state.underline} onClick={() => run((c) => c.toggleUnderline())} />
-        <Tool label={state.link ? "Edit link" : "Add link"} shortcut="Ctrl+K" icon={Link2} active={state.link || linkOpen} onClick={() => setLinkOpen(!linkOpen)} />
+      <div role="toolbar" aria-label={t("Text formatting")} className="flex flex-wrap items-center gap-0.5 p-1">
+        <Tool label={t("Bold")} shortcut="Ctrl+B" icon={Bold} active={state.bold} onClick={() => run((c) => c.toggleBold())} />
+        <Tool label={t("Italic")} shortcut="Ctrl+I" icon={Italic} active={state.italic} onClick={() => run((c) => c.toggleItalic())} />
+        <Tool label={t("Underline")} shortcut="Ctrl+U" icon={Underline} active={state.underline} onClick={() => run((c) => c.toggleUnderline())} />
+        <Tool label={state.link ? t("Edit link") : t("Add link")} shortcut="Ctrl+K" icon={Link2} active={state.link || linkOpen} onClick={() => setLinkOpen(!linkOpen)} />
         <Divider />
-        <Tool label="Bulleted list" shortcut="Ctrl+Shift+8" icon={List} active={state.bulletList} onClick={() => run((c) => c.toggleBulletList())} />
-        <Tool label="Numbered list" shortcut="Ctrl+Shift+7" icon={ListOrdered} active={state.orderedList} onClick={() => run((c) => c.toggleOrderedList())} />
-        <Tool label="Quote" shortcut="Ctrl+Shift+B" icon={Quote} active={state.blockquote} onClick={() => run((c) => c.toggleBlockquote())} />
+        <Tool label={t("Bulleted list")} shortcut="Ctrl+Shift+8" icon={List} active={state.bulletList} onClick={() => run((c) => c.toggleBulletList())} />
+        <Tool label={t("Numbered list")} shortcut="Ctrl+Shift+7" icon={ListOrdered} active={state.orderedList} onClick={() => run((c) => c.toggleOrderedList())} />
+        <Tool label={t("Quote")} shortcut="Ctrl+Shift+B" icon={Quote} active={state.blockquote} onClick={() => run((c) => c.toggleBlockquote())} />
         <Divider />
-        <Tool label="Undo" shortcut="Ctrl+Z" icon={Undo2} disabled={!state.canUndo} onClick={() => run((c) => c.undo())} />
-        <Tool label="Redo" shortcut="Ctrl+Shift+Z" icon={Redo2} disabled={!state.canRedo} onClick={() => run((c) => c.redo())} />
-        <Tool label="Clear formatting" icon={RemoveFormatting} onClick={() => run((c) => c.unsetAllMarks().clearNodes())} />
+        <Tool label={t("Undo")} shortcut="Ctrl+Z" icon={Undo2} disabled={!state.canUndo} onClick={() => run((c) => c.undo())} />
+        <Tool label={t("Redo")} shortcut="Ctrl+Shift+Z" icon={Redo2} disabled={!state.canRedo} onClick={() => run((c) => c.redo())} />
+        <Tool label={t("Clear formatting")} icon={RemoveFormatting} onClick={() => run((c) => c.unsetAllMarks().clearNodes())} />
       </div>
       {linkOpen && <LinkField key={state.href} editor={editor} initial={state.href} hasLink={state.link} onClose={() => setLinkOpen(false)} />}
     </div>
@@ -234,6 +236,7 @@ function Toolbar({ editor, linkOpen, setLinkOpen }: { editor: Editor; linkOpen: 
 }
 
 function LinkField({ editor, initial, hasLink, onClose }: { editor: Editor; initial: string; hasLink: boolean; onClose: () => void }) {
+  const t = useT();
   const [href, setHref] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const inputId = useId();
@@ -254,7 +257,7 @@ function LinkField({ editor, initial, hasLink, onClose }: { editor: Editor; init
     // A bare address like "example.com" becomes https://example.com.
     const normalized = /^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith("/") ? value : `https://${value}`;
     if (!isSafeHref(normalized)) {
-      setError("Use https://…, http://…, mailto:…, tel:… or a site path like /contact.");
+      setError(t("Use https://…, http://…, mailto:…, tel:… or a site path like /contact."));
       input.current?.focus();
       return;
     }
@@ -279,9 +282,7 @@ function LinkField({ editor, initial, hasLink, onClose }: { editor: Editor; init
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-line px-2 py-2">
-      <label htmlFor={inputId} className="text-[0.78rem] text-muted">
-        Link
-      </label>
+      <label htmlFor={inputId} className="text-[0.78rem] text-muted">{t("Link")}</label>
       <input
         ref={input}
         id={inputId}
@@ -289,7 +290,7 @@ function LinkField({ editor, initial, hasLink, onClose }: { editor: Editor; init
         type="text"
         inputMode="url"
         value={href}
-        placeholder="https://… or /contact"
+        placeholder={t("https://… or /contact")}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${inputId}-err` : undefined}
         onChange={(e) => {
@@ -300,7 +301,7 @@ function LinkField({ editor, initial, hasLink, onClose }: { editor: Editor; init
         className="h-8 min-w-0 flex-1 border border-line-strong bg-card px-2.5 text-[0.85rem] focus:border-ink focus:outline-none"
       />
       <button type="button" onClick={apply} className="h-8 bg-ink px-3 text-[0.8rem] text-paper hover:bg-accent">
-        {hasLink ? "Update" : "Add link"}
+        {hasLink ? t("Update") : t("Add link")}
       </button>
       {hasLink && (
         <button
@@ -310,13 +311,9 @@ function LinkField({ editor, initial, hasLink, onClose }: { editor: Editor; init
             onClose();
           }}
           className="h-8 px-3 text-[0.8rem] text-danger hover:bg-danger-soft"
-        >
-          Remove link
-        </button>
+        >{t("Remove link")}</button>
       )}
-      <button type="button" onClick={close} className="h-8 px-3 text-[0.8rem] text-muted hover:bg-paper-2">
-        Cancel
-      </button>
+      <button type="button" onClick={close} className="h-8 px-3 text-[0.8rem] text-muted hover:bg-paper-2">{t("Cancel")}</button>
       {error && (
         <p id={`${inputId}-err`} role="alert" className="w-full text-[0.78rem] text-danger">
           {error}
@@ -398,11 +395,12 @@ export function BiRichField({
   errorRu?: string;
   hint?: string;
 }) {
+  const t = useT();
   return (
     <div className="grid gap-4 sm:col-span-2 2xl:grid-cols-3 [&>*]:min-w-0">
-      <RichTextEditor label={`${label} · Georgian`} required={required} lang="ka" value={ka} onChange={onKa} error={errorKa} hint={hint} />
-      <RichTextEditor label={`${label} · English`} lang="en" value={en} onChange={onEn} error={errorEn} hint={EN_FALLBACK_HINT} />
-      <RichTextEditor label={`${label} · Russian`} lang="ru" value={ru} onChange={onRu} error={errorRu} hint={RU_FALLBACK_HINT} />
+      <RichTextEditor label={t("{label} · Georgian", { label })} required={required} lang="ka" value={ka} onChange={onKa} error={errorKa} hint={hint} />
+      <RichTextEditor label={t("{label} · English", { label })} lang="en" value={en} onChange={onEn} error={errorEn} hint={t(EN_FALLBACK_HINT)} />
+      <RichTextEditor label={t("{label} · Russian", { label })} lang="ru" value={ru} onChange={onRu} error={errorRu} hint={t(RU_FALLBACK_HINT)} />
     </div>
   );
 }

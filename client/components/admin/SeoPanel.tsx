@@ -9,6 +9,8 @@ import { Img } from "@/components/ui/Img";
 import { useApiData } from "@/hooks/useApiData";
 import type { ApiImage, MediaAsset, SeoFields } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { useT } from "@/components/admin/i18n";
+import { type Translate } from "@/i18n/admin";
 
 /** The form's copy of the search-engine fields (plain strings while editing). */
 export type SeoDraft = {
@@ -53,14 +55,14 @@ export const seoInputFrom = (d: SeoDraft): SeoFields => ({
 });
 
 /** Browser-side checks matching the API limits; keys are the API's (`seo.titleKa` …). */
-export function validateSeo(d: SeoDraft): Record<string, string> {
+export function validateSeo(d: SeoDraft, t: Translate): Record<string, string> {
   const e: Record<string, string> = {};
-  if (d.titleKa.trim().length > 70) e["seo.titleKa"] = "At most 70 characters.";
-  if (d.titleEn.trim().length > 70) e["seo.titleEn"] = "At most 70 characters.";
-  if (d.titleRu.trim().length > 70) e["seo.titleRu"] = "At most 70 characters.";
-  if (d.descriptionKa.trim().length > 200) e["seo.descriptionKa"] = "At most 200 characters.";
-  if (d.descriptionEn.trim().length > 200) e["seo.descriptionEn"] = "At most 200 characters.";
-  if (d.descriptionRu.trim().length > 200) e["seo.descriptionRu"] = "At most 200 characters.";
+  if (d.titleKa.trim().length > 70) e["seo.titleKa"] = t("At most 70 characters.");
+  if (d.titleEn.trim().length > 70) e["seo.titleEn"] = t("At most 70 characters.");
+  if (d.titleRu.trim().length > 70) e["seo.titleRu"] = t("At most 70 characters.");
+  if (d.descriptionKa.trim().length > 200) e["seo.descriptionKa"] = t("At most 200 characters.");
+  if (d.descriptionEn.trim().length > 200) e["seo.descriptionEn"] = t("At most 200 characters.");
+  if (d.descriptionRu.trim().length > 200) e["seo.descriptionRu"] = t("At most 200 characters.");
   return e;
 }
 
@@ -85,6 +87,7 @@ export function SeoPanel({
   /** Public address, shown in the preview. */
   path: string;
 }) {
+  const t = useT();
   const hasError = ["titleKa", "titleEn", "titleRu", "descriptionKa", "descriptionEn", "descriptionRu", "ogImageId"].some((k) => error(`seo.${k}`));
   const [open, setOpen] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -96,7 +99,7 @@ export function SeoPanel({
   const media = useApiData<{ items: MediaAsset[] }>(needsLookup ? "/api/admin/media" : null);
   const image = value.ogImageId ? (picked?.id === value.ogImageId ? picked : (media.data?.items.find((m) => m.id === value.ogImageId) ?? null)) : null;
 
-  const shownTitle = value.titleKa.trim() || fallbackTitle || "Page title";
+  const shownTitle = value.titleKa.trim() || fallbackTitle || t("Page title");
   const shownDescription = value.descriptionKa.trim() || fallbackDescription;
 
   return (
@@ -109,10 +112,10 @@ export function SeoPanel({
           className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left"
         >
           <span>
-            <span className="block text-[0.95rem] font-semibold">Search engines</span>
+            <span className="block text-[0.95rem] font-semibold">{t("Search engines")}</span>
             <span className="mt-0.5 block text-[0.82rem] font-normal text-muted">
-              {value.robotsIndex ? "Shown in Google" : "Hidden from Google"}
-              {value.titleKa || value.descriptionKa || value.ogImageId ? " · custom text or image" : " · uses the title and summary"}
+              {value.robotsIndex ? t("Shown in Google") : t("Hidden from Google")}
+              {value.titleKa || value.descriptionKa || value.ogImageId ? t(" · custom text or image") : t(" · uses the title and summary")}
             </span>
           </span>
           <ChevronDown aria-hidden className={cx("size-4 shrink-0 text-muted transition-transform", expanded && "rotate-180")} />
@@ -120,16 +123,16 @@ export function SeoPanel({
       </h2>
       {expanded && (
         <div className="grid gap-5 border-t border-line p-5 sm:grid-cols-2 [&>*]:min-w-0">
-          <div className="bg-paper-2 px-4 py-3 sm:col-span-2" aria-label="What Google may show">
-            <p className="t-meta text-muted">What Google may show</p>
+          <div className="bg-paper-2 px-4 py-3 sm:col-span-2" aria-label={t("What Google may show")}>
+            <p className="t-meta text-muted">{t("What Google may show")}</p>
             <p className="mt-1.5 truncate text-[0.78rem] text-muted">{path}</p>
             <p className="truncate text-[1rem] text-info">{shownTitle}</p>
-            <p className="line-clamp-2 text-[0.82rem] text-ink-soft">{shownDescription || <span className="text-muted">No description yet.</span>}</p>
+            <p className="line-clamp-2 text-[0.82rem] text-ink-soft">{shownDescription || <span className="text-muted">{t("No description yet.")}</span>}</p>
           </div>
           <BiField
-            label="Search title"
+            label={t("Search title")}
             maxLength={70}
-            hint="Empty = the page title"
+            hint={t("Empty = the page title")}
             ka={value.titleKa}
             en={value.titleEn}
             ru={value.titleRu}
@@ -141,11 +144,11 @@ export function SeoPanel({
             errorRu={error("seo.titleRu")}
           />
           <BiField
-            label="Search description"
+            label={t("Search description")}
             multiline
             rows={3}
             maxLength={200}
-            hint="Empty = the summary"
+            hint={t("Empty = the summary")}
             ka={value.descriptionKa}
             en={value.descriptionEn}
             ru={value.descriptionRu}
@@ -157,20 +160,19 @@ export function SeoPanel({
             errorRu={error("seo.descriptionRu")}
           />
           <div className="sm:col-span-2">
-            <p className="text-[0.82rem] font-medium text-ink-soft">Share image</p>
-            <p className="mt-0.5 text-[0.8rem] text-muted">Shown when the link is shared on social media. Empty = the main photo. Best at 1200×630.</p>
+            <p className="text-[0.82rem] font-medium text-ink-soft">{t("Share image")}</p>
+            <p className="mt-0.5 text-[0.8rem] text-muted">{t("Shown when the link is shared on social media. Empty = the main photo. Best at 1200×630.")}</p>
             <div className="mt-2 flex flex-wrap items-end gap-3">
               <div className="relative aspect-[1200/630] w-44 overflow-hidden border border-line bg-paper-2">
-                {image && <Img src={image.src} alt="Share image" sizes="176px" />}
-                {value.ogImageId && !image && <span className="absolute inset-0 grid place-items-center text-[0.75rem] text-muted">{media.error ? "Preview unavailable" : "Loading…"}</span>}
+                {image && <Img src={image.src} alt={t("Share image")} sizes="176px" />}
+                {value.ogImageId && !image && <span className="absolute inset-0 grid place-items-center text-[0.75rem] text-muted">{media.error ? t("Preview unavailable") : t("Loading…")}</span>}
               </div>
               <Button type="button" variant="outline" size="sm" onClick={() => setPicker(true)}>
-                <ImagePlus aria-hidden className="size-4" /> {value.ogImageId ? "Change" : "Choose image"}
+                <ImagePlus aria-hidden className="size-4" /> {value.ogImageId ? t("Change") : t("Choose image")}
               </Button>
               {value.ogImageId && (
                 <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ ogImageId: null })}>
-                  <X aria-hidden className="size-4" /> Remove
-                </Button>
+                  <X aria-hidden className="size-4" />{" "}{t("Remove")}</Button>
               )}
             </div>
             {error("seo.ogImageId") && (
@@ -181,16 +183,12 @@ export function SeoPanel({
           </div>
           <label className="flex items-start gap-2.5 text-[0.88rem]">
             <input type="checkbox" className="mt-0.5 size-4 accent-[var(--ink)]" checked={value.robotsIndex} onChange={(e) => onChange({ robotsIndex: e.target.checked })} />
-            <span>
-              Show in Google
-              <span className="block text-[0.8rem] text-muted">Off = search engines are asked not to list it.</span>
+            <span>{t("Show in Google")}<span className="block text-[0.8rem] text-muted">{t("Off = search engines are asked not to list it.")}</span>
             </span>
           </label>
           <label className="flex items-start gap-2.5 text-[0.88rem]">
             <input type="checkbox" className="mt-0.5 size-4 accent-[var(--ink)]" checked={value.robotsFollow} onChange={(e) => onChange({ robotsFollow: e.target.checked })} />
-            <span>
-              Follow links
-              <span className="block text-[0.8rem] text-muted">Off = search engines ignore the links on it.</span>
+            <span>{t("Follow links")}<span className="block text-[0.8rem] text-muted">{t("Off = search engines ignore the links on it.")}</span>
             </span>
           </label>
         </div>
@@ -204,7 +202,7 @@ export function SeoPanel({
           setPicked(img);
           onChange({ ogImageId: img.id });
         }}
-        title="Choose a share image"
+        title={t("Choose a share image")}
       />
     </section>
   );

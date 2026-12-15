@@ -66,6 +66,8 @@ import {
 } from "@/lib/api";
 import { cx, timeAgo } from "@/lib/format";
 import type { SessionRole } from "@/lib/api";
+import { AdminLanguageSwitcher, useT } from "@/components/admin/i18n";
+import { msg } from "@/i18n/admin";
 
 type NavItem = {
   href: string;
@@ -78,35 +80,35 @@ type NavItem = {
 };
 
 const NAV: NavItem[] = [
-  { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
+  { href: "/admin", label: msg("Overview"), icon: LayoutDashboard, exact: true },
   {
     href: "/admin/projects",
-    label: "Projects",
+    label: msg("Projects"),
     icon: Building2,
     area: "projects",
   },
-  { href: "/admin/pages", label: "Pages", icon: FileText, area: "pages" },
+  { href: "/admin/pages", label: msg("Pages"), icon: FileText, area: "pages" },
   {
     href: "/admin/slider",
-    label: "Slides",
+    label: msg("Slides"),
     icon: GalleryHorizontalEnd,
     area: "slider",
   },
   {
     href: "/admin/navigation",
-    label: "Menus",
+    label: msg("Menus"),
     icon: ListTree,
     area: "navigation",
   },
   {
     href: "/admin/services",
-    label: "Services",
+    label: msg("Services"),
     icon: Briefcase,
     area: "services",
   },
   {
     href: "/admin/inquiries",
-    label: "Inquiries",
+    label: msg("Inquiries"),
     icon: Inbox,
     badge: "inquiries",
     area: "inquiries",
@@ -115,52 +117,52 @@ const NAV: NavItem[] = [
   },
   {
     href: "/admin/inquiries/form",
-    label: "Request form",
+    label: msg("Request form"),
     icon: ClipboardList,
     area: "inquiries",
   },
   {
     href: "/admin/testimonials",
-    label: "Testimonials",
+    label: msg("Testimonials"),
     icon: MessageSquareQuote,
     area: "testimonials",
   },
   {
     href: "/admin/reviews",
-    label: "Reviews",
+    label: msg("Reviews"),
     icon: Star,
     badge: "reviews",
     area: "reviews",
   },
-  { href: "/admin/team", label: "Team", icon: Users, area: "team" },
-  { href: "/admin/media", label: "Media", icon: ImageIcon, area: "media" },
+  { href: "/admin/team", label: msg("Team"), icon: Users, area: "team" },
+  { href: "/admin/media", label: msg("Media"), icon: ImageIcon, area: "media" },
   {
     href: "/admin/redirects",
-    label: "Redirects",
+    label: msg("Redirects"),
     icon: Signpost,
     area: "redirects",
   },
   {
     href: "/admin/languages",
-    label: "Languages",
+    label: msg("Languages"),
     icon: Languages,
     area: "settings",
   },
   {
     href: "/admin/email-notifications",
-    label: "Email notifications",
+    label: msg("Email notifications"),
     icon: BellRing,
     area: "settings",
   },
   {
     href: "/admin/settings",
-    label: "Settings",
+    label: msg("Settings"),
     icon: Settings,
     area: "settings",
   },
   {
     href: "/admin/users",
-    label: "Users & roles",
+    label: msg("Users & roles"),
     icon: UserCog,
     area: "owner",
   },
@@ -171,29 +173,30 @@ const visibleTo = (role: SessionRole | undefined, item: NavItem) =>
   (item.area === "owner" ? !!role?.isOwner : can(role, item.area, "view"));
 
 const SEGMENT_LABEL: Record<string, string> = {
-  admin: "Admin",
-  projects: "Projects",
-  pages: "Pages",
-  slider: "Slides",
-  navigation: "Menus",
-  services: "Services",
-  inquiries: "Inquiries",
-  form: "Request form",
-  "email-notifications": "Email notifications",
-  testimonials: "Testimonials",
-  reviews: "Reviews",
-  team: "Team",
-  media: "Media",
-  redirects: "Redirects",
-  settings: "Settings",
-  languages: "Languages",
-  users: "Users & roles",
-  account: "Your account",
-  new: "New",
-  edit: "Edit",
+  admin: msg("Admin"),
+  projects: msg("Projects"),
+  pages: msg("Pages"),
+  slider: msg("Slides"),
+  navigation: msg("Menus"),
+  services: msg("Services"),
+  inquiries: msg("Inquiries"),
+  form: msg("Request form"),
+  "email-notifications": msg("Email notifications"),
+  testimonials: msg("Testimonials"),
+  reviews: msg("Reviews"),
+  team: msg("Team"),
+  media: msg("Media"),
+  redirects: msg("Redirects"),
+  settings: msg("Settings"),
+  languages: msg("Languages"),
+  users: msg("Users & roles"),
+  account: msg("Your account"),
+  new: msg("New"),
+  edit: msg("Edit"),
 };
 
 export function AdminShell({ children }: { children: ReactNode }) {
+  const t = useT();
   const session = useAdminSession();
   const pathname = usePathname();
   const [sidebarPref, setSidebarPref] = useStoredPref("lintel:sidebar", "open");
@@ -254,8 +257,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const area = areaOfPath(pathname);
   const areaLabel =
     area === "owner"
-      ? "people and roles"
-      : (AREAS.find((a) => a.key === area)?.label ?? "this page");
+      ? t("people and roles")
+      : t(AREAS.find((a) => a.key === area)?.label ?? "this page");
 
   return (
     <>
@@ -265,8 +268,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <LogoMark className="animate-pulse [--h:2.5rem]" />
             <p className="t-meta">
               {session === null
-                ? "Redirecting to sign in…"
-                : "Checking your session…"}
+                ? t("Redirecting to sign in…")
+                : t("Checking your session…")}
             </p>
           </div>
         </div>
@@ -277,7 +280,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-card transition-[width] duration-300 ease-(--ease-arch) lg:flex",
             collapsed ? "w-[4.5rem]" : "w-64",
           )}
-          aria-label="Admin navigation"
+          aria-label={t("Admin navigation")}
         >
           <SidebarContent
             role={role}
@@ -290,20 +293,20 @@ export function AdminShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={toggleCollapsed}
             className="mx-3 mb-3 flex h-10 items-center gap-3 px-3 text-[0.85rem] text-muted hover:bg-paper-2 hover:text-ink"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
           >
             {collapsed ? (
               <PanelLeftOpen aria-hidden className="size-4.5" />
             ) : (
               <PanelLeftClose aria-hidden className="size-4.5" />
             )}
-            {!collapsed && "Collapse"}
+            {!collapsed && t("Collapse")}
           </button>
         </aside>
 
         <dialog
           ref={drawer}
-          aria-label="Admin navigation"
+          aria-label={t("Admin navigation")}
           onCancel={(e) => {
             e.preventDefault();
             setDrawerOpen(false);
@@ -317,7 +320,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 className="grid size-11 place-items-center hover:bg-paper-2"
-                aria-label="Close navigation"
+                aria-label={t("Close navigation")}
               >
                 <X aria-hidden className="size-5" />
               </button>
@@ -378,6 +381,7 @@ function SidebarContent({
   newInquiries: number;
   pendingReviews: number;
 }) {
+  const t = useT();
   return (
     <>
       <div
@@ -386,7 +390,7 @@ function SidebarContent({
           collapsed ? "justify-center" : "px-5",
         )}
       >
-        <Link href="/admin" aria-label="Admin overview">
+        <Link href="/admin" aria-label={t("Admin overview")}>
           {collapsed ? (
             <LogoMark className="[--h:1.6rem]" />
           ) : (
@@ -412,7 +416,7 @@ function SidebarContent({
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  title={collapsed ? item.label : undefined}
+                  title={collapsed ? t(item.label) : undefined}
                   className={cx(
                     "relative flex h-10 items-center gap-3 text-[0.9rem] transition-colors",
                     collapsed ? "justify-center" : "px-3",
@@ -423,9 +427,9 @@ function SidebarContent({
                 >
                   <item.icon aria-hidden className="size-4.5 shrink-0" />
                   {collapsed ? (
-                    <span className="sr-only">{item.label}</span>
+                    <span className="sr-only">{t(item.label)}</span>
                   ) : (
-                    <span className="flex-1">{item.label}</span>
+                    <span className="flex-1">{t(item.label)}</span>
                   )}
                   {badge !== null && (
                     <span
@@ -436,7 +440,7 @@ function SidebarContent({
                       )}
                     >
                       {badge}
-                      <span className="sr-only"> new</span>
+                      <span className="sr-only">{" "}{t("new")}</span>
                     </span>
                   )}
                 </Link>
@@ -449,7 +453,7 @@ function SidebarContent({
         <Link
           href="/"
           target="_blank"
-          title={collapsed ? "View website" : undefined}
+          title={collapsed ? t("View website") : undefined}
           className={cx(
             "flex h-10 items-center gap-3 text-[0.85rem] text-muted hover:bg-paper-2 hover:text-ink",
             collapsed ? "justify-center" : "px-3",
@@ -457,9 +461,9 @@ function SidebarContent({
         >
           <ExternalLink aria-hidden className="size-4.5 shrink-0" />
           {collapsed ? (
-            <span className="sr-only">View website (new tab)</span>
+            <span className="sr-only">{t("View website (new tab)")}</span>
           ) : (
-            "View website"
+            t("View website")
           )}
         </Link>
       </div>
@@ -468,6 +472,7 @@ function SidebarContent({
 }
 
 function Breadcrumbs({ pathname }: { pathname: string }) {
+  const t = useT();
   const parts = pathname.split("/").filter(Boolean);
   // Record ids (in edit addresses) have no label of their own and are left out.
   const crumbs = parts
@@ -479,7 +484,7 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
     .filter((c): c is { seg: string; href: string; label: string } => !!c.label)
     .map((c) => ({ ...c, linkable: c.seg !== "edit" && c.seg !== "new" }));
   return (
-    <nav aria-label="Breadcrumb" className="min-w-0">
+    <nav aria-label={t("Breadcrumb")} className="min-w-0">
       <ol className="flex items-center gap-1.5 text-[0.85rem]">
         {crumbs.map((c, i) => {
           const last = i === crumbs.length - 1;
@@ -499,14 +504,14 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
                     last ? "font-medium text-ink" : "text-muted",
                   )}
                 >
-                  {c.label}
+                  {t(c.label)}
                 </span>
               ) : (
                 <Link
                   href={c.href}
                   className="truncate text-muted hover:text-ink"
                 >
-                  {c.label}
+                  {t(c.label)}
                 </Link>
               )}
               {!last && (
@@ -539,6 +544,7 @@ function Topbar({
   /** The bell lists new inquiries: only for roles that may see them. */
   notifications: boolean;
 }) {
+  const t = useT();
   const [mobileSearch, setMobileSearch] = useState(false);
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-md">
@@ -547,7 +553,7 @@ function Topbar({
           type="button"
           onClick={onMenu}
           className="-ml-2 grid size-11 place-items-center hover:bg-paper-2 lg:hidden"
-          aria-label="Open navigation"
+          aria-label={t("Open navigation")}
         >
           <Menu aria-hidden className="size-5" />
         </button>
@@ -560,12 +566,13 @@ function Topbar({
         <button
           type="button"
           className="grid size-10 place-items-center hover:bg-paper-2 md:hidden"
-          aria-label="Search"
+          aria-label={t("Search")}
           aria-expanded={mobileSearch}
           onClick={() => setMobileSearch((s) => !s)}
         >
           <Search aria-hidden className="size-4.5" />
         </button>
+        <AdminLanguageSwitcher className="max-sm:hidden" />
         {notifications && (
           <Notifications signedIn={signedIn} pathname={pathname} />
         )}
@@ -581,10 +588,10 @@ function Topbar({
 }
 
 const RESULT_GROUP: Record<SearchResult["type"], string> = {
-  project: "Project",
-  inquiry: "Inquiry",
-  service: "Service",
-  team: "Team",
+  project: msg("Project"),
+  inquiry: msg("Inquiry"),
+  service: msg("Service"),
+  team: msg("Team"),
 };
 
 function GlobalSearch({
@@ -594,6 +601,7 @@ function GlobalSearch({
   autoFocus?: boolean;
   onNavigate?: () => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -671,8 +679,8 @@ function GlobalSearch({
             ? `sr-${results[active].type}-${results[active].id}`
             : undefined
         }
-        aria-label="Search projects, inquiries, team and services"
-        placeholder="Search…"
+        aria-label={t("Search projects, inquiries, team and services")}
+        placeholder={t("Search…")}
         autoFocus={autoFocus}
         value={q}
         onChange={(e) => {
@@ -698,28 +706,22 @@ function GlobalSearch({
         }}
         className="h-10 w-full border border-line-strong bg-card pr-12 pl-9 text-[0.88rem] placeholder:text-muted focus:border-ink focus:outline-none"
       />
-      <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line px-1.5 font-mono text-[0.65rem] text-muted md:block">
-        Ctrl K
-      </kbd>
+      <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line px-1.5 font-mono text-[0.65rem] text-muted md:block">{t("Ctrl K")}</kbd>
       {open && q.trim().length >= 2 && (
         <ul
           id="admin-search-results"
           role="listbox"
-          aria-label="Search results"
+          aria-label={t("Search results")}
           className="absolute top-[calc(100%+0.4rem)] right-0 left-0 z-50 max-h-80 overflow-y-auto rounded-md border border-line bg-card py-1.5 shadow-card"
         >
           {!current ? (
-            <li className="px-3.5 py-3 text-[0.85rem] text-muted">
-              Searching…
-            </li>
+            <li className="px-3.5 py-3 text-[0.85rem] text-muted">{t("Searching…")}</li>
           ) : current.error ? (
             <li className="px-3.5 py-3 text-[0.85rem] text-danger">
               {current.error}
             </li>
           ) : results.length === 0 ? (
-            <li className="px-3.5 py-3 text-[0.85rem] text-muted">
-              No matches for &ldquo;{q}&rdquo;
-            </li>
+            <li className="px-3.5 py-3 text-[0.85rem] text-muted">{t("No matches for “{q}”", { q })}</li>
           ) : (
             results.map((r, i) => (
               <li
@@ -748,7 +750,7 @@ function GlobalSearch({
                   )}
                 </span>
                 <span className="t-meta shrink-0 text-muted">
-                  {RESULT_GROUP[r.type] ?? r.type}
+                  {t(RESULT_GROUP[r.type] ?? r.type)}
                 </span>
               </li>
             ))
@@ -766,6 +768,7 @@ function Notifications({
   signedIn: boolean;
   pathname: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const toast = useToast();
   const { data, setData, refresh } = useAdminPoll<NotificationList>(
@@ -803,7 +806,7 @@ function Notifications({
     } catch (error) {
       toast({
         tone: "error",
-        title: "Could not update notifications",
+        title: t("Could not update notifications"),
         body: errorMessage(error),
       });
       refresh();
@@ -824,7 +827,7 @@ function Notifications({
     } catch (error) {
       toast({
         tone: "error",
-        title: "Could not remove notification",
+        title: t("Could not remove notification"),
         body: errorMessage(error),
       });
       refresh();
@@ -833,14 +836,14 @@ function Notifications({
 
   return (
     <Popover
-      label="Notifications"
+      label={t("Notifications")}
       className="w-[min(22rem,calc(100vw-2rem))] max-sm:fixed max-sm:top-16 max-sm:right-4"
       trigger={(p) => (
         <button
           {...p}
           type="button"
           className="relative grid size-10 place-items-center hover:bg-paper-2"
-          aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
+          aria-label={unread ? t("Notifications, {count} unread", { count: unread }) : t("Notifications")}
         >
           <Bell aria-hidden className="size-4.5" />
           {unread > 0 && (
@@ -852,25 +855,19 @@ function Notifications({
       {(close) => (
         <div>
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <p className="text-[0.9rem] font-semibold">Notifications</p>
+            <p className="text-[0.9rem] font-semibold">{t("Notifications")}</p>
             {unread > 0 && (
               <button
                 type="button"
                 onClick={() => void markRead("all")}
                 className="text-[0.8rem] text-muted hover:text-ink"
-              >
-                Mark all read
-              </button>
+              >{t("Mark all read")}</button>
             )}
           </div>
           {!data ? (
-            <p className="px-4 py-8 text-center text-[0.85rem] text-muted">
-              Loading…
-            </p>
+            <p className="px-4 py-8 text-center text-[0.85rem] text-muted">{t("Loading…")}</p>
           ) : items.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[0.85rem] text-muted">
-              You&rsquo;re all caught up.
-            </p>
+            <p className="px-4 py-8 text-center text-[0.85rem] text-muted">{t("You’re all caught up.")}</p>
           ) : (
             <ul className="max-h-80 overflow-y-auto">
               {items.map((n) => (
@@ -896,20 +893,20 @@ function Notifications({
                   >
                     <span className="block text-[0.85rem] font-medium">
                       {n.title}
-                      {!n.read && <span className="sr-only"> (unread)</span>}
+                      {!n.read && <span className="sr-only">{" "}{t("(unread)")}</span>}
                     </span>
                     <span className="block truncate text-[0.82rem] text-muted">
                       {n.body}
                     </span>
                     <span className="t-meta mt-1 block text-muted">
-                      {now ? timeAgo(n.at, now) : ""}
+                      {now ? timeAgo(n.at, now, t) : ""}
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => void dismiss(n.id)}
                     className="grid size-7 place-items-center text-muted opacity-60 hover:bg-paper-2 hover:text-ink hover:opacity-100"
-                    aria-label={`Remove: ${n.body}`}
+                    aria-label={t("Remove: {body}", { body: n.body })}
                   >
                     <X aria-hidden className="size-3.5" />
                   </button>
@@ -933,24 +930,25 @@ function initials(name: string) {
 }
 
 function ProfileMenu({ email, name }: { email: string; name: string }) {
+  const t = useT();
   const [theme, setTheme] = useThemePref();
   const [leaving, setLeaving] = useState(false);
   const themes: { value: ThemePreference; label: string; icon: typeof Sun }[] =
     [
-      { value: "light", label: "Light", icon: Sun },
-      { value: "dark", label: "Dark", icon: Moon },
-      { value: "system", label: "System", icon: Monitor },
+      { value: "light", label: t("Light"), icon: Sun },
+      { value: "dark", label: t("Dark"), icon: Moon },
+      { value: "system", label: t("System"), icon: Monitor },
     ];
   return (
     <Popover
-      label="Account"
+      label={t("Account")}
       className="w-64"
       trigger={(p) => (
         <button
           {...p}
           type="button"
           className="ml-1 grid size-9 place-items-center rounded-full bg-ink text-[0.78rem] font-semibold text-paper"
-          aria-label="Account menu"
+          aria-label={t("Account menu")}
         >
           {initials(name)}
         </button>
@@ -963,28 +961,30 @@ function ProfileMenu({ email, name }: { email: string; name: string }) {
             <p className="truncate text-[0.8rem] text-muted">{email}</p>
           </div>
           <div className="border-b border-line px-4 py-3">
-            <p className="t-meta mb-2 text-muted">Theme (this browser)</p>
+            <p className="t-meta mb-2 text-muted">{t("Admin panel language")}</p>
+            <AdminLanguageSwitcher className="mb-3 w-full [&>button]:flex-1" />
+            <p className="t-meta mb-2 text-muted">{t("Theme (this browser)")}</p>
             <div
               className="grid grid-cols-3 gap-1 bg-paper-2 p-1"
               role="radiogroup"
-              aria-label="Theme"
+              aria-label={t("Theme")}
             >
-              {themes.map((t) => (
+              {themes.map((option) => (
                 <button
-                  key={t.value}
+                  key={option.value}
                   type="button"
                   role="radio"
-                  aria-checked={theme === t.value}
-                  onClick={() => setTheme(t.value)}
+                  aria-checked={theme === option.value}
+                  onClick={() => setTheme(option.value)}
                   className={cx(
                     "flex h-8 items-center justify-center gap-1 text-[0.75rem]",
-                    theme === t.value
+                    theme === option.value
                       ? "bg-card shadow-sm"
                       : "text-muted hover:text-ink",
                   )}
                 >
-                  <t.icon aria-hidden className="size-3.5" />
-                  {t.label}
+                  <option.icon aria-hidden className="size-3.5" />
+                  {option.label}
                 </button>
               ))}
             </div>
@@ -994,16 +994,13 @@ function ProfileMenu({ email, name }: { email: string; name: string }) {
             onClick={close}
             className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[0.88rem] hover:bg-paper-2"
           >
-            <UserRound aria-hidden className="size-4 text-muted" /> Your account
-          </Link>
+            <UserRound aria-hidden className="size-4 text-muted" />{" "}{t("Your account")}</Link>
           <Link
             href="/admin/account#password"
             onClick={close}
             className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[0.88rem] hover:bg-paper-2"
           >
-            <KeyRound aria-hidden className="size-4 text-muted" /> Change
-            password
-          </Link>
+            <KeyRound aria-hidden className="size-4 text-muted" />{" "}{t("Change password")}</Link>
           <button
             type="button"
             disabled={leaving}
@@ -1014,7 +1011,7 @@ function ProfileMenu({ email, name }: { email: string; name: string }) {
             className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[0.88rem] hover:bg-paper-2 disabled:opacity-60"
           >
             <LogOut aria-hidden className="size-4 text-muted" />{" "}
-            {leaving ? "Signing out…" : "Sign out"}
+            {leaving ? t("Signing out…") : t("Sign out")}
           </button>
         </div>
       )}

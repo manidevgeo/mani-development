@@ -6,6 +6,7 @@ import { useAdminSession } from "@/hooks/useAdminSession";
 import { can as roleCan } from "@/lib/access";
 import type { AccessArea, AccessLevel } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { useT } from "@/components/admin/i18n";
 
 /**
  * Role restrictions in the admin panel (lib/access.ts). The API enforces them; this only shapes the
@@ -67,6 +68,7 @@ export function ReadOnlyFieldset({
 
 /** Shown above a view-only area. */
 export function ReadOnlyBanner({ area, role }: { area: string; role: string }) {
+  const t = useT();
   return (
     <p
       role="status"
@@ -74,25 +76,21 @@ export function ReadOnlyBanner({ area, role }: { area: string; role: string }) {
     >
       <Eye aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
       <span>
-        <strong className="font-medium text-ink">View only.</strong> Your role (
-        {role}) can look at {area} but not change anything here.
-      </span>
+        <strong className="font-medium text-ink">{t("View only.")}</strong>{" "}{t("Your role ({role}) can look at {area} but not change anything here.", { role, area })}</span>
     </p>
   );
 }
 
 /** Shown instead of an area the role has no access to. */
 export function NoAccess({ area, role }: { area: string; role: string }) {
+  const t = useT();
   return (
     <div className="mx-auto flex max-w-md flex-col items-center px-6 py-24 text-center">
       <span className="grid size-12 place-items-center rounded-full bg-paper-2">
         <Lock aria-hidden className="size-5 text-muted" />
       </span>
-      <h1 className="mt-5 text-[1.25rem] font-semibold">No access to {area}</h1>
-      <p className="mt-2 text-[0.92rem] text-muted">
-        Your role ({role}) doesn&apos;t include this part of the admin panel. If
-        you need it, ask an Owner to change your role.
-      </p>
+      <h1 className="mt-5 text-[1.25rem] font-semibold">{t("No access to {area}", { area })}</h1>
+      <p className="mt-2 text-[0.92rem] text-muted">{t("Your role ({role}) doesn't include this part of the admin panel. If you need it, ask an Owner to change your role.", { role })}</p>
     </div>
   );
 }

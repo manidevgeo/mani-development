@@ -7,23 +7,26 @@ import { Pencil } from "lucide-react";
 import { hasAdminHint, setAdminHint } from "@/lib/admin-hint";
 import { API_URL } from "@/lib/api";
 import { CHROME_STYLE } from "@/lib/style";
+import { useT } from "@/components/admin/i18n";
 
 // The editor (Tiptap, drag and drop, pickers) is a separate bundle, fetched only when an admin
 // starts editing. Visitors without a session never download it.
 const LiveEditor = dynamic(() => import("./LiveEditor").then((m) => m.LiveEditor), {
   ssr: false,
-  loading: () => (
-    <div style={CHROME_STYLE} role="status" className="fixed bottom-4 left-4 z-[60] sm:right-4 sm:left-auto rounded-full bg-card px-4 py-2 text-[0.85rem] shadow-card">
-      Loading editor…
-    </div>
-  ),
+  loading: () => <EditorLoading />,
 });
+
+function EditorLoading() {
+  const t = useT();
+  return <div style={CHROME_STYLE} role="status" className="fixed bottom-4 left-4 z-[60] sm:right-4 sm:left-auto rounded-full bg-card px-4 py-2 text-[0.85rem] shadow-card">{t("Loading editor…")}</div>;
+}
 
 /**
  * Wraps an admin-built page. For a signed-in admin it adds an "Edit page" button that switches the
  * page into in-place editing; everyone else just sees the page.
  */
 export function EditablePage({ pageId, children }: { pageId: string; children: ReactNode }) {
+  const t = useT();
   const router = useRouter();
   const [isAdmin, setIsAdmin] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -71,8 +74,7 @@ export function EditablePage({ pageId, children }: { pageId: string; children: R
             onClick={() => setEditing(true)}
             className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[0.9rem] font-medium text-paper shadow-card hover:bg-accent focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:outline-none"
           >
-            <Pencil aria-hidden className="size-4" /> Edit page
-          </button>
+            <Pencil aria-hidden className="size-4" />{" "}{t("Edit page")}</button>
         </div>
       )}
     </>

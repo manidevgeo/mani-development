@@ -10,6 +10,8 @@ import { useApiData } from "@/hooks/useApiData";
 import type { ApiImage, MediaAsset } from "@/lib/api";
 import { IMAGE_TYPES, uploadImage } from "@/lib/media";
 import { cx } from "@/lib/format";
+import { useT } from "@/components/admin/i18n";
+import { msg } from "@/i18n/admin";
 
 /**
  * Choose images from the server's media library, or upload new ones (uploaded images are
@@ -21,7 +23,7 @@ export function ImagePicker({
   onSelect,
   multiple = false,
   initial = [],
-  title = "Choose an image",
+  title = msg("Choose an image"),
 }: {
   open: boolean;
   onClose: () => void;
@@ -30,6 +32,7 @@ export function ImagePicker({
   initial?: ApiImage[];
   title?: string;
 }) {
+  const t = useT();
   const toast = useToast();
   const { data, error: loadError, reload, update } = useApiData<{ items: MediaAsset[] }>(open ? "/api/admin/media" : null);
   const items = data?.items ?? null;
@@ -56,7 +59,7 @@ export function ImagePicker({
         update((d) => ({ items: [asset, ...d.items] }));
         setPicked((p) => (multiple ? [...p, asset] : [asset]));
       } catch (error) {
-        toast({ tone: "error", title: "Upload failed", body: error instanceof Error ? error.message : file.name });
+        toast({ tone: "error", title: t("Upload failed"), body: error instanceof Error ? error.message : file.name });
       } finally {
         setUploading((n) => n - 1);
       }
@@ -68,15 +71,13 @@ export function ImagePicker({
     <Dialog
       open={open}
       onClose={onClose}
-      title={title}
-      description={multiple ? "Select images in the order they should appear, or upload new ones." : "Pick one image, or upload a new one."}
+      title={t(title)}
+      description={multiple ? t("Select images in the order they should appear, or upload new ones.") : t("Pick one image, or upload a new one.")}
       size="lg"
       footer={
         <>
-          <span className="mr-auto text-[0.82rem] text-muted">{picked.length} selected</span>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
-          </Button>
+          <span className="mr-auto text-[0.82rem] text-muted">{t("{count} selected", { count: picked.length })}</span>
+          <Button variant="ghost" size="sm" onClick={onClose}>{t("Cancel")}</Button>
           <Button
             size="sm"
             disabled={!picked.length || uploading > 0}
@@ -84,8 +85,7 @@ export function ImagePicker({
               onSelect(picked);
               onClose();
             }}
-          >
-            Use {multiple ? "images" : "image"}
+          >{multiple ? t("Use images") : t("Use image")}
           </Button>
         </>
       }
@@ -100,21 +100,19 @@ export function ImagePicker({
           onChange={(e) => void upload(e.target.files)}
         />
         <Button type="button" variant="outline" size="sm" loading={uploading > 0} onClick={() => fileInput.current?.click()}>
-          <Upload aria-hidden className="size-4" /> Upload {multiple ? "images" : "an image"}
+          <Upload aria-hidden className="size-4" />{" "}{multiple ? t("Upload images") : t("Upload an image")}
         </Button>
-        <span className="text-[0.8rem] text-muted">JPEG, PNG, WebP or AVIF · up to 10 MB</span>
+        <span className="text-[0.8rem] text-muted">{t("JPEG, PNG, WebP or AVIF · up to 10 MB")}</span>
       </div>
       {loadError ? (
         <div className="py-10 text-center text-[0.88rem]">
           <p className="text-danger">{loadError.message}</p>
-          <Button variant="ghost" size="sm" className="mt-3" onClick={reload}>
-            Try again
-          </Button>
+          <Button variant="ghost" size="sm" className="mt-3" onClick={reload}>{t("Try again")}</Button>
         </div>
       ) : items === null ? (
-        <p className="py-12 text-center text-[0.88rem] text-muted">Loading…</p>
+        <p className="py-12 text-center text-[0.88rem] text-muted">{t("Loading…")}</p>
       ) : items.length === 0 ? (
-        <p className="py-12 text-center text-[0.88rem] text-muted">No images yet. Upload the first one.</p>
+        <p className="py-12 text-center text-[0.88rem] text-muted">{t("No images yet. Upload the first one.")}</p>
       ) : (
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {items.map((m) => {
@@ -125,7 +123,7 @@ export function ImagePicker({
                   type="button"
                   onClick={() => toggle(m)}
                   aria-pressed={idx >= 0}
-                  aria-label={`${m.alt || m.filename}${idx >= 0 ? ", selected" : ""}`}
+                  aria-label={`${m.alt || m.filename}${idx >= 0 ? t(", selected") : ""}`}
                   className={cx("relative block aspect-square w-full overflow-hidden ring-offset-2 ring-offset-card", idx >= 0 && "ring-2 ring-focus")}
                 >
                   <Img src={m.src} alt="" sizes="160px" />

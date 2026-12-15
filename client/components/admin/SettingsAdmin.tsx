@@ -15,6 +15,8 @@ import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, describeIssue, errorMessage, fieldErrorsFrom, orNull, type AdminSettings, type ApiImage, type SettingsInput } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { useT } from "@/components/admin/i18n";
+import { type Translate } from "@/i18n/admin";
 
 type Draft = {
   companyName: string;
@@ -124,26 +126,26 @@ const LOGO_SCALE = { min: 60, max: 150, step: 5 } as const;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_RE = /^https?:\/\/[^\s/]+\.[^\s]+$/;
 
-function validate(d: Draft): Record<string, string> {
+function validate(d: Draft, t: Translate): Record<string, string> {
   const e: Record<string, string> = {};
   const i = toInput(d);
-  if (i.companyName.length < 2) e.companyName = "Company name is required.";
-  else if (i.companyName.length > 24) e.companyName = "At most 24 characters, so it fits the header.";
-  if (i.taglineKa.length > 40) e.taglineKa = "At most 40 characters.";
-  if ((i.taglineEn ?? "").length > 40) e.taglineEn = "At most 40 characters.";
-  if ((i.taglineRu ?? "").length > 40) e.taglineRu = "At most 40 characters.";
-  if (!EMAIL.test(i.email)) e.email = "Enter a valid email address.";
+  if (i.companyName.length < 2) e.companyName = t("Company name is required.");
+  else if (i.companyName.length > 24) e.companyName = t("At most 24 characters, so it fits the header.");
+  if (i.taglineKa.length > 40) e.taglineKa = t("At most 40 characters.");
+  if ((i.taglineEn ?? "").length > 40) e.taglineEn = t("At most 40 characters.");
+  if ((i.taglineRu ?? "").length > 40) e.taglineRu = t("At most 40 characters.");
+  if (!EMAIL.test(i.email)) e.email = t("Enter a valid email address.");
   if (!/^[\d\s+()-]+$/.test(i.phone) || i.phone.replace(/\D/g, "").length < 7) e.phone = describeIssue({ code: "invalid_phone" });
-  if (i.addressKa.length < 5) e.addressKa = "Address is required (5+ characters).";
+  if (i.addressKa.length < 5) e.addressKa = t("Address is required (5+ characters).");
   for (const k of ["instagramUrl", "linkedinUrl", "facebookUrl"] as const) if (i[k] && !URL_RE.test(i[k])) e[k] = describeIssue({ code: "invalid_url" });
   if (i.whatsappNumber && !/^\d{8,15}$/.test(i.whatsappNumber)) e.whatsappNumber = describeIssue({ code: "invalid_whatsapp" });
   if (i.messengerUsername && !/^[A-Za-z0-9.]+$/.test(i.messengerUsername)) e.messengerUsername = describeIssue({ code: "invalid_username" });
-  if (i.latitude !== null && !(Number.isFinite(i.latitude) && i.latitude >= -90 && i.latitude <= 90)) e.latitude = "A number from -90 to 90.";
-  if (i.longitude !== null && !(Number.isFinite(i.longitude) && i.longitude >= -180 && i.longitude <= 180)) e.longitude = "A number from -180 to 180.";
-  if ((i.latitude === null) !== (i.longitude === null)) e[i.latitude === null ? "latitude" : "longitude"] = "Fill in both, or leave both empty.";
-  if (i.defaultSeoDescriptionKa.length > 300) e.defaultSeoDescriptionKa = "At most 300 characters.";
-  if ((i.defaultSeoDescriptionEn ?? "").length > 300) e.defaultSeoDescriptionEn = "At most 300 characters.";
-  if ((i.defaultSeoDescriptionRu ?? "").length > 300) e.defaultSeoDescriptionRu = "At most 300 characters.";
+  if (i.latitude !== null && !(Number.isFinite(i.latitude) && i.latitude >= -90 && i.latitude <= 90)) e.latitude = t("A number from -90 to 90.");
+  if (i.longitude !== null && !(Number.isFinite(i.longitude) && i.longitude >= -180 && i.longitude <= 180)) e.longitude = t("A number from -180 to 180.");
+  if ((i.latitude === null) !== (i.longitude === null)) e[i.latitude === null ? "latitude" : "longitude"] = t("Fill in both, or leave both empty.");
+  if (i.defaultSeoDescriptionKa.length > 300) e.defaultSeoDescriptionKa = t("At most 300 characters.");
+  if ((i.defaultSeoDescriptionEn ?? "").length > 300) e.defaultSeoDescriptionEn = t("At most 300 characters.");
+  if ((i.defaultSeoDescriptionRu ?? "").length > 300) e.defaultSeoDescriptionRu = t("At most 300 characters.");
   if (i.googleSiteVerification && !/^[A-Za-z0-9_-]+$/.test(i.googleSiteVerification)) e.googleSiteVerification = describeIssue({ code: "invalid_token" });
   if (i.gtmContainerId && !/^GTM-[A-Z0-9]+$/.test(i.gtmContainerId)) e.gtmContainerId = describeIssue({ code: "invalid_gtm_id" });
   return e;
@@ -157,20 +159,21 @@ const KNOWN = new Set<string>([
 ]);
 
 export function SettingsAdmin() {
+  const t = useT();
   const { data, error, reload, update } = useApiData<AdminSettings>("/api/admin/settings");
 
   return (
     <>
       {error ? (
         <>
-          <PageHeader title="Settings" />
+          <PageHeader title={t("Settings")} />
           <Panel>
             <LoadError message={error.message} onRetry={reload} />
           </Panel>
         </>
       ) : !data ? (
         <>
-          <PageHeader title="Settings" description="Company details shown across the public website." />
+          <PageHeader title={t("Settings")} description={t("Company details shown across the public website.")} />
           <div className="h-96 animate-pulse rounded-md bg-paper-2/50" aria-busy="true" />
         </>
       ) : (
@@ -181,6 +184,7 @@ export function SettingsAdmin() {
 }
 
 function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: AdminSettings) => void }) {
+  const t = useT();
   const toast = useToast();
   const [base] = useState(() => toDraft(saved));
   const [d, setD] = useState<Draft>(base);
@@ -191,7 +195,7 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
   // Which image the media picker is choosing, if it is open.
   const [picker, setPicker] = useState<"defaultOgImage" | "logoOnLight" | "logoOnDark" | null>(null);
 
-  const local = validate(d);
+  const local = validate(d, t);
   const err = (k: string) => (show ? local[k] : undefined) ?? server[k] ?? (k === "defaultOgImage" || k === "logoOnLight" || k === "logoOnDark" ? server[`${k}Id`] : undefined);
   const logos: CustomLogo = { onLight: d.logoOnLight, onDark: d.logoOnDark };
   const dirty = JSON.stringify(d) !== JSON.stringify(base);
@@ -204,25 +208,25 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
     ev.preventDefault();
     setShow(true);
     if (Object.keys(local).length) {
-      toast({ tone: "error", title: "Check the highlighted fields" });
+      toast({ tone: "error", title: t("Check the highlighted fields") });
       return;
     }
     setSaving(true);
     setGeneral(null);
     try {
       const next = await api<AdminSettings>("/api/admin/settings", { method: "PUT", body: toInput(d) });
-      toast({ tone: "success", title: "Settings saved", body: "The website now uses these details." });
+      toast({ tone: "success", title: t("Settings saved"), body: t("The website now uses these details.") });
       onSaved(next);
     } catch (e) {
       setServer(fieldErrorsFrom(e));
       setGeneral(errorMessage(e));
-      toast({ tone: "error", title: "Could not save", body: errorMessage(e) });
+      toast({ tone: "error", title: t("Could not save"), body: errorMessage(e) });
       setSaving(false);
     }
   }
 
   const text = (k: keyof Draft, label: string, extra: { required?: boolean; hint?: string; placeholder?: string; type?: string; className?: string } = {}) => (
-    <Field label={label} required={extra.required} error={err(k)} hint={extra.hint} className={extra.className}>
+    <Field label={t(label)} required={extra.required} error={err(k)} hint={extra.hint} className={extra.className}>
       {(a) => <Input {...a} type={extra.type ?? "text"} placeholder={extra.placeholder} value={d[k] as string} onChange={(ev) => set(k, ev.target.value)} />}
     </Field>
   );
@@ -231,35 +235,29 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
     <form onSubmit={save} noValidate>
       <ReadOnlyFieldset>
       <PageHeader
-        title="Settings"
-        description="Company details shown across the public website."
+        title={t("Settings")}
+        description={t("Company details shown across the public website.")}
         actions={
           <>
-            <Button type="button" variant="outline" size="sm" disabled={!dirty || saving} onClick={() => setD(base)}>
-              Discard
-            </Button>
-            <Button type="submit" size="sm" loading={saving} disabled={!dirty}>
-              Save changes
-            </Button>
+            <Button type="button" variant="outline" size="sm" disabled={!dirty || saving} onClick={() => setD(base)}>{t("Discard")}</Button>
+            <Button type="submit" size="sm" loading={saving} disabled={!dirty}>{t("Save changes")}</Button>
           </>
         }
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-6">
           {general && <ServerErrors message={general} fields={server} known={KNOWN} />}
-          <Panel title="Brand" bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
+          <Panel title={t("Brand")} bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
             {text("companyName", "Company name", { required: true, hint: `${d.companyName.length}/24` })}
-            <BiField label="Tagline" maxLength={40} hint="Kept for later: the current design does not show it. The gold BUILT TO LAST on the home page is fixed brand text." ka={d.taglineKa} en={d.taglineEn} ru={d.taglineRu} onKa={(v) => set("taglineKa", v)} onEn={(v) => set("taglineEn", v)} onRu={(v) => set("taglineRu", v)} errorKa={err("taglineKa")} errorEn={err("taglineEn")} errorRu={err("taglineRu")} />
+            <BiField label={t("Tagline")} maxLength={40} hint={t("Kept for later: the current design does not show it. The gold BUILT TO LAST on the home page is fixed brand text.")} ka={d.taglineKa} en={d.taglineEn} ru={d.taglineRu} onKa={(v) => set("taglineKa", v)} onEn={(v) => set("taglineEn", v)} onRu={(v) => set("taglineRu", v)} errorKa={err("taglineKa")} errorEn={err("taglineEn")} errorRu={err("taglineRu")} />
           </Panel>
 
-          <Panel title="Logo" bodyClassName="grid gap-6 p-5 sm:grid-cols-2">
-            <p className="text-[0.85rem] text-muted sm:col-span-2">
-              The official MANI DEVELOPMENT logo is used until you choose your own. For your own, use PNG files with a transparent background, at least 600 px wide. The website&rsquo;s header and menu are dark, so they show the logo for dark backgrounds (with one file only, that file).
-            </p>
+          <Panel title={t("Logo")} bodyClassName="grid gap-6 p-5 sm:grid-cols-2">
+            <p className="text-[0.85rem] text-muted sm:col-span-2">{t("The official MANI DEVELOPMENT logo is used until you choose your own. For your own, use PNG files with a transparent background, at least 600 px wide. The website’s header and menu are dark, so they show the logo for dark backgrounds (with one file only, that file).")}</p>
             {(
               [
-                { key: "logoOnLight", label: "Logo for light backgrounds", hint: "Dark artwork. Not shown by the current design (every logo spot is dark); kept for later.", bg: "bg-[#bdb8ad]", tone: "black" },
-                { key: "logoOnDark", label: "Logo for dark backgrounds", hint: "Light or gold artwork: the website's dark header, its phone menu and the “page not found” screen.", bg: "bg-[#1f1e1b]", tone: "gold" },
+                { key: "logoOnLight", label: t("Logo for light backgrounds"), hint: t("Dark artwork. Not shown by the current design (every logo spot is dark); kept for later."), bg: "bg-[#bdb8ad]", tone: "black" },
+                { key: "logoOnDark", label: t("Logo for dark backgrounds"), hint: t("Light or gold artwork: the website's dark header, its phone menu and the “page not found” screen."), bg: "bg-[#1f1e1b]", tone: "gold" },
               ] as const
             ).map((slot) => (
               <div key={slot.key}>
@@ -269,15 +267,14 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
                 <div className={cx("mt-2 flex h-20 items-center border border-line px-4", slot.bg)}>
                   <BrandLogo tone={slot.tone} logos={logos} className="[--logo-h:1.9rem]" />
                 </div>
-                <p className="mt-1.5 text-[0.78rem] text-muted">{d[slot.key] ? "Your own file" : d[slot.key === "logoOnLight" ? "logoOnDark" : "logoOnLight"] ? "Uses your other file" : "Official logo"}</p>
+                <p className="mt-1.5 text-[0.78rem] text-muted">{d[slot.key] ? t("Your own file") : d[slot.key === "logoOnLight" ? "logoOnDark" : "logoOnLight"] ? t("Uses your other file") : t("Official logo")}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={() => setPicker(slot.key)}>
-                    <ImagePlus aria-hidden className="size-4" /> {d[slot.key] ? "Change" : "Choose your own"}
+                    <ImagePlus aria-hidden className="size-4" /> {d[slot.key] ? t("Change") : t("Choose your own")}
                   </Button>
                   {d[slot.key] && (
                     <Button type="button" variant="ghost" size="sm" onClick={() => set(slot.key, null)}>
-                      <X aria-hidden className="size-4" /> Remove
-                    </Button>
+                      <X aria-hidden className="size-4" />{" "}{t("Remove")}</Button>
                   )}
                 </div>
                 {err(slot.key) && (
@@ -291,10 +288,10 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
                 footer size is kept as it is. */}
             {(
               [
-                { key: "headerLogoScale", label: "Size in the header" },
+                { key: "headerLogoScale", label: t("Size in the header") },
               ] as const
             ).map((slot) => (
-              <Field key={slot.key} label={`${slot.label}: ${d[slot.key]}%`} error={err(slot.key)} hint={`From ${LOGO_SCALE.min}% to ${LOGO_SCALE.max}%. 100% is the standard size.`}>
+              <Field key={slot.key} label={`${slot.label}: ${d[slot.key]}%`} error={err(slot.key)} hint={t("From {min}% to {max}%. 100% is the standard size.", { min: LOGO_SCALE.min, max: LOGO_SCALE.max })}>
                 {(a) => (
                   <div className="mt-2 flex items-center gap-3">
                     <input
@@ -307,7 +304,7 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
                       onChange={(e) => set(slot.key, Number(e.target.value))}
                       className="w-full accent-(--accent)"
                     />
-                    <Button type="button" variant="ghost" size="sm" disabled={d[slot.key] === 100} onClick={() => set(slot.key, 100)} aria-label={`${slot.label}: back to 100%`} title="Back to 100%">
+                    <Button type="button" variant="ghost" size="sm" disabled={d[slot.key] === 100} onClick={() => set(slot.key, 100)} aria-label={t("{label}: back to 100%", { label: slot.label })} title={t("Back to 100%")}>
                       <RotateCcw aria-hidden className="size-4" />
                     </Button>
                   </div>
@@ -316,37 +313,37 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
             ))}
           </Panel>
 
-          <Panel title="Contact" bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
-            {text("email", "Email", { required: true, type: "email", hint: "Contact form messages are sent here." })}
+          <Panel title={t("Contact")} bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
+            {text("email", "Email", { required: true, type: "email", hint: t("Contact form messages are sent here.") })}
             {text("phone", "Phone", { required: true, type: "tel" })}
-            <BiField label="Address" required maxLength={200} ka={d.addressKa} en={d.addressEn} ru={d.addressRu} onKa={(v) => set("addressKa", v)} onEn={(v) => set("addressEn", v)} onRu={(v) => set("addressRu", v)} errorKa={err("addressKa")} errorEn={err("addressEn")} errorRu={err("addressRu")} />
-            <BiField label="Opening hours" maxLength={100} ka={d.hoursKa} en={d.hoursEn} ru={d.hoursRu} onKa={(v) => set("hoursKa", v)} onEn={(v) => set("hoursEn", v)} onRu={(v) => set("hoursRu", v)} errorKa={err("hoursKa")} errorEn={err("hoursEn")} errorRu={err("hoursRu")} />
+            <BiField label={t("Address")} required maxLength={200} ka={d.addressKa} en={d.addressEn} ru={d.addressRu} onKa={(v) => set("addressKa", v)} onEn={(v) => set("addressEn", v)} onRu={(v) => set("addressRu", v)} errorKa={err("addressKa")} errorEn={err("addressEn")} errorRu={err("addressRu")} />
+            <BiField label={t("Opening hours")} maxLength={100} ka={d.hoursKa} en={d.hoursEn} ru={d.hoursRu} onKa={(v) => set("hoursKa", v)} onEn={(v) => set("hoursEn", v)} onRu={(v) => set("hoursRu", v)} errorKa={err("hoursKa")} errorEn={err("hoursEn")} errorRu={err("hoursRu")} />
           </Panel>
 
-          <Panel title="Chat buttons" bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
-            {text("whatsappNumber", "WhatsApp number", { hint: "With country code, digits only, e.g. 995555123456. Empty = no WhatsApp button.", placeholder: "995555123456", type: "tel" })}
-            {text("messengerUsername", "Messenger username", { hint: "The name in m.me/…, e.g. manidevelopment. Empty = no Messenger button.", placeholder: "manidevelopment" })}
+          <Panel title={t("Chat buttons")} bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
+            {text("whatsappNumber", "WhatsApp number", { hint: t("With country code, digits only, e.g. 995555123456. Empty = no WhatsApp button."), placeholder: "995555123456", type: "tel" })}
+            {text("messengerUsername", "Messenger username", { hint: t("The name in m.me/…, e.g. manidevelopment. Empty = no Messenger button."), placeholder: t("manidevelopment") })}
           </Panel>
 
-          <Panel title="Map" bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
-            {text("mapUrl", "Google Maps link", { hint: "In Google Maps: Share → Copy link. Empty = no map link.", placeholder: "https://maps.app.goo.gl/…", type: "url", className: "sm:col-span-2" })}
-            {text("latitude", "Latitude", { hint: "Optional, for the map pin, e.g. 41.7151", placeholder: "41.7151", type: "text" })}
-            {text("longitude", "Longitude", { hint: "Optional, e.g. 44.7871", placeholder: "44.7871", type: "text" })}
+          <Panel title={t("Map")} bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
+            {text("mapUrl", "Google Maps link", { hint: t("In Google Maps: Share → Copy link. Empty = no map link."), placeholder: t("https://maps.app.goo.gl/…"), type: "url", className: "sm:col-span-2" })}
+            {text("latitude", "Latitude", { hint: t("Optional, for the map pin, e.g. 41.7151"), placeholder: "41.7151", type: "text" })}
+            {text("longitude", "Longitude", { hint: t("Optional, e.g. 44.7871"), placeholder: "44.7871", type: "text" })}
           </Panel>
 
-          <Panel title="Social links" bodyClassName="grid gap-5 p-5 sm:grid-cols-3">
-            {text("instagramUrl", "Instagram", { type: "url", placeholder: "https://" })}
-            {text("linkedinUrl", "LinkedIn", { type: "url", placeholder: "https://" })}
-            {text("facebookUrl", "Facebook", { type: "url", placeholder: "https://" })}
+          <Panel title={t("Social links")} bodyClassName="grid gap-5 p-5 sm:grid-cols-3">
+            {text("instagramUrl", "Instagram", { type: "url", placeholder: t("https://") })}
+            {text("linkedinUrl", "LinkedIn", { type: "url", placeholder: t("https://") })}
+            {text("facebookUrl", "Facebook", { type: "url", placeholder: t("https://") })}
           </Panel>
 
-          <Panel title="Search engines and sharing" bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
+          <Panel title={t("Search engines and sharing")} bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
             <BiField
-              label="Default description"
+              label={t("Default description")}
               multiline
               rows={3}
               maxLength={300}
-              hint="Used when a page has no description of its own"
+              hint={t("Used when a page has no description of its own")}
               ka={d.defaultSeoDescriptionKa}
               en={d.defaultSeoDescriptionEn}
               ru={d.defaultSeoDescriptionRu}
@@ -358,19 +355,18 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
               errorRu={err("defaultSeoDescriptionRu")}
             />
             <div className="sm:col-span-2">
-              <p className="text-[0.82rem] font-medium text-ink-soft">Default share image</p>
-              <p className="mt-0.5 text-[0.8rem] text-muted">Shown when a link to the site is shared and the page has no image of its own. Best at 1200×630.</p>
+              <p className="text-[0.82rem] font-medium text-ink-soft">{t("Default share image")}</p>
+              <p className="mt-0.5 text-[0.8rem] text-muted">{t("Shown when a link to the site is shared and the page has no image of its own. Best at 1200×630.")}</p>
               <div className="mt-2 flex flex-wrap items-end gap-3">
                 <div className="relative aspect-[1200/630] w-48 overflow-hidden border border-line bg-paper-2">
-                  {d.defaultOgImage && <Img src={d.defaultOgImage.src} alt="Default share image" sizes="192px" />}
+                  {d.defaultOgImage && <Img src={d.defaultOgImage.src} alt={t("Default share image")} sizes="192px" />}
                 </div>
                 <Button type="button" variant="outline" size="sm" onClick={() => setPicker("defaultOgImage")}>
-                  <ImagePlus aria-hidden className="size-4" /> {d.defaultOgImage ? "Change" : "Choose image"}
+                  <ImagePlus aria-hidden className="size-4" /> {d.defaultOgImage ? t("Change") : t("Choose image")}
                 </Button>
                 {d.defaultOgImage && (
                   <Button type="button" variant="ghost" size="sm" onClick={() => set("defaultOgImage", null)}>
-                    <X aria-hidden className="size-4" /> Remove
-                  </Button>
+                    <X aria-hidden className="size-4" />{" "}{t("Remove")}</Button>
                 )}
               </div>
               {err("defaultOgImage") && (
@@ -379,20 +375,20 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
                 </p>
               )}
             </div>
-            {text("googleSiteVerification", "Google verification code", { hint: "From Google Search Console (HTML tag method): only the content value." })}
-            {text("gtmContainerId", "Google Tag Manager ID", { hint: "Looks like GTM-XXXXXXX. Empty = no Tag Manager.", placeholder: "GTM-" })}
+            {text("googleSiteVerification", "Google verification code", { hint: t("From Google Search Console (HTML tag method): only the content value.") })}
+            {text("gtmContainerId", "Google Tag Manager ID", { hint: t("Looks like GTM-XXXXXXX. Empty = no Tag Manager."), placeholder: t("GTM-") })}
           </Panel>
         </div>
 
         <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start">
           <div className="rounded-md border border-line bg-card p-5">
-            <p className="t-meta text-muted">Logo preview</p>
+            <p className="t-meta text-muted">{t("Logo preview")}</p>
             {/* The logo as the website shows it, at the size chosen in the Logo panel (unsaved changes
                 included): gold on the dark header bar over the concrete, at its phone and computer heights.
                 The company name and tagline above do not change the logo. */}
             <div className="mt-4 grid gap-3">
               <div>
-                <p className="mb-1.5 text-[0.78rem] text-muted">Header, computer · {d.headerLogoScale}%</p>
+                <p className="mb-1.5 text-[0.78rem] text-muted">{t("Header, computer · {headerLogoScale}%", { headerLogoScale: d.headerLogoScale })}</p>
                 <div className="flex h-[4.25rem] items-center overflow-hidden rounded-[6px] bg-[#bdb8ad]">
                   <div className="flex h-full w-full items-center bg-[rgb(40_40_38/0.82)] px-4">
                     <BrandLogo tone="gold" logos={logos} scale={d.headerLogoScale} className="[--logo-h:2.375rem]" />
@@ -400,14 +396,14 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
                 </div>
               </div>
               <div>
-                <p className="mb-1.5 text-[0.78rem] text-muted">Header, phone · {d.headerLogoScale}%</p>
+                <p className="mb-1.5 text-[0.78rem] text-muted">{t("Header, phone · {headerLogoScale}%", { headerLogoScale: d.headerLogoScale })}</p>
                 <div className="flex h-[4.25rem] w-[min(100%,20rem)] items-center overflow-hidden rounded-[6px] bg-[rgb(20_19_15)] px-4">
                   <BrandLogo tone="gold" logos={logos} scale={d.headerLogoScale} className="[--logo-h:2rem]" />
                 </div>
               </div>
             </div>
           </div>
-          {dirty && <p className="text-[0.8rem] text-warn">Unsaved changes. The website still shows the previous details.</p>}
+          {dirty && <p className="text-[0.8rem] text-warn">{t("Unsaved changes. The website still shows the previous details.")}</p>}
         </aside>
       </div>
       <ImagePicker
@@ -415,7 +411,7 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
         onClose={() => setPicker(null)}
         initial={picker && d[picker] ? [d[picker]] : []}
         onSelect={([img]) => img && picker && set(picker, img)}
-        title={picker === "defaultOgImage" ? "Choose a share image" : picker === "logoOnDark" ? "Choose the logo for dark backgrounds" : "Choose the logo for light backgrounds"}
+        title={picker === "defaultOgImage" ? t("Choose a share image") : picker === "logoOnDark" ? t("Choose the logo for dark backgrounds") : t("Choose the logo for light backgrounds")}
       />
       </ReadOnlyFieldset>
     </form>

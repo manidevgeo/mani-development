@@ -26,8 +26,10 @@ import {
   type NavItemInput,
 } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { TextWith, useT } from "@/components/admin/i18n";
+import { msg, type Translate } from "@/i18n/admin";
 
-const MENU_LABEL: Record<MenuLocation, string> = { header: "Top menu", footer: "Footer menu (not shown)" };
+const MENU_LABEL: Record<MenuLocation, string> = { header: msg("Top menu"), footer: msg("Footer menu (not shown)") };
 const LINK = /^(\/(?!\/)\S*|https:\/\/[^\s/]+\.\S+)$/;
 
 type Draft = { location: MenuLocation; labelKa: string; labelEn: string; labelRu: string; url: string; newTab: boolean; visible: boolean };
@@ -44,15 +46,15 @@ const itemInput = (i: AdminNavItem, patch: Partial<NavItemInput> = {}): NavItemI
   ...patch,
 });
 
-function validate(d: Draft, isPage: boolean): Record<string, string> {
+function validate(d: Draft, isPage: boolean, t: Translate): Record<string, string> {
   const e: Record<string, string> = {};
-  if (!d.labelKa.trim()) e.labelKa = "Label is required.";
-  else if (d.labelKa.trim().length > 40) e.labelKa = "At most 40 characters.";
-  if (d.labelEn.trim().length > 40) e.labelEn = "At most 40 characters.";
-  if (d.labelRu.trim().length > 40) e.labelRu = "At most 40 characters.";
+  if (!d.labelKa.trim()) e.labelKa = t("Label is required.");
+  else if (d.labelKa.trim().length > 40) e.labelKa = t("At most 40 characters.");
+  if (d.labelEn.trim().length > 40) e.labelEn = t("At most 40 characters.");
+  if (d.labelRu.trim().length > 40) e.labelRu = t("At most 40 characters.");
   if (!isPage) {
-    if (!d.url.trim()) e.url = "Enter a link.";
-    else if (!LINK.test(d.url.trim())) e.url = "Use a site path like /contact or an address starting with https://.";
+    if (!d.url.trim()) e.url = t("Enter a link.");
+    else if (!LINK.test(d.url.trim())) e.url = t("Use a site path like /contact or an address starting with https://.");
   }
   return e;
 }
@@ -60,6 +62,7 @@ function validate(d: Draft, isPage: boolean): Record<string, string> {
 const KNOWN = new Set(["location", "labelKa", "labelEn", "labelRu", "url", "pageId", "newTab", "visible"]);
 
 export function NavigationAdmin() {
+  const t = useT();
   const { data, error, reload, update } = useApiData<AdminMenus>("/api/admin/navigation");
   const toast = useToast();
   const [editing, setEditing] = useState<{ item: AdminNavItem | null; location: MenuLocation; key: number } | null>(null);
@@ -75,7 +78,7 @@ export function NavigationAdmin() {
       const saved = await saveOrder<AdminMenus>("/api/admin/navigation", next.map((i) => i.id), { location });
       update(() => saved);
     } catch (err) {
-      toast({ tone: "error", title: "Order not saved", body: errorMessage(err) });
+      toast({ tone: "error", title: t("Order not saved"), body: errorMessage(err) });
       reload();
     }
   }
@@ -84,9 +87,9 @@ export function NavigationAdmin() {
     try {
       const saved = await api<AdminNavItem>(`/api/admin/navigation/${i.id}`, { method: "PUT", body: itemInput(i, { visible: !i.visible }) });
       update((d) => ({ ...d, [i.location]: d[i.location].map((x) => (x.id === saved.id ? saved : x)) }));
-      toast({ tone: "info", title: i.visible ? "Hidden from menu" : "Shown in menu", body: i.labelKa });
+      toast({ tone: "info", title: i.visible ? t("Hidden from menu") : t("Shown in menu"), body: i.labelKa });
     } catch (err) {
-      toast({ tone: "error", title: "Could not change", body: errorMessage(err) });
+      toast({ tone: "error", title: t("Could not change"), body: errorMessage(err) });
     }
   }
 
@@ -95,10 +98,10 @@ export function NavigationAdmin() {
     try {
       await api(`/api/admin/navigation/${i.id}`, { method: "DELETE" });
       update((d) => ({ ...d, [i.location]: d[i.location].filter((x) => x.id !== i.id) }));
-      toast({ tone: "success", title: "Removed from menu", body: i.labelKa });
+      toast({ tone: "success", title: t("Removed from menu"), body: i.labelKa });
       setToDelete(null);
     } catch (err) {
-      toast({ tone: "error", title: "Could not remove", body: errorMessage(err) });
+      toast({ tone: "error", title: t("Could not remove"), body: errorMessage(err) });
     } finally {
       setDeleting(false);
     }
@@ -107,8 +110,8 @@ export function NavigationAdmin() {
   return (
     <>
       <PageHeader
-        title="Menus"
-        description="The links in the website's top menu (and in its phone menu), in this order. Pages are added from the page editor (Pages → a page → Menu); here you can add other links. The current design's footer has no links, so the footer menu is kept for later."
+        title={t("Menus")}
+        description={t("The links in the website's top menu (and in its phone menu), in this order. Pages are added from the page editor (Pages → a page → Menu); here you can add other links. The current design's footer has no links, so the footer menu is kept for later.")}
       />
       {error ? (
         <Panel>
@@ -124,15 +127,14 @@ export function NavigationAdmin() {
             return (
               <Panel
                 key={location}
-                title={`${MENU_LABEL[location]} · ${list.length}/${MAX_MENU_ITEMS}`}
+                title={`${t(MENU_LABEL[location])} · ${list.length}/${MAX_MENU_ITEMS}`}
                 action={
-                  <Button size="sm" variant="outline" disabled={full} title={full ? "This menu is full" : undefined} onClick={() => setEditing({ item: null, location, key: Date.now() })}>
-                    <Plus aria-hidden className="size-4" /> Add link
-                  </Button>
+                  <Button size="sm" variant="outline" disabled={full} title={full ? t("This menu is full") : undefined} onClick={() => setEditing({ item: null, location, key: Date.now() })}>
+                    <Plus aria-hidden className="size-4" />{" "}{t("Add link")}</Button>
                 }
               >
                 {list.length === 0 ? (
-                  <EmptyState icon={ListTree} title="Empty menu" body="Add a link, or place a page here from the page editor." />
+                  <EmptyState icon={ListTree} title={t("Empty menu")} body={t("Add a link, or place a page here from the page editor.")} />
                 ) : (
                   <SortableList ids={list.map((i) => i.id)} onMove={(from, to) => void move(location, from, to)}>
                     <ol>
@@ -141,40 +143,37 @@ export function NavigationAdmin() {
                           <SortableItem id={item.id}>
                             {(handle) => (
                               <div className={cx("flex items-center gap-2 bg-card px-3 py-2.5 sm:gap-3", !item.visible && "bg-paper/50")}>
-                                <DragHandleButton {...handle} label={`Drag to reorder ${item.labelKa}`} />
+                                <DragHandleButton {...handle} label={t("Drag to reorder {labelKa}", { labelKa: item.labelKa })} />
                                 {item.page ? <FileText aria-hidden className="size-4 shrink-0 text-muted" /> : <Link2 aria-hidden className="size-4 shrink-0 text-muted" />}
                                 <div className="min-w-0 flex-1">
                                   <p className={cx("truncate text-[0.9rem] font-medium", !item.visible && "text-muted")}>
                                     {item.labelKa}
-                                    {!item.visible && <span className="ml-2 rounded-full bg-paper-2 px-2 py-0.5 text-[0.7rem] font-normal text-muted">Hidden</span>}
-                                    {item.page && !item.page.isPublished && <span className="ml-2 rounded-full bg-warn-soft px-2 py-0.5 text-[0.7rem] font-normal text-warn">Page is a draft</span>}
+                                    {!item.visible && <span className="ml-2 rounded-full bg-paper-2 px-2 py-0.5 text-[0.7rem] font-normal text-muted">{t("Hidden")}</span>}
+                                    {item.page && !item.page.isPublished && <span className="ml-2 rounded-full bg-warn-soft px-2 py-0.5 text-[0.7rem] font-normal text-warn">{t("Page is a draft")}</span>}
                                   </p>
                                   <p className="truncate text-[0.8rem] text-muted">
                                     {item.page ? (
-                                      <>
-                                        Page: {item.page.title} ·{" "}
-                                        <Link href={`/admin/pages/${item.page.id}/edit`} className="underline-offset-2 hover:text-ink hover:underline">
-                                          Open page editor
-                                        </Link>
+                                      <>{t("Page: {title} ·", { title: item.page.title })}{" "}
+                                        <Link href={`/admin/pages/${item.page.id}/edit`} className="underline-offset-2 hover:text-ink hover:underline">{t("Open page editor")}</Link>
                                       </>
                                     ) : (
                                       <>
                                         {item.url}
-                                        {item.newTab && <ExternalLink aria-label="opens in a new tab" className="ml-1 inline size-3 align-[-1px]" />}
+                                        {item.newTab && <ExternalLink aria-label={t("opens in a new tab")} className="ml-1 inline size-3 align-[-1px]" />}
                                       </>
                                     )}
                                   </p>
                                 </div>
                                 <div className="flex shrink-0 items-center">
                                   <span className="max-sm:hidden">
-                                    <IconButton label={`Move ${item.labelKa} up`} icon={ArrowUp} disabled={idx === 0} onClick={() => void move(location, idx, idx - 1)} />
+                                    <IconButton label={t("Move {labelKa} up", { labelKa: item.labelKa })} icon={ArrowUp} disabled={idx === 0} onClick={() => void move(location, idx, idx - 1)} />
                                   </span>
                                   <span className="max-sm:hidden">
-                                    <IconButton label={`Move ${item.labelKa} down`} icon={ArrowDown} disabled={idx === list.length - 1} onClick={() => void move(location, idx, idx + 1)} />
+                                    <IconButton label={t("Move {labelKa} down", { labelKa: item.labelKa })} icon={ArrowDown} disabled={idx === list.length - 1} onClick={() => void move(location, idx, idx + 1)} />
                                   </span>
-                                  <IconButton label={item.visible ? `Hide ${item.labelKa}` : `Show ${item.labelKa}`} icon={item.visible ? Eye : EyeOff} onClick={() => void toggleVisible(item)} />
-                                  <IconButton viewSafe label={`Edit ${item.labelKa}`} icon={Pencil} onClick={() => setEditing({ item, location, key: Date.now() })} />
-                                  <IconButton label={`Remove ${item.labelKa} from the menu`} icon={Trash2} tone="danger" onClick={() => setToDelete(item)} />
+                                  <IconButton label={item.visible ? t("Hide {labelKa}", { labelKa: item.labelKa }) : t("Show {labelKa}", { labelKa: item.labelKa })} icon={item.visible ? Eye : EyeOff} onClick={() => void toggleVisible(item)} />
+                                  <IconButton viewSafe label={t("Edit {labelKa}", { labelKa: item.labelKa })} icon={Pencil} onClick={() => setEditing({ item, location, key: Date.now() })} />
+                                  <IconButton label={t("Remove {labelKa} from the menu", { labelKa: item.labelKa })} icon={Trash2} tone="danger" onClick={() => setToDelete(item)} />
                                 </div>
                               </div>
                             )}
@@ -202,7 +201,7 @@ export function NavigationAdmin() {
             if (!before) update((d) => ({ ...d, [saved.location]: [...d[saved.location], saved] }));
             else if (before.location === saved.location) update((d) => ({ ...d, [saved.location]: d[saved.location].map((x) => (x.id === saved.id ? saved : x)) }));
             else reload(); // moved to the other menu: both lists were renumbered
-            toast({ tone: "success", title: isNew ? "Link added" : "Menu item saved", body: saved.labelKa });
+            toast({ tone: "success", title: isNew ? t("Link added") : t("Menu item saved"), body: saved.labelKa });
             // Stay in the editor: it now edits the saved item, so the next save updates it.
             setEditing((e) => (e ? { ...e, item: saved, location: saved.location } : e));
           }}
@@ -211,9 +210,9 @@ export function NavigationAdmin() {
       <ConfirmDialog
         open={!!toDelete}
         onClose={() => setToDelete(null)}
-        title={`Remove "${toDelete?.labelKa ?? ""}" from the ${toDelete ? MENU_LABEL[toDelete.location].toLowerCase() : "menu"}?`}
-        description={toDelete?.page ? "Only the menu entry is removed. The page itself stays." : "The link will disappear from the website menu."}
-        confirmLabel="Remove"
+        title={toDelete?.location === "footer" ? t("Remove “{label}” from the footer menu?", { label: toDelete.labelKa }) : t("Remove “{label}” from the top menu?", { label: toDelete?.labelKa ?? "" })}
+        description={toDelete?.page ? t("Only the menu entry is removed. The page itself stays.") : t("The link will disappear from the website menu.")}
+        confirmLabel={t("Remove")}
         loading={deleting}
         onConfirm={() => toDelete && void remove(toDelete)}
       />
@@ -234,6 +233,7 @@ function ItemEditor({
   onClose: () => void;
   onSaved: (i: AdminNavItem, isNew: boolean) => void;
 }) {
+  const t = useT();
   const [d, setD] = useState<Draft>(() => ({
     location: item?.location ?? location,
     labelKa: item?.labelKa ?? "",
@@ -249,7 +249,7 @@ function ItemEditor({
   const [saving, setSaving] = useState(false);
   const isPage = !!item?.page;
 
-  const local = validate(d, isPage);
+  const local = validate(d, isPage, t);
   const err = (k: string) => (show ? local[k] : undefined) ?? server[k];
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setD((x) => ({ ...x, [k]: v }));
@@ -289,15 +289,15 @@ function ItemEditor({
     <Dialog
       open
       onClose={onClose}
-      title={item ? "Edit menu item" : "Add a link"}
+      title={item ? t("Edit menu item") : t("Add a link")}
       size="lg"
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            {item ? "Close" : "Cancel"}
+            {item ? t("Close") : t("Cancel")}
           </Button>
           <Button size="sm" loading={saving} onClick={() => void save()}>
-            {item ? "Save" : "Add link"}
+            {item ? t("Save") : t("Add link")}
           </Button>
         </>
       }
@@ -306,33 +306,35 @@ function ItemEditor({
         {general && <ServerErrors message={general} fields={server} known={KNOWN} />}
         {isPage && item?.page && (
           <p className="bg-paper-2 px-4 py-3 text-[0.85rem]">
-            This item opens the page <strong className="font-medium">{item.page.title}</strong>. To change the page itself, use the{" "}
-            <Link href={`/admin/pages/${item.page.id}/edit`} className="underline underline-offset-2 hover:text-accent-fg">
-              page editor
-            </Link>
-            .
+            <TextWith
+              text={t("This item opens the page {page}. To change the page itself, use the {editor}.")}
+              values={{
+                page: <strong className="font-medium">{item.page.title}</strong>,
+                editor: <Link href={`/admin/pages/${item.page.id}/edit`} className="underline underline-offset-2 hover:text-accent-fg">{t("page editor")}</Link>,
+              }}
+            />
           </p>
         )}
-        <Field label="Menu" error={err("location")}>
+        <Field label={t("Menu")} error={err("location")}>
           {(a) => (
             <Select {...a} value={d.location} onChange={(ev) => set("location", ev.target.value as MenuLocation)}>
               {(["header", "footer"] as const).map((loc) => (
                 <option key={loc} value={loc} disabled={otherFull(loc)}>
-                  {MENU_LABEL[loc]}
-                  {otherFull(loc) ? " (full)" : ""}
+                  {t(MENU_LABEL[loc])}
+                  {otherFull(loc) ? t(" (full)") : ""}
                 </option>
               ))}
             </Select>
           )}
         </Field>
-        <BiField label="Label" required maxLength={40} ka={d.labelKa} en={d.labelEn} ru={d.labelRu} onKa={(v) => set("labelKa", v)} onEn={(v) => set("labelEn", v)} onRu={(v) => set("labelRu", v)} errorKa={err("labelKa")} errorEn={err("labelEn")} errorRu={err("labelRu")} />
+        <BiField label={t("Label")} required maxLength={40} ka={d.labelKa} en={d.labelEn} ru={d.labelRu} onKa={(v) => set("labelKa", v)} onEn={(v) => set("labelEn", v)} onRu={(v) => set("labelRu", v)} errorKa={err("labelKa")} errorEn={err("labelEn")} errorRu={err("labelRu")} />
         {!isPage && (
-          <Field label="Link" required error={err("url")} hint="A site path like /contact, or a full address starting with https://.">
-            {(a) => <Input {...a} value={d.url} placeholder="/contact" onChange={(ev) => set("url", ev.target.value)} />}
+          <Field label={t("Link")} required error={err("url")} hint={t("A site path like /contact, or a full address starting with https://.")}>
+            {(a) => <Input {...a} value={d.url} placeholder={t("/contact")} onChange={(ev) => set("url", ev.target.value)} />}
           </Field>
         )}
-        <Toggle checked={d.newTab} onChange={(v) => set("newTab", v)} label="Open in a new tab" description="Useful for links to other websites." />
-        <Toggle checked={d.visible} onChange={(v) => set("visible", v)} label="Visible in the menu" />
+        <Toggle checked={d.newTab} onChange={(v) => set("newTab", v)} label={t("Open in a new tab")} description={t("Useful for links to other websites.")} />
+        <Toggle checked={d.visible} onChange={(v) => set("visible", v)} label={t("Visible in the menu")} />
       </div>
     </Dialog>
   );

@@ -41,6 +41,8 @@ import {
   type Permissions,
 } from "@/lib/api";
 import { cx, formatDate, timeAgo } from "@/lib/format";
+import { TextWith, useT } from "@/components/admin/i18n";
+import { msg, type Translate } from "@/i18n/admin";
 
 /**
  * Admin › Users & roles (Owners only; the API refuses everyone else). Owners make their own roles,
@@ -60,17 +62,18 @@ const allAt = (level: AccessLevel) => Object.fromEntries(AREAS.map((a) => [a.key
 /** Ready-made starting points for a new role; every area can still be changed after. */
 const PRESETS: { label: string; permissions: () => Permissions }[] = [
   {
-    label: "Content editor",
+    label: msg("Content editor"),
     permissions: () => ({ ...allAt("edit"), inquiries: "none", redirects: "none", settings: "view" }),
   },
   {
-    label: "Sales & inquiries",
+    label: msg("Sales & inquiries"),
     permissions: () => ({ ...allAt("view"), inquiries: "edit", reviews: "edit", redirects: "none", settings: "none", media: "none" }),
   },
-  { label: "View everything", permissions: () => allAt("view") },
+  { label: msg("View everything"), permissions: () => allAt("view") },
 ];
 
 export function UsersAdmin() {
+  const t = useT();
   const toast = useToast();
   const now = useNow();
   const [tab, setTab] = useState<Tab>("people");
@@ -98,11 +101,11 @@ export function UsersAdmin() {
     setBusy(`role:${person.id}`);
     try {
       await api(`/api/admin/access/people/${person.id}`, { method: "PATCH", body: { roleId: role.id } });
-      toast({ tone: "success", title: "Role changed", body: `${person.name} is now ${role.name}. It applies right away.` });
+      toast({ tone: "success", title: t("Role changed"), body: t("{name} is now {name2}. It applies right away.", { name: person.name, name2: role.name }) });
       setPromotion(null);
       reloadAll();
     } catch (err) {
-      toast({ tone: "error", title: "Could not change the role", body: errorMessage(err) });
+      toast({ tone: "error", title: t("Could not change the role"), body: errorMessage(err) });
     } finally {
       setBusy(null);
     }
@@ -112,11 +115,11 @@ export function UsersAdmin() {
     setBusy("remove");
     try {
       await api(`/api/admin/access/people/${person.id}`, { method: "DELETE" });
-      toast({ tone: "success", title: "Access removed", body: `${person.email} can no longer sign in.` });
+      toast({ tone: "success", title: t("Access removed"), body: t("{email} can no longer sign in.", { email: person.email }) });
       setToRemove(null);
       reloadAll();
     } catch (err) {
-      toast({ tone: "error", title: "Could not remove", body: errorMessage(err) });
+      toast({ tone: "error", title: t("Could not remove"), body: errorMessage(err) });
     } finally {
       setBusy(null);
     }
@@ -129,7 +132,7 @@ export function UsersAdmin() {
       setIssued({ ...result, renewed: true });
       people.reload();
     } catch (err) {
-      toast({ tone: "error", title: "Could not make a new link", body: errorMessage(err) });
+      toast({ tone: "error", title: t("Could not make a new link"), body: errorMessage(err) });
     } finally {
       setBusy(null);
     }
@@ -139,11 +142,11 @@ export function UsersAdmin() {
     setBusy("cancel");
     try {
       await api(`/api/admin/access/invites/${inv.id}`, { method: "DELETE" });
-      toast({ tone: "success", title: "Invitation cancelled", body: `The link sent to ${inv.email} no longer works.` });
+      toast({ tone: "success", title: t("Invitation cancelled"), body: t("The link sent to {email} no longer works.", { email: inv.email }) });
       setToCancel(null);
       reloadAll();
     } catch (err) {
-      toast({ tone: "error", title: "Could not cancel", body: errorMessage(err) });
+      toast({ tone: "error", title: t("Could not cancel"), body: errorMessage(err) });
     } finally {
       setBusy(null);
     }
@@ -153,11 +156,11 @@ export function UsersAdmin() {
     setBusy("delete-role");
     try {
       await api(`/api/admin/access/roles/${role.id}`, { method: "DELETE" });
-      toast({ tone: "success", title: "Role deleted", body: role.name });
+      toast({ tone: "success", title: t("Role deleted"), body: role.name });
       setToDeleteRole(null);
       roles.reload();
     } catch (err) {
-      toast({ tone: "error", title: "Could not delete the role", body: errorMessage(err) });
+      toast({ tone: "error", title: t("Could not delete the role"), body: errorMessage(err) });
     } finally {
       setBusy(null);
     }
@@ -168,28 +171,26 @@ export function UsersAdmin() {
   return (
     <>
       <PageHeader
-        title="Users & roles"
-        description="Create roles that say what each person may do, then invite people into them by email. Only Owners see this page."
+        title={t("Users & roles")}
+        description={t("Create roles that say what each person may do, then invite people into them by email. Only Owners see this page.")}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => setEditor({ role: null, thenInvite: false })}>
-              <Plus aria-hidden className="size-4" /> New role
-            </Button>
+              <Plus aria-hidden className="size-4" />{" "}{t("New role")}</Button>
             <Button size="sm" onClick={() => openInvite()}>
-              <UserPlus aria-hidden className="size-4" /> Invite someone
-            </Button>
+              <UserPlus aria-hidden className="size-4" />{" "}{t("Invite someone")}</Button>
           </>
         }
       />
 
       <div className="mb-5">
         <FilterTabs<Tab>
-          label="Show"
+          label={t("Show")}
           value={tab}
           onChange={setTab}
           options={[
-            { value: "people", label: "People", count: people.data ? people.data.people.length + people.data.invites.length : undefined },
-            { value: "roles", label: "Roles", count: roles.data?.items.length },
+            { value: "people", label: t("People"), count: people.data ? people.data.people.length + people.data.invites.length : undefined },
+            { value: "roles", label: t("Roles"), count: roles.data?.items.length },
           ]}
         />
       </div>
@@ -202,7 +203,7 @@ export function UsersAdmin() {
         ) : (
           <div className="space-y-6">
             {people.data.invites.length > 0 && (
-              <Panel title={`Waiting to join (${people.data.invites.length})`}>
+              <Panel title={t("Waiting to join ({count})", { count: people.data.invites.length })}>
                 <ul className="divide-y divide-line">
                   {people.data.invites.map((inv) => (
                     <li key={inv.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center">
@@ -211,22 +212,22 @@ export function UsersAdmin() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="font-medium break-all">{inv.email}</p>
-                        <p className="mt-0.5 text-[0.8rem] text-muted">
-                          Invited as <span className="text-ink-soft">{inv.role.name}</span>
-                          {inv.invitedBy && <> by {inv.invitedBy}</>}
-                          {now ? <> · {timeAgo(inv.createdAt, now)}</> : null}
+                        <p className="mt-0.5 text-[0.8rem] text-muted"><TextWith
+                            text={inv.invitedBy ? t("Invited as {role} by {invitedBy}") : t("Invited as {role}")}
+                            values={{ role: <span className="text-ink-soft">{inv.role.name}</span>, invitedBy: inv.invitedBy }}
+                          />
+                          {now ? <> · {timeAgo(inv.createdAt, now, t)}</> : null}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 sm:justify-end">
                         {inv.expired ? (
-                          <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[0.72rem] text-warn">Link expired</span>
+                          <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[0.72rem] text-warn">{t("Link expired")}</span>
                         ) : (
-                          <span className="text-[0.78rem] whitespace-nowrap text-muted">Link valid until {formatDate(inv.expiresAt)}</span>
+                          <span className="text-[0.78rem] whitespace-nowrap text-muted">{t("Link valid until {date}", { date: formatDate(inv.expiresAt, t) })}</span>
                         )}
                         <Button variant="ghost" size="sm" loading={busy === `renew:${inv.id}`} onClick={() => void renewInvite(inv)}>
-                          <RefreshCw aria-hidden className={cx("size-3.5", busy === `renew:${inv.id}` && "hidden")} /> New link
-                        </Button>
-                        <IconButton label={`Cancel the invitation for ${inv.email}`} icon={X} tone="danger" onClick={() => setToCancel(inv)} />
+                          <RefreshCw aria-hidden className={cx("size-3.5", busy === `renew:${inv.id}` && "hidden")} />{" "}{t("New link")}</Button>
+                        <IconButton label={t("Cancel the invitation for {email}", { email: inv.email })} icon={X} tone="danger" onClick={() => setToCancel(inv)} />
                       </div>
                     </li>
                   ))}
@@ -234,23 +235,17 @@ export function UsersAdmin() {
               </Panel>
             )}
 
-            <Panel title={`People with access (${people.data.people.length})`}>
+            <Panel title={t("People with access ({count})", { count: people.data.people.length })}>
               <div className="overflow-x-auto">
                 <table className={tableClass}>
-                  <caption className="sr-only">People with access to the admin panel</caption>
+                  <caption className="sr-only">{t("People with access to the admin panel")}</caption>
                   <thead className={theadClass}>
                     <tr>
-                      <th scope="col" className="px-5 py-3 text-left font-medium">
-                        Person
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-left font-medium">
-                        Role
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-left font-medium max-md:hidden">
-                        Last signed in
-                      </th>
+                      <th scope="col" className="px-5 py-3 text-left font-medium">{t("Person")}</th>
+                      <th scope="col" className="px-4 py-3 text-left font-medium">{t("Role")}</th>
+                      <th scope="col" className="px-4 py-3 text-left font-medium max-md:hidden">{t("Last signed in")}</th>
                       <th scope="col" className="px-4 py-3 text-right font-medium">
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t("Actions")}</span>
                       </th>
                     </tr>
                   </thead>
@@ -263,7 +258,7 @@ export function UsersAdmin() {
                             <div className="min-w-0">
                               <p className="font-medium">
                                 {p.name}
-                                {p.isYou && <span className="ml-2 rounded-full bg-paper-2 px-2 py-0.5 text-[0.7rem] font-normal text-muted">You</span>}
+                                {p.isYou && <span className="ml-2 rounded-full bg-paper-2 px-2 py-0.5 text-[0.7rem] font-normal text-muted">{t("You")}</span>}
                               </p>
                               <p className="text-[0.8rem] break-all text-muted">{p.email}</p>
                             </div>
@@ -277,11 +272,11 @@ export function UsersAdmin() {
                             onChange={(role) => (role.isOwner ? setPromotion({ person: p, role }) : void changeRole(p, role))}
                           />
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-muted max-md:hidden">{p.lastLoginAt ? (now ? timeAgo(p.lastLoginAt, now) : "") : "Never"}</td>
+                        <td className="px-4 py-3 whitespace-nowrap text-muted max-md:hidden">{p.lastLoginAt ? (now ? timeAgo(p.lastLoginAt, now, t) : "") : t("Never")}</td>
                         <td className="px-4 py-3">
                           <div className="flex justify-end">
                             <IconButton
-                              label={p.isYou ? "You can't remove your own account" : `Remove ${p.name}'s access`}
+                              label={p.isYou ? t("You can't remove your own account") : t("Remove {name}'s access", { name: p.name })}
                               icon={UserX}
                               tone="danger"
                               disabled={p.isYou}
@@ -300,12 +295,11 @@ export function UsersAdmin() {
               <Panel>
                 <EmptyState
                   icon={UserPlus}
-                  title="It's just you so far"
-                  body="Invite colleagues by email. Each one joins in the role you choose and sees only what that role allows."
+                  title={t("It's just you so far")}
+                  body={t("Invite colleagues by email. Each one joins in the role you choose and sees only what that role allows.")}
                   action={
                     <Button size="sm" onClick={() => openInvite()}>
-                      <UserPlus aria-hidden className="size-4" /> Invite someone
-                    </Button>
+                      <UserPlus aria-hidden className="size-4" />{" "}{t("Invite someone")}</Button>
                   }
                 />
               </Panel>
@@ -333,8 +327,8 @@ export function UsersAdmin() {
             className="flex min-h-48 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-line-strong p-6 text-center text-muted transition-colors hover:border-ink hover:text-ink focus-visible:border-ink"
           >
             <Plus aria-hidden className="size-5" />
-            <span className="font-medium">{customRoles.length === 0 ? "Create your first role" : "New role"}</span>
-            <span className="max-w-xs text-[0.82rem]">e.g. &ldquo;Content editor&rdquo; can change projects and pages, but not settings or inquiries.</span>
+            <span className="font-medium">{customRoles.length === 0 ? t("Create your first role") : t("New role")}</span>
+            <span className="max-w-xs text-[0.82rem]">{t("e.g. “Content editor” can change projects and pages, but not settings or inquiries.")}</span>
           </button>
         </div>
       )}
@@ -372,7 +366,7 @@ export function UsersAdmin() {
           onSaved={(saved, created) => {
             const thenInvite = editor.thenInvite;
             setEditor(null);
-            toast({ tone: "success", title: created ? "Role created" : "Role saved", body: created ? saved.name : `${saved.name}: changes apply right away.` });
+            toast({ tone: "success", title: created ? t("Role created") : t("Role saved"), body: created ? saved.name : t("{name}: changes apply right away.", { name: saved.name }) });
             roles.reload();
             people.reload();
             if (thenInvite) openInvite(saved.id);
@@ -383,36 +377,36 @@ export function UsersAdmin() {
       <ConfirmDialog
         open={!!promotion}
         onClose={() => setPromotion(null)}
-        title={`Make ${promotion?.person.name ?? ""} an Owner?`}
-        description="Owners have full access, including inviting and removing people and changing every role, yours too."
-        confirmLabel="Make Owner"
+        title={t("Make {value} an Owner?", { value: promotion?.person.name ?? "" })}
+        description={t("Owners have full access, including inviting and removing people and changing every role, yours too.")}
+        confirmLabel={t("Make Owner")}
         loading={!!promotion && busy === `role:${promotion.person.id}`}
         onConfirm={() => promotion && void changeRole(promotion.person, promotion.role)}
       />
       <ConfirmDialog
         open={!!toRemove}
         onClose={() => setToRemove(null)}
-        title={`Remove ${toRemove?.name ?? ""}'s access?`}
-        description={`${toRemove?.email ?? ""} is signed out everywhere and can't sign in again. What they made stays. You can invite them again later.`}
-        confirmLabel="Remove access"
+        title={t("Remove {value}'s access?", { value: toRemove?.name ?? "" })}
+        description={t("{value} is signed out everywhere and can't sign in again. What they made stays. You can invite them again later.", { value: toRemove?.email ?? "" })}
+        confirmLabel={t("Remove access")}
         loading={busy === "remove"}
         onConfirm={() => toRemove && void removePerson(toRemove)}
       />
       <ConfirmDialog
         open={!!toCancel}
         onClose={() => setToCancel(null)}
-        title="Cancel this invitation?"
-        description={`The link sent to ${toCancel?.email ?? ""} stops working.`}
-        confirmLabel="Cancel invitation"
+        title={t("Cancel this invitation?")}
+        description={t("The link sent to {value} stops working.", { value: toCancel?.email ?? "" })}
+        confirmLabel={t("Cancel invitation")}
         loading={busy === "cancel"}
         onConfirm={() => toCancel && void cancelInvite(toCancel)}
       />
       <ConfirmDialog
         open={!!toDeleteRole}
         onClose={() => setToDeleteRole(null)}
-        title={`Delete the role "${toDeleteRole?.name ?? ""}"?`}
-        description="Nobody uses it, so nothing else changes."
-        confirmLabel="Delete role"
+        title={t("Delete the role \"{value}\"?", { value: toDeleteRole?.name ?? "" })}
+        description={t("Nobody uses it, so nothing else changes.")}
+        confirmLabel={t("Delete role")}
         loading={busy === "delete-role"}
         onConfirm={() => toDeleteRole && void deleteRole(toDeleteRole)}
       />
@@ -443,14 +437,15 @@ function Avatar({ name, owner }: { name: string; owner?: boolean }) {
 }
 
 function RoleSelect({ person, roles, busy, onChange }: { person: AdminPerson; roles: AdminRole[]; busy: boolean; onChange: (role: AdminRole) => void }) {
+  const t = useT();
   const locked = person.isYou;
   // The roles list may still be loading: always offer at least the person's current role.
   const options = roles.length ? roles : [{ ...person.role } as AdminRole];
   return (
     <span className="relative inline-flex">
       <select
-        aria-label={`Role of ${person.name}`}
-        title={locked ? "Your own role can't be changed. Ask another Owner." : undefined}
+        aria-label={t("Role of {name}", { name: person.name })}
+        title={locked ? t("Your own role can't be changed. Ask another Owner.") : undefined}
         value={person.role.id}
         disabled={locked || busy || !roles.length}
         onChange={(e) => {
@@ -473,6 +468,7 @@ function RoleSelect({ person, roles, busy, onChange }: { person: AdminPerson; ro
 // ─── Roles ──────────────────────────────────────────────────────────────────
 
 function RoleCard({ role, onEdit, onDelete, onInvite }: { role: AdminRole; onEdit: () => void; onDelete: () => void; onInvite: () => void }) {
+  const t = useT();
   const inUse = role.people + role.pendingInvites;
   const edits = AREAS.filter((a) => role.permissions[a.key] === "edit");
   const views = AREAS.filter((a) => role.permissions[a.key] === "view");
@@ -484,13 +480,13 @@ function RoleCard({ role, onEdit, onDelete, onInvite }: { role: AdminRole; onEdi
             {role.isOwner && <Crown aria-hidden className="size-4 text-gold" />}
             <span className="truncate">{role.name}</span>
           </h3>
-          <p className="mt-1 text-[0.84rem] text-muted">{role.description || "No description."}</p>
+          <p className="mt-1 text-[0.84rem] text-muted">{role.description || t("No description.")}</p>
         </div>
         {!role.isOwner && (
           <div className="-mr-2 flex shrink-0">
-            <IconButton label={`Edit the role ${role.name}`} icon={Pencil} onClick={onEdit} />
+            <IconButton label={t("Edit the role {name}", { name: role.name })} icon={Pencil} onClick={onEdit} />
             <IconButton
-              label={inUse ? `${role.name} is in use: give its people another role first` : `Delete the role ${role.name}`}
+              label={inUse ? t("{name} is in use: give its people another role first", { name: role.name }) : t("Delete the role {name}", { name: role.name })}
               icon={Trash2}
               tone="danger"
               disabled={inUse > 0}
@@ -503,27 +499,24 @@ function RoleCard({ role, onEdit, onDelete, onInvite }: { role: AdminRole; onEdi
       <div className="flex-1 px-5 py-4 text-[0.84rem]">
         {role.isOwner ? (
           <p className="flex items-start gap-2 text-ink-soft">
-            <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-gold" />
-            Everything, including people and roles. This role can&apos;t be changed or deleted.
-          </p>
+            <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-gold" />{t("Everything, including people and roles. This role can't be changed or deleted.")}</p>
         ) : edits.length + views.length === 0 ? (
-          <p className="text-muted">No access to anything yet. Edit the role to choose what it may do.</p>
+          <p className="text-muted">{t("No access to anything yet. Edit the role to choose what it may do.")}</p>
         ) : (
           <dl className="grid gap-2.5">
-            {edits.length > 0 && <AreaChips label="Can edit" areas={edits.map((a) => a.label)} strong />}
-            {views.length > 0 && <AreaChips label="View only" areas={views.map((a) => a.label)} />}
+            {edits.length > 0 && <AreaChips label={t("Can edit")} areas={edits.map((a) => t(a.label))} strong />}
+            {views.length > 0 && <AreaChips label={t("View only")} areas={views.map((a) => t(a.label))} />}
           </dl>
         )}
       </div>
 
       <footer className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
         <p className="text-[0.8rem] text-muted">
-          {role.people} {role.people === 1 ? "person" : "people"}
-          {role.pendingInvites > 0 && <> · {role.pendingInvites} invited</>}
+          {t(role.people === 1 ? "{count} person" : "{count} people", { count: role.people })}
+          {role.pendingInvites > 0 && <>{" "}{t("· {pendingInvites} invited", { pendingInvites: role.pendingInvites })}</>}
         </p>
         <Button variant="ghost" size="sm" onClick={onInvite}>
-          <UserPlus aria-hidden className="size-4" /> Invite
-        </Button>
+          <UserPlus aria-hidden className="size-4" />{" "}{t("Invite")}</Button>
       </footer>
     </article>
   );
@@ -545,6 +538,7 @@ function AreaChips({ label, areas, strong }: { label: string; areas: string[]; s
 }
 
 function RoleDialog({ role, onClose, onSaved }: { role: AdminRole | null; onClose: () => void; onSaved: (role: AdminRole, created: boolean) => void }) {
+  const t = useT();
   const [name, setName] = useState(role?.name ?? "");
   const [description, setDescription] = useState(role?.description ?? "");
   const [permissions, setPermissions] = useState<Permissions>(role?.permissions ?? allAt("none"));
@@ -558,9 +552,9 @@ function RoleDialog({ role, onClose, onSaved }: { role: AdminRole | null; onClos
     e?.preventDefault();
     const found: Record<string, string> = {};
     const n = name.trim();
-    if (n.length < 2) found.name = "At least 2 characters.";
-    else if (n.length > 40) found.name = "At most 40 characters.";
-    if (description.trim().length > 200) found.description = "At most 200 characters.";
+    if (n.length < 2) found.name = t("At least 2 characters.");
+    else if (n.length > 40) found.name = t("At most 40 characters.");
+    if (description.trim().length > 200) found.description = t("At most 200 characters.");
     setErrors(found);
     if (Object.keys(found).length) return;
     setSaving(true);
@@ -571,7 +565,7 @@ function RoleDialog({ role, onClose, onSaved }: { role: AdminRole | null; onClos
         : await api<AdminRole>("/api/admin/access/roles", { method: "POST", body });
       onSaved(saved, !role);
     } catch (err) {
-      if (err instanceof ApiError && err.code === "ROLE_NAME_TAKEN") setErrors({ name: "Another role already has this name." });
+      if (err instanceof ApiError && err.code === "ROLE_NAME_TAKEN") setErrors({ name: t("Another role already has this name.") });
       else {
         const fields = fieldErrorsFrom(err);
         setErrors(Object.keys(fields).length ? fields : { general: errorMessage(err) });
@@ -586,19 +580,17 @@ function RoleDialog({ role, onClose, onSaved }: { role: AdminRole | null; onClos
       open
       onClose={onClose}
       size="lg"
-      title={role ? `Edit role: ${role.name}` : "New role"}
+      title={role ? t("Edit role: {name}", { name: role.name }) : t("New role")}
       description={
         role && role.people > 0
-          ? `Changes apply right away to the ${role.people} ${role.people === 1 ? "person" : "people"} in this role.`
-          : "Choose what people in this role may do in each part of the admin panel."
+          ? t(role.people === 1 ? "Changes apply right away to the {count} person in this role." : "Changes apply right away to the {count} people in this role.", { count: role.people })
+          : t("Choose what people in this role may do in each part of the admin panel.")
       }
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
+          <Button variant="ghost" size="sm" onClick={onClose} disabled={saving}>{t("Cancel")}</Button>
           <Button size="sm" loading={saving} onClick={() => void save()}>
-            {role ? "Save role" : "Create role"}
+            {role ? t("Save role") : t("Create role")}
           </Button>
         </>
       }
@@ -610,32 +602,29 @@ function RoleDialog({ role, onClose, onSaved }: { role: AdminRole | null; onClos
           </p>
         )}
         <div className="grid gap-4 sm:grid-cols-[1fr_1.4fr]">
-          <Field label="Role name" required error={errors.name}>
-            {(a) => <Input {...a} value={name} maxLength={40} placeholder="e.g. Content editor" onChange={(e) => setName(e.target.value)} />}
+          <Field label={t("Role name")} required error={errors.name}>
+            {(a) => <Input {...a} value={name} maxLength={40} placeholder={t("e.g. Content editor")} onChange={(e) => setName(e.target.value)} />}
           </Field>
-          <Field label="Description" error={errors.description} hint="Optional. Shown when you choose a role for someone.">
-            {(a) => <Input {...a} value={description} maxLength={200} placeholder="What this role is for" onChange={(e) => setDescription(e.target.value)} />}
+          <Field label={t("Description")} error={errors.description} hint={t("Optional. Shown when you choose a role for someone.")}>
+            {(a) => <Input {...a} value={description} maxLength={200} placeholder={t("What this role is for")} onChange={(e) => setDescription(e.target.value)} />}
           </Field>
         </div>
 
         <div>
           <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="text-[0.82rem] font-medium text-ink-soft">What this role may do</p>
-              <p className="text-[0.78rem] text-muted tabular-nums" aria-live="polite">
-                Can edit {counts.edit} · View only {counts.view} · No access {counts.none}
+              <p className="text-[0.82rem] font-medium text-ink-soft">{t("What this role may do")}</p>
+              <p className="text-[0.78rem] text-muted tabular-nums" aria-live="polite">{t("Can edit {edit} · View only {view} · No access {none}", { edit: counts.edit, view: counts.view, none: counts.none })}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 text-[0.78rem]">
-              <span className="text-muted">Start from:</span>
+              <span className="text-muted">{t("Start from:")}</span>
               {PRESETS.map((p) => (
                 <button key={p.label} type="button" onClick={() => setPermissions(p.permissions())} className="rounded-full border border-line-strong px-2.5 py-1 text-ink-soft hover:border-ink hover:text-ink">
-                  {p.label}
+                  {t(p.label)}
                 </button>
               ))}
-              <button type="button" onClick={() => setPermissions(allAt("none"))} className="rounded-full px-2 py-1 text-muted underline-offset-2 hover:text-ink hover:underline">
-                Clear
-              </button>
+              <button type="button" onClick={() => setPermissions(allAt("none"))} className="rounded-full px-2 py-1 text-muted underline-offset-2 hover:text-ink hover:underline">{t("Clear")}</button>
             </div>
           </div>
 
@@ -644,17 +633,15 @@ function RoleDialog({ role, onClose, onSaved }: { role: AdminRole | null; onClos
               <div key={a.key} className="grid gap-2 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
                 <div>
                   <p id={`area-${a.key}`} className="text-[0.9rem] font-medium">
-                    {a.label}
+                    {t(a.label)}
                   </p>
-                  <p className="text-[0.78rem] text-muted">{a.hint}</p>
+                  <p className="text-[0.78rem] text-muted">{t(a.hint)}</p>
                 </div>
                 <LevelPicker name={`level-${a.key}`} labelledBy={`area-${a.key}`} value={permissions[a.key]} onChange={(level) => setPermissions((p) => ({ ...p, [a.key]: level }))} />
               </div>
             ))}
           </div>
-          <p className="mt-2 text-[0.78rem] text-muted">
-            &ldquo;Can edit&rdquo; includes adding and deleting. Anyone who can edit content may also pick and upload photos. Only Owners manage people and roles.
-          </p>
+          <p className="mt-2 text-[0.78rem] text-muted">{t("“Can edit” includes adding and deleting. Anyone who can edit content may also pick and upload photos. Only Owners manage people and roles.")}</p>
         </div>
         {/* Enter in a field saves. */}
         <button type="submit" hidden />
@@ -665,6 +652,7 @@ function RoleDialog({ role, onClose, onSaved }: { role: AdminRole | null; onClos
 
 /** Three-way segmented control built on native radios (arrow keys move between them). */
 function LevelPicker({ name, labelledBy, value, onChange }: { name: string; labelledBy: string; value: AccessLevel; onChange: (level: AccessLevel) => void }) {
+  const t = useT();
   return (
     <div role="radiogroup" aria-labelledby={labelledBy} className="inline-grid grid-cols-3 rounded-md border border-line-strong p-0.5 text-[0.8rem]">
       {LEVELS.map((l) => {
@@ -678,7 +666,7 @@ function LevelPicker({ name, labelledBy, value, onChange }: { name: string; labe
             )}
           >
             <input type="radio" name={name} value={l.value} checked={active} onChange={() => onChange(l.value)} className="sr-only" />
-            {l.label}
+            {t(l.label)}
           </label>
         );
       })}
@@ -701,6 +689,7 @@ function InviteDialog({
   onCreateRole: () => void;
   onIssued: (result: IssuedInvite) => void;
 }) {
+  const t = useT();
   // Reset the form each time the dialog opens (state is a new object per opening).
   const [opened, setOpened] = useState(state);
   const [email, setEmail] = useState("");
@@ -725,16 +714,16 @@ function InviteDialog({
     e?.preventDefault();
     const found: Record<string, string> = {};
     const value = email.trim();
-    if (!value) found.email = "Required.";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) found.email = "Enter a valid email address.";
-    if (!chosen) found.roleId = "Choose a role.";
+    if (!value) found.email = t("Required.");
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) found.email = t("Enter a valid email address.");
+    if (!chosen) found.roleId = t("Choose a role.");
     setErrors(found);
     if (Object.keys(found).length) return;
     setSending(true);
     try {
       onIssued(await api<IssuedInvite>("/api/admin/access/invites", { method: "POST", body: { email: value, roleId: chosen } }));
     } catch (err) {
-      if (err instanceof ApiError && err.code === "ALREADY_MEMBER") setErrors({ email: "This person already has an account. Change their role in the list instead." });
+      if (err instanceof ApiError && err.code === "ALREADY_MEMBER") setErrors({ email: t("This person already has an account. Change their role in the list instead.") });
       else {
         const fields = fieldErrorsFrom(err);
         setErrors(Object.keys(fields).length ? fields : { general: errorMessage(err) });
@@ -748,16 +737,13 @@ function InviteDialog({
     <Dialog
       open={!!state}
       onClose={onClose}
-      title="Invite someone"
-      description="They get a link to choose their name and password. It works once, for 7 days."
+      title={t("Invite someone")}
+      description={t("They get a link to choose their name and password. It works once, for 7 days.")}
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={onClose} disabled={sending}>
-            Cancel
-          </Button>
+          <Button variant="ghost" size="sm" onClick={onClose} disabled={sending}>{t("Cancel")}</Button>
           <Button size="sm" loading={sending} onClick={() => void send()}>
-            <UserPlus aria-hidden className={cx("size-4", sending && "hidden")} /> Send invitation
-          </Button>
+            <UserPlus aria-hidden className={cx("size-4", sending && "hidden")} />{" "}{t("Send invitation")}</Button>
         </>
       }
     >
@@ -767,14 +753,14 @@ function InviteDialog({
             {errors.general}
           </p>
         )}
-        <Field label="Email address" required error={errors.email}>
+        <Field label={t("Email address")} required error={errors.email}>
           {(a) => (
             <Input
               {...a}
               type="email"
               autoComplete="off"
               inputMode="email"
-              placeholder="name@example.com"
+              placeholder={t("name@example.com")}
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
@@ -785,15 +771,13 @@ function InviteDialog({
         </Field>
 
         <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="mb-1.5 text-[0.82rem] font-medium text-ink-soft">
-            Role<span aria-hidden className="ml-0.5 text-muted">*</span>
+          <legend className="mb-1.5 text-[0.82rem] font-medium text-ink-soft">{t("Role")}<span aria-hidden className="ml-0.5 text-muted">*</span>
           </legend>
           {!hasCustom && (
             <div className="mb-3 flex flex-col gap-3 rounded-md border border-line bg-paper-2/60 px-4 py-3 text-[0.84rem] sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-ink-soft">You haven&apos;t made any roles yet, so the only choice is Owner (full access).</p>
+              <p className="text-ink-soft">{t("You haven't made any roles yet, so the only choice is Owner (full access).")}</p>
               <Button variant="outline" size="sm" onClick={onCreateRole}>
-                <Plus aria-hidden className="size-4" /> Create a role
-              </Button>
+                <Plus aria-hidden className="size-4" />{" "}{t("Create a role")}</Button>
             </div>
           )}
           <div className="grid gap-2" role="radiogroup" aria-invalid={errors.roleId ? true : undefined}>
@@ -813,7 +797,7 @@ function InviteDialog({
                       {r.isOwner && <Crown aria-hidden className="size-3.5 text-gold" />}
                       {r.name}
                     </span>
-                    <span className="block text-[0.8rem] text-muted">{r.isOwner ? "Full access, including inviting and removing people." : r.description || summary(r.permissions)}</span>
+                    <span className="block text-[0.8rem] text-muted">{r.isOwner ? t("Full access, including inviting and removing people.") : r.description || summary(r.permissions, t)}</span>
                   </span>
                 </label>
               );
@@ -826,8 +810,7 @@ function InviteDialog({
           )}
           {hasCustom && (
             <button type="button" onClick={onCreateRole} className="mt-2 inline-flex items-center gap-1 text-[0.8rem] text-muted underline-offset-2 hover:text-ink hover:underline">
-              <Plus aria-hidden className="size-3.5" /> Need a different role? Create one
-            </button>
+              <Plus aria-hidden className="size-3.5" />{" "}{t("Need a different role? Create one")}</button>
           )}
         </fieldset>
         <button type="submit" hidden />
@@ -836,14 +819,15 @@ function InviteDialog({
   );
 }
 
-const summary = (p: Permissions) => {
+const summary = (p: Permissions, t: Translate) => {
   const edits = AREAS.filter((a) => p[a.key] === "edit").length;
   const views = AREAS.filter((a) => p[a.key] === "view").length;
-  if (!edits && !views) return "No access yet.";
-  return [edits && `Edits ${edits} area${edits === 1 ? "" : "s"}`, views && `views ${views}`].filter(Boolean).join(", ") + ".";
+  if (!edits && !views) return t("No access yet.");
+  return [edits && t(edits === 1 ? "Edits {count} area" : "Edits {count} areas", { count: edits }), views && t("views {count}", { count: views })].filter(Boolean).join(", ") + ".";
 };
 
 function InviteLinkDialog({ issued, onClose, onInviteAnother }: { issued: Issued | null; onClose: () => void; onInviteAnother: () => void }) {
+  const t = useT();
   const [copied, setCopied] = useState<string | null>(null);
   const toast = useToast();
   const email = issued?.invite.email ?? "";
@@ -855,7 +839,7 @@ function InviteLinkDialog({ issued, onClose, onInviteAnother }: { issued: Issued
       await navigator.clipboard.writeText(issued.link);
       setCopied(issued.link);
     } catch {
-      toast({ tone: "error", title: "Couldn't copy", body: "Select the link and copy it by hand." });
+      toast({ tone: "error", title: t("Couldn't copy"), body: t("Select the link and copy it by hand.") });
     }
   }
 
@@ -863,16 +847,13 @@ function InviteLinkDialog({ issued, onClose, onInviteAnother }: { issued: Issued
     <Dialog
       open={!!issued}
       onClose={onClose}
-      title={issued?.emailSent ? "Invitation sent" : "Invitation ready"}
-      description={issued?.renewed ? "A new link was made. The previous one no longer works." : undefined}
+      title={issued?.emailSent ? t("Invitation sent") : t("Invitation ready")}
+      description={issued?.renewed ? t("A new link was made. The previous one no longer works.") : undefined}
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onInviteAnother}>
-            <UserPlus aria-hidden className="size-4" /> Invite someone else
-          </Button>
-          <Button size="sm" onClick={onClose}>
-            Done
-          </Button>
+            <UserPlus aria-hidden className="size-4" />{" "}{t("Invite someone else")}</Button>
+          <Button size="sm" onClick={onClose}>{t("Done")}</Button>
         </>
       }
     >
@@ -882,21 +863,27 @@ function InviteLinkDialog({ issued, onClose, onInviteAnother }: { issued: Issued
             <p className="flex items-start gap-3 rounded-md bg-ok-soft px-4 py-3 text-[0.88rem] text-ok">
               <MailCheck aria-hidden className="mt-0.5 size-4.5 shrink-0" />
               <span>
-                We emailed <strong className="font-medium break-all">{email}</strong> an invitation to join as <strong className="font-medium">{roleName}</strong>.
+                <TextWith
+                  text={t("We emailed {email} an invitation to join as {role}.")}
+                  values={{ email: <strong className="font-medium break-all">{email}</strong>, role: <strong className="font-medium">{roleName}</strong> }}
+                />
               </span>
             </p>
           ) : (
             <p className="flex items-start gap-3 rounded-md bg-warn-soft px-4 py-3 text-[0.88rem] text-warn">
               <MailWarning aria-hidden className="mt-0.5 size-4.5 shrink-0" />
               <span>
-                Email isn&apos;t set up yet, so nothing was sent. Copy the link below and send it to <strong className="font-medium break-all">{email}</strong> yourself, e.g. by WhatsApp.
+                <TextWith
+                  text={t("Email isn't set up yet, so nothing was sent. Copy the link below and send it to {email} yourself, e.g. by WhatsApp.")}
+                  values={{ email: <strong className="font-medium break-all">{email}</strong> }}
+                />
               </span>
             </p>
           )}
 
           <div>
             <label htmlFor="invite-link" className="text-[0.82rem] font-medium text-ink-soft">
-              {issued.emailSent ? "You can also share the link yourself" : "Invitation link"}
+              {issued.emailSent ? t("You can also share the link yourself") : t("Invitation link")}
             </label>
             <div className="mt-1.5 flex">
               <input
@@ -908,12 +895,10 @@ function InviteLinkDialog({ issued, onClose, onInviteAnother }: { issued: Issued
               />
               <Button variant={copied === issued.link ? "outline" : "primary"} onClick={() => void copy()} className="shrink-0">
                 {copied === issued.link ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
-                {copied === issued.link ? "Copied" : "Copy link"}
+                {copied === issued.link ? t("Copied") : t("Copy link")}
               </Button>
             </div>
-            <p className="mt-2 text-[0.78rem] text-muted">
-              Anyone with this link can join as {roleName}, so send it only to {email}. It works once and expires on {formatDate(issued.invite.expiresAt)}. You won&apos;t see it again, but you can make a new one from the list.
-            </p>
+            <p className="mt-2 text-[0.78rem] text-muted">{t("Anyone with this link can join as {roleName}, so send it only to {email}. It works once and expires on {date}. You won't see it again, but you can make a new one from the list.", { roleName, email, date: formatDate(issued.invite.expiresAt, t) })}</p>
           </div>
         </div>
       )}

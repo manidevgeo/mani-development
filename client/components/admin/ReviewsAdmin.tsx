@@ -10,17 +10,20 @@ import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { announceAdminChange, api, ApiError, errorMessage, type AdminReview, type ReviewList, type ReviewStatus } from "@/lib/api";
 import { cx, formatDate } from "@/lib/format";
+import { useT } from "@/components/admin/i18n";
+import { msg } from "@/i18n/admin";
 
-const LANGUAGE = { ka: "Georgian", en: "English", ru: "Russian" } as const;
+const LANGUAGE = { ka: msg("Georgian"), en: msg("English"), ru: msg("Russian") } as const;
 const EMPTY: Record<ReviewStatus, { title: string; body: string }> = {
-  pending: { title: "Nothing waiting", body: "New reviews from visitors will show up here for you to approve." },
-  approved: { title: "No approved reviews", body: "Approved reviews appear on the home page." },
-  rejected: { title: "No hidden reviews", body: "Reviews you hide are kept here." },
+  pending: { title: msg("Nothing waiting"), body: msg("New reviews from visitors will show up here for you to approve.") },
+  approved: { title: msg("No approved reviews"), body: msg("Approved reviews appear on the home page.") },
+  rejected: { title: msg("No hidden reviews"), body: msg("Reviews you hide are kept here.") },
 };
 
 function RatingStars({ rating }: { rating: number }) {
+  const t = useT();
   return (
-    <span role="img" aria-label={`${rating} out of 5 stars`} className="flex gap-0.5">
+    <span role="img" aria-label={t("{rating} out of 5 stars", { rating })} className="flex gap-0.5">
       {[1, 2, 3, 4, 5].map((n) => (
         <Star key={n} aria-hidden className={cx("size-4", n <= rating ? "fill-accent text-accent-fg" : "text-line-strong")} />
       ))}
@@ -29,6 +32,7 @@ function RatingStars({ rating }: { rating: number }) {
 }
 
 export function ReviewsAdmin() {
+  const t = useT();
   const [status, setStatus] = useState<ReviewStatus>("pending");
   const list = useApiData<ReviewList>(`/api/admin/reviews?status=${status}`);
   const toast = useToast();
@@ -46,9 +50,9 @@ export function ReviewsAdmin() {
       await api<AdminReview>(`/api/admin/reviews/${r.id}`, { method: "PATCH", body: { status: next } });
       list.reload();
       announceAdminChange();
-      toast({ tone: "success", title: next === "approved" ? "Review approved" : "Review hidden", body: r.fullName });
+      toast({ tone: "success", title: next === "approved" ? t("Review approved") : t("Review hidden"), body: r.fullName });
     } catch (err) {
-      toast({ tone: "error", title: "Could not change", body: errorMessage(err) });
+      toast({ tone: "error", title: t("Could not change"), body: errorMessage(err) });
       // Someone else may have changed or deleted it: show the list as it is now.
       list.reload();
     } finally {
@@ -62,10 +66,10 @@ export function ReviewsAdmin() {
       await api(`/api/admin/reviews/${r.id}`, { method: "DELETE" });
       list.reload();
       announceAdminChange();
-      toast({ tone: "success", title: "Review deleted" });
+      toast({ tone: "success", title: t("Review deleted") });
       setToDelete(null);
     } catch (err) {
-      toast({ tone: "error", title: "Could not delete", body: errorMessage(err) });
+      toast({ tone: "error", title: t("Could not delete"), body: errorMessage(err) });
       if (err instanceof ApiError && err.status === 404) setToDelete(null);
       list.reload();
     } finally {
@@ -75,17 +79,17 @@ export function ReviewsAdmin() {
 
   return (
     <>
-      <PageHeader title="Reviews" description="Approved reviews appear on the home page within a few minutes." />
+      <PageHeader title={t("Reviews")} description={t("Approved reviews appear on the home page within a few minutes.")} />
       <Panel>
         <div className="border-b border-line p-3">
           <FilterTabs
-            label="Filter reviews"
+            label={t("Filter reviews")}
             value={status}
             onChange={setStatus}
             options={[
-              { value: "pending", label: "Waiting", count: counts?.pending },
-              { value: "approved", label: "Approved", count: counts?.approved },
-              { value: "rejected", label: "Hidden", count: counts?.rejected },
+              { value: "pending", label: t("Waiting"), count: counts?.pending },
+              { value: "approved", label: t("Approved"), count: counts?.approved },
+              { value: "rejected", label: t("Hidden"), count: counts?.rejected },
             ]}
           />
         </div>
@@ -94,7 +98,7 @@ export function ReviewsAdmin() {
         ) : !data ? (
           <div className="h-64 animate-pulse bg-paper-2/50" aria-busy="true" />
         ) : rows.length === 0 ? (
-          <EmptyState icon={Star} title={EMPTY[status].title} body={EMPTY[status].body} />
+          <EmptyState icon={Star} title={t(EMPTY[status].title)} body={t(EMPTY[status].body)} />
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((r) => (
@@ -106,23 +110,20 @@ export function ReviewsAdmin() {
                   </div>
                   <p className="mt-2 text-[0.92rem] break-words whitespace-pre-line">{r.text}</p>
                   <p className="t-meta mt-2 text-muted">
-                    {LANGUAGE[r.locale]}, sent {formatDate(r.createdAt)}
+                    {t("{language}, sent", { language: t(LANGUAGE[r.locale]) })}{" "}{formatDate(r.createdAt, t)}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
                   {r.status !== "approved" && (
                     <Button size="sm" disabled={busy === r.id} onClick={() => void change(r, "approved")}>
-                      <Check aria-hidden className="size-4" /> Approve
-                    </Button>
+                      <Check aria-hidden className="size-4" />{" "}{t("Approve")}</Button>
                   )}
                   {r.status !== "rejected" && (
                     <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => void change(r, "rejected")}>
-                      <EyeOff aria-hidden className="size-4" /> Hide
-                    </Button>
+                      <EyeOff aria-hidden className="size-4" />{" "}{t("Hide")}</Button>
                   )}
-                  <Button size="sm" variant="ghost" onClick={() => setToDelete(r)} aria-label={`Delete review by ${r.fullName}`}>
-                    <Trash2 aria-hidden className="size-4" /> Delete
-                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setToDelete(r)} aria-label={t("Delete review by {fullName}", { fullName: r.fullName })}>
+                    <Trash2 aria-hidden className="size-4" />{" "}{t("Delete")}</Button>
                 </div>
               </li>
             ))}
@@ -132,9 +133,9 @@ export function ReviewsAdmin() {
       <ConfirmDialog
         open={!!toDelete}
         onClose={() => setToDelete(null)}
-        title="Delete this review?"
-        description={`The review by ${toDelete?.fullName ?? ""} will be permanently removed.`}
-        confirmLabel="Delete"
+        title={t("Delete this review?")}
+        description={t("The review by {value} will be permanently removed.", { value: toDelete?.fullName ?? "" })}
+        confirmLabel={t("Delete")}
         loading={deleting}
         onConfirm={() => toDelete && void remove(toDelete)}
       />

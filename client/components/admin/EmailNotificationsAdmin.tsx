@@ -13,6 +13,8 @@ import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, errorMessage, type AdminEmailRouting, type EmailEvent, type EmailRecipient } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { TextWith, useT } from "@/components/admin/i18n";
+import { msg, type Translate } from "@/i18n/admin";
 
 /**
  * Admin › Email notifications: which emails the company inbox (Admin › Settings) and each extra
@@ -23,36 +25,37 @@ import { cx } from "@/lib/format";
 
 type EventInfo = { id: EmailEvent; label: string; hint: string; security: boolean };
 const EVENTS: EventInfo[] = [
-  { id: "call_request", label: "Call requests", hint: "Name, phone, service and the answers from the request form.", security: false },
-  { id: "review_submitted", label: "New reviews", hint: "A visitor's review, waiting for your approval.", security: false },
-  { id: "password_reset", label: "Password reset requests", hint: "Someone asked to reset an admin password.", security: true },
-  { id: "password_changed", label: "Password changes", hint: "An admin password was changed or reset.", security: true },
-  { id: "admin_invite", label: "Admin invitations", hint: "Someone was invited to the admin panel.", security: true },
+  { id: "call_request", label: msg("Call requests"), hint: msg("Name, phone, service and the answers from the request form."), security: false },
+  { id: "review_submitted", label: msg("New reviews"), hint: msg("A visitor's review, waiting for your approval."), security: false },
+  { id: "password_reset", label: msg("Password reset requests"), hint: msg("Someone asked to reset an admin password."), security: true },
+  { id: "password_changed", label: msg("Password changes"), hint: msg("An admin password was changed or reset."), security: true },
+  { id: "admin_invite", label: msg("Admin invitations"), hint: msg("Someone was invited to the admin panel."), security: true },
 ];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 type Draft = Pick<AdminEmailRouting, "companyEvents" | "recipients">;
 
 const CODE_TEXT: Record<string, string> = {
-  duplicate_email: "this address is on the list twice",
-  invalid_format: "isn't a valid email address",
-  too_big: "too long, or too many addresses",
+  duplicate_email: msg("this address is on the list twice"),
+  invalid_format: msg("isn't a valid email address"),
+  too_big: msg("too long, or too many addresses"),
 };
-function describeSaveError(error: unknown, draft: Draft): string {
+function describeSaveError(error: unknown, draft: Draft, t: Translate): string {
   const details = (error as { fieldErrors?: Record<string, { code: string }[]> }).fieldErrors ?? {};
   const lines = Object.entries(details).map(([path, issues]) => {
     const [, index] = path.split(".");
     const who = index !== undefined ? draft.recipients[Number(index)]?.email : undefined;
-    const what = issues.map((i) => CODE_TEXT[i.code] ?? i.code.replace(/_/g, " ")).join(", ");
+    const what = issues.map((i) => t(CODE_TEXT[i.code] ?? i.code.replace(/_/g, " "))).join(", ");
     return who ? `${who}: ${what}` : what;
   });
   return [errorMessage(error), ...lines].join(" · ");
 }
 
-const summary = (events: EmailEvent[]) =>
-  events.length === 0 ? "Nothing yet" : events.length === EVENTS.length ? "Every email" : `${events.length} of ${EVENTS.length} emails`;
+const summary = (events: EmailEvent[], t: Translate) =>
+  events.length === 0 ? t("Nothing yet") : events.length === EVENTS.length ? t("Every email") : t("{count} of {total} emails", { count: events.length, total: EVENTS.length });
 
 export function EmailNotificationsAdmin() {
+  const t = useT();
   const { data, error, reload, update } = useApiData<AdminEmailRouting>("/api/admin/email-notifications");
   const readOnly = useReadOnly();
   const toast = useToast();
@@ -90,9 +93,9 @@ export function EmailNotificationsAdmin() {
       const result = await api<AdminEmailRouting>("/api/admin/email-notifications", { method: "PUT", body: current });
       update(() => result);
       setDraft(null);
-      toast({ tone: "success", title: "Email notifications saved", body: "New emails go to the addresses as chosen, from now on." });
+      toast({ tone: "success", title: t("Email notifications saved"), body: t("New emails go to the addresses as chosen, from now on.") });
     } catch (e) {
-      setSaveError(describeSaveError(e, current));
+      setSaveError(describeSaveError(e, current, t));
     } finally {
       setSaving(false);
     }
@@ -102,9 +105,9 @@ export function EmailNotificationsAdmin() {
     setTesting(email);
     try {
       await api("/api/admin/email-notifications/test", { method: "POST", body: { email } });
-      toast({ tone: "success", title: "Test email on its way", body: `Check ${email} in a minute, including the spam folder.` });
+      toast({ tone: "success", title: t("Test email on its way"), body: t("Check {email} in a minute, including the spam folder.", { email }) });
     } catch (e) {
-      toast({ tone: "error", title: "The test email wasn't sent", body: errorMessage(e) });
+      toast({ tone: "error", title: t("The test email wasn't sent"), body: errorMessage(e) });
     } finally {
       setTesting(null);
     }
@@ -117,12 +120,10 @@ export function EmailNotificationsAdmin() {
   return (
     <>
       <PageHeader
-        title="Email notifications"
-        description="Choose who is emailed when a visitor asks for a call or leaves a review, and who is alerted about admin passwords and invitations."
+        title={t("Email notifications")}
+        description={t("Choose who is emailed when a visitor asks for a call or leaves a review, and who is alerted about admin passwords and invitations.")}
         actions={
-          <Button size="sm" onClick={() => void save()} loading={saving} disabled={!dirty}>
-            Save changes
-          </Button>
+          <Button size="sm" onClick={() => void save()} loading={saving} disabled={!dirty}>{t("Save changes")}</Button>
         }
       />
 
@@ -138,25 +139,19 @@ export function EmailNotificationsAdmin() {
             {nobodyGetsCalls && (
               <p role="status" className="flex items-start gap-2.5 rounded-md border border-warn/30 bg-warn-soft px-4 py-3 text-[0.86rem] text-ink">
                 <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
-                <span>
-                  Nobody is chosen for call requests, so they will still go to the company inbox{data.companyEmail ? ` (${data.companyEmail})` : ""}. A request is never
-                  lost.
-                </span>
+                <span>{t("Nobody is chosen for call requests, so they will still go to the company inbox{address}. A request is never lost.", { address: data.companyEmail ? ` (${data.companyEmail})` : "" })}</span>
               </p>
             )}
 
             <RecipientCard
               icon={Building2}
-              title="Company inbox"
-              email={data.companyEmail ?? "No email set"}
+              title={t("Company inbox")}
+              email={data.companyEmail ?? t("No email set")}
               subtitle={
-                <>
-                  The contact email in{" "}
-                  <Link href="/admin/settings" className="underline underline-offset-2 hover:text-ink">
-                    Admin › Settings
-                  </Link>
-                  .
-                </>
+                <TextWith
+                  text={t("The contact email in {settings}.")}
+                  values={{ settings: <Link href="/admin/settings" className="underline underline-offset-2 hover:text-ink">{t("Admin › Settings")}</Link> }}
+                />
               }
               events={current.companyEvents}
               paused={false}
@@ -167,13 +162,11 @@ export function EmailNotificationsAdmin() {
               testing={testing === data.companyEmail}
             />
 
-            <Panel title={`More addresses (${current.recipients.length}/${data.maxRecipients})`} bodyClassName="grid gap-4 p-4 sm:p-5">
+            <Panel title={t("More addresses ({count}/{maxRecipients})", { count: current.recipients.length, maxRecipients: data.maxRecipients })} bodyClassName="grid gap-4 p-4 sm:p-5">
               {current.recipients.length === 0 ? (
-                <p className="border border-dashed border-line-strong px-4 py-5 text-center text-[0.86rem] text-muted">
-                  No other addresses yet. Add a colleague, a sales inbox or your own email below.
-                </p>
+                <p className="border border-dashed border-line-strong px-4 py-5 text-center text-[0.86rem] text-muted">{t("No other addresses yet. Add a colleague, a sales inbox or your own email below.")}</p>
               ) : (
-                <ul className="grid gap-4" aria-label="Addresses">
+                <ul className="grid gap-4" aria-label={t("Addresses")}>
                   {current.recipients.map((r) => (
                     <li key={r.email}>
                       <RecipientCard
@@ -206,25 +199,23 @@ export function EmailNotificationsAdmin() {
           </div>
 
           <aside className="grid gap-4 xl:sticky xl:top-24">
-            <Panel title="How it works" bodyClassName="grid gap-3 p-5 text-[0.84rem] leading-relaxed text-ink-soft">
-              <p>Tick the emails each address should get. Untick everything, or pause an address, to stop its emails without removing it.</p>
-              <p>Contact-page messages and new requests also wait in{" "}
-                <Link href="/admin/inquiries" className="underline underline-offset-2 hover:text-ink">
-                  Inquiries
-                </Link>
-                , with the bell, whoever is emailed.
+            <Panel title={t("How it works")} bodyClassName="grid gap-3 p-5 text-[0.84rem] leading-relaxed text-ink-soft">
+              <p>{t("Tick the emails each address should get. Untick everything, or pause an address, to stop its emails without removing it.")}</p>
+              <p>
+                <TextWith
+                  text={t("Contact-page messages and new requests also wait in {inquiries}, with the bell, whoever is emailed.")}
+                  values={{ inquiries: <Link href="/admin/inquiries" className="underline underline-offset-2 hover:text-ink">{t("Inquiries")}</Link> }}
+                />
               </p>
               <p className="flex items-start gap-2">
                 <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
                 <span>
-                  <span className="font-medium text-ink">Account alerts never carry a link.</span> A reset or invitation link goes only to the account&apos;s own address; the
-                  others are told what happened, to whom and when. A copy of the link would let anyone reading that inbox take over the account.
-                </span>
+                  <span className="font-medium text-ink">{t("Account alerts never carry a link.")}</span>{" "}{t("A reset or invitation link goes only to the account's own address; the others are told what happened, to whom and when. A copy of the link would let anyone reading that inbox take over the account.")}</span>
               </p>
               {!canSecurity && (
                 <p className="flex items-start gap-2">
                   <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-                  <span>Only an Owner can choose who gets account alerts.</span>
+                  <span>{t("Only an Owner can choose who gets account alerts.")}</span>
                 </p>
               )}
             </Panel>
@@ -235,13 +226,13 @@ export function EmailNotificationsAdmin() {
       {dirty && !readOnly && (
         <div className="sticky bottom-4 z-20 mt-6 flex flex-col gap-3 rounded-md border border-line bg-card px-4 py-3 shadow-lg sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 text-[0.88rem]">
-            <p className="font-medium">You have unsaved changes</p>
+            <p className="font-medium">{t("You have unsaved changes")}</p>
             {saveError ? (
               <p role="alert" className="mt-0.5 text-[0.82rem] text-danger">
                 {saveError}
               </p>
             ) : (
-              <p className="mt-0.5 text-[0.82rem] text-muted">Emails keep going where they did until you save.</p>
+              <p className="mt-0.5 text-[0.82rem] text-muted">{t("Emails keep going where they did until you save.")}</p>
             )}
           </div>
           <div className="flex shrink-0 gap-2">
@@ -252,12 +243,8 @@ export function EmailNotificationsAdmin() {
                 setDraft(null);
                 setSaveError(null);
               }}
-            >
-              Discard
-            </Button>
-            <Button size="sm" loading={saving} onClick={() => void save()}>
-              Save changes
-            </Button>
+            >{t("Discard")}</Button>
+            <Button size="sm" loading={saving} onClick={() => void save()}>{t("Save changes")}</Button>
           </div>
         </div>
       )}
@@ -265,9 +252,9 @@ export function EmailNotificationsAdmin() {
       <ConfirmDialog
         open={toRemove !== null}
         onClose={() => setToRemove(null)}
-        title={`Remove ${toRemove ?? ""}?`}
-        description="It gets no more emails once you save. You can add it again at any time."
-        confirmLabel="Remove address"
+        title={t("Remove {value}?", { value: toRemove ?? "" })}
+        description={t("It gets no more emails once you save. You can add it again at any time.")}
+        confirmLabel={t("Remove address")}
         onConfirm={() => {
           if (current && toRemove) change({ recipients: current.recipients.filter((r) => r.email !== toRemove) });
           setToRemove(null);
@@ -310,11 +297,12 @@ function RecipientCard({
   onTest?: () => void;
   testing: boolean;
 }) {
+  const t = useT();
   const id = useId();
   const toggle = (event: EmailEvent, on: boolean) => onEvents(EVENTS.map((e) => e.id).filter((e) => (e === event ? on : events.includes(e))));
   const groups = [
-    { title: "Website", items: EVENTS.filter((e) => !e.security) },
-    { title: "Admin account alerts", items: EVENTS.filter((e) => e.security) },
+    { title: t("Website"), items: EVENTS.filter((e) => !e.security) },
+    { title: t("Admin account alerts"), items: EVENTS.filter((e) => e.security) },
   ];
 
   return (
@@ -333,23 +321,22 @@ function RecipientCard({
             {subtitle}
           </p>
         </div>
-        <span className={cx("rounded-full px-2.5 py-0.5 text-[0.72rem]", paused ? "bg-warn-soft text-warn" : "bg-paper-2 text-muted")}>{paused ? "Paused" : summary(events)}</span>
+        <span className={cx("rounded-full px-2.5 py-0.5 text-[0.72rem]", paused ? "bg-warn-soft text-warn" : "bg-paper-2 text-muted")}>{paused ? t("Paused") : summary(events, t)}</span>
         <div className="flex items-center">
           {onTest && (
             <Button size="sm" variant="ghost" onClick={onTest} loading={testing} disabled={readOnly}>
-              <Send aria-hidden className="size-3.5" /> Test
-            </Button>
+              <Send aria-hidden className="size-3.5" />{" "}{t("Test")}</Button>
           )}
-          {onPause && <IconButton label={paused ? `Resume ${title}` : `Pause ${title}`} icon={paused ? PlayCircle : PauseCircle} onClick={onPause} />}
-          {onRemove && <IconButton label={`Remove ${title}`} icon={Trash2} tone="danger" onClick={onRemove} />}
+          {onPause && <IconButton label={paused ? t("Resume {title}", { title }) : t("Pause {title}", { title })} icon={paused ? PlayCircle : PauseCircle} onClick={onPause} />}
+          {onRemove && <IconButton label={t("Remove {title}", { title })} icon={Trash2} tone="danger" onClick={onRemove} />}
         </div>
       </header>
 
       <div className="grid gap-5 px-4 py-4 sm:grid-cols-2">
         {onLabel && (
           <label className="grid gap-1.5 sm:col-span-2">
-            <span className="text-[0.78rem] font-medium text-ink-soft">Name for this address (optional)</span>
-            <Input value={label ?? ""} maxLength={60} placeholder="e.g. Sales team" readOnly={readOnly} onChange={(e) => onLabel(e.target.value)} className="h-9 max-w-sm text-[0.88rem]" />
+            <span className="text-[0.78rem] font-medium text-ink-soft">{t("Name for this address (optional)")}</span>
+            <Input value={label ?? ""} maxLength={60} placeholder={t("e.g. Sales team")} readOnly={readOnly} onChange={(e) => onLabel(e.target.value)} className="h-9 max-w-sm text-[0.88rem]" />
           </label>
         )}
         {groups.map((group) => {
@@ -358,7 +345,7 @@ function RecipientCard({
             <fieldset key={group.title} disabled={readOnly || locked} className="min-w-0">
               <legend className="mb-2 flex items-center gap-1.5 text-[0.72rem] font-medium tracking-[0.06em] text-muted uppercase">
                 {group.title}
-                {locked && <Lock aria-label="Only an Owner can change these" className="size-3" />}
+                {locked && <Lock aria-label={t("Only an Owner can change these")} className="size-3" />}
               </legend>
               <ul className="grid gap-2.5">
                 {group.items.map((e) => (
@@ -371,8 +358,8 @@ function RecipientCard({
                         className="mt-0.5 size-4 shrink-0 accent-[var(--gold)] disabled:opacity-50"
                       />
                       <span className="min-w-0">
-                        <span className="block text-[0.88rem]">{e.label}</span>
-                        <span className="block text-[0.78rem] text-muted">{e.hint}</span>
+                        <span className="block text-[0.88rem]">{t(e.label)}</span>
+                        <span className="block text-[0.78rem] text-muted">{t(e.hint)}</span>
                       </span>
                     </label>
                   </li>
@@ -387,6 +374,7 @@ function RecipientCard({
 }
 
 function AddRecipient({ taken, onAdd }: { taken: string[]; onAdd: (r: EmailRecipient) => void }) {
+  const t = useT();
   const [email, setEmail] = useState("");
   const [label, setLabel] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -395,8 +383,8 @@ function AddRecipient({ taken, onAdd }: { taken: string[]; onAdd: (r: EmailRecip
   function add() {
     const value = email.trim().toLowerCase();
     if (!value) return;
-    if (!EMAIL_RE.test(value) || value.length > 254) return setProblem("Enter a valid email address, like sales@example.com.");
-    if (taken.includes(value)) return setProblem("That address is already on the list.");
+    if (!EMAIL_RE.test(value) || value.length > 254) return setProblem(t("Enter a valid email address, like sales@example.com."));
+    if (taken.includes(value)) return setProblem(t("That address is already on the list."));
     // A new address starts with call requests: the reason most are added.
     onAdd({ email: value, label: label.trim(), events: ["call_request"], paused: false });
     setEmail("");
@@ -407,8 +395,7 @@ function AddRecipient({ taken, onAdd }: { taken: string[]; onAdd: (r: EmailRecip
   return (
     <div className="rounded-md border border-line bg-paper-2/40 p-4">
       <p className="mb-3 flex items-center gap-2 text-[0.88rem] font-medium">
-        <Plus aria-hidden className="size-4" /> Add an address
-      </p>
+        <Plus aria-hidden className="size-4" />{" "}{t("Add an address")}</p>
       <form
         className="grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end"
         onSubmit={(e) => {
@@ -417,13 +404,13 @@ function AddRecipient({ taken, onAdd }: { taken: string[]; onAdd: (r: EmailRecip
         }}
       >
         <label htmlFor={ids.email} className="grid gap-1.5">
-          <span className="text-[0.78rem] font-medium text-ink-soft">Email address</span>
+          <span className="text-[0.78rem] font-medium text-ink-soft">{t("Email address")}</span>
           <Input
             id={ids.email}
             type="email"
             inputMode="email"
             autoComplete="off"
-            placeholder="name@example.com"
+            placeholder={t("name@example.com")}
             maxLength={254}
             value={email}
             aria-invalid={problem ? true : undefined}
@@ -435,12 +422,10 @@ function AddRecipient({ taken, onAdd }: { taken: string[]; onAdd: (r: EmailRecip
           />
         </label>
         <label htmlFor={ids.label} className="grid gap-1.5">
-          <span className="text-[0.78rem] font-medium text-ink-soft">Name (optional)</span>
-          <Input id={ids.label} placeholder="e.g. Sales team" maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} />
+          <span className="text-[0.78rem] font-medium text-ink-soft">{t("Name (optional)")}</span>
+          <Input id={ids.label} placeholder={t("e.g. Sales team")} maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} />
         </label>
-        <Button type="submit" variant="outline" disabled={!email.trim()}>
-          Add
-        </Button>
+        <Button type="submit" variant="outline" disabled={!email.trim()}>{t("Add")}</Button>
       </form>
       {problem ? (
         <p id={ids.problem} role="alert" className="mt-2 text-[0.8rem] text-danger">
@@ -448,8 +433,7 @@ function AddRecipient({ taken, onAdd }: { taken: string[]; onAdd: (r: EmailRecip
         </p>
       ) : (
         <p className="mt-2 flex items-start gap-1.5 text-[0.78rem] text-muted">
-          <Info aria-hidden className="mt-px size-3.5 shrink-0" /> It starts with call requests; tick the other emails it should get, then save.
-        </p>
+          <Info aria-hidden className="mt-px size-3.5 shrink-0" />{" "}{t("It starts with call requests; tick the other emails it should get, then save.")}</p>
       )}
     </div>
   );
