@@ -110,8 +110,8 @@ function StyledSection({ block, pageTitle, live }: { block: PublicBlock; pageTit
   );
 }
 
-/** Centre or right-align elements that have their own max width (titles, lead text). */
-export const blockAlign = (align: Align) => (align === "center" ? "mx-auto" : align === "right" ? "ml-auto" : "");
+/** Centre or end-align elements that have their own max width (titles, lead text). */
+export const blockAlign = (align: Align) => (align === "center" ? "mx-auto" : align === "right" ? "ms-auto" : "");
 
 type BodyProps = {
   block: PublicBlock;
@@ -183,7 +183,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
           <div className={cx("relative aspect-[4/3] overflow-hidden rounded-[12px] lg:col-span-6", block.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
             <Img src={block.image.src} alt={block.image.alt} sizes="(min-width: 1024px) 48vw, 100vw" />
           </div>
-          <div className={cx("lg:col-span-6", block.imageSide === "left" ? "lg:order-2 lg:pl-4" : "lg:order-1 lg:pr-4")}>
+          <div className={cx("lg:col-span-6", block.imageSide === "left" ? "lg:order-2 lg:ps-4" : "lg:order-1 lg:pe-4")}>
             {block.title && <h2 className="t-h2">{block.title}</h2>}
             {block.doc?.content && <RichText doc={block.doc} className={cx("space-y-4 leading-[1.75] text-ink-soft", block.title && "mt-6")} />}
           </div>
@@ -232,7 +232,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
     case "quote":
       if (!block.text) return null;
       return (
-        <blockquote className={cx("max-w-2xl border-l border-gold pl-6 text-left", blockAlign(align))}>
+        <blockquote className={cx("max-w-2xl border-s border-gold ps-6 text-start", blockAlign(align))}>
           <p className="text-[1.3rem] leading-snug [&:lang(ka)]:text-[1.15rem] [&:lang(ka)]:leading-relaxed">{block.text}</p>
           {block.source && <footer className="t-meta mt-3 text-muted">{block.source}</footer>}
         </blockquote>
@@ -334,7 +334,7 @@ export function ElementView({ element, align, night = false }: { element: Public
       if (!items.length) return null;
       const List = element.ordered ? "ol" : "ul";
       return (
-        <List className={cx("inline-block max-w-2xl space-y-2 pl-5 text-left text-[1.05rem] leading-[1.75] text-ink-soft", element.ordered ? "list-decimal" : "list-disc")}>
+        <List className={cx("inline-block max-w-2xl space-y-2 ps-5 text-start text-[1.05rem] leading-[1.75] text-ink-soft", element.ordered ? "list-decimal" : "list-disc")}>
           {items.map((text, i) => (
             <li key={i}>{text}</li>
           ))}

@@ -78,7 +78,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
           <button
             type="button"
             onClick={onClose}
-            className="-mr-2 grid size-9 shrink-0 place-items-center text-muted hover:bg-paper-2 hover:text-ink"
+            className="-me-2 grid size-9 shrink-0 place-items-center text-muted hover:bg-paper-2 hover:text-ink"
             aria-label={t("a11y.closeDialog")}
           >
             <X className="size-4.5" aria-hidden />

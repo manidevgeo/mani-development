@@ -77,3 +77,9 @@ export function adminUser(prisma: PrismaClient, data: Partial<Prisma.AdminUserUn
     },
   });
 }
+
+/** A visible service, so the request form asks which one (it leaves the question out without any). */
+export const seedService = (prisma: PrismaClient) =>
+  prisma.service.create({
+    data: { slug: "consultation", titleKa: "კონსულტაცია", titleEn: "Consultation", summaryKa: "კონსულტაცია", descriptionKa: "კონსულტაცია", position: 0 },
+  });

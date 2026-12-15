@@ -26,7 +26,7 @@ function Head({ eyebrow, title, lead, link }: { eyebrow?: ReactNode; title: Reac
       {lead && <p className="mt-[1.125rem] max-w-[21.25rem] text-ink-soft">{lead}</p>}
       {link && (
         <span className="mt-[1.125rem] border-b border-gold pb-[3px] text-[0.8125rem] text-accent-fg">
-          {link} <span aria-hidden>→</span>
+          {link} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
         </span>
       )}
     </div>

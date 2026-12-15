@@ -13,8 +13,9 @@ import { pick, type Locale } from "../media/media.serialize.js";
  * - Admins add their own fields (text, choices, a yes/no box …) and "section" headings that group
  *   them. Their answers are kept on the inquiry as shown to the visitor (`answers`), so later
  *   changes to the form never change what an earlier message said.
- * - Its settings say how it behaves: whether it takes messages at all, who is emailed about them,
- *   whether the visitor gets a confirmation, and its own wording (button, note, thank-you).
+ * - Its settings say how it behaves: whether it takes messages at all, whether the visitor gets a
+ *   confirmation, and its own wording (button, note, thank-you). Who is emailed about messages is
+ *   set in Admin › Email notifications (modules/notifications/email-routing.ts).
  */
 
 export const BUILT_IN_KEYS = ["name", "email", "phone", "subject", "message"] as const;
@@ -41,14 +42,15 @@ const OPTION_ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 export const MAX_FIELDS = 40;
 export const MAX_OPTIONS = 20;
 
-const optionInput = z.strictObject({
+export const optionInput = z.strictObject({
   id: z.string().regex(OPTION_ID_RE),
   labelKa: z.string().trim().min(1).max(100),
   labelEn: optionalText(100),
   labelRu: optionalText(100),
 });
 
-const fieldInput = z.strictObject({
+/** One field as an admin saves it (shared with the request form, request-form.ts). */
+export const fieldInput = z.strictObject({
   key: z.string().regex(KEY_RE),
   type: z.enum(FIELD_TYPES),
   labelKa: z.string().trim().min(1).max(120),
@@ -102,8 +104,6 @@ export const fieldsInput = z
 
 // ── How the form behaves ──────────────────────────────────────────────────────────────────────
 
-export const MAX_RECIPIENTS = 5;
-
 /**
  * Wording in one language. Empty means the website's own wording in that language (the
  * translation files), not another language's: a Georgian override never shows to English readers.
@@ -117,12 +117,6 @@ export const settingsInput = z.strictObject({
   closedKa: wording(400),
   closedEn: wording(400),
   closedRu: wording(400),
-  /** Who is emailed about each new message; empty = the company email in Settings. */
-  notifyEmails: z
-    .array(z.string().trim().toLowerCase().pipe(z.email().max(254)))
-    .max(MAX_RECIPIENTS)
-    .default([])
-    .transform((emails) => [...new Set(emails)]),
   /** The "we received your message" email to the visitor. */
   autoReply: z.boolean().default(true),
   submitKa: wording(40),
@@ -140,11 +134,20 @@ export const settingsInput = z.strictObject({
   successBodyRu: wording(500),
 });
 export type FormSettings = z.output<typeof settingsInput>;
+
 export const DEFAULT_SETTINGS: FormSettings = settingsInput.parse({});
+
+/**
+ * Who hears about a message moved to Admin › Email notifications (modules/notifications), so
+ * settings saved before that may still carry these keys: they are ignored, not an error.
+ */
+const LEGACY_SETTING_KEYS = ["notifyEmails", "notifyFields"];
 
 /** The stored settings, or the defaults when nothing (valid) is stored yet. */
 export function readSettings(stored: unknown): FormSettings {
-  const parsed = settingsInput.safeParse(stored ?? {});
+  const source = stored && typeof stored === "object" && !Array.isArray(stored) ? { ...(stored as Record<string, unknown>) } : {};
+  for (const key of LEGACY_SETTING_KEYS) delete source[key];
+  const parsed = settingsInput.safeParse(source);
   return parsed.success ? parsed.data : DEFAULT_SETTINGS;
 }
 
@@ -322,7 +325,8 @@ function validDate(v: string) {
   const date = new Date(`${v}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === v;
 }
-const TEXT_MAX: Partial<Record<FieldType, number>> = { text: 200, textarea: 2000, phone: 40, number: 30, date: 10 };
+const TEXT_MAX: Partial<Record<FieldType, number>> = { text: 200, textarea: 2000, phone: 40, email: 254, number: 30, date: 10 };
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const YES: Record<Locale, string> = { ka: "კი", en: "Yes", ru: "Да" };
 /** The subject an inquiry gets when the form doesn't ask for one. */
 export const DEFAULT_SUBJECT = "Website inquiry";
@@ -351,10 +355,25 @@ export function checkSubmission(fields: FormField[], input: Submitted, locale: L
   const message = messageField.visible ? input.message : "";
   if (messageField.visible && messageField.required && message.length < 20) fail("message", "too_small", { minimum: 20 });
 
+  const answers = checkAnswers(fields, input.answers, locale, isBuiltIn, fail);
+  return { errors, value: { phone, subject, message, answers } };
+}
+
+/**
+ * Checks the answers to the admin's own fields (every visible field `isBuiltIn` doesn't claim)
+ * and returns them as stored on an inquiry: labels and chosen options in the visitor's language.
+ */
+export function checkAnswers(
+  fields: FormField[],
+  raw: Record<string, string | string[] | boolean>,
+  locale: Locale,
+  isBuiltInKey: (key: string) => boolean,
+  fail: (key: string, code: string, limits?: { minimum?: number; maximum?: number }) => void,
+): StoredAnswer[] {
   const answers: StoredAnswer[] = [];
   for (const f of fields) {
-    if (isBuiltIn(f.key) || !f.visible || f.type === "section") continue;
-    const raw = input.answers[f.key];
+    if (isBuiltInKey(f.key) || !f.visible || f.type === "section") continue;
+    const answer = raw[f.key];
     const label = pick(f.labelKa, f.labelEn, f.labelRu, locale);
     const optionLabel = (id: string) => {
       const o = f.options.find((x) => x.id === id);
@@ -362,18 +381,18 @@ export function checkSubmission(fields: FormField[], input: Submitted, locale: L
     };
 
     if (f.type === "checkbox") {
-      if (raw !== undefined && typeof raw !== "boolean") fail(f.key, "invalid_type");
-      else if (raw === true) answers.push({ key: f.key, type: f.type, label, value: YES[locale] });
+      if (answer !== undefined && typeof answer !== "boolean") fail(f.key, "invalid_type");
+      else if (answer === true) answers.push({ key: f.key, type: f.type, label, value: YES[locale] });
       else if (f.required) fail(f.key, "required");
       continue;
     }
 
     if (f.type === "checkboxes") {
-      if (raw !== undefined && !Array.isArray(raw)) {
+      if (answer !== undefined && !Array.isArray(answer)) {
         fail(f.key, "invalid_type");
         continue;
       }
-      const ids = [...new Set(raw ?? [])];
+      const ids = [...new Set(answer ?? [])];
       const labels = ids.map(optionLabel);
       if (labels.some((l) => l === null)) fail(f.key, "invalid_option");
       else if (ids.length) answers.push({ key: f.key, type: f.type, label, value: labels as string[] });
@@ -381,11 +400,11 @@ export function checkSubmission(fields: FormField[], input: Submitted, locale: L
       continue;
     }
 
-    if (raw !== undefined && typeof raw !== "string") {
+    if (answer !== undefined && typeof answer !== "string") {
       fail(f.key, "invalid_type");
       continue;
     }
-    const value = (raw ?? "").trim();
+    const value = (answer ?? "").trim();
     if (!value) {
       if (f.required) fail(f.key, "required");
       continue;
@@ -399,12 +418,12 @@ export function checkSubmission(fields: FormField[], input: Submitted, locale: L
     const max = TEXT_MAX[f.type] ?? 200;
     if (value.length > max) fail(f.key, "too_big", { maximum: max });
     else if (f.type === "phone" && !validPhone(value)) fail(f.key, "invalid_phone");
+    else if (f.type === "email" && !EMAIL_RE.test(value)) fail(f.key, "invalid_email");
     else if (f.type === "number" && !NUMBER_RE.test(value)) fail(f.key, "invalid_number");
     else if (f.type === "date" && !validDate(value)) fail(f.key, "invalid_date");
     else answers.push({ key: f.key, type: f.type, label, value });
   }
-
-  return { errors, value: { phone, subject, message, answers } };
+  return answers;
 }
 
 /** Answers as stored on an inquiry (anything malformed is left out). */

@@ -38,7 +38,7 @@ export function ProjectCard({ project: p, sizes, aspect = "aspect-[4/3]", lead, 
         <StatusBadge
           status={p.status}
           label={t(`status.${p.status}`)}
-          className="pointer-events-none absolute top-3 left-3 rounded-sm bg-card/90 sm:top-4 sm:left-4"
+          className="pointer-events-none absolute top-3 start-3 rounded-sm bg-card/90 sm:top-4 sm:start-4"
         />
       </div>
       <div className="flex-none px-5 pt-4 pb-5 sm:px-6">

@@ -10,6 +10,7 @@ import { join, resolve } from "node:path";
 import { htmlPreview } from "../src/integrations/mailer.js";
 import { inviteEmail, passwordChangedEmail, passwordResetEmail } from "../src/modules/auth/emails.js";
 import { type CompanyDetails, inquiryAcknowledgement, inquiryNotification } from "../src/modules/inquiries/emails.js";
+import { accountAlertEmail, reviewNotification, testEmail } from "../src/modules/notifications/emails.js";
 
 const folder = resolve(process.argv[2] ?? join(tmpdir(), "mani-emails-preview"));
 const site = "https://manidevelopment.ge";
@@ -53,6 +54,25 @@ const emails = {
     roleName: "Editor",
     invitedBy: "Nino Kapanadze",
   }),
+  "call-request": inquiryNotification(
+    { ...inquiry, email: "", message: "", subject: "Private house", answers: [{ key: "best_time", type: "radio", label: "When should we call?", value: "Evening" }] },
+    company.email,
+    site,
+    { locale: "ka", company },
+  ),
+  "review-notification": reviewNotification({
+    to: company.email,
+    site,
+    review: { id: "r1", fullName: "Nino Beridze", text: "They built our house on time and kept us informed every week. Highly recommended.", rating: 5, locale: "en", createdAt: inquiry.createdAt },
+  }),
+  "alert-password-reset": accountAlertEmail({ to: "security@example.com", site, alert: { kind: "password_reset", account: "dev@manidevelopment.ge", at: inquiry.createdAt.toISOString() } }),
+  "alert-password-changed": accountAlertEmail({ to: "security@example.com", site, alert: { kind: "password_changed", account: "dev@manidevelopment.ge", at: inquiry.createdAt.toISOString(), how: "reset" } }),
+  "alert-invite": accountAlertEmail({
+    to: "security@example.com",
+    site,
+    alert: { kind: "admin_invite", account: "giorgi.beridze@example.com", at: inquiry.createdAt.toISOString(), roleName: "Editor", invitedBy: "Nino Kapanadze" },
+  }),
+  "test-email": testEmail({ to: "sales@example.com", site, requestedBy: "Nino Kapanadze", now: inquiry.createdAt }),
 };
 
 mkdirSync(folder, { recursive: true });

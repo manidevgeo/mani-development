@@ -20,6 +20,9 @@ import {
 import type { EmailMessage } from "../../integrations/mailer.js";
 import { readAnswers } from "./contact-form.js";
 
+/** The subject of a call request without a chosen service (kept in sync with inquiries.routes.ts). */
+export const CALLBACK_SUBJECT = "Callback request";
+
 /**
  * Emails about inquiries, built when they are sent: a designed HTML version (emails/brand.ts) and
  * a plain-text one. Visitor text is escaped in the HTML.
@@ -101,49 +104,79 @@ const tbilisiTime = (date: Date) =>
     hourCycle: "h23",
   }).format(date);
 
-/** For the company inbox, in English like the admin panel. Replying answers the visitor. */
+/**
+ * For the company inbox, in English like the admin panel. Replying answers the visitor.
+ * `fields`: the form fields this recipient may see (older queued emails only; new ones show everything);
+ * `null` or absent = everything. A hidden field is left out everywhere: the details, the subject
+ * line, the preview text, the reply address and the buttons.
+ */
 export function inquiryNotification(
   inquiry: { id: string; name: string; email: string; phone: string | null; subject: string; message: string; answers?: unknown; createdAt: Date },
   to: string,
   publicSiteUrl: string,
-  options: { locale?: string; company?: Pick<CompanyDetails, "companyName"> } = {},
+  options: { locale?: string; company?: Pick<CompanyDetails, "companyName">; fields?: readonly string[] | null } = {},
 ): EmailMessage {
   const lang: Lang = "en";
   const visitorLang = asLang(options.locale ?? "ka");
   const companyName = options.company?.companyName ?? "MANI DEVELOPMENT";
+  const allowed = options.fields ? new Set(options.fields) : null;
+  const shows = (key: string) => !allowed || allowed.has(key);
+  const showName = shows("name");
+  const showEmail = shows("email");
+  const showPhone = shows("phone");
+  const showSubject = shows("subject");
+  const showMessage = shows("message");
+
   const name = oneLine(inquiry.name);
   const firstName = name.split(" ")[0]!.slice(0, 40);
+  const who = showName ? name : "A visitor";
   const subject = oneLine(inquiry.subject);
+  // A callback request (the website's "Request a call" form) has a phone number and no email; its
+  // subject is the service the visitor chose, or the fixed "Callback request" when none was.
+  const hasEmail = inquiry.email !== "";
+  const service = !hasEmail && subject !== CALLBACK_SUBJECT ? subject : "";
+  const title = hasEmail
+    ? showSubject && subject
+      ? subject
+      : "New message from the website"
+    : showSubject && service
+      ? `Call request: ${service}`
+      : "New call request";
   const received = `${tbilisiTime(inquiry.createdAt)} (Tbilisi)`;
   const adminUrl = `${publicSiteUrl}/admin/inquiries?id=${inquiry.id}`;
-  const replyUrl = `mailto:${inquiry.email}?subject=${encodeURIComponent(`Re: ${subject}`)}`;
-  // A callback request (the website's short Request form) has a phone number and no email.
-  const hasEmail = inquiry.email !== "";
+  const replyUrl = `mailto:${inquiry.email}?subject=${encodeURIComponent(`Re: ${showSubject ? subject : companyName}`)}`;
   const via = hasEmail ? "the website contact form" : "the website request form";
   const notGiven = `<span class="muted" style="color:#5C5B56;">Not given</span>`;
+  const greet = showName ? firstName : "the visitor";
   const answerButton =
-    hasEmail || !inquiry.phone
-      ? { label: `Reply to ${firstName}`, href: hasEmail ? replyUrl : adminUrl }
-      : { label: `Call ${firstName}`, href: telHref(inquiry.phone) };
+    hasEmail && showEmail
+      ? { label: `Reply to ${greet}`, href: replyUrl }
+      : inquiry.phone && showPhone
+        ? { label: `Call ${greet}`, href: telHref(inquiry.phone) }
+        : null;
   // Answers to the fields admins added to the form, in the form's order.
-  const answers = readAnswers(inquiry.answers);
+  const answers = readAnswers(inquiry.answers).filter((a) => shows(a.key));
   const answerText = (value: string | string[]) => (Array.isArray(value) ? value.join(", ") : value);
+  const details = [
+    ...(showName ? [{ label: "Name", html: esc(name) }] : []),
+    // A call request has no email: the row would only say "Not given".
+    ...(showEmail && hasEmail ? [{ label: "Email", html: textLink(inquiry.email, `mailto:${inquiry.email}`, lang) }] : []),
+    ...(showPhone ? [{ label: "Phone", html: inquiry.phone ? textLink(inquiry.phone, telHref(inquiry.phone), lang) : notGiven }] : []),
+    ...(!hasEmail && showSubject ? [{ label: "Service", html: service ? esc(service) : notGiven }] : []),
+    { label: "Language", html: LANGUAGE_NAMES[visitorLang] },
+    { label: "Received", html: esc(received) },
+  ];
+  const message = showMessage ? inquiry.message : "";
 
   const body = [
-    eyebrow(hasEmail ? "New inquiry · Website contact form" : "Callback request · Website request form", lang),
-    heading(esc(subject), lang),
-    paragraph(`<strong class="ink" style="color:#010101;font-weight:700;">${esc(name)}</strong> ${hasEmail ? "wrote to you through" : "asked for a call back through"} ${via}.`, lang, { lead: true, top: 28 }),
-    ruledList(
-      [
-        { label: "Name", html: esc(name) },
-        { label: "Email", html: hasEmail ? textLink(inquiry.email, `mailto:${inquiry.email}`, lang) : notGiven },
-        { label: "Phone", html: inquiry.phone ? textLink(inquiry.phone, telHref(inquiry.phone), lang) : notGiven },
-        { label: "Language", html: LANGUAGE_NAMES[visitorLang] },
-        { label: "Received", html: esc(received) },
-      ],
+    eyebrow(hasEmail ? "New inquiry · Website contact form" : "Call request · Website request form", lang),
+    heading(esc(title), lang),
+    paragraph(
+      `${showName ? `<strong class="ink" style="color:#010101;font-weight:700;">${esc(name)}</strong>` : who} ${hasEmail ? "wrote to you through" : "asked for a call back through"} ${via}.`,
       lang,
-      32,
+      { lead: true, top: 28 },
     ),
+    ruledList(details, lang, 32),
     ...(answers.length
       ? [
           subheading("More details", lang, 40),
@@ -154,11 +187,11 @@ export function inquiryNotification(
           ),
         ]
       : []),
-    ...(inquiry.message ? [subheading("Message", lang, 40), quote(escLines(inquiry.message), lang)] : []),
+    ...(message ? [subheading("Message", lang, 40), quote(escLines(message), lang)] : []),
     buttons(
       [
-        { ...answerButton, variant: "primary" },
-        { label: "Open in admin panel", href: adminUrl, variant: "outline" },
+        ...(answerButton ? [{ ...answerButton, variant: "primary" as const }] : []),
+        { label: "Open in admin panel", href: adminUrl, variant: answerButton ? ("outline" as const) : ("primary" as const) },
       ],
       lang,
     ),
@@ -166,17 +199,20 @@ export function inquiryNotification(
 
   const html = layout({
     lang,
-    title: `New inquiry: ${subject}`,
-    preheader: [name, inquiry.email, inquiry.phone].filter(Boolean).join(" · "),
+    title: hasEmail ? `New inquiry: ${title}` : title,
+    preheader: [showName ? name : "", showEmail ? inquiry.email : "", showPhone ? inquiry.phone : ""].filter(Boolean).join(" · ") || "A new message arrived through the website.",
     homeUrl: publicSiteUrl,
     companyName,
     body,
     footer: footerBand({
       lang,
       slogan: "Website notification",
-      about: hasEmail
-        ? `Sent automatically when a visitor sends the contact form. Reply to this email to answer ${name} directly at ${inquiry.email}.`
-        : `Sent automatically when a visitor asks for a call back on the website. ${name} left a phone number, not an email.`,
+      about:
+        hasEmail && showEmail
+          ? `Sent automatically when a visitor sends the contact form. Reply to this email to answer ${who === "A visitor" ? "the visitor" : name} directly at ${inquiry.email}.`
+          : hasEmail
+            ? "Sent automatically when a visitor sends the contact form. Open it in the admin panel to see everything they wrote."
+            : "Sent automatically when a visitor asks for a call back on the website.",
       lines: [],
       links: [
         { label: "Inquiries", href: `${publicSiteUrl}/admin/inquiries` },
@@ -184,29 +220,35 @@ export function inquiryNotification(
       ],
       legal: `© ${inquiry.createdAt.getUTCFullYear()} ${companyName}`,
     }),
-    note: `You receive these emails because ${to} is the contact email in Admin › Settings.`,
+    note: allowed
+      ? `You receive these emails because ${to} is chosen in Admin › Email notifications, with only some of the message's details.`
+      : `You receive these emails because ${to} is chosen to hear about ${hasEmail ? "new messages" : "call requests"} (Admin › Email notifications).`,
   });
 
   return {
     to,
-    ...(hasEmail ? { replyTo: oneLine(inquiry.email) } : {}),
-    subject: `New inquiry: ${subject}`.slice(0, 200),
+    ...(hasEmail && showEmail ? { replyTo: oneLine(inquiry.email) } : {}),
+    subject: (hasEmail ? `New inquiry: ${title}` : [title, showName ? name : ""].filter(Boolean).join(" — ")).slice(0, 200),
     html,
     images: brandImages(),
     text: [
       hasEmail ? `A new message arrived through the website contact form.` : `A visitor asked for a call back through the website request form.`,
       ``,
-      `Name:     ${inquiry.name}`,
-      `Email:    ${inquiry.email || "—"}`,
-      `Phone:    ${inquiry.phone ?? "—"}`,
-      `Subject:  ${inquiry.subject}`,
+      ...(showName ? [`Name:     ${inquiry.name}`] : []),
+      ...(showEmail && hasEmail ? [`Email:    ${inquiry.email}`] : []),
+      ...(showPhone ? [`Phone:    ${inquiry.phone ?? "—"}`] : []),
+      ...(showSubject ? (hasEmail ? [`Subject:  ${inquiry.subject}`] : [`Service:  ${service || "—"}`]) : []),
       `Language: ${LANGUAGE_NAMES[visitorLang]}`,
       `Received: ${received}`,
       ...answers.map((a) => `${a.label}: ${answerText(a.value)}`),
       ``,
-      ...(inquiry.message ? [inquiry.message, ``] : []),
+      ...(message ? [message, ``] : []),
       `Open it in the admin panel: ${adminUrl}`,
-      hasEmail ? `Reply to this email to answer ${inquiry.name} directly.` : `Call ${inquiry.name} back on ${inquiry.phone ?? "—"}.`,
+      ...(hasEmail && showEmail
+        ? [`Reply to this email to answer ${showName ? inquiry.name : "the visitor"} directly.`]
+        : !hasEmail && showPhone
+          ? [`Call ${showName ? inquiry.name : "the visitor"} back on ${inquiry.phone ?? "—"}.`]
+          : []),
     ].join("\n"),
   };
 }

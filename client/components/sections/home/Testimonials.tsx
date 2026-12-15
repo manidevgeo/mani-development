@@ -29,7 +29,7 @@ export function Testimonials({ items, eyebrow }: { items: PublicTestimonial[]; e
       <div className="shell max-w-[77.5rem]">
         <SectionHead titleId="testimonials-title" title={eyebrow || tr("testimonials.eyebrow")} />
         <div className="glass relative px-[clamp(1.5rem,4vw,3.5rem)] py-[clamp(1.75rem,4vw,3rem)]">
-          <span aria-hidden className="absolute top-3 right-6 font-[Georgia,serif] text-[5rem] leading-none text-gold/35 select-none">
+          <span aria-hidden className="absolute top-3 end-6 font-[Georgia,serif] text-[5rem] leading-none text-gold/35 select-none">
             ”
           </span>
           {/* Keyed so each new quote replays the CSS entrance. */}
@@ -72,10 +72,10 @@ export function Testimonials({ items, eyebrow }: { items: PublicTestimonial[]; e
               </ol>
               <div className="flex gap-2">
                 <button type="button" onClick={() => go(-1)} className={controlClass} aria-label={tr("testimonials.previous")}>
-                  <ArrowLeft aria-hidden className="size-4.5" />
+                  <ArrowLeft aria-hidden className="size-4.5 rtl:-scale-x-100" />
                 </button>
                 <button type="button" onClick={() => go(1)} className={controlClass} aria-label={tr("testimonials.next")}>
-                  <ArrowRight aria-hidden className="size-4.5" />
+                  <ArrowRight aria-hidden className="size-4.5 rtl:-scale-x-100" />
                 </button>
               </div>
               <p className="sr-only" aria-live="polite">

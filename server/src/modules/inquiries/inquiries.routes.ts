@@ -8,9 +8,12 @@ import { inquiryStatus } from "../../lib/enum-map.js";
 import { AppError } from "../../lib/errors.js";
 import { parse, toFieldErrors } from "../../lib/validate.js";
 import { LOCALES } from "../media/media.serialize.js";
+import { recipientsFor } from "../notifications/email-routing.js";
 import { answersInput, checkSubmission, readAnswers } from "./contact-form.js";
 import { loadContactForm } from "./contact-form.routes.js";
-import { INQUIRY_ACKNOWLEDGEMENT, INQUIRY_NOTIFICATION } from "./emails.js";
+import { CALLBACK_SUBJECT, INQUIRY_NOTIFICATION } from "./emails.js";
+import { checkRequest } from "./request-form.js";
+import { loadRequestForm } from "./request-form.routes.js";
 
 /** The contact form (docs/API_CONTRACTS.md §5) and the admin inbox (§6.5). */
 
@@ -36,9 +39,10 @@ const inquiryInput = z.object({
 });
 
 /**
- * A callback request (the website's short "Request" form, redesign 2026-12): a name, a phone number
- * and, optionally, the service it is about. No email, so the visitor gets no acknowledgement and
- * the inquiry is stored with an empty email; the admin calls back.
+ * A callback request (the website's "Request a call" dialog): a name, a phone number, the service
+ * it is about and the answers to the admin's own fields (Admin › Inquiries › Request form). No
+ * email column, so the visitor gets no acknowledgement and the inquiry is stored with an empty
+ * email; the admin calls back.
  */
 const callbackInput = z.object({
   name: text(2, 100),
@@ -48,12 +52,17 @@ const callbackInput = z.object({
     .max(40)
     .refine((v) => /^[\d\s+()-]+$/.test(v) && v.replace(/\D/g, "").length >= 7, { message: "invalid_phone" }),
   service: z.string().trim().max(120).default(""),
+  answers: answersInput,
   locale: z.enum(LOCALES).default("ka"),
   turnstileToken: z.string().max(2048).optional(),
 });
 
-/** The subject a callback request is filed under when it names no service (the admin reads English). */
-export const CALLBACK_SUBJECT = "Callback request";
+/** The form-dependent parts of a request whose basics failed, read leniently (for the form's own checks). */
+const lenientCallback = z.object({
+  service: callbackInput.shape.service.catch(""),
+  answers: answersInput.catch({}),
+  locale: callbackInput.shape.locale.catch("ka"),
+});
 
 /** The form-dependent parts of a message whose basics failed, read leniently (for the form's own checks). */
 const lenientInput = z.object({
@@ -136,19 +145,8 @@ export function publicInquiryRoutes({
       });
       await tx.notification.create({ data: { type: "NEW_INQUIRY", inquiryId: inquiry.id, createdAt: now } });
       await recordActivity(tx, { kind: "inquiry", message: `New inquiry from ${inquiry.name}`, at: now });
-      // The form's recipients, or else the company email in Settings.
-      const recipients = settings.notifyEmails.length
-        ? settings.notifyEmails
-        : [(await tx.siteSettings.findUniqueOrThrow({ where: { id: 1 }, select: { email: true } })).email];
-      const queued = { locale: input.locale, payload: { inquiryId: inquiry.id }, nextAttemptAt: now };
-      // Only the id is queued: the email is built from the inquiry when it is sent.
-      await tx.emailMessage.createMany({
-        data: [
-          ...recipients.map((recipient) => ({ ...queued, recipient, template: INQUIRY_NOTIFICATION })),
-          // "We received your message" to the visitor, in the language they used on the site.
-          ...(settings.autoReply ? [{ ...queued, recipient: input.email, template: INQUIRY_ACKNOWLEDGEMENT }] : []),
-        ],
-      });
+      // No email for the contact page's messages (the company's choice, 2026-12-14): they wait in
+      // Admin › Inquiries, with the bell. Only call requests (POST /callback) email the company.
     });
     res.status(201).json({ received: true });
   });
@@ -159,12 +157,21 @@ export function publicInquiryRoutes({
       res.status(201).json({ received: true });
       return;
     }
-    // Paused with the contact form: one switch (Admin › Inquiries › Contact form) for every way in.
-    const { settings } = await loadContactForm(prisma);
+    // The request form as it is now: whether it takes requests, and which fields count.
+    const { fields: form, settings } = await loadRequestForm(prisma);
     if (!settings.accepting) {
-      throw new AppError(503, "FORM_CLOSED", "The contact form is not taking messages right now.");
+      throw new AppError(503, "FORM_CLOSED", "The request form is not taking requests right now.");
     }
-    const input = parse(callbackInput, req.body);
+    // The form's own checks run even when the basics failed, so the visitor sees every problem at once.
+    const parsed = callbackInput.safeParse(req.body);
+    const formPart = parsed.success ? parsed.data : lenientCallback.parse(req.body ?? {});
+    const hasServices = (await prisma.service.count({ where: { visible: true } })) > 0;
+    const { errors, value: checked } = checkRequest(form, formPart, formPart.locale, hasServices);
+    if (!parsed.success || Object.keys(errors).length) {
+      const fieldErrors = parsed.success ? errors : { ...errors, ...toFieldErrors(parsed.error) };
+      throw new AppError(400, "VALIDATION_FAILED", "Request validation failed.", { fieldErrors });
+    }
+    const input = parsed.data;
     if (spamCheck && !(await spamCheck(input.turnstileToken, req.ip))) {
       throw new AppError(403, "SPAM_CHECK_FAILED", "The spam check failed. Please try again.");
     }
@@ -172,13 +179,20 @@ export function publicInquiryRoutes({
     const now = clock.now();
     await prisma.$transaction(async (tx) => {
       const inquiry = await tx.inquiry.create({
-        data: { name: input.name, email: "", phone: input.phone, subject: input.service || CALLBACK_SUBJECT, message: "", createdAt: now },
+        data: {
+          name: input.name,
+          email: "",
+          phone: input.phone,
+          subject: checked.service || CALLBACK_SUBJECT,
+          message: "",
+          answers: checked.answers,
+          createdAt: now,
+        },
       });
       await tx.notification.create({ data: { type: "NEW_INQUIRY", inquiryId: inquiry.id, createdAt: now } });
       await recordActivity(tx, { kind: "inquiry", message: `New callback request from ${inquiry.name}`, at: now });
-      const recipients = settings.notifyEmails.length
-        ? settings.notifyEmails
-        : [(await tx.siteSettings.findUniqueOrThrow({ where: { id: 1 }, select: { email: true } })).email];
+      // Who hears about it: Admin › Email notifications (the company inbox when nobody is chosen).
+      const recipients = await recipientsFor(tx, "call_request");
       await tx.emailMessage.createMany({
         data: recipients.map((recipient) => ({
           locale: input.locale,

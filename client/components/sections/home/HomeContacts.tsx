@@ -171,7 +171,7 @@ function MapCard() {
         <path d="M0 60h400M0 150h400M80 0v260M210 0v260M320 0v260M0 230L400 20" strokeOpacity={0.8} />
         <path d="M0 200C120 170 220 240 400 180" stroke="#cfdbe0" strokeWidth={22} />
       </svg>
-      <span className="absolute top-[30%] left-[42%] flex items-center gap-2 text-[0.8125rem] text-[#12110f]">
+      <span className="absolute top-[30%] start-[42%] flex items-center gap-2 text-[0.8125rem] text-[#12110f]">
         <svg aria-hidden viewBox="0 0 24 24" className="size-[1.875rem]">
           <path d="M12 22s8-7 8-12a8 8 0 0 0-16 0c0 5 8 12 8 12z" fill="#B5975B" />
           <circle cx="12" cy="10" r="3" fill="#fff" />

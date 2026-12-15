@@ -34,7 +34,7 @@ export function ProjectDetail({ project: p, related }: { project: Project; relat
       <header className="pt-[calc(var(--header-h)+clamp(1.5rem,4vw,3rem))]">
         <div className="shell">
           <Link href="/projects" className="inline-flex items-center gap-2 text-[0.88rem] text-muted hover:text-ink">
-            <ArrowLeft aria-hidden className="size-4" /> {t("detail.back")}
+            <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" /> {t("detail.back")}
           </Link>
           <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">

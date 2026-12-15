@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { Img } from "@/components/ui/Img";
-import { useTranslation } from "@/i18n/client";
+import { useIsRtl, useTranslation } from "@/i18n/client";
 import { cx } from "@/lib/format";
 
 /**
@@ -12,6 +12,8 @@ import { cx } from "@/lib/format";
  */
 export function Gallery({ images, title }: { images: string[]; title: string }) {
   const { t } = useTranslation("projects");
+  // Right to left, the next photo is the one to the left.
+  const ahead: 1 | -1 = useIsRtl() ? -1 : 1;
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -60,8 +62,8 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
         aria-label={t("gallery.slider", { title })}
         onKeyDown={(e) => {
           if (!many) return;
-          if (e.key === "ArrowRight") step(1);
-          if (e.key === "ArrowLeft") step(-1);
+          if (e.key === "ArrowRight") step(ahead);
+          if (e.key === "ArrowLeft") step(-ahead);
         }}
       >
         <div
@@ -75,7 +77,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
             const dx = e.clientX - s.x;
             if (Math.abs(dx) > 40) {
               s.moved = true;
-              step(dx < 0 ? 1 : -1);
+              step(dx < 0 ? ahead : -ahead);
             }
           }}
           onPointerCancel={() => (swipe.current = null)}
@@ -103,7 +105,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
               quality={80}
               imgClassName="zoom-media group-hover:scale-[1.02]"
             />
-            <span className="absolute top-3 right-3 grid size-10 place-items-center bg-card/90 text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            <span className="absolute top-3 end-3 grid size-10 place-items-center bg-card/90 text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               <Expand aria-hidden className="size-4" />
             </span>
           </button>
@@ -112,8 +114,10 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
             <>
               <SlideButton side="left" label={t("gallery.previous")} onClick={() => step(-1)} />
               <SlideButton side="right" label={t("gallery.next")} onClick={() => step(1)} />
-              <p aria-live="polite" className="pointer-events-none absolute bottom-3 left-3 bg-card/90 px-3 py-1 text-[0.82rem] tabular-nums text-ink">
-                {current + 1} / {total}
+              <p aria-live="polite" className="pointer-events-none absolute bottom-3 start-3 bg-card/90 px-3 py-1 text-[0.82rem] tabular-nums text-ink">
+                <span dir="ltr">
+                  {current + 1} / {total}
+                </span>
               </p>
             </>
           )}
@@ -150,8 +154,8 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
         }}
         onKeyDown={(e) => {
           if (!many) return;
-          if (e.key === "ArrowRight") step(1);
-          if (e.key === "ArrowLeft") step(-1);
+          if (e.key === "ArrowRight") step(ahead);
+          if (e.key === "ArrowLeft") step(-ahead);
         }}
         className="m-0 h-dvh max-h-none w-full max-w-none border-0 bg-black/95 p-0 text-white"
       >
@@ -160,7 +164,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
             <div className="flex items-center justify-between px-4 py-3 sm:px-6">
               <p className="t-meta flex gap-4 text-white/70">
                 <span>{title}</span>
-                <span>
+                <span dir="ltr">
                   {current + 1} / {total}
                 </span>
               </p>
@@ -174,10 +178,10 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
             {many && (
               <div className="flex justify-center gap-2 py-4">
                 <button type="button" onClick={() => step(-1)} className="grid size-12 place-items-center border border-white/25 hover:bg-white/10" aria-label={t("gallery.previous")}>
-                  <ChevronLeft aria-hidden className="size-5" />
+                  <ChevronLeft aria-hidden className="size-5 rtl:-scale-x-100" />
                 </button>
                 <button type="button" onClick={() => step(1)} className="grid size-12 place-items-center border border-white/25 hover:bg-white/10" aria-label={t("gallery.next")}>
-                  <ChevronRight aria-hidden className="size-5" />
+                  <ChevronRight aria-hidden className="size-5 rtl:-scale-x-100" />
                 </button>
               </div>
             )}
@@ -197,10 +201,10 @@ function SlideButton({ side, label, onClick }: { side: "left" | "right"; label: 
       aria-label={label}
       className={cx(
         "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center bg-card/90 text-ink transition-colors hover:bg-card",
-        side === "left" ? "left-3" : "right-3",
+        side === "left" ? "start-3" : "end-3",
       )}
     >
-      <Icon aria-hidden className="size-5" />
+      <Icon aria-hidden className="size-5 rtl:-scale-x-100" />
     </button>
   );
 }

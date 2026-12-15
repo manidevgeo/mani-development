@@ -131,7 +131,7 @@ async function ProjectsExplorerSection({ band }: { band: SectionBand }) {
   );
 }
 
-/** The contact details, channels and map beside the form. The form's fields are the admin's (Inquiries › Contact form). */
+/** The contact details, channels and map beside the form. The form is the saved contact form, or the original one (it has no admin page: the website takes requests through the Request form). */
 async function ContactSection({ block, band }: { block: Of<"contact">; band: SectionBand }) {
   const form = await getContactForm(await getLocale());
   return (

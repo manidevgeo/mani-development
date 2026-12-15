@@ -32,8 +32,11 @@ const INTERVAL_MS = 5500;
 /** The other photos start loading this long after the page is ready, so they never compete with it. */
 const PRELOAD_DELAY_MS = 2500;
 
-/** Each photo's left edge fades into the dark stage over its first 40% (at most 30rem), whatever its width. */
-const FEATHER = "linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.35) 15%, #000 min(40%, 30rem))";
+/**
+ * Each photo's inner edge (the left one; the right one in right-to-left languages, --to-end in
+ * globals.css) fades into the dark stage over its first 40% (at most 30rem), whatever its width.
+ */
+const FEATHER = "linear-gradient(var(--to-end), transparent 0%, rgba(0,0,0,0.35) 15%, #000 min(40%, 30rem))";
 const SLIDE_FEATHER: CSSProperties = { maskImage: FEATHER, WebkitMaskImage: FEATHER };
 
 /** The brand's tagline (brand book p.11): Latin in every language, like the logo. */
@@ -60,7 +63,7 @@ export function Hero({ content, ed }: { content?: HeroContent; ed?: TextEditing 
   const primary = content ? content.primary : { label: t("hero.primaryCta"), href: "/contact" };
   const secondary = content ? content.secondary : { label: t("hero.secondaryCta"), href: "/projects" };
   const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
-  const arrow = <span aria-hidden>→</span>;
+  const arrow = <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>;
 
   return (
     <section
@@ -126,7 +129,7 @@ export function Hero({ content, ed }: { content?: HeroContent; ed?: TextEditing 
               {facts.length > 0 && (
                 <dl className={cx("hidden gap-x-8 lg:flex", ed && "flex")}>
                   {facts.map(({ label, value }, i) => (
-                    <div key={i} className="max-w-[12rem] border-l border-gold pl-4">
+                    <div key={i} className="max-w-[12rem] border-s border-gold ps-4">
                       <dt className="text-[0.78rem] text-white/65">{ed ? ed.text(`facts.${i}.label`, { label: `Fact ${i + 1} label`, maxLength: 60 }) : label}</dt>
                       <dd className="mt-1 text-[0.95rem] leading-snug text-white">
                         {ed ? ed.text(`facts.${i}.value`, { label: `Fact ${i + 1} value`, maxLength: 40 }) : value}
@@ -195,7 +198,7 @@ function HeroPhotos({ still, slides, children }: { still: boolean; slides: strin
               aria-current={i === current ? "true" : undefined}
               aria-label={`${i + 1} / ${slides.length}`}
               className={cx(
-                "min-h-11 min-w-11 border-b-2 pt-3 pb-2 text-left text-[0.8125rem] tabular-nums transition-[opacity,border-color]",
+                "min-h-11 min-w-11 border-b-2 pt-3 pb-2 text-start text-[0.8125rem] tabular-nums transition-[opacity,border-color]",
                 i === current ? "border-gold opacity-100" : "border-white/20 opacity-60 hover:opacity-100",
               )}
             >
@@ -233,14 +236,14 @@ function HeroPhotos({ still, slides, children }: { still: boolean; slides: strin
               draggable={false}
               decoding="async"
               fetchPriority={i === 0 ? "high" : "low"}
-              className="hero-slide absolute top-0 right-0 h-full w-auto max-w-none select-none"
+              className="hero-slide absolute top-0 end-0 h-full w-auto max-w-none select-none"
               style={SLIDE_FEATHER}
               data-active={i === current ? "" : undefined}
             />
           ) : null,
         )}
-        {/* The shade (the design's gradient): solid behind the text, clearing towards the right. */}
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,#14130fee_0%,#14130f99_100%)] min-[861px]:bg-[linear-gradient(90deg,#14130f_0%,#14130f_34%,#14130f99_48%,#14130f00_72%)]" />
+        {/* The shade (the design's gradient): solid behind the text, clearing towards the photo. */}
+        <div className="absolute inset-0 bg-[linear-gradient(var(--to-end),#14130fee_0%,#14130f99_100%)] min-[861px]:bg-[linear-gradient(var(--to-end),#14130f_0%,#14130f_34%,#14130f99_48%,#14130f00_72%)]" />
       </div>
       {children(stages)}
     </>

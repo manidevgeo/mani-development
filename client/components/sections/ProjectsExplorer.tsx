@@ -96,13 +96,13 @@ export function ProjectsExplorer({ initialProjects }: { initialProjects?: Projec
           </div>
           <label className="relative block shrink-0 sm:w-72">
             <span className="sr-only">{t("explorer.search")}</span>
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted" />
             <input
               type="search"
               value={f.q}
               onChange={(e) => setF((x) => ({ ...x, q: e.target.value }))}
               placeholder={t("explorer.searchPlaceholder")}
-              className="h-10 w-full border border-line-strong bg-card pr-4 pl-9 text-[0.88rem] placeholder:text-muted focus:border-ink focus:outline-none"
+              className="h-10 w-full border border-line-strong bg-card pe-4 ps-9 text-[0.88rem] placeholder:text-muted focus:border-ink focus:outline-none"
             />
           </label>
         </div>

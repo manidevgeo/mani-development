@@ -104,7 +104,9 @@ export function contrastRatio(a: string, b: string): number {
 // Fixed classes for the keyword values (never built from user input).
 export const SURFACE_CLASS: Record<Surface, string> = { default: "", night: "surface-night" };
 export const LINES_CLASS: Record<Lines, string> = { none: "", top: "border-t border-line", bottom: "border-b border-line" };
-export const ALIGN_CLASS: Record<Align, string> = { left: "text-left", center: "text-center", right: "text-right" };
+// "left" and "right" are the admin's words for the side text starts and ends on: in Hebrew or
+// Arabic they mirror like the rest of the page.
+export const ALIGN_CLASS: Record<Align, string> = { left: "text-start", center: "text-center", right: "text-end" };
 export const PADDING_CLASS: Record<Padding, string> = {
   none: "py-0",
   small: "py-[clamp(0.75rem,2vw,1.25rem)]",

@@ -7,6 +7,8 @@ import { recordActivity } from "../../lib/activity.js";
 import type { BackgroundTasks } from "../../lib/background.js";
 import type { Clock } from "../../lib/clock.js";
 import { AppError } from "../../lib/errors.js";
+import { recipientsFor } from "../notifications/email-routing.js";
+import { ACCOUNT_ALERT, type AccountAlert } from "../notifications/emails.js";
 import { storeNewPassword } from "./admin-accounts.js";
 import { passwordChangedEmail, passwordResetEmail } from "./emails.js";
 import { checkPasswordPolicy, hashPassword, needsRehash, verifyPassword } from "./password.js";
@@ -56,9 +58,31 @@ export function createAuthService({ config, prisma, clock, mailer, logger, tasks
     });
   }
 
-  function sendPasswordChangedNotice(to: string, at: Date) {
+  /**
+   * Tells the addresses chosen in Admin › Email notifications about an account event, through the
+   * email queue (retried). Never the account's own address (it gets the real email), and never a
+   * link that acts on the account (modules/notifications/emails.ts).
+   */
+  function alertWatchers(alert: AccountAlert) {
+    tasks.run(async () => {
+      try {
+        const account = alert.account.toLowerCase();
+        const to = (await recipientsFor(prisma, alert.kind)).filter((email) => email !== account);
+        if (to.length === 0) return;
+        const now = clock.now();
+        await prisma.emailMessage.createMany({
+          data: to.map((recipient) => ({ recipient, template: ACCOUNT_ALERT, locale: "en", payload: alert, nextAttemptAt: now })),
+        });
+      } catch (error) {
+        logger.error({ err: error, purpose: alert.kind }, "account alert could not be queued");
+      }
+    });
+  }
+
+  function sendPasswordChangedNotice(to: string, at: Date, how: "changed" | "reset") {
     const resetPageUrl = `${config.publicSiteUrl}/admin/forgot-password`;
     sendLater(passwordChangedEmail({ to, at, resetPageUrl }), "password-changed");
+    alertWatchers({ kind: "password_changed", account: to, at: at.toISOString(), how });
   }
 
   async function login(input: { email: string; password: string; userAgent?: string }) {
@@ -134,7 +158,7 @@ export function createAuthService({ config, prisma, clock, mailer, logger, tasks
     await prisma.$transaction((tx) => storeNewPassword(tx, account.id, passwordHash, now));
     const session = await createSession(prisma, account.id, now, sessionSettings, input.userAgent);
     await recordActivity(prisma, { kind: "auth", message: `Password changed: ${account.email}`, actorId: account.id, at: now });
-    sendPasswordChangedNotice(account.email, now);
+    sendPasswordChangedNotice(account.email, now, "changed");
     return { ...session, now };
   }
 
@@ -166,6 +190,8 @@ export function createAuthService({ config, prisma, clock, mailer, logger, tasks
         }),
       ]);
       const link = `${config.publicSiteUrl}/admin/reset-password#token=${token}`;
+      // The chosen addresses hear that it was asked for; the link itself goes nowhere else.
+      alertWatchers({ kind: "password_reset", account: user.email, at: now.toISOString() });
       // Sent to the address stored on the account, never the one typed into the form.
       await mailer.send(passwordResetEmail({ to: user.email, link }));
     } catch (error) {
@@ -201,10 +227,10 @@ export function createAuthService({ config, prisma, clock, mailer, logger, tasks
       actorId: record.user.id,
       at: now,
     });
-    sendPasswordChangedNotice(record.user.email, now);
+    sendPasswordChangedNotice(record.user.email, now, "reset");
   }
 
-  return { login, changePassword, requestPasswordReset, confirmPasswordReset, sendLater, sessionSettings };
+  return { login, changePassword, requestPasswordReset, confirmPasswordReset, sendLater, alertWatchers, sessionSettings };
 }
 
 export type AuthService = ReturnType<typeof createAuthService>;

@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { Img } from "@/components/ui/Img";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
-import { useTranslation } from "@/i18n/client";
+import { useIsRtl, useTranslation } from "@/i18n/client";
 import { cx } from "@/lib/format";
 import type { PublicSlide } from "@/lib/public-types";
 
@@ -29,6 +29,8 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const reduced = useReducedMotion();
+  // Right to left, the track scrolls the other way: scrollLeft runs from 0 down to minus its width.
+  const ahead: 1 | -1 = useIsRtl() ? -1 : 1;
   const count = slides.length;
   // Slides shown so far. A slide's photo loads once it or the slide before it has been shown, so the
   // next one is ready to slide in and the rest wait (browsers fetch every "lazy" slide in the row).
@@ -40,10 +42,10 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
       const el = track.current;
       if (!el || !count) return;
       const target = (next + count) % count;
-      el.scrollTo({ left: target * el.clientWidth, behavior: reduced ? "auto" : "smooth" });
+      el.scrollTo({ left: ahead * target * el.clientWidth, behavior: reduced ? "auto" : "smooth" });
       setIndex(target);
     },
-    [count, reduced],
+    [ahead, count, reduced],
   );
 
   // The visible slide follows the scroll position (swipes, trackpads, keyboard scrolling).
@@ -55,7 +57,7 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        if (el.clientWidth) setIndex(Math.min(count - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth))));
+        if (el.clientWidth) setIndex(Math.min(count - 1, Math.max(0, Math.round(Math.abs(el.scrollLeft) / el.clientWidth))));
       });
     };
     el.addEventListener("scroll", onScroll, { passive: true });
@@ -79,10 +81,10 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowLeft") {
       e.preventDefault();
-      go(index - 1);
+      go(index - ahead);
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
-      go(index + 1);
+      go(index + ahead);
     }
   };
 
@@ -130,7 +132,7 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
               )}
               <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
               {/* A second, sideways scrim behind the caption so it stays legible over bright, busy photos. */}
-              <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/45 via-black/10 to-transparent max-sm:hidden" />
+              <div aria-hidden className="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-black/45 via-black/10 to-transparent max-sm:hidden" />
               <div className="absolute inset-x-0 bottom-0 p-[clamp(1.25rem,4vw,3rem)] text-white">
                 <h3 className="max-w-[22ch] font-display text-[clamp(1.6rem,1.1rem+2.2vw,3rem)] leading-[1.1] tracking-[-0.02em] text-balance">
                   {s.heading}
@@ -149,7 +151,7 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
         {count > 1 && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <p className="t-meta tabular-nums text-muted" aria-hidden>
+              <p dir="ltr" className="t-meta tabular-nums text-muted" aria-hidden>
                 {index + 1} / {count}
               </p>
               <ol className="flex items-center gap-1">
@@ -175,10 +177,10 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
                 </button>
               )}
               <button type="button" className={controlClass} onClick={() => go(index - 1)} aria-label={t("slider.previous")}>
-                <ArrowLeft aria-hidden className="size-4.5" />
+                <ArrowLeft aria-hidden className="size-4.5 rtl:-scale-x-100" />
               </button>
               <button type="button" className={controlClass} onClick={() => go(index + 1)} aria-label={t("slider.next")}>
-                <ArrowRight aria-hidden className="size-4.5" />
+                <ArrowRight aria-hidden className="size-4.5 rtl:-scale-x-100" />
               </button>
             </div>
           </div>

@@ -21,7 +21,7 @@ export function SiteFooter({ analytics = false }: { menus?: Menus | null; analyt
     <footer className="grid grid-cols-1 items-center justify-items-center gap-y-2 px-[1.125rem] pt-[1.125rem] pb-24 text-center text-[0.75rem] text-[#2f2d29] min-[521px]:pb-[1.125rem] md:grid-cols-[1fr_auto_1fr] md:gap-x-6">
       <p className="md:col-start-2 md:row-start-1">{t("footer.copyright", { company: s.companyName })}</p>
       {/* Who made the website (GOA Software Development). */}
-      <p className="text-[#2f2d29]/80 md:col-start-3 md:row-start-1 md:justify-self-end md:text-right">{t("footer.credit")}</p>
+      <p className="text-[#2f2d29]/80 md:col-start-3 md:row-start-1 md:justify-self-end md:text-end">{t("footer.credit")}</p>
       {analytics && (
         <button
           type="button"

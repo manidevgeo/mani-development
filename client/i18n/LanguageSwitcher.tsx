@@ -1,82 +1,120 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import type { MouseEvent } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cx } from "@/lib/format";
-import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_LABELS, LOCALES, localizeHref, splitLocale, type Locale } from "./config";
-import { useLocale } from "./client";
+import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, localizeHref, type SiteLocale } from "./config";
+import { useLanguages, useLocale, useLocalePath } from "./client";
 
-/** The order the switcher lists the languages in (the design: KA, RU, EN), apart from the routing order. */
-const DISPLAY_ORDER: readonly Locale[] = ["ka", "ru", "en"].filter((l): l is Locale => (LOCALES as readonly string[]).includes(l));
-
-function rememberLocale(locale: Locale) {
+function rememberLocale(locale: SiteLocale) {
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
 }
 
 /**
- * Language links. Each is a real link to the same page in the other language (so it works
- * without JavaScript and can be opened in a new tab); a normal click switches in place with a
- * client-side navigation, keeping the query string, hash and scroll position.
+ * The header's language menu: a button with the current language's short label that opens a list
+ * of every language (KA, EN, RU, then any the admin added). The chosen language is white, the
+ * others gold. Each entry is a real link to the same page in that language (it works without
+ * JavaScript and can be opened in a new tab); a normal click switches in place with a client-side
+ * navigation, keeping the query string, hash and scroll position.
  */
-/** `bar`: plain short codes for the dark header bar; `full`: native names (the mobile menu). */
-export function LanguageSwitcher({ variant = "compact", className }: { variant?: "compact" | "full" | "bar"; className?: string }) {
+export function LanguageSwitcher({ className }: { className?: string }) {
   const { t } = useTranslation("common");
   const locale = useLocale();
+  const languages = useLanguages();
   const router = useRouter();
-  const { path } = splitLocale(usePathname());
+  const path = useLocalePath(usePathname());
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const listId = useId();
+  const current = languages.find((l) => l.code === locale) ?? languages[0];
 
-  const onClick = (e: MouseEvent<HTMLAnchorElement>, target: Locale) => {
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        button.current?.focus();
+      }
+    };
+    // Tabbing out of the menu closes it.
+    const onFocus = (e: FocusEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocus);
+    };
+  }, [open]);
+
+  const onClick = (e: MouseEvent<HTMLAnchorElement>, target: SiteLocale) => {
     rememberLocale(target);
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
+    setOpen(false);
     if (target === locale) return;
     const { search, hash } = window.location;
     router.replace(`${localizeHref(path, target)}${search}${hash}`, { scroll: false });
   };
 
   return (
-    <nav aria-label={t("language.label")} className={className}>
-      <ul
+    <div ref={root} className={cx("relative", className)}>
+      <button
+        ref={button}
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-label={`${t("language.label")}: ${current?.native ?? ""}`}
+        onClick={() => setOpen((o) => !o)}
         className={cx(
-          "flex items-center",
-          variant === "compact" ? "gap-0.5 border border-line p-0.5" : variant === "bar" ? "gap-0" : "gap-2",
+          "inline-flex h-11 items-center gap-1 px-2 text-[0.8125rem] font-semibold tracking-[0.06em] text-white transition-colors",
+          "hover:text-[var(--gold-light)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         )}
       >
-        {DISPLAY_ORDER.map((l) => {
-          const active = l === locale;
-          const label = LOCALE_LABELS[l];
-          return (
-            <li key={l}>
-              <a
-                href={localizeHref(path, l)}
-                hrefLang={label.htmlLang}
-                lang={label.htmlLang}
-                aria-current={active ? "true" : undefined}
-                aria-label={variant !== "full" ? label.native : undefined}
-                title={variant !== "full" ? label.native : undefined}
-                onClick={(e) => onClick(e, l)}
-                className={cx(
-                  "inline-flex items-center justify-center font-medium transition-colors",
-                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                  variant === "compact"
-                    ? "h-8 min-w-9 px-2 text-[0.75rem] tracking-[0.04em]"
-                    : variant === "bar"
-                      ? "h-9 min-w-8 px-[0.45rem] text-[0.75rem] font-semibold tracking-[0.04em]"
-                      : "h-11 min-w-11 rounded-sm border px-4 text-[0.95rem]",
-                  variant === "compact" &&
-                    (active ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-2 hover:text-ink"),
-                  variant === "full" &&
-                    (active ? "border-gold bg-gold text-[#1c1a16]" : "border-line-strong text-ink hover:border-gold"),
-                  variant === "bar" && (active ? "text-[var(--gold-light)]" : "text-white/60 hover:text-white"),
-                )}
-              >
-                {variant !== "full" ? label.short : label.native}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+        <span lang={current?.htmlLang}>{current?.short}</span>
+        <ChevronDown aria-hidden className={cx("size-4 text-gold transition-transform duration-200", open && "rotate-180")} strokeWidth={2} />
+      </button>
+
+      <nav
+        id={listId}
+        aria-label={t("language.label")}
+        hidden={!open}
+        className="absolute top-[calc(100%+0.375rem)] end-0 z-50 min-w-[11rem] overflow-hidden rounded-[10px] border border-[rgb(181_151_91/0.4)] bg-[rgb(27_26_23/0.97)] py-1.5 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.6)] backdrop-blur-[8px]"
+      >
+        <ul>
+          {languages.map((l) => {
+            const active = l.code === locale;
+            return (
+              <li key={l.code}>
+                <a
+                  href={localizeHref(path, l.code)}
+                  hrefLang={l.htmlLang}
+                  lang={l.htmlLang}
+                  aria-current={active ? "true" : undefined}
+                  onClick={(e) => onClick(e, l.code)}
+                  className={cx(
+                    "flex min-h-11 items-center justify-between gap-4 px-4 text-[0.9375rem] transition-colors",
+                    "focus-visible:bg-white/5 focus-visible:outline-none",
+                    active ? "text-white" : "text-gold hover:bg-white/5 hover:text-white",
+                  )}
+                >
+                  <span>{l.native}</span>
+                  <span className={cx("text-[0.75rem] font-semibold tracking-[0.06em]", active ? "text-white" : "text-gold/80")}>{l.short}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </div>
   );
 }

@@ -478,6 +478,23 @@ dialog::backdrop {
   animation: toast-in 0.3s var(--ease-arch) both;
 }
 
+/* The direction text runs in, as a gradient angle: right to left for Hebrew, Arabic… (html[dir]). */
+html {
+  --to-end: 90deg;
+}
+html[dir="rtl"] {
+  --to-end: 270deg;
+}
+/* Phone numbers keep their digit order inside right-to-left text ("+995 568…", not "…568 995+"). */
+html[dir="rtl"] a[href^="tel:"] {
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+html[dir="rtl"] input[type="tel"] {
+  direction: ltr;
+  text-align: right;
+}
+
 /* Admin mobile navigation drawer (native <dialog>). */
 dialog.drawer {
   transform: translateX(-100%);
@@ -670,6 +687,23 @@ body:has(.site-skin) {
 .site-skin .t-h2,
 .site-skin .t-h2:lang(ka) {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+/* Home's services band grows with large screens (components/sections/home/ServicesOverview.tsx). */
+@media (min-width: 1600px) {
+  .site-skin #services .t-h2 {
+    font-size: 3rem;
+  }
+  .site-skin #services .services-head a {
+    font-size: 1rem;
+  }
+}
+@media (min-width: 2200px) {
+  .site-skin #services .t-h2 {
+    font-size: 3.75rem;
+  }
+  .site-skin #services .services-head a {
+    font-size: 1.125rem;
+  }
 }
 .site-skin .t-h3,
 .site-skin .t-h3:lang(ka) {

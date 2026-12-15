@@ -17,7 +17,7 @@ import type { PublicContactField, PublicContactSettings } from "@/lib/public-typ
 
 /**
  * The contact form (POST /api/public/inquiries, API_CONTRACTS §5). Its fields are the admin's
- * (Admin › Inquiries › Contact form): the five built-in ones (name, email, phone, subject, message)
+ * (saved through /api/admin/contact-form, which has no admin page any more): the five built-in ones (name, email, phone, subject, message)
  * fill the inquiry's own columns; any others are sent as `answers` by field key. Without fields from
  * the API it shows the original form, worded by the translation files. Its settings may pause it
  * and reword its button, note and thank-you; empty wording keeps the translation files' text.
@@ -459,7 +459,7 @@ export function ContactForm({ fields: given, settings, preview }: Props) {
       ))}
 
       {/* Honeypot: hidden from people and screen readers; bots that fill it are quietly ignored by the API. */}
-      <div aria-hidden className="absolute -left-[10000px] h-px w-px overflow-hidden">
+      <div aria-hidden className="absolute -start-[10000px] h-px w-px overflow-hidden">
         <label>
           {t("form.website")}
           <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />

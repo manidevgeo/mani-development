@@ -85,7 +85,7 @@ export function OfficeMap() {
         className="modal m-auto h-[calc(100dvh-2rem)] max-h-[60rem] w-[calc(100%-2rem)] max-w-7xl overflow-visible rounded-md bg-transparent p-0 text-ink"
       >
         <div className="flex h-full flex-col overflow-hidden border border-line bg-card">
-          <header className="flex items-center gap-3 border-b border-line py-2.5 pr-2.5 pl-4 sm:pl-5">
+          <header className="flex items-center gap-3 border-b border-line py-2.5 pe-2.5 ps-4 sm:ps-5">
             <div className="min-w-0 flex-1">
               <h2 className="text-[1rem] font-semibold">{t("map.title")}</h2>
               <p className="truncate text-[0.82rem] text-muted">{s.address}</p>

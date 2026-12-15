@@ -6,8 +6,7 @@ import { EditablePage } from "@/components/live-edit/EditablePage";
 import { PageBlocks } from "@/components/sections/PageBlocks";
 import { renderLive } from "@/components/sections/builtin/live";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { hasLocale } from "@/i18n/config";
-import { getT } from "@/i18n/server";
+import { getLocale, getT } from "@/i18n/server";
 import { fetchPage, getSettings } from "@/lib/public-api";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { routeMetadata } from "@/lib/seo/route";
@@ -26,8 +25,8 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/[slug]">): Promise<Metadata> {
-  const { lang, slug } = await params;
-  const page = await fetchPage(slug, hasLocale(lang) ? lang : "en");
+  const { slug } = await params;
+  const page = await fetchPage(slug, await getLocale());
   if (!page) {
     const { t } = await getT("meta");
     return { title: t("notFound.title"), robots: { index: false } };
@@ -38,15 +37,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[slug]">):
 export default function CustomPage({ params }: PageProps<"/[lang]/[slug]">) {
   return (
     <Suspense fallback={<div className="min-h-[60dvh]" aria-busy="true" />}>
-      {params.then(({ lang, slug }) => (
-        <PageContent lang={lang} slug={slug} />
+      {params.then(({ slug }) => (
+        <PageContent slug={slug} />
       ))}
     </Suspense>
   );
 }
 
-async function PageContent({ lang, slug }: { lang: string; slug: string }) {
-  const locale = hasLocale(lang) ? lang : "en";
+async function PageContent({ slug }: { slug: string }) {
+  const locale = await getLocale();
   const page = await fetchPage(slug, locale);
   if (page === null) notFound();
   // The content server can't be reached: the site's error boundary offers a retry.

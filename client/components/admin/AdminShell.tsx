@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Bell,
+  BellRing,
   Briefcase,
   Building2,
   ChevronRight,
@@ -15,6 +16,7 @@ import {
   Inbox,
   ClipboardList,
   KeyRound,
+  Languages,
   LayoutDashboard,
   ListTree,
   LogOut,
@@ -108,12 +110,12 @@ const NAV: NavItem[] = [
     icon: Inbox,
     badge: "inquiries",
     area: "inquiries",
-    // The contact form has its own item below.
+    // The request form has its own item below.
     exact: true,
   },
   {
     href: "/admin/inquiries/form",
-    label: "Contact form",
+    label: "Request form",
     icon: ClipboardList,
     area: "inquiries",
   },
@@ -137,6 +139,18 @@ const NAV: NavItem[] = [
     label: "Redirects",
     icon: Signpost,
     area: "redirects",
+  },
+  {
+    href: "/admin/languages",
+    label: "Languages",
+    icon: Languages,
+    area: "settings",
+  },
+  {
+    href: "/admin/email-notifications",
+    label: "Email notifications",
+    icon: BellRing,
+    area: "settings",
   },
   {
     href: "/admin/settings",
@@ -164,13 +178,15 @@ const SEGMENT_LABEL: Record<string, string> = {
   navigation: "Menus",
   services: "Services",
   inquiries: "Inquiries",
-  form: "Contact form",
+  form: "Request form",
+  "email-notifications": "Email notifications",
   testimonials: "Testimonials",
   reviews: "Reviews",
   team: "Team",
   media: "Media",
   redirects: "Redirects",
   settings: "Settings",
+  languages: "Languages",
   users: "Users & roles",
   account: "Your account",
   new: "New",

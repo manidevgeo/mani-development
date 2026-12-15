@@ -17,6 +17,8 @@ export const PUBLIC_TAGS = [
   "navigation",
   "sitemap",
   "contact-form",
+  "request-form",
+  "languages",
 ] as const;
 
 /**
@@ -35,6 +37,9 @@ const TAGS_BY_AREA: Record<string, readonly string[]> = {
   navigation: ["navigation"],
   settings: ["settings"],
   "contact-form": ["contact-form"],
+  "request-form": ["request-form"],
+  // An added language's name, interface texts or translations can show anywhere.
+  languages: [...PUBLIC_TAGS],
 };
 
 const WRITES = new Set(["POST", "PUT", "PATCH", "DELETE"]);

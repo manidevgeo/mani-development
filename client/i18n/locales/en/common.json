@@ -106,7 +106,20 @@
     "spam": "The security check failed. Please try again.",
     "closed": "We're not taking requests online right now. Please call us.",
     "verify": "Please complete the security check.",
-    "sending": "Sending…"
+    "sending": "Sending…",
+    "chooseService": "Choose a service",
+    "choose": "Choose one",
+    "optional": "(optional)",
+    "again": "Send another request",
+    "fix": "Please check the highlighted fields.",
+    "problems": {
+      "required": "Please fill this in.",
+      "invalidPhone": "Please check the phone number.",
+      "invalidEmail": "Please check the email address.",
+      "invalidNumber": "Please enter a number.",
+      "invalidDate": "Please check the date.",
+      "invalidValue": "Please check this answer."
+    }
   },
   "contacts": {
     "title": "Contact us",

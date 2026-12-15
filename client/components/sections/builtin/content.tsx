@@ -91,7 +91,7 @@ export function FeatureSection({ block, night, ed }: { block: Of<"feature">; nig
           block.doc?.content && <RichText doc={block.doc} className={cx("mt-6 space-y-4 leading-[1.75]", night ? "text-night-muted" : "text-ink-soft")} />
         )}
         {(block.quote || ed) && (
-          <blockquote className="mt-10 border-l border-gold pl-6">
+          <blockquote className="mt-10 border-s border-gold ps-6">
             <p className="text-[1.3rem] leading-snug [&:lang(ka)]:text-[1.15rem] [&:lang(ka)]:leading-relaxed">
               {edit(ed, "quote", block.quote, { label: "Quote", placeholder: "Quote (optional)", maxLength: 400, multiline: true })}
             </p>
@@ -206,7 +206,7 @@ export function StatsSection({ block, ed }: { block: Of<"stats">; night: boolean
       {block.items.map((s, i) => (
         // The design's figure cards: one gold rule on the left, the figure, then what it counts.
         <div key={i} className="glass p-6 sm:p-7">
-          <div className="flex flex-col border-l border-gold pl-4">
+          <div className="flex flex-col border-s border-gold ps-4">
             <dt className="order-2 mt-2 text-[0.85rem] text-[#cfcac0]">{edit(ed, `items.${i}.label`, s.label, { label: `Figure ${i + 1}: what it counts`, maxLength: 80 })}</dt>
             <dd className="order-1 font-[Arial,var(--font-arimo),sans-serif] text-[clamp(1.75rem,1.3rem+1.8vw,3.25rem)] leading-[1.05] font-light text-[var(--gold-soft)] tabular-nums">
               {edit(ed, `items.${i}.value`, s.value, { label: `Figure ${i + 1}: number`, maxLength: 20 })}
@@ -236,10 +236,10 @@ export function StepsSection({ block, night, ed }: { block: Of<"steps">; night: 
         <div className="shell">
           <Eyebrow text={block.eyebrow} night={night} ed={ed} />
           <h2 className={cx("t-h2", (block.eyebrow || ed) && "mt-4")}>{title}</h2>
-          <ol style={columns} className="relative mt-14 border-l border-line-strong lg:mt-16 xl:grid xl:grid-cols-[repeat(var(--steps),minmax(0,1fr))] xl:border-t xl:border-l-0">
+          <ol style={columns} className="relative mt-14 border-s border-line-strong lg:mt-16 xl:grid xl:grid-cols-[repeat(var(--steps),minmax(0,1fr))] xl:border-t xl:border-s-0">
             {block.items.map((item, i) => (
-              <li key={i} className="relative pb-10 pl-7 xl:pt-8 xl:pr-5 xl:pb-0 xl:pl-0">
-                <span aria-hidden className="absolute top-1.5 -left-[5px] size-[9px] rotate-45 bg-gold xl:-top-[5px] xl:left-0" />
+              <li key={i} className="relative pb-10 ps-7 xl:pt-8 xl:pe-5 xl:pb-0 xl:ps-0">
+                <span aria-hidden className="absolute top-1.5 -start-[5px] size-[9px] rotate-45 bg-gold xl:-top-[5px] xl:start-0" />
                 {(item.label || ed) && (
                   <p className="t-figure text-[2rem]">{edit(ed, `items.${i}.label`, item.label, { label: `Step ${i + 1} label`, placeholder: "Label, e.g. 2015", maxLength: 20 })}</p>
                 )}

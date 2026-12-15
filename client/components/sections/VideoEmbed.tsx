@@ -44,7 +44,7 @@ export function VideoEmbed({ src, caption }: { src: string; caption: string }) {
             type="button"
             onClick={() => setPlaying(true)}
             aria-label={caption ? `${t("video.play")}: ${caption}` : t("video.play")}
-            className="group absolute inset-0 flex flex-col items-start justify-between p-[clamp(1rem,3vw,2rem)] text-left text-white"
+            className="group absolute inset-0 flex flex-col items-start justify-between p-[clamp(1rem,3vw,2rem)] text-start text-white"
           >
             <LogoMark tone="gold" className="[--h:1.6rem] sm:[--h:2rem]" />
             <span className="flex w-full items-end justify-between gap-6">

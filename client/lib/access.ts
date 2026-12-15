@@ -111,6 +111,12 @@ export const canUseMedia = (role: SessionRole | undefined | null) =>
 export function areaOfPath(pathname: string): AccessArea | "owner" | null {
   if (pathname === "/admin/users" || pathname.startsWith("/admin/users/"))
     return "owner";
+  // Added languages change the whole website: they belong to the settings area (as in the API).
+  if (pathname === "/admin/languages" || pathname.startsWith("/admin/languages/"))
+    return "settings";
+  // Who is emailed about what belongs to the settings area too (as in the API).
+  if (pathname === "/admin/email-notifications" || pathname.startsWith("/admin/email-notifications/"))
+    return "settings";
   const found = AREAS.find(
     (a) => pathname === a.href || pathname.startsWith(`${a.href}/`),
   );

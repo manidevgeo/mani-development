@@ -52,7 +52,7 @@ export function Popover({ trigger, children, align = "end", className, label }: 
             transition={{ duration: 0.18, ease: [0.22, 0.7, 0.12, 1] }}
             className={cx(
               "absolute top-[calc(100%+0.5rem)] z-50 rounded-md border border-line bg-card text-ink shadow-card",
-              align === "end" ? "right-0 origin-top-right" : "left-0 origin-top-left",
+              align === "end" ? "end-0 origin-top-right rtl:origin-top-left" : "start-0 origin-top-left rtl:origin-top-right",
               className,
             )}
           >

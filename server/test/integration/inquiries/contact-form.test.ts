@@ -92,7 +92,8 @@ describe("the contact form in the admin panel", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.fields.map((f: FormField) => f.key)).toEqual(["name", "email", "phone", "subject", "message"]);
-    expect(res.body.settings).toMatchObject({ accepting: true, autoReply: true, notifyEmails: [], submitKa: null });
+    expect(res.body.settings).toMatchObject({ accepting: true, autoReply: true, submitKa: null });
+    expect(res.body.settings).not.toHaveProperty("notifyEmails");
     expect(res.body.updatedAt).toBeNull();
     expect(res.body.defaults).toEqual({ fields: res.body.fields, settings: res.body.settings });
     expect(res.body.siteEmail).toBe((await prisma.siteSettings.findUniqueOrThrow({ where: { id: 1 } })).email);
@@ -252,8 +253,6 @@ describe("the company email", () => {
 });
 
 describe("the form's settings", () => {
-  const queued = (template: string) => prisma.emailMessage.findMany({ where: { template }, orderBy: { recipient: "asc" } });
-
   it("keeps the settings when a save sends only the fields", async () => {
     await saveForm(DEFAULT_FIELDS, { autoReply: false });
     const res = await saveForm([...DEFAULT_FIELDS, plot]);
@@ -262,29 +261,39 @@ describe("the form's settings", () => {
     expect(res.body.fields).toHaveLength(6);
   });
 
-  it("emails each chosen recipient once, instead of the company email", async () => {
-    const res = await saveForm(DEFAULT_FIELDS, { notifyEmails: ["Sales@Example.com", "boss@example.com", "sales@example.com"] });
-    expect(res.body.settings.notifyEmails).toEqual(["sales@example.com", "boss@example.com"]);
+  it("emails no one about a contact page message, the visitor included", async () => {
+    await api(app, "put", "/api/admin/email-notifications", cookie, { recipients: [{ email: "sales@example.com", events: ["call_request", "review_submitted"] }] });
 
     expect((await message()).status).toBe(201);
-
-    expect((await queued("inquiry-notification")).map((m) => m.recipient)).toEqual(["boss@example.com", "sales@example.com"]);
-    expect(await queued("inquiry-acknowledgement")).toHaveLength(1);
+    expect(await prisma.inquiry.count()).toBe(1);
+    expect(await prisma.emailMessage.count()).toBe(0);
   });
 
-  it("emails the company email while no recipients are chosen", async () => {
-    await message();
-    const site = await prisma.siteSettings.findUniqueOrThrow({ where: { id: 1 } });
+  it("still reads settings saved with the old recipient keys, ignoring them", async () => {
+    await prisma.contactForm.create({
+      data: { id: 1, fields: DEFAULT_FIELDS, settings: { accepting: false, notifyEmails: ["sales@example.com"], notifyFields: {} } },
+    });
+    const res = await api(app, "get", "/api/admin/contact-form", cookie);
 
-    expect((await queued("inquiry-notification")).map((m) => m.recipient)).toEqual([site.email]);
+    expect(res.body.settings.accepting).toBe(false);
+    expect(res.body.settings).not.toHaveProperty("notifyEmails");
   });
 
-  it("sends the visitor no confirmation when the auto-reply is off", async () => {
-    await saveForm(DEFAULT_FIELDS, { autoReply: false });
+  it("can still leave details out of a call-request email queued with a field list", async () => {
+    const { inquiryNotification } = await import("../../../src/modules/inquiries/emails.js");
+    const inquiry = { id: "x", name: "Giorgi Arveladze", email: "", phone: "+995 568 200 900", subject: "Consultation", message: "", createdAt: new Date("2026-12-09T10:00:00Z") };
 
-    expect((await message()).status).toBe(201);
-    expect(await queued("inquiry-acknowledgement")).toHaveLength(0);
-    expect(await queued("inquiry-notification")).toHaveLength(1);
+    const limited = inquiryNotification(inquiry, "sales@example.com", "https://manidevelopment.ge", { fields: ["name", "phone"] });
+    expect(limited.subject).toBe("New call request — Giorgi Arveladze");
+    expect(limited.text).not.toContain("Consultation");
+    expect(limited.html).not.toContain("Consultation");
+
+    const serviceOnly = inquiryNotification(inquiry, "sales@example.com", "https://manidevelopment.ge", { fields: ["subject"] });
+    expect(serviceOnly.subject).toBe("Call request: Consultation");
+    for (const hidden of ["Giorgi", "568 200 900"]) {
+      expect(serviceOnly.text).not.toContain(hidden);
+      expect(serviceOnly.html).not.toContain(hidden);
+    }
   });
 
   it("refuses messages while paused, and logs pausing and reopening", async () => {
@@ -302,8 +311,7 @@ describe("the form's settings", () => {
   });
 
   it.each([
-    ["a recipient isn't an email address", { notifyEmails: ["not-an-email"] }, "settings.notifyEmails.0"],
-    ["there are too many recipients", { notifyEmails: ["a@x.ge", "b@x.ge", "c@x.ge", "d@x.ge", "e@x.ge", "f@x.ge"] }, "settings.notifyEmails"],
+    ["recipients are sent (they moved to Email notifications)", { notifyEmails: ["sales@example.com"] }, "settings.notifyEmails"],
     ["the button text is too long", { submitEn: "x".repeat(41) }, "settings.submitEn"],
     ["an unknown setting is sent", { colour: "red" }, "settings.colour"],
   ])("refuses the settings when %s", async (_case, settings, path) => {
@@ -314,8 +322,8 @@ describe("the form's settings", () => {
     expect(await prisma.contactForm.count()).toBe(0);
   });
 
-  it("gives the website the wording in exactly the visitor's language, and never the recipients", async () => {
-    await saveForm(DEFAULT_FIELDS, { ...DEFAULT_SETTINGS, accepting: false, closedKa: "დახურულია", submitKa: "გაგზავნა", submitEn: "Send it", notifyEmails: ["sales@example.com"] });
+  it("gives the website the wording in exactly the visitor's language", async () => {
+    await saveForm(DEFAULT_FIELDS, { ...DEFAULT_SETTINGS, accepting: false, closedKa: "დახურულია", submitKa: "გაგზავნა", submitEn: "Send it" });
 
     const en = await request(app).get("/api/public/contact-form?locale=en");
     const ru = await request(app).get("/api/public/contact-form?locale=ru");
@@ -323,6 +331,5 @@ describe("the form's settings", () => {
     expect(en.body.settings).toEqual({ accepting: false, closedMessage: "", submit: "Send it", note: "", successTitle: "", successBody: "" });
     // No Russian wording: the website's own Russian, not the Georgian override.
     expect(ru.body.settings.submit).toBe("");
-    expect(JSON.stringify(en.body)).not.toContain("sales@example.com");
   });
 });

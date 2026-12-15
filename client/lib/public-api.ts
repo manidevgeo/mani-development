@@ -19,6 +19,7 @@ import {
   toProject,
   type Menus,
   type PublicContactForm,
+  type PublicRequestForm,
   type PublicReview,
   type PublicService,
   type PublicSettings,
@@ -29,7 +30,7 @@ import {
   type SitemapEntry,
 } from "./public-types";
 import type { Project } from "./types";
-import type { Locale } from "@/i18n/config";
+import { LOCALE_CODE, hasLocale, type AddedLanguage, type SiteLocale as Locale } from "@/i18n/config";
 
 /** Server-to-API address. API_INTERNAL_URL lets a deployment use a private network address. */
 export const API_BASE = (process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/+$/, "");
@@ -115,6 +116,8 @@ export const getProjects = (locale: Locale) => orFallback(cachedProjects(locale)
 export const getNavigation = (locale: Locale) => orFallback(cachedNavigation(locale), null);
 /** The contact form's visible fields and settings; `null` falls back to the built-in form. */
 export const getContactForm = (locale: Locale) => orFallback(cachedContactForm(locale), null);
+/** The request form's visible fields and settings; `null` falls back to the built-in form. */
+export const getRequestForm = (locale: Locale) => orFallback(cachedRequestForm(locale), null);
 /** Every indexable published address; `undefined` when the API failed. */
 export const getSitemap = () => orFallback<SitemapEntry[] | undefined>(cachedSitemap(), undefined);
 
@@ -138,6 +141,15 @@ async function cachedContactForm(locale: Locale): Promise<PublicContactForm | nu
   cacheLife(LIFE);
   cacheTag("contact-form");
   const data = await orBuildFallback(getJsonOrThrow<Partial<PublicContactForm>>(`/api/public/contact-form?locale=${locale}`), null);
+  if (!Array.isArray(data?.fields) || !data.fields.length) return null;
+  return { fields: data.fields, settings: data.settings && typeof data.settings.accepting === "boolean" ? data.settings : null };
+}
+
+async function cachedRequestForm(locale: Locale): Promise<PublicRequestForm | null> {
+  "use cache";
+  cacheLife(LIFE);
+  cacheTag("request-form");
+  const data = await orBuildFallback(getJsonOrThrow<Partial<PublicRequestForm>>(`/api/public/request-form?locale=${locale}`), null);
   if (!Array.isArray(data?.fields) || !data.fields.length) return null;
   return { fields: data.fields, settings: data.settings && typeof data.settings.accepting === "boolean" ? data.settings : null };
 }
@@ -254,4 +266,30 @@ async function cachedSitemap(): Promise<SitemapEntry[] | undefined> {
   cacheTag("sitemap", "pages", "projects");
   const data = await orBuildFallback(getJsonOrThrow<{ items?: SitemapEntry[] }>("/api/public/sitemap"), null);
   return Array.isArray(data?.items) ? data.items : undefined;
+}
+
+/** The languages the admin added and switched on (the language menu, routing, hreflang). */
+export const getAddedLanguages = () => orFallback(cachedAddedLanguages(), []);
+
+async function cachedAddedLanguages(): Promise<AddedLanguage[]> {
+  "use cache";
+  cacheLife(LIFE);
+  cacheTag("languages");
+  const items = await getItems<AddedLanguage>("/api/public/languages");
+  return items.filter((l) => LOCALE_CODE.test(l.code) && !hasLocale(l.code) && hasLocale(l.baseLocale));
+}
+
+export type AddedLanguageDetail = AddedLanguage & { uiStrings: Record<string, string> };
+
+/** One added language with its interface texts; `null` when there is no such switched-on language. */
+export const getAddedLanguage = (code: string) => orFallback(cachedAddedLanguage(code), null);
+
+async function cachedAddedLanguage(code: string): Promise<AddedLanguageDetail | null> {
+  "use cache";
+  cacheLife(LIFE);
+  cacheTag("languages");
+  if (!LOCALE_CODE.test(code) || hasLocale(code)) return null;
+  const data = await orBuildFallback(getJsonOrThrow<AddedLanguageDetail>(`/api/public/languages/${code}`), null);
+  if (!data || !hasLocale(data.baseLocale)) return null;
+  return { ...data, uiStrings: data.uiStrings && typeof data.uiStrings === "object" ? data.uiStrings : {} };
 }

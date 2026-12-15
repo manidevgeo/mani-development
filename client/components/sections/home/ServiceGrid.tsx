@@ -35,7 +35,7 @@ export function ServiceGrid({ services, rows }: { services: GridService[]; rows:
     <>
       <ul
         style={{ "--cols": String(cols) } as CSSProperties}
-        className="grid gap-[1.125rem] min-[521px]:grid-cols-2 min-[1001px]:grid-cols-[repeat(var(--cols),minmax(0,1fr))]"
+        className="grid gap-[1.125rem] min-[521px]:grid-cols-2 min-[1001px]:grid-cols-[repeat(var(--cols),minmax(0,1fr))] min-[1600px]:gap-6 min-[2200px]:gap-8"
       >
         {services.map((s, i) => (
           <li key={s.id} style={{ "--span": String(cols / rows[rowOf(i)]) } as CSSProperties} className="min-[1001px]:[grid-column:span_var(--span)/span_var(--span)]">
@@ -44,14 +44,22 @@ export function ServiceGrid({ services, rows }: { services: GridService[]; rows:
               onClick={() => setShown(i)}
               aria-haspopup="dialog"
               className={cx(
-                "glass glass-hover group relative flex h-full w-full cursor-pointer flex-col pb-5 text-left min-[521px]:min-h-[12.5rem]",
-                small(i) ? "px-3.5 pt-6" : "px-[1.375rem] pt-[1.625rem]",
+                "glass glass-hover group relative flex h-full w-full cursor-pointer flex-col pb-5 text-start min-[521px]:min-h-[12.5rem]",
+                "min-[1600px]:min-h-[16rem] min-[1600px]:pb-8 min-[2200px]:min-h-[20rem]",
+                small(i) ? "px-3.5 pt-6 min-[1600px]:px-6 min-[1600px]:pt-8" : "px-[1.375rem] pt-[1.625rem] min-[1600px]:px-8 min-[1600px]:pt-9",
               )}
             >
-              <ServiceIcon slug={s.slug} index={i} />
-              <h3 className={cx("mt-4 mb-2 leading-[1.15] font-bold text-white", small(i) ? "text-[0.875rem]" : "text-[1rem] wrap-anywhere")}>{s.title}</h3>
-              <p className="max-w-[85%] text-[0.78rem] leading-[1.55] text-[#cfcac0]">{s.summary}</p>
-              <span aria-hidden className="absolute right-[1.125rem] bottom-3.5 text-gold transition-transform duration-300 group-hover:translate-x-1">
+              <ServiceIcon slug={s.slug} index={i} className="min-[1600px]:size-12 min-[2200px]:size-14" />
+              <h3
+                className={cx(
+                  "mt-4 mb-2 leading-[1.15] font-bold text-white min-[1600px]:mt-6 min-[1600px]:mb-3",
+                  small(i) ? "text-[0.875rem] min-[1600px]:text-[1.125rem] min-[2200px]:text-[1.375rem]" : "text-[1rem] wrap-anywhere min-[1600px]:text-[1.3125rem] min-[2200px]:text-[1.625rem]",
+                )}
+              >
+                {s.title}
+              </h3>
+              <p className="max-w-[85%] text-[0.78rem] leading-[1.55] text-[#cfcac0] min-[1600px]:text-[0.9375rem] min-[2200px]:text-[1.125rem]">{s.summary}</p>
+              <span aria-hidden className="absolute end-[1.125rem] bottom-3.5 text-gold transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1 min-[1600px]:end-6 min-[1600px]:bottom-5 min-[1600px]:text-[1.25rem]">
                 →
               </span>
             </button>
@@ -105,18 +113,18 @@ function ServiceDetails({ service, onClose }: { service: GridService | null; onC
           type="button"
           onClick={onClose}
           aria-label={t("a11y.closeDialog")}
-          className="absolute top-2 right-2 grid size-11 place-items-center text-white/80 transition-colors hover:text-white"
+          className="absolute top-2 end-2 grid size-11 place-items-center text-white/80 transition-colors hover:text-white"
         >
           <X aria-hidden className="size-6" strokeWidth={1.5} />
         </button>
         {s && (
           <>
-            <h2 id={titleId} className="pr-10 text-[1.5rem] leading-tight font-bold">
+            <h2 id={titleId} className="pe-10 text-[1.5rem] leading-tight font-bold">
               {s.title}
             </h2>
             {s.summary && <p className="mt-2 text-[#bdb8ad]">{s.summary}</p>}
             {s.features.length > 0 && (
-              <ul className="mt-3.5 mb-[1.375rem] list-disc pl-[1.125rem] text-[#e6e2d8] marker:text-gold">
+              <ul className="mt-3.5 mb-[1.375rem] list-disc ps-[1.125rem] text-[#e6e2d8] marker:text-gold">
                 {s.features.map((f, i) => (
                   <li key={i} className="my-2">
                     {f}

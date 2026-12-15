@@ -27,7 +27,7 @@ export default async function AboutPage() {
         <div className="glass flex flex-wrap items-center justify-between gap-5 p-8 max-[520px]:p-6">
           <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">{t("aboutCta")}</p>
           <ButtonLink href={REQUEST_HREF} variant="accent" size="lg" className="gap-3.5 max-sm:w-full">
-            {t("request.open")} <span aria-hidden>→</span>
+            {t("request.open")} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
           </ButtonLink>
         </div>
       </section>

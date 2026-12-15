@@ -1,12 +1,12 @@
 import { createInstance, type i18n as I18n } from "i18next";
 import { DEFAULT_NS, NAMESPACES, type UIResources } from "./resources";
-import type { Locale } from "./config";
+import type { SiteLocale } from "./config";
 
 /**
  * Creates a synchronous, self-contained i18next instance for one locale.
  * Used by the server (cached per locale) and by the client provider (one per active locale).
  */
-export function createI18n(locale: Locale, resources: UIResources): I18n {
+export function createI18n(locale: SiteLocale, resources: UIResources): I18n {
   const instance = createInstance();
   void instance.init({
     lng: locale,

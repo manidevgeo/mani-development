@@ -8,10 +8,9 @@ import { InlineScript } from "@/components/ui/InlineScript";
 import { ThemeSync } from "@/components/ui/ThemeSync";
 import { ToastProvider } from "@/components/ui/Toast";
 import { I18nProvider } from "@/i18n/client";
-import { LOCALE_LABELS, LOCALES, hasLocale } from "@/i18n/config";
-import { UI_RESOURCES } from "@/i18n/resources";
-import { getT } from "@/i18n/server";
-import { getSettings } from "@/lib/public-api";
+import { LOCALES, dirOf, htmlLangOf, ogLocaleOf } from "@/i18n/config";
+import { getT, getUIResources } from "@/i18n/server";
+import { getAddedLanguages, getSettings } from "@/lib/public-api";
 import { SITE_NOINDEX, SITE_URL } from "@/lib/seo/metadata";
 import "../globals.css";
 
@@ -32,7 +31,9 @@ const archy = localFont({
 
 // Arial is the brand's Latin and Cyrillic face and is used from the system. Arimo has the same
 // metrics and only downloads where Arial is missing (Android, Linux), so it is never preloaded.
-const arimo = Arimo({ variable: "--font-arimo", subsets: ["latin", "cyrillic"], display: "swap", preload: false });
+// Hebrew too (for an added Hebrew site language): each subset is its own file, by unicode-range, so
+// Hebrew letters are downloaded only by pages that show some.
+const arimo = Arimo({ variable: "--font-arimo", subsets: ["latin", "cyrillic", "hebrew"], display: "swap", preload: false });
 
 // Arial has no Georgian letters: Georgian running text uses Noto Sans Georgian. It covers only the
 // Georgian block (unicode-range), so it downloads only when Georgian text is on the page.
@@ -44,6 +45,7 @@ const kaSans = Noto_Sans_Georgian({
   adjustFontFallback: false,
 });
 
+// The built-in languages are prerendered; languages the admin adds render on their first visit.
 export async function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }));
 }
@@ -57,7 +59,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: t("site.title"), template: `%s — ${settings.companyName}` },
     description: settings.defaultSeoDescription || t("site.description"),
     applicationName: settings.companyName,
-    openGraph: { locale: LOCALE_LABELS[locale].ogLocale, siteName: settings.companyName },
+    openGraph: { locale: ogLocaleOf(locale), siteName: settings.companyName },
     ...(SITE_NOINDEX ? { robots: { index: false, follow: false } } : {}),
     ...(settings.googleSiteVerification ? { verification: { google: settings.googleSiteVerification } } : {}),
   };
@@ -77,12 +79,14 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   // Root param getter rather than `params`: it is known in every prerendered shell, including
   // fallback shells for paths that are not prerendered (unknown project slugs, the 404 catch-all).
   const lang = await rootLang();
-  if (!hasLocale(lang)) notFound();
-  const settings = await getSettings(lang);
+  const ui = await getUIResources(lang);
+  if (!ui) notFound();
+  const [settings, added] = await Promise.all([getSettings(lang), getAddedLanguages()]);
 
   return (
     <html
-      lang={LOCALE_LABELS[lang].htmlLang}
+      lang={htmlLangOf(lang)}
+      dir={dirOf(lang)}
       data-theme="light"
       suppressHydrationWarning
       className={`${archy.variable} ${arimo.variable} ${kaSans.variable} antialiased`}
@@ -91,7 +95,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
         <InlineScript html={themeScript} />
       </head>
       <body className="min-h-dvh">
-        <I18nProvider locale={lang} resources={UI_RESOURCES[lang]}>
+        <I18nProvider locale={lang} resources={ui.resources} added={added}>
           <SiteSettingsProvider settings={settings}>
             <ThemeSync />
             <ToastProvider>{children}</ToastProvider>

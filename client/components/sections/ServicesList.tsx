@@ -30,9 +30,9 @@ export async function ServicesList() {
             <p className="mt-2 text-[#bdb8ad]">{s.summary}</p>
             {s.description && s.description !== s.summary && <p className="mt-2 text-[0.92rem] text-[#cfcac0]">{s.description}</p>}
             {s.features.length > 0 && (
-              <ul className="mt-3.5 list-disc pl-[1.125rem] text-[#e6e2d8] marker:text-gold">
-                {s.features.map((f) => (
-                  <li key={f} className="my-2">
+              <ul className="mt-3.5 list-disc ps-[1.125rem] text-[#e6e2d8] marker:text-gold">
+                {s.features.map((f, fi) => (
+                  <li key={`${fi}-${f}`} className="my-2">
                     {f}
                   </li>
                 ))}
@@ -40,7 +40,7 @@ export async function ServicesList() {
             )}
             <div className="mt-auto pt-5">
               <Link href={REQUEST_HREF} data-service={s.slug} className={buttonClass("accent", "md", "gap-3 max-sm:w-full")}>
-                {tc("request.open")} <span aria-hidden>→</span>
+                {tc("request.open")} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
               </Link>
             </div>
           </li>

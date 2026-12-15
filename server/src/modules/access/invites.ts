@@ -57,6 +57,7 @@ export async function issueInvite(
   });
   const link = inviteLink(config, token);
   auth.sendLater(inviteEmail({ to: input.email, link, roleName: role.name, invitedBy: input.invitedBy.name }), "invite");
+  auth.alertWatchers({ kind: "admin_invite", account: input.email, at: now.toISOString(), roleName: role.name, invitedBy: input.invitedBy.name });
   await recordActivity(prisma, { kind: "auth", message: `Invited ${input.email} as ${role.name}`, actorId: input.invitedBy.id, at: now });
   return { invite, link };
 }

@@ -7,8 +7,8 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Stars } from "@/components/ui/Stars";
 import { useAutoSlider } from "@/hooks/useAutoSlider";
 import { useMediaQuery, useReducedMotion } from "@/hooks/useMediaQuery";
-import { useLocale, useTranslation } from "@/i18n/client";
-import type { Locale } from "@/i18n/config";
+import { useIsRtl, useLocale, useTranslation } from "@/i18n/client";
+import type { SiteLocale as Locale } from "@/i18n/config";
 import { cx } from "@/lib/format";
 import type { PublicReview } from "@/lib/public-types";
 import { EMPTY_REVIEW, ReviewForm, type ReviewDraft } from "./ReviewForm";
@@ -67,6 +67,8 @@ export function Reviews({ items, title: titleText }: { items: ReviewItem[]; titl
   const visible = pair && ((md && !lg) || xl) ? 2 : 1;
   const { index, go, playing, running, setPlaying, pauseProps } = useAutoSlider({ count, visible, intervalMs: INTERVAL_MS });
   const reduced = useReducedMotion();
+  // Right to left, the row runs the other way.
+  const ahead: 1 | -1 = useIsRtl() ? -1 : 1;
   const swipeX = useRef<number | null>(null);
   const track = useRef<HTMLUListElement>(null);
   /**
@@ -107,7 +109,7 @@ export function Reviews({ items, title: titleText }: { items: ReviewItem[]; titl
     if (swipeX.current === null) return;
     const dx = e.clientX - swipeX.current;
     swipeX.current = null;
-    if (Math.abs(dx) > SWIPE_PX) go(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > SWIPE_PX) go((dx < 0 ? ahead : -ahead) as 1 | -1);
   };
 
   return (
@@ -149,7 +151,7 @@ export function Reviews({ items, title: titleText }: { items: ReviewItem[]; titl
               <ul
                 ref={track}
                 className={cx("flex items-start", !reduced && "transition-transform duration-700 ease-(--ease-arch)")}
-                style={{ transform: `translateX(-${(index * 100) / visible}%)` }}
+                style={{ transform: `translateX(${(-ahead * index * 100) / visible}%)` }}
               >
                 {items.map((r, i) => {
                   const offscreen = i < index || i >= index + visible;
@@ -208,10 +210,10 @@ export function Reviews({ items, title: titleText }: { items: ReviewItem[]; titl
               <div className="mt-7 flex items-center gap-5">
                 <div className="flex shrink-0 gap-2">
                   <button type="button" className={controlClass} onClick={() => go(-1)} aria-label={t("reviews.previous")}>
-                    <ArrowLeft aria-hidden className="size-4.5" />
+                    <ArrowLeft aria-hidden className="size-4.5 rtl:-scale-x-100" />
                   </button>
                   <button type="button" className={controlClass} onClick={() => go(1)} aria-label={t("reviews.next")}>
-                    <ArrowRight aria-hidden className="size-4.5" />
+                    <ArrowRight aria-hidden className="size-4.5 rtl:-scale-x-100" />
                   </button>
                   {!reduced && (
                     <button type="button" className={controlClass} onClick={() => setPlaying(!playing)} aria-label={playing ? t("reviews.pause") : t("reviews.play")}>
@@ -222,12 +224,12 @@ export function Reviews({ items, title: titleText }: { items: ReviewItem[]; titl
                 {/* Where you are in the row; the filled part grows while it waits for the next move. */}
                 <div aria-hidden className="relative h-px flex-1 overflow-hidden bg-line">
                   <div
-                    className={cx("absolute inset-y-0 left-0", !reduced && "transition-transform duration-700 ease-(--ease-arch)")}
-                    style={{ width: `${100 / positions}%`, transform: `translateX(${index * 100}%)` }}
+                    className={cx("absolute inset-y-0 start-0", !reduced && "transition-transform duration-700 ease-(--ease-arch)")}
+                    style={{ width: `${100 / positions}%`, transform: `translateX(${ahead * index * 100}%)` }}
                   >
                     <div
                       key={`${index}-${running}`}
-                      className={cx("h-full origin-left bg-gold", running && "review-progress")}
+                      className={cx("h-full origin-left bg-gold rtl:origin-right", running && "review-progress")}
                       style={running ? { animationDuration: `${INTERVAL_MS}ms` } : undefined}
                     />
                   </div>

@@ -94,6 +94,8 @@ export function LogoMark({ className, tone = "auto", title, style }: { className
 export function Logo({ className, tone = "auto", title, style }: { className?: string; tone?: LogoTone; title?: string; style?: CSSProperties }) {
   return (
     <span
+      // The lockup is artwork: symbol first, then the name, in right-to-left languages too.
+      dir="ltr"
       // Gap as in the design mockup: ~16px of clear space between symbol and name at 38px tall.
       className={cx("inline-flex items-center gap-[calc(var(--h)*0.43)] [--h:2.25rem]", className)}
       style={style}

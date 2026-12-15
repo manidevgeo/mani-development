@@ -4,8 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand/Logo";
-import { useTranslation } from "@/i18n/client";
-import { splitLocale } from "@/i18n/config";
+import { useLocalePath, useTranslation } from "@/i18n/client";
 import { LanguageSwitcher } from "@/i18n/LanguageSwitcher";
 import { LocaleLink as Link } from "@/i18n/LocaleLink";
 import { cx } from "@/lib/format";
@@ -39,8 +38,8 @@ const CONTACTS_HREF = "/#contacts";
 
 /**
  * The site's top bar (the design's header): fixed, dark and translucent over every page, with the
- * gold logo, the menu (a gold underline marks the current page and follows the pointer), the
- * languages and, up to 860px, a menu button that opens a full-screen dark menu of the same links.
+ * gold logo, the menu (gold links; the current page is white with a gold underline), the language
+ * menu and, up to 860px, a menu button that opens a full-screen dark menu of the same links.
  */
 export function SiteHeader({ menus }: { menus?: Menus | null }) {
   const { t } = useTranslation("common");
@@ -52,7 +51,7 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
     { href: CONTACTS_HREF, label: t("nav.contact"), newTab: false },
   ];
   const rawPathname = usePathname();
-  const pathname = splitLocale(rawPathname).path;
+  const pathname = useLocalePath(rawPathname);
   const [menuOpen, setMenuOpen] = useState(false);
   const settings = useSiteSettings();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -80,7 +79,7 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
     <>
       <a
         href="#main"
-        className="sr-only z-[60] rounded-sm bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-[60] rounded-sm bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-3 focus:start-3"
       >
         {t("a11y.skipToContent")}
       </a>
@@ -102,8 +101,8 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
                     className={cx(
                       "inline-flex items-center border-b-2 py-2 text-[0.9375rem] whitespace-nowrap transition-[border-color,color] duration-250",
                       isActive(item.href)
-                        ? "border-gold text-[var(--gold-light)]"
-                        : "border-transparent text-white hover:border-gold hover:text-[var(--gold-light)]",
+                        ? "border-gold text-white"
+                        : "border-transparent text-gold hover:border-gold hover:text-white",
                     )}
                   />
                 </li>
@@ -113,10 +112,10 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
 
           <div className="flex items-center gap-1.5">
             {/* Visible at every width, beside the menu button on phones (the design). */}
-            <LanguageSwitcher variant="bar" />
+            <LanguageSwitcher />
             <button
               type="button"
-              className="-mr-2 grid size-11 place-items-center text-white min-[861px]:hidden"
+              className="-me-2 grid size-11 place-items-center text-white min-[861px]:hidden"
               aria-label={t("a11y.openMenu")}
               aria-haspopup="dialog"
               aria-expanded={menuOpen}
@@ -144,10 +143,10 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
             </Link>
             {/* As in the design, the languages stay next to the menu button while the menu is open. */}
             <div className="flex items-center gap-1.5">
-              <LanguageSwitcher variant="bar" />
+              <LanguageSwitcher />
               <button
                 type="button"
-                className="-mr-2 grid size-11 place-items-center"
+                className="-me-2 grid size-11 place-items-center"
                 aria-label={t("a11y.closeMenu")}
                 autoFocus
                 onClick={() => setMenuOpen(false)}
@@ -166,7 +165,7 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
                     current={isActive(item.href)}
                     className={cx(
                       "inline-block border-b-2 py-2 text-[1.5rem] leading-[1.55] transition-colors",
-                      isActive(item.href) ? "border-gold text-[var(--gold-light)]" : "border-transparent hover:text-[var(--gold-light)]",
+                      isActive(item.href) ? "border-gold text-white" : "border-transparent text-gold hover:text-white",
                     )}
                   />
                 </li>

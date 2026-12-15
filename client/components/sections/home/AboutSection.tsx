@@ -79,7 +79,7 @@ export function AboutSection({ content, ed }: { content?: AboutContent; ed?: Tex
             <dl className="glass flex flex-col justify-center gap-1 p-7">
               {stats.map((s, i) => (
                 // The figure reads first; the label (dt, first in the markup) sits under it.
-                <div key={i} className="my-2 flex flex-col border-l border-gold pl-[1.125rem]">
+                <div key={i} className="my-2 flex flex-col border-s border-gold ps-[1.125rem]">
                   <dt className="order-2 text-[0.82rem] text-[#cfcac0]">
                     {ed ? ed.text(`stats.${i}.label`, { label: `Figure ${i + 1}: what it counts`, maxLength: 80 }) : s.label}
                   </dt>

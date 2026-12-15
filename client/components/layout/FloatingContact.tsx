@@ -5,8 +5,7 @@ import { Phone } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { MessengerIcon, WhatsAppIcon } from "@/components/brand/ChannelIcons";
 import { ContactLink } from "@/components/contact/ContactLink";
-import { splitLocale } from "@/i18n/config";
-import { useTranslation } from "@/i18n/client";
+import { useLocalePath, useTranslation } from "@/i18n/client";
 import { formatPhone } from "@/lib/contact";
 import { cx } from "@/lib/format";
 import { contactHref } from "@/lib/public-types";
@@ -25,7 +24,7 @@ export function FloatingContact() {
   const { t } = useTranslation("common");
   const { t: tc } = useTranslation("contact");
   const settings = useSiteSettings();
-  const onContactPage = splitLocale(usePathname()).path === "/contact";
+  const onContactPage = useLocalePath(usePathname()) === "/contact";
   const whatsapp = contactHref("whatsapp", settings);
 
   const channels = [
@@ -61,7 +60,7 @@ export function FloatingContact() {
   return (
     <aside
       aria-label={t("chat.region")}
-      className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col gap-2.5 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
+      className="fixed end-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col gap-2.5 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
     >
       {channels.map((c) => (
         <Item key={c.key} tooltip={c.label}>
@@ -92,7 +91,7 @@ function Item({ tooltip, children }: { tooltip: string; children: ReactNode }) {
       {children}
       <span
         aria-hidden
-        className="pointer-events-none absolute right-full mr-3 translate-x-1 rounded-sm bg-ink px-2.5 py-1.5 text-[0.8rem] whitespace-nowrap text-paper opacity-0 transition-[opacity,transform] duration-200 peer-hover:translate-x-0 peer-hover:opacity-100 peer-focus-visible:translate-x-0 peer-focus-visible:opacity-100 max-[480px]:hidden"
+        className="pointer-events-none absolute end-full me-3 translate-x-1 rtl:-translate-x-1 rounded-sm bg-ink px-2.5 py-1.5 text-[0.8rem] whitespace-nowrap text-paper opacity-0 transition-[opacity,transform] duration-200 peer-hover:translate-x-0 rtl:peer-hover:translate-x-0 peer-hover:opacity-100 peer-focus-visible:translate-x-0 rtl:peer-focus-visible:translate-x-0 peer-focus-visible:opacity-100 max-[480px]:hidden"
       >
         {tooltip}
       </span>

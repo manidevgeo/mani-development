@@ -1606,7 +1606,6 @@ export function sectionFields({ section, update, pick, errorFor }: EditorProps<S
           </FormNote>
           <BiField label="Small line above the title" maxLength={80} hint="Optional" {...bi("eyebrow", b, update, errorFor)} />
           <BiField label="Title" required maxLength={150} hint="Under the gold rule, on the left." {...bi("title", b, update, errorFor)} />
-          <BiField label="Short intro" multiline rows={3} maxLength={400} hint="Optional. One line beside the title." {...bi("lead", b, update, errorFor)} />
           <BiField label="Link label" maxLength={60} hint="Optional, e.g. All services. Links to the Services page, on the right." {...bi("linkLabel", b, update, errorFor)} />
         </>
       );
