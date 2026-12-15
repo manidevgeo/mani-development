@@ -1,6 +1,6 @@
 // Structured data builders (SEO_ANALYTICS_PERFORMANCE §5). Values come only from settings,
 // API records and the configured site address.
-import { localizeHref, type Locale } from "@/i18n/config";
+import { localizeHref, type SiteLocale as Locale } from "@/i18n/config";
 import type { PublicSettings } from "@/lib/public-types";
 import { absoluteUrl } from "./metadata";
 

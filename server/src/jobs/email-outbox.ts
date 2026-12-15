@@ -10,6 +10,15 @@ import {
   inquiryAcknowledgement,
   inquiryNotification,
 } from "../modules/inquiries/emails.js";
+import {
+  ACCOUNT_ALERT,
+  accountAlertEmail,
+  EMAIL_TEST,
+  readAccountAlert,
+  REVIEW_NOTIFICATION,
+  reviewNotification,
+  testEmail,
+} from "../modules/notifications/emails.js";
 import { repeatEvery } from "./schedule.js";
 
 /**
@@ -58,15 +67,32 @@ async function render(
   row: { template: string; recipient: string; locale: string; payload: unknown },
 ): Promise<EmailMessage> {
   if (row.template === INQUIRY_NOTIFICATION) {
-    const { inquiryId } = row.payload as { inquiryId: string };
+    const { inquiryId, fields } = row.payload as { inquiryId: string; fields?: unknown };
     const inquiry = await prisma.inquiry.findUnique({ where: { id: inquiryId } });
     if (!inquiry) throw new PermanentFailure("inquiry was deleted before the email was sent");
     const company = await companyDetails(prisma);
-    return inquiryNotification(inquiry, row.recipient, config.publicSiteUrl, { locale: row.locale, company });
+    // `fields`: what this recipient may see (emails queued before Admin › Email notifications); absent = everything.
+    const shown = Array.isArray(fields) ? fields.filter((f): f is string => typeof f === "string") : null;
+    return inquiryNotification(inquiry, row.recipient, config.publicSiteUrl, { locale: row.locale, company, fields: shown });
   }
   if (row.template === INQUIRY_ACKNOWLEDGEMENT) {
     // The visitor is told about the message even if an admin has since deleted it.
     return inquiryAcknowledgement(row.recipient, row.locale, await companyDetails(prisma), config.publicSiteUrl);
+  }
+  if (row.template === REVIEW_NOTIFICATION) {
+    const { reviewId } = row.payload as { reviewId: string };
+    const review = await prisma.review.findUnique({ where: { id: reviewId } });
+    if (!review) throw new PermanentFailure("review was deleted before the email was sent");
+    return reviewNotification({ to: row.recipient, site: config.publicSiteUrl, review });
+  }
+  if (row.template === ACCOUNT_ALERT) {
+    const alert = readAccountAlert(row.payload);
+    if (!alert) throw new PermanentFailure("malformed account alert");
+    return accountAlertEmail({ to: row.recipient, site: config.publicSiteUrl, alert });
+  }
+  if (row.template === EMAIL_TEST) {
+    const { requestedBy } = row.payload as { requestedBy?: unknown };
+    return testEmail({ to: row.recipient, site: config.publicSiteUrl, requestedBy: typeof requestedBy === "string" ? requestedBy : "" });
   }
   throw new PermanentFailure(`unknown email template: ${row.template}`);
 }

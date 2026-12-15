@@ -80,3 +80,37 @@ function parse(body: unknown): Resolution | null {
   if (kind === "redirect" && typeof to === "string" && /^\/(?!\/)[^\s?#]*$/.test(to)) return { kind, to };
   return null;
 }
+
+const LANGUAGES_TTL_MS = 10_000;
+
+/**
+ * The codes of the languages the admin added and switched on (GET /api/public/languages), for
+ * proxy.ts: `/de/...` is served in that language instead of being taken for a page address.
+ * Remembered for a few seconds; when the API can't answer, the last list (or none) is used.
+ */
+export function createLanguageList(apiBase: string, fetchImpl: typeof fetch = fetch, now: () => number = Date.now) {
+  let codes: string[] = [];
+  let expires = 0;
+  let pending: Promise<string[]> | null = null;
+
+  return function languages(): Promise<string[]> {
+    if (now() < expires) return Promise.resolve(codes);
+    pending ??= fetchImpl(`${apiBase}/api/public/languages`, { signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" })
+      .then(async (res) => {
+        const body = res.ok ? ((await res.json()) as { items?: { code?: unknown }[] }) : null;
+        if (Array.isArray(body?.items)) {
+          codes = body.items.map((l) => l.code).filter((c): c is string => typeof c === "string" && /^[a-z]{2,3}$/.test(c));
+        }
+        expires = now() + LANGUAGES_TTL_MS;
+        return codes;
+      })
+      .catch(() => {
+        expires = now() + PAUSE_AFTER_FAILURE_MS;
+        return codes;
+      })
+      .finally(() => {
+        pending = null;
+      });
+    return pending;
+  };
+}

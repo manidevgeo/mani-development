@@ -3,18 +3,18 @@
 // (lib/public-api.ts), so pages that are otherwise static stay prerenderable.
 import type { Metadata } from "next";
 import { getLocale, getT } from "@/i18n/server";
-import { getSettings, getSitemap } from "@/lib/public-api";
+import { getAddedLanguages, getSettings, getSitemap } from "@/lib/public-api";
 import type { PublicSeo } from "@/lib/public-types";
 import { buildMetadata, type MetadataInput } from "./metadata";
 
-type RouteInput = Omit<MetadataInput, "locale" | "settings" | "locales" | "fallbackDescription"> & {
+type RouteInput = Omit<MetadataInput, "locale" | "settings" | "locales" | "added" | "fallbackDescription"> & {
   /** Resolved search fields from the API; they override title, description, image and robots. */
   seo?: PublicSeo | null;
 };
 
 export async function routeMetadata({ seo, ...input }: RouteInput): Promise<Metadata> {
   const locale = await getLocale();
-  const [settings, sitemap, { t }] = await Promise.all([getSettings(locale), getSitemap(), getT("meta")]);
+  const [settings, sitemap, added, { t }] = await Promise.all([getSettings(locale), getSitemap(), getAddedLanguages(), getT("meta")]);
   return buildMetadata({
     ...input,
     title: seo?.title || input.title,
@@ -25,6 +25,7 @@ export async function routeMetadata({ seo, ...input }: RouteInput): Promise<Meta
     locale,
     settings,
     locales: sitemap?.find((e) => e.path === input.path)?.locales,
+    added: added.map((l) => l.code),
     fallbackDescription: t("site.description"),
   });
 }

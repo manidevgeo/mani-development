@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
-import { ContactFormAdmin } from "@/components/admin/ContactFormAdmin";
+import { RequestFormAdmin } from "@/components/admin/RequestFormAdmin";
 
-export const metadata: Metadata = { title: "Contact form" };
+export const metadata: Metadata = { title: "Request form" };
 
 export default function Page() {
-  return <ContactFormAdmin />;
+  return <RequestFormAdmin />;
 }

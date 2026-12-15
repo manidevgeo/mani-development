@@ -163,7 +163,7 @@ export function ReviewForm({
       <fieldset aria-describedby={ratingError ? `${ratingId}-msg` : undefined}>
         <legend className="text-[0.82rem] font-medium text-ink-soft">
           {t("reviews.form.rating")}
-          <span aria-hidden className="ml-0.5 text-accent-fg">
+          <span aria-hidden className="ms-0.5 text-accent-fg">
             *
           </span>
         </legend>
@@ -236,7 +236,7 @@ export function ReviewForm({
       </Field>
 
       {/* Honeypot: hidden from people and screen readers; bots that fill it are quietly ignored by the API. */}
-      <div aria-hidden className="absolute -left-[10000px] h-px w-px overflow-hidden">
+      <div aria-hidden className="absolute -start-[10000px] h-px w-px overflow-hidden">
         <label>
           {t("reviews.form.website")}
           <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />

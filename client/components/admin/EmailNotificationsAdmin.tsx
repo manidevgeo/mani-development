@@ -1,0 +1,456 @@
+"use client";
+
+import { useEffect, useId, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { Building2, Info, Lock, Mail, PauseCircle, PlayCircle, Plus, Send, ShieldAlert, Trash2, TriangleAlert } from "lucide-react";
+import { useReadOnly } from "@/components/admin/access";
+import { LoadError } from "@/components/admin/parts";
+import { IconButton, PageHeader, Panel } from "@/components/admin/ui";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/Dialog";
+import { Input } from "@/components/ui/Field";
+import { useToast } from "@/components/ui/Toast";
+import { useApiData } from "@/hooks/useApiData";
+import { api, errorMessage, type AdminEmailRouting, type EmailEvent, type EmailRecipient } from "@/lib/api";
+import { cx } from "@/lib/format";
+
+/**
+ * Admin › Email notifications: which emails the company inbox (Admin › Settings) and each extra
+ * address receive. Website emails carry the whole message; account alerts only say what happened,
+ * never with the reset or invitation link (server modules/notifications/email-routing.ts).
+ * Changes are made on a draft and go live with Save (PUT /api/admin/email-notifications).
+ */
+
+type EventInfo = { id: EmailEvent; label: string; hint: string; security: boolean };
+const EVENTS: EventInfo[] = [
+  { id: "call_request", label: "Call requests", hint: "Name, phone, service and the answers from the request form.", security: false },
+  { id: "review_submitted", label: "New reviews", hint: "A visitor's review, waiting for your approval.", security: false },
+  { id: "password_reset", label: "Password reset requests", hint: "Someone asked to reset an admin password.", security: true },
+  { id: "password_changed", label: "Password changes", hint: "An admin password was changed or reset.", security: true },
+  { id: "admin_invite", label: "Admin invitations", hint: "Someone was invited to the admin panel.", security: true },
+];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+type Draft = Pick<AdminEmailRouting, "companyEvents" | "recipients">;
+
+const CODE_TEXT: Record<string, string> = {
+  duplicate_email: "this address is on the list twice",
+  invalid_format: "isn't a valid email address",
+  too_big: "too long, or too many addresses",
+};
+function describeSaveError(error: unknown, draft: Draft): string {
+  const details = (error as { fieldErrors?: Record<string, { code: string }[]> }).fieldErrors ?? {};
+  const lines = Object.entries(details).map(([path, issues]) => {
+    const [, index] = path.split(".");
+    const who = index !== undefined ? draft.recipients[Number(index)]?.email : undefined;
+    const what = issues.map((i) => CODE_TEXT[i.code] ?? i.code.replace(/_/g, " ")).join(", ");
+    return who ? `${who}: ${what}` : what;
+  });
+  return [errorMessage(error), ...lines].join(" · ");
+}
+
+const summary = (events: EmailEvent[]) =>
+  events.length === 0 ? "Nothing yet" : events.length === EVENTS.length ? "Every email" : `${events.length} of ${EVENTS.length} emails`;
+
+export function EmailNotificationsAdmin() {
+  const { data, error, reload, update } = useApiData<AdminEmailRouting>("/api/admin/email-notifications");
+  const readOnly = useReadOnly();
+  const toast = useToast();
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [toRemove, setToRemove] = useState<string | null>(null);
+  const [testing, setTesting] = useState<string | null>(null);
+
+  const saved: Draft | null = data ? { companyEvents: data.companyEvents, recipients: data.recipients } : null;
+  const current = draft ?? saved;
+  const dirty = !!draft && !!saved && JSON.stringify(draft) !== JSON.stringify(saved);
+  const canSecurity = !!data?.canEditSecurity;
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const change = (next: Partial<Draft>) => {
+    if (!current) return;
+    setDraft({ ...current, ...next });
+    setSaveError(null);
+  };
+  const changeRecipient = (email: string, changes: Partial<EmailRecipient>) =>
+    current && change({ recipients: current.recipients.map((r) => (r.email === email ? { ...r, ...changes } : r)) });
+
+  async function save() {
+    if (!current) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const result = await api<AdminEmailRouting>("/api/admin/email-notifications", { method: "PUT", body: current });
+      update(() => result);
+      setDraft(null);
+      toast({ tone: "success", title: "Email notifications saved", body: "New emails go to the addresses as chosen, from now on." });
+    } catch (e) {
+      setSaveError(describeSaveError(e, current));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function sendTest(email: string) {
+    setTesting(email);
+    try {
+      await api("/api/admin/email-notifications/test", { method: "POST", body: { email } });
+      toast({ tone: "success", title: "Test email on its way", body: `Check ${email} in a minute, including the spam folder.` });
+    } catch (e) {
+      toast({ tone: "error", title: "The test email wasn't sent", body: errorMessage(e) });
+    } finally {
+      setTesting(null);
+    }
+  }
+
+  const savedEmails = new Set([...(saved?.recipients.map((r) => r.email) ?? []), data?.companyEmail?.toLowerCase() ?? ""]);
+  // A call request is never lost: with nobody chosen, the company inbox gets it anyway.
+  const nobodyGetsCalls = !!current && !current.companyEvents.includes("call_request") && !current.recipients.some((r) => !r.paused && r.events.includes("call_request"));
+
+  return (
+    <>
+      <PageHeader
+        title="Email notifications"
+        description="Choose who is emailed when a visitor asks for a call or leaves a review, and who is alerted about admin passwords and invitations."
+        actions={
+          <Button size="sm" onClick={() => void save()} loading={saving} disabled={!dirty}>
+            Save changes
+          </Button>
+        }
+      />
+
+      {error ? (
+        <Panel>
+          <LoadError message={error.message} onRetry={reload} />
+        </Panel>
+      ) : !current || !data ? (
+        <div className="h-96 animate-pulse rounded-md bg-paper-2/50" aria-busy="true" />
+      ) : (
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
+          <div className="grid min-w-0 gap-6">
+            {nobodyGetsCalls && (
+              <p role="status" className="flex items-start gap-2.5 rounded-md border border-warn/30 bg-warn-soft px-4 py-3 text-[0.86rem] text-ink">
+                <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
+                <span>
+                  Nobody is chosen for call requests, so they will still go to the company inbox{data.companyEmail ? ` (${data.companyEmail})` : ""}. A request is never
+                  lost.
+                </span>
+              </p>
+            )}
+
+            <RecipientCard
+              icon={Building2}
+              title="Company inbox"
+              email={data.companyEmail ?? "No email set"}
+              subtitle={
+                <>
+                  The contact email in{" "}
+                  <Link href="/admin/settings" className="underline underline-offset-2 hover:text-ink">
+                    Admin › Settings
+                  </Link>
+                  .
+                </>
+              }
+              events={current.companyEvents}
+              paused={false}
+              canSecurity={canSecurity}
+              readOnly={readOnly}
+              onEvents={(companyEvents) => change({ companyEvents })}
+              onTest={data.companyEmail ? () => void sendTest(data.companyEmail!) : undefined}
+              testing={testing === data.companyEmail}
+            />
+
+            <Panel title={`More addresses (${current.recipients.length}/${data.maxRecipients})`} bodyClassName="grid gap-4 p-4 sm:p-5">
+              {current.recipients.length === 0 ? (
+                <p className="border border-dashed border-line-strong px-4 py-5 text-center text-[0.86rem] text-muted">
+                  No other addresses yet. Add a colleague, a sales inbox or your own email below.
+                </p>
+              ) : (
+                <ul className="grid gap-4" aria-label="Addresses">
+                  {current.recipients.map((r) => (
+                    <li key={r.email}>
+                      <RecipientCard
+                        icon={Mail}
+                        title={r.label || r.email}
+                        email={r.label ? r.email : ""}
+                        label={r.label}
+                        onLabel={(label) => changeRecipient(r.email, { label })}
+                        events={r.events}
+                        paused={r.paused}
+                        canSecurity={canSecurity}
+                        readOnly={readOnly}
+                        onEvents={(events) => changeRecipient(r.email, { events })}
+                        onPause={() => changeRecipient(r.email, { paused: !r.paused })}
+                        onRemove={() => setToRemove(r.email)}
+                        onTest={savedEmails.has(r.email) ? () => void sendTest(r.email) : undefined}
+                        testing={testing === r.email}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!readOnly && current.recipients.length < data.maxRecipients && (
+                <AddRecipient
+                  taken={[...current.recipients.map((r) => r.email), data.companyEmail?.toLowerCase() ?? ""]}
+                  onAdd={(recipient) => change({ recipients: [...current.recipients, recipient] })}
+                />
+              )}
+            </Panel>
+          </div>
+
+          <aside className="grid gap-4 xl:sticky xl:top-24">
+            <Panel title="How it works" bodyClassName="grid gap-3 p-5 text-[0.84rem] leading-relaxed text-ink-soft">
+              <p>Tick the emails each address should get. Untick everything, or pause an address, to stop its emails without removing it.</p>
+              <p>Contact-page messages and new requests also wait in{" "}
+                <Link href="/admin/inquiries" className="underline underline-offset-2 hover:text-ink">
+                  Inquiries
+                </Link>
+                , with the bell, whoever is emailed.
+              </p>
+              <p className="flex items-start gap-2">
+                <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+                <span>
+                  <span className="font-medium text-ink">Account alerts never carry a link.</span> A reset or invitation link goes only to the account&apos;s own address; the
+                  others are told what happened, to whom and when. A copy of the link would let anyone reading that inbox take over the account.
+                </span>
+              </p>
+              {!canSecurity && (
+                <p className="flex items-start gap-2">
+                  <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+                  <span>Only an Owner can choose who gets account alerts.</span>
+                </p>
+              )}
+            </Panel>
+          </aside>
+        </div>
+      )}
+
+      {dirty && !readOnly && (
+        <div className="sticky bottom-4 z-20 mt-6 flex flex-col gap-3 rounded-md border border-line bg-card px-4 py-3 shadow-lg sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 text-[0.88rem]">
+            <p className="font-medium">You have unsaved changes</p>
+            {saveError ? (
+              <p role="alert" className="mt-0.5 text-[0.82rem] text-danger">
+                {saveError}
+              </p>
+            ) : (
+              <p className="mt-0.5 text-[0.82rem] text-muted">Emails keep going where they did until you save.</p>
+            )}
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setDraft(null);
+                setSaveError(null);
+              }}
+            >
+              Discard
+            </Button>
+            <Button size="sm" loading={saving} onClick={() => void save()}>
+              Save changes
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={toRemove !== null}
+        onClose={() => setToRemove(null)}
+        title={`Remove ${toRemove ?? ""}?`}
+        description="It gets no more emails once you save. You can add it again at any time."
+        confirmLabel="Remove address"
+        onConfirm={() => {
+          if (current && toRemove) change({ recipients: current.recipients.filter((r) => r.email !== toRemove) });
+          setToRemove(null);
+        }}
+      />
+    </>
+  );
+}
+
+function RecipientCard({
+  icon: Icon,
+  title,
+  email,
+  subtitle,
+  label,
+  onLabel,
+  events,
+  paused,
+  canSecurity,
+  readOnly,
+  onEvents,
+  onPause,
+  onRemove,
+  onTest,
+  testing,
+}: {
+  icon: typeof Mail;
+  title: string;
+  email: string;
+  subtitle?: ReactNode;
+  label?: string;
+  onLabel?: (label: string) => void;
+  events: EmailEvent[];
+  paused: boolean;
+  canSecurity: boolean;
+  readOnly: boolean;
+  onEvents: (events: EmailEvent[]) => void;
+  onPause?: () => void;
+  onRemove?: () => void;
+  onTest?: () => void;
+  testing: boolean;
+}) {
+  const id = useId();
+  const toggle = (event: EmailEvent, on: boolean) => onEvents(EVENTS.map((e) => e.id).filter((e) => (e === event ? on : events.includes(e))));
+  const groups = [
+    { title: "Website", items: EVENTS.filter((e) => !e.security) },
+    { title: "Admin account alerts", items: EVENTS.filter((e) => e.security) },
+  ];
+
+  return (
+    <section aria-labelledby={`${id}-title`} className={cx("rounded-md border bg-card", paused ? "border-dashed border-line-strong" : "border-line")}>
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3">
+        <span className={cx("grid size-9 shrink-0 place-items-center border border-line bg-paper-2/60", paused && "opacity-50")}>
+          <Icon aria-hidden className="size-4 text-ink-soft" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id={`${id}-title`} className={cx("truncate text-[0.95rem] font-medium", paused && "text-muted")}>
+            {title}
+          </h2>
+          <p className="truncate text-[0.8rem] text-muted">
+            {email && <span className="break-all">{email}</span>}
+            {email && subtitle ? " · " : ""}
+            {subtitle}
+          </p>
+        </div>
+        <span className={cx("rounded-full px-2.5 py-0.5 text-[0.72rem]", paused ? "bg-warn-soft text-warn" : "bg-paper-2 text-muted")}>{paused ? "Paused" : summary(events)}</span>
+        <div className="flex items-center">
+          {onTest && (
+            <Button size="sm" variant="ghost" onClick={onTest} loading={testing} disabled={readOnly}>
+              <Send aria-hidden className="size-3.5" /> Test
+            </Button>
+          )}
+          {onPause && <IconButton label={paused ? `Resume ${title}` : `Pause ${title}`} icon={paused ? PlayCircle : PauseCircle} onClick={onPause} />}
+          {onRemove && <IconButton label={`Remove ${title}`} icon={Trash2} tone="danger" onClick={onRemove} />}
+        </div>
+      </header>
+
+      <div className="grid gap-5 px-4 py-4 sm:grid-cols-2">
+        {onLabel && (
+          <label className="grid gap-1.5 sm:col-span-2">
+            <span className="text-[0.78rem] font-medium text-ink-soft">Name for this address (optional)</span>
+            <Input value={label ?? ""} maxLength={60} placeholder="e.g. Sales team" readOnly={readOnly} onChange={(e) => onLabel(e.target.value)} className="h-9 max-w-sm text-[0.88rem]" />
+          </label>
+        )}
+        {groups.map((group) => {
+          const locked = group.items[0]!.security && !canSecurity;
+          return (
+            <fieldset key={group.title} disabled={readOnly || locked} className="min-w-0">
+              <legend className="mb-2 flex items-center gap-1.5 text-[0.72rem] font-medium tracking-[0.06em] text-muted uppercase">
+                {group.title}
+                {locked && <Lock aria-label="Only an Owner can change these" className="size-3" />}
+              </legend>
+              <ul className="grid gap-2.5">
+                {group.items.map((e) => (
+                  <li key={e.id}>
+                    <label className={cx("flex items-start gap-2.5", readOnly || locked ? "cursor-default" : "cursor-pointer")}>
+                      <input
+                        type="checkbox"
+                        checked={events.includes(e.id)}
+                        onChange={(ev) => toggle(e.id, ev.target.checked)}
+                        className="mt-0.5 size-4 shrink-0 accent-[var(--gold)] disabled:opacity-50"
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-[0.88rem]">{e.label}</span>
+                        <span className="block text-[0.78rem] text-muted">{e.hint}</span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function AddRecipient({ taken, onAdd }: { taken: string[]; onAdd: (r: EmailRecipient) => void }) {
+  const [email, setEmail] = useState("");
+  const [label, setLabel] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const ids = { email: useId(), label: useId(), problem: useId() };
+
+  function add() {
+    const value = email.trim().toLowerCase();
+    if (!value) return;
+    if (!EMAIL_RE.test(value) || value.length > 254) return setProblem("Enter a valid email address, like sales@example.com.");
+    if (taken.includes(value)) return setProblem("That address is already on the list.");
+    // A new address starts with call requests: the reason most are added.
+    onAdd({ email: value, label: label.trim(), events: ["call_request"], paused: false });
+    setEmail("");
+    setLabel("");
+    setProblem(null);
+  }
+
+  return (
+    <div className="rounded-md border border-line bg-paper-2/40 p-4">
+      <p className="mb-3 flex items-center gap-2 text-[0.88rem] font-medium">
+        <Plus aria-hidden className="size-4" /> Add an address
+      </p>
+      <form
+        className="grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <label htmlFor={ids.email} className="grid gap-1.5">
+          <span className="text-[0.78rem] font-medium text-ink-soft">Email address</span>
+          <Input
+            id={ids.email}
+            type="email"
+            inputMode="email"
+            autoComplete="off"
+            placeholder="name@example.com"
+            maxLength={254}
+            value={email}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? ids.problem : undefined}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setProblem(null);
+            }}
+          />
+        </label>
+        <label htmlFor={ids.label} className="grid gap-1.5">
+          <span className="text-[0.78rem] font-medium text-ink-soft">Name (optional)</span>
+          <Input id={ids.label} placeholder="e.g. Sales team" maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} />
+        </label>
+        <Button type="submit" variant="outline" disabled={!email.trim()}>
+          Add
+        </Button>
+      </form>
+      {problem ? (
+        <p id={ids.problem} role="alert" className="mt-2 text-[0.8rem] text-danger">
+          {problem}
+        </p>
+      ) : (
+        <p className="mt-2 flex items-start gap-1.5 text-[0.78rem] text-muted">
+          <Info aria-hidden className="mt-px size-3.5 shrink-0" /> It starts with call requests; tick the other emails it should get, then save.
+        </p>
+      )}
+    </div>
+  );
+}

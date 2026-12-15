@@ -285,7 +285,7 @@ Identical patterns. Team uses `/api/admin/team` with `{ name, role, bio, photoId
 | Method | Path | Body | Success |
 |---|---|---|---|
 | GET | `/api/admin/services` | — | `{ items: Service[] }` by position |
-| POST | `/api/admin/services` | `{ slug?, title, summary, description, features: string[], imageId, visible }` (`slug` defaults to the transliterated Georgian title) | `201 Service`, appended at the end (`ServicesAdmin.tsx:76`); `409 SLUG_TAKEN` |
+| POST | `/api/admin/services` | `{ slug?, title, summary, description, features: string[], imageId?, visible }` (`imageId` optional; `slug` defaults to the transliterated Georgian title) | `201 Service`, appended at the end (`ServicesAdmin.tsx:76`); `409 SLUG_TAKEN` |
 | PUT | `/api/admin/services/:id` | same as POST | `200 Service` |
 | PATCH | `/api/admin/services/:id` | `{ visible }` | `200 Service` |
 | DELETE | `/api/admin/services/:id` | — | `204`; remaining positions re-compacted |

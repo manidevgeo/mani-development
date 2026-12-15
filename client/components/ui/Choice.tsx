@@ -28,7 +28,7 @@ export function ChoiceGroup({ legend, required, error, hint, className, columns 
       <legend className="mb-1.5 p-0 text-[0.82rem] font-medium text-ink-soft">
         {legend}
         {required && (
-          <span aria-hidden className="ml-0.5 text-muted">
+          <span aria-hidden className="ms-0.5 text-muted">
             *
           </span>
         )}
@@ -150,18 +150,18 @@ export function SingleCheckbox({ name, label, required, checked, onChange, onBlu
         <span className="min-w-0">
           {label}
           {required && (
-            <span aria-hidden className="ml-0.5 text-muted">
+            <span aria-hidden className="ms-0.5 text-muted">
               *
             </span>
           )}
         </span>
       </label>
       {error ? (
-        <p id={msgId} role="alert" className="pl-[1.875rem] text-[0.8rem] text-danger">
+        <p id={msgId} role="alert" className="ps-[1.875rem] text-[0.8rem] text-danger">
           {error}
         </p>
       ) : hint ? (
-        <p id={msgId} className="pl-[1.875rem] text-[0.8rem] text-muted">
+        <p id={msgId} className="ps-[1.875rem] text-[0.8rem] text-muted">
           {hint}
         </p>
       ) : null}

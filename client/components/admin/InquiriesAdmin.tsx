@@ -298,10 +298,15 @@ function InquiryDetail({
         <div className="min-w-0">
           <dt className="t-meta text-muted">Email</dt>
           <dd className="mt-1 truncate">
-            <a href={`mailto:${i.email}`} className="inline-flex items-center gap-1.5 hover:text-accent-fg">
-              <Mail aria-hidden className="size-3.5 shrink-0" />
-              {i.email}
-            </a>
+            {/* A callback request (the website's Request form) leaves a phone number only. */}
+            {i.email ? (
+              <a href={`mailto:${i.email}`} className="inline-flex items-center gap-1.5 hover:text-accent-fg">
+                <Mail aria-hidden className="size-3.5 shrink-0" />
+                {i.email}
+              </a>
+            ) : (
+              <span className="text-muted">Not given (callback request)</span>
+            )}
           </dd>
         </div>
         <div>

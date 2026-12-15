@@ -30,6 +30,9 @@ import { adminRedirectRoutes, publicPathRoutes } from "./modules/content/redirec
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { adminInquiryRoutes, publicInquiryRoutes } from "./modules/inquiries/inquiries.routes.js";
 import { adminContactFormRoutes, publicContactFormRoutes } from "./modules/inquiries/contact-form.routes.js";
+import { adminRequestFormRoutes, publicRequestFormRoutes } from "./modules/inquiries/request-form.routes.js";
+import { adminEmailRoutingRoutes } from "./modules/notifications/email-routing.routes.js";
+import { addedLanguages, adminLanguageRoutes, publicLanguageRoutes } from "./modules/languages/languages.js";
 import { mediaRoutes } from "./modules/media/media.routes.js";
 import { publicNavigationRoutes } from "./modules/pages/menu.js";
 import { adminPageRoutes, publicPageRoutes } from "./modules/pages/pages.routes.js";
@@ -151,6 +154,9 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
   }
 
   app.use("/api/public", publicCache);
+  // Languages the admin added: answered in their base language, then translated.
+  app.use("/api/public", addedLanguages({ prisma }));
+  app.use("/api/public/languages", publicLanguageRoutes({ prisma }));
   app.use("/api/public/projects", publicProjectRoutes({ config, prisma }));
   app.use("/api/public/pages", publicPageRoutes({ config, prisma }));
   app.use("/api/public/navigation", publicNavigationRoutes({ prisma }));
@@ -161,6 +167,7 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
   app.use("/api/public/slides", publicSlideRoutes({ config, prisma }));
   app.use("/api/public/settings", publicSettingsRoutes({ config, prisma }));
   app.use("/api/public/contact-form", publicContactFormRoutes({ prisma }));
+  app.use("/api/public/request-form", publicRequestFormRoutes({ prisma }));
   // One spam check shared by the contact form and the review form.
   const formSpamCheck =
     spamCheck !== undefined ? spamCheck : config.turnstileSecret ? createTurnstileCheck(config.turnstileSecret, logger) : null;
@@ -193,8 +200,15 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
   app.use("/api/admin/navigation", requireArea("navigation"), adminNavigationRoutes({ prisma }));
   app.use("/api/admin/settings", requireArea("settings"), adminSettingsRoutes({ config, prisma }));
   app.use("/api/admin/inquiries", requireArea("inquiries"), adminInquiryRoutes({ prisma }));
-  // The contact form's fields belong to the inquiries area: whoever handles the messages shapes the form.
+  // The forms belong to the inquiries area: whoever handles the messages shapes the forms. The
+  // contact form has no admin page any more (the website has no contact page); its API stays for
+  // the page builder's "Contact details and form" section, which shows its saved or default form.
   app.use("/api/admin/contact-form", requireArea("inquiries"), adminContactFormRoutes({ prisma }));
+  app.use("/api/admin/request-form", requireArea("inquiries"), adminRequestFormRoutes({ prisma }));
+  // Who is emailed about what belongs to settings; account alerts are routed by Owners only.
+  app.use("/api/admin/email-notifications", requireArea("settings"), adminEmailRoutingRoutes({ prisma, clock }));
+  // Added languages belong to the settings area: they change the whole website.
+  app.use("/api/admin/languages", requireArea("settings"), adminLanguageRoutes({ prisma, getApp: () => app }));
   app.use("/api/admin/redirects", requireArea("redirects"), adminRedirectRoutes({ prisma }));
   app.use("/api/admin/access", requireOwner(), adminAccessRoutes({ config, prisma, clock, auth }));
   // Shown to everyone signed in, each limited to the areas the role may see.

@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ProjectDetail, ProjectDetailSkeleton } from "@/components/sections/ProjectDetail";
 import { Unavailable } from "@/components/sections/Unavailable";
-import { hasLocale } from "@/i18n/config";
 import { getLocale, getT } from "@/i18n/server";
 import { getProject, getProjects } from "@/lib/public-api";
 import { toProject } from "@/lib/public-types";
@@ -23,8 +22,8 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/projects/[slug]">): Promise<Metadata> {
-  const { slug, lang } = await params;
-  const project = await getProject(slug, hasLocale(lang) ? lang : "en");
+  const { slug } = await params;
+  const project = await getProject(slug, await getLocale());
   if (!project) {
     const { t } = await getT("meta");
     return { title: t("project.fallbackTitle"), robots: { index: false } };

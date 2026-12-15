@@ -7,6 +7,7 @@ import {
   AlignLeft,
   ArrowDown,
   ArrowUp,
+  BellRing,
   CalendarDays,
   CircleDot,
   CirclePause,
@@ -33,7 +34,7 @@ import { BiField } from "@/components/admin/BiField";
 import { DragHandleButton, LoadError } from "@/components/admin/parts";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { IconButton, PageHeader, Panel } from "@/components/admin/ui";
-import { ContactForm } from "@/components/sections/ContactForm";
+import { RequestCard, RequestForm, type RequestService } from "@/components/request/RequestDialog";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
@@ -41,48 +42,41 @@ import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { I18nProvider } from "@/i18n/client";
 import { UI_RESOURCES } from "@/i18n/resources";
-import {
-  api,
-  errorMessage,
-  type AdminContactField,
-  type AdminContactForm,
-  type AdminContactSettings,
-  type ContactFieldOption,
-  type ContactFieldType,
-} from "@/lib/api";
+import { api, errorMessage, type AdminFormField, type AdminRequestForm, type AdminRequestSettings, type ContactFieldOption, type ContactFieldType } from "@/lib/api";
 import { cx } from "@/lib/format";
-import type { PublicContactField, PublicContactSettings } from "@/lib/public-types";
+import type { PublicRequestField, PublicRequestSettings } from "@/lib/public-types";
 
 /**
- * Admin › Inquiries › Contact form: what the website's contact form asks (Fields), and how it
- * behaves (Settings: taking messages or paused, who is emailed, the visitor's confirmation, its
- * wording). Changes are made on a draft beside a live preview of the real form, and go live
- * together with Save (PUT /api/admin/contact-form; the API checks the same rules as here,
- * modules/inquiries/contact-form.ts).
+ * Admin › Inquiries › Request form: what the website's "Request a call" dialog asks (Fields) and how
+ * it behaves (Settings: taking requests or paused, and its wording). Changes are made on a draft
+ * beside a live preview of the real dialog, and go live together with Save (PUT
+ * /api/admin/request-form; the API checks the same rules as here, modules/inquiries/request-form.ts).
+ * Who is emailed about requests is chosen in Admin › Email notifications.
  */
 
 type Lang = "ka" | "en" | "ru";
+type AdminContactField = AdminFormField;
 
 const TYPES: Record<ContactFieldType, { label: string; hint: string; icon: LucideIcon }> = {
   text: { label: "Short answer", hint: "One line, e.g. the plot's address", icon: Type },
   textarea: { label: "Paragraph", hint: "Several lines of free text", icon: AlignLeft },
+  email: { label: "Email", hint: "Checked to look like an email address", icon: Mail },
   number: { label: "Number", hint: "e.g. plot size or number of floors", icon: Hash },
-  phone: { label: "Phone number", hint: "Checked to look like a phone number", icon: Phone },
-  date: { label: "Date", hint: "e.g. when they'd like to start", icon: CalendarDays },
+  phone: { label: "Phone number", hint: "e.g. a second number to call", icon: Phone },
+  date: { label: "Date", hint: "e.g. a good day to call", icon: CalendarDays },
   select: { label: "Dropdown", hint: "Pick one from a compact list", icon: ListCollapse },
   radio: { label: "Single choice", hint: "Pick one; every choice is visible", icon: CircleDot },
   checkboxes: { label: "Checkboxes", hint: "Pick any number of choices", icon: ListChecks },
   checkbox: { label: "Yes/no box", hint: "One tick box, e.g. consent to be called", icon: SquareCheck },
   section: { label: "Section", hint: "A heading that groups the fields below it", icon: Heading },
-  email: { label: "Email", hint: "Where the reply goes", icon: Mail },
 };
-const CUSTOM_TYPES: ContactFieldType[] = ["text", "textarea", "number", "phone", "date", "select", "radio", "checkboxes", "checkbox", "section"];
+const CUSTOM_TYPES: ContactFieldType[] = ["text", "textarea", "email", "phone", "number", "date", "select", "radio", "checkboxes", "checkbox", "section"];
 const CHOICE_TYPES = new Set<ContactFieldType>(["select", "radio", "checkboxes"]);
 const PLACEHOLDER_TYPES = new Set<ContactFieldType>(["text", "textarea", "number", "phone", "select", "email"]);
-const BUILT_IN: Record<string, string> = { name: "Name", email: "Email", phone: "Phone", subject: "Subject", message: "Message" };
-/** Name and email are always asked: the reply goes to them. */
-const LOCKED = new Set(["name", "email"]);
-const MAX_FIELDS = 40;
+const BUILT_IN: Record<string, string> = { name: "Name", phone: "Phone number", service: "Service" };
+/** Name and phone are always asked: the company calls back. */
+const LOCKED = new Set(["name", "phone"]);
+const MAX_FIELDS = 20;
 const MAX_OPTIONS = 20;
 const LANGS: { value: Lang; label: string; long: string }[] = [
   { value: "ka", label: "KA", long: "Georgian" },
@@ -94,8 +88,8 @@ const isBuiltIn = (key: string) => key in BUILT_IN;
 const pickText = (ka: string, en: string | null, ru: string | null, lang: Lang) => (lang === "ru" && ru ? ru : lang !== "ka" && en ? en : ka);
 const randomId = (prefix: string) => `${prefix}${Math.random().toString(36).slice(2, 10)}`;
 
-/** The draft as the website would show it in one language (the API's toPublicFields). */
-function toPublic(fields: AdminContactField[], lang: Lang): PublicContactField[] {
+/** The draft as the website would show it in one language (the API's toPublicRequestFields). */
+function toPublic(fields: AdminContactField[], lang: Lang): PublicRequestField[] {
   return fields
     .filter((f) => f.visible)
     .map((f) => ({
@@ -127,7 +121,8 @@ function blankField(type: ContactFieldType): AdminContactField {
     helpRu: null,
     required: false,
     visible: true,
-    width: type === "text" || type === "number" || type === "phone" || type === "date" || type === "select" ? "half" : "full",
+    // The dialog is narrow: short answers may sit two to a row, the rest take the full width.
+    width: type === "number" || type === "date" || type === "phone" ? "half" : "full",
     options: CHOICE_TYPES.has(type) ? [blankOption(), blankOption()] : [],
   };
 }
@@ -140,7 +135,7 @@ function validateField(f: AdminContactField): Record<string, string> {
   for (const [k, max] of [["labelKa", 120], ["labelEn", 120], ["labelRu", 120], ["placeholderKa", 150], ["placeholderEn", 150], ["placeholderRu", 150], ["helpKa", 300], ["helpEn", 300], ["helpRu", 300]] as const) {
     if (!e[k] && over(f[k], max)) e[k] = `At most ${max} characters.`;
   }
-  if (CHOICE_TYPES.has(f.type)) {
+  if (CHOICE_TYPES.has(f.type) && f.key !== "service") {
     if (f.options.length === 0) e.options = "Add at least one choice.";
     else if (f.options.some((o) => !o.labelKa.trim())) e.options = "Every choice needs its Georgian text.";
     else if (f.options.some((o) => over(o.labelKa, 100) || over(o.labelEn, 100) || over(o.labelRu, 100))) e.options = "Each choice: at most 100 characters.";
@@ -148,24 +143,23 @@ function validateField(f: AdminContactField): Record<string, string> {
   return e;
 }
 
-/** The API's codes for a refused save, in words (paths like "fields.3.options" or "settings.notifyEmails.0"). */
+/** The API's codes for a refused save, in words (paths like "fields.3.options" or "settings.submitEn"). */
 const CODE_TEXT: Record<string, string> = {
   duplicate_key: "two fields share the same key",
   type_not_allowed: "this type isn't allowed for this field",
-  always_required: "name and email must stay visible and required",
+  always_required: "name and phone must stay visible and required",
   options_required: "it needs at least one choice",
   duplicate_option: "two choices share the same id",
   too_small: "a text is missing",
   too_big: "a text is too long",
-  invalid_format: "isn't a valid email address",
 };
 const SETTING_NAME: Record<string, string> = {
-  notifyEmails: "Recipients",
   closed: "Paused notice",
+  title: "Heading",
+  intro: "Intro",
   submit: "Button text",
-  note: "Note beside the button",
-  successTitle: "Thank-you heading",
-  successBody: "Thank-you message",
+  note: "Note under the button",
+  success: "Thank-you message",
 };
 function describeSaveError(error: unknown, fields: AdminContactField[]): string {
   const details = (error as { fieldErrors?: Record<string, { code: string }[]> }).fieldErrors ?? {};
@@ -183,25 +177,43 @@ function describeSaveError(error: unknown, fields: AdminContactField[]): string 
   return [errorMessage(error), ...lines].join(" · ");
 }
 
-type Draft = { fields: AdminContactField[]; settings: AdminContactSettings };
+type Draft = { fields: AdminContactField[]; settings: AdminRequestSettings };
 type Pane = "fields" | "settings";
 type Screen = "form" | "sent" | "paused";
 
-/** The wording the website shows in one language: exactly that language, or its own default (the API's toPublicSettings). */
-function toPublicSettings(s: AdminContactSettings, lang: Lang, screen: Screen): PublicContactSettings {
+/** The wording the website shows in one language: exactly that language, or its own default (the API's toPublicRequestSettings). */
+function toPublicSettings(s: AdminRequestSettings, lang: Lang, screen: Screen): PublicRequestSettings {
   const w = (k: WordingKey) => s[wkey(k, lang)] ?? "";
   return {
     accepting: screen !== "paused",
     closedMessage: w("closed"),
+    title: w("title"),
+    intro: w("intro"),
     submit: w("submit"),
     note: w("note"),
-    successTitle: w("successTitle"),
-    successBody: w("successBody"),
+    success: w("success"),
   };
 }
 
-export function ContactFormAdmin() {
-  const { data, error, reload, update } = useApiData<AdminContactForm>("/api/admin/contact-form");
+/** The visible services in one language: the service question's choices in the preview. */
+function usePreviewServices(lang: Lang): RequestService[] {
+  const [services, setServices] = useState<Partial<Record<Lang, RequestService[]>>>({});
+  const loaded = services[lang];
+  useEffect(() => {
+    if (loaded) return;
+    let live = true;
+    api<{ items: { slug: string; title: string }[] }>(`/api/public/services?locale=${lang}`)
+      .then((res) => live && setServices((s) => ({ ...s, [lang]: res.items.map((i) => ({ slug: i.slug, title: i.title })) })))
+      .catch(() => live && setServices((s) => ({ ...s, [lang]: [] })));
+    return () => {
+      live = false;
+    };
+  }, [lang, loaded]);
+  return loaded ?? [];
+}
+
+export function RequestFormAdmin() {
+  const { data, error, reload, update } = useApiData<AdminRequestForm>("/api/admin/request-form");
   const readOnly = useReadOnly();
   const toast = useToast();
   /** Unsaved changes; null = showing what is saved. */
@@ -225,6 +237,7 @@ export function ContactFormAdmin() {
   /** What the preview shows; starts on the notice when the form is paused. */
   const [screen, setScreen] = useState<Screen | null>(null);
   const shownScreen: Screen = screen ?? (current && !current.settings.accepting ? "paused" : "form");
+  const services = usePreviewServices(lang);
 
   // Leaving with unsaved changes asks first.
   useEffect(() => {
@@ -248,7 +261,7 @@ export function ContactFormAdmin() {
     setSaveError(null);
   };
   const changeFields = (next: AdminContactField[]) => change({ fields: next });
-  const changeSettings = (changes: Partial<AdminContactSettings>) => current && change({ settings: { ...current.settings, ...changes } });
+  const changeSettings = (changes: Partial<AdminRequestSettings>) => current && change({ settings: { ...current.settings, ...changes } });
   const move = (from: number, to: number) => fields && to >= 0 && to < fields.length && changeFields(arrayMove(fields, from, to));
   const patch = (index: number, changes: Partial<AdminContactField>) => fields && changeFields(fields.map((f, i) => (i === index ? { ...f, ...changes } : f)));
 
@@ -257,12 +270,12 @@ export function ContactFormAdmin() {
     setSaving(true);
     setSaveError(null);
     try {
-      const result = await api<AdminContactForm>("/api/admin/contact-form", { method: "PUT", body: current });
+      const result = await api<AdminRequestForm>("/api/admin/request-form", { method: "PUT", body: current });
       update(() => result);
       setDraft(null);
       toast({
         tone: "success",
-        title: "Contact form saved",
+        title: "Request form saved",
         body: result.settings.accepting ? "The website shows the new form within a few seconds." : "The form is paused: the website shows your notice within a few seconds.",
       });
     } catch (e) {
@@ -273,7 +286,7 @@ export function ContactFormAdmin() {
   }
 
   const preview = useMemo(() => (fields ? toPublic(fields, lang) : []), [fields, lang]);
-  const previewSettings = current ? toPublicSettings(current.settings, lang, shownScreen) : undefined;
+  const previewSettings = current ? toPublicSettings(current.settings, lang, shownScreen) : null;
   const customCount = fields?.filter((f) => !isBuiltIn(f.key)).length ?? 0;
   const pausedLive = !!data && !data.settings.accepting;
 
@@ -287,8 +300,8 @@ export function ContactFormAdmin() {
   return (
     <>
       <PageHeader
-        title="Contact form"
-        description="Choose what the contact form on the website asks, who hears about new messages, and what visitors read. Nothing changes on the website until you save."
+        title="Request form"
+        description="Choose what the “Request a call” form on the website asks and what visitors read. Nothing changes on the website until you save."
         actions={
           <>
             {pane === "fields" && (
@@ -316,7 +329,7 @@ export function ContactFormAdmin() {
               <p className="flex items-start gap-2.5 text-[0.88rem] text-ink">
                 <CirclePause aria-hidden className="mt-0.5 size-4 shrink-0 text-warn" />
                 <span>
-                  <span className="font-medium">The contact form is paused.</span> Visitors see a notice instead of the form and can&apos;t send messages.
+                  <span className="font-medium">The request form is paused.</span> Visitors see a notice instead of the form and can&apos;t send requests.
                 </span>
               </p>
               {!readOnly && current.settings.accepting === false && (
@@ -330,13 +343,13 @@ export function ContactFormAdmin() {
                     setPane("settings");
                   }}
                 >
-                  Take messages again
+                  Take requests again
                 </Button>
               )}
             </div>
           )}
 
-          <div role="tablist" aria-label="Contact form" className="mb-4 grid w-full grid-cols-3 gap-1 bg-paper-2 p-1 lg:max-w-sm lg:grid-cols-2">
+          <div role="tablist" aria-label="Request form" className="mb-4 grid w-full grid-cols-3 gap-1 bg-paper-2 p-1 lg:max-w-sm lg:grid-cols-2">
             {tabs.map((t) => (
               <button
                 key={t.id}
@@ -355,9 +368,7 @@ export function ContactFormAdmin() {
                 )}
               >
                 {t.label}
-                {t.dot && (
-                  <span className="ml-1.5 inline-block size-1.5 rounded-full bg-warn align-middle" aria-label="unsaved changes" />
-                )}
+                {t.dot && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-warn align-middle" aria-label="unsaved changes" />}
               </button>
             ))}
           </div>
@@ -409,7 +420,11 @@ export function ContactFormAdmin() {
               </Panel>
               <p className="mt-3 text-[0.8rem] text-muted">
                 <Lock aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
-                Name and email are always asked, so you can reply. The standard fields can&apos;t be deleted, only hidden.
+                Name and phone are always asked, so you can call back. The service&apos;s choices are your{" "}
+                <Link href="/admin/services" className="underline underline-offset-2 hover:text-ink">
+                  services
+                </Link>
+                . Standard fields can&apos;t be deleted, only hidden.
               </p>
             </div>
 
@@ -417,7 +432,6 @@ export function ContactFormAdmin() {
             <div className={cx("min-w-0", (previewOnly || pane !== "settings") && "max-lg:hidden", pane !== "settings" && "lg:hidden")}>
               <SettingsPane
                 settings={current.settings}
-                siteEmail={data?.siteEmail ?? null}
                 lang={lang}
                 onLang={setLang}
                 onChange={changeSettings}
@@ -425,18 +439,15 @@ export function ContactFormAdmin() {
                 onDefaults={() => {
                   if (!data) return;
                   const d = data.defaults.settings;
-                  const keys = WORDING.flatMap(({ key }) => LANGS.map((l) => wkey(key, l.value)));
-                  changeSettings(Object.fromEntries(keys.map((k) => [k, d[k]])) as Partial<AdminContactSettings>);
+                  const keys = (["closed", ...WORDING.map((w) => w.key)] as WordingKey[]).flatMap((key) => LANGS.map((l) => wkey(key, l.value)));
+                  changeSettings(Object.fromEntries(keys.map((k) => [k, d[k]])) as Partial<AdminRequestSettings>);
                 }}
               />
             </div>
 
             {/* ── Live preview ── */}
             <div className={cx("min-w-0 lg:sticky lg:top-24", !previewOnly && "max-lg:hidden")}>
-              <Panel
-                title="Preview"
-                action={<LangSwitch value={lang} onChange={setLang} label="Preview language" />}
-              >
+              <Panel title="Preview" action={<LangSwitch value={lang} onChange={setLang} label="Preview language" />}>
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-paper-2/60 px-5 py-2.5">
                   <p className="text-[0.8rem] text-muted">{dirty ? "Showing unsaved changes. " : ""}Nothing is sent from here.</p>
                   <div role="radiogroup" aria-label="Preview shows" className="inline-grid grid-cols-3 gap-0.5 bg-paper-2 p-0.5">
@@ -460,23 +471,26 @@ export function ContactFormAdmin() {
                     ))}
                   </div>
                 </div>
-                <div className="max-h-[calc(100dvh-14rem)] overflow-y-auto">
+                {/* The dialog as visitors see it: the website's dark card on the dimmed page. */}
+                <div className="max-h-[calc(100dvh-14rem)] overflow-y-auto bg-[#0f0e0c] px-4 py-8 sm:px-8">
                   <I18nProvider locale={lang} resources={UI_RESOURCES[lang]}>
-                    <div lang={lang} className="bg-paper px-5 py-7 sm:px-8 sm:py-9">
-                      <h2 className="t-h3 mb-6">{UI_RESOURCES[lang].contact.page.formTitle}</h2>
-                      <ContactForm
-                        key={lang}
-                        fields={preview}
-                        settings={previewSettings}
-                        preview={{
-                          sent: shownScreen === "sent",
-                          onSubmit: () => {
-                            setScreen("sent");
-                            toast({ tone: "info", title: "The form is filled in correctly", body: "This is what visitors see after sending." });
-                          },
-                          onAgain: () => setScreen("form"),
-                        }}
-                      />
+                    <div lang={lang} className="mx-auto w-full max-w-[30rem]">
+                      <RequestCard settings={previewSettings} className="max-h-none">
+                        <RequestForm
+                          key={`${lang}-${services.length}`}
+                          services={services}
+                          fields={preview}
+                          settings={previewSettings ?? undefined}
+                          preview={{
+                            sent: shownScreen === "sent",
+                            onSubmit: () => {
+                              setScreen("sent");
+                              toast({ tone: "info", title: "The form is filled in correctly", body: "This is what visitors see after sending." });
+                            },
+                            onAgain: () => setScreen("form"),
+                          }}
+                        />
+                      </RequestCard>
                     </div>
                   </I18nProvider>
                 </div>
@@ -543,7 +557,7 @@ export function ContactFormAdmin() {
         open={toDelete !== null}
         onClose={() => setToDelete(null)}
         title={`Delete “${toDelete !== null ? (fields?.[toDelete]?.labelKa ?? "") : ""}”?`}
-        description="It disappears from the form when you save. Messages that were already sent keep their answers."
+        description="It disappears from the form when you save. Requests that were already sent keep their answers."
         confirmLabel="Delete field"
         onConfirm={() => {
           if (fields && toDelete !== null) changeFields(fields.filter((_, i) => i !== toDelete));
@@ -567,65 +581,47 @@ export function ContactFormAdmin() {
 
 // ── Settings ───────────────────────────────────────────────────────────────────────────────────
 
-type WordingKey = "closed" | "submit" | "note" | "successTitle" | "successBody";
+type WordingKey = "closed" | "title" | "intro" | "submit" | "note" | "success";
 const SUFFIX = { ka: "Ka", en: "En", ru: "Ru" } as const satisfies Record<Lang, string>;
 /** The setting holding one wording in one language, e.g. submitEn. */
 const wkey = (k: WordingKey, l: Lang) => `${k}${SUFFIX[l]}` as const;
-type Contact = (typeof UI_RESOURCES)["en"]["contact"];
+type RequestCopy = (typeof UI_RESOURCES)["en"]["common"]["request"];
 /** The form's own wording; `fallback` is what the website shows when it is left empty. */
-const WORDING: { key: WordingKey; label: string; hint?: string; max: number; rows?: number; screen: Screen; fallback: (c: Contact) => string }[] = [
-  { key: "submit", label: "Button", max: 40, screen: "form", fallback: (c) => c.form.submit },
-  { key: "note", label: "Note beside the button", hint: "e.g. how you use their details, or how soon you reply.", max: 300, rows: 2, screen: "form", fallback: (c) => c.form.note },
-  {
-    key: "successTitle",
-    label: "Thank-you heading",
-    hint: "{name} becomes the visitor's first name.",
-    max: 120,
-    screen: "sent",
-    fallback: (c) => c.success.title.replace(/\{\{\s*name\s*\}\}/g, "{name}"),
-  },
-  {
-    key: "successBody",
-    label: "Thank-you message",
-    hint: "Replaces both standard paragraphs. {name} works here too.",
-    max: 500,
-    rows: 3,
-    screen: "sent",
-    fallback: (c) => `${c.success.bodyPlain} ${c.success.note}`,
-  },
+const WORDING: { key: Exclude<WordingKey, "closed">; label: string; hint?: string; max: number; rows?: number; screen: Screen; fallback: (r: RequestCopy) => string }[] = [
+  { key: "title", label: "Heading", max: 60, screen: "form", fallback: (r) => r.title },
+  { key: "intro", label: "Intro under the heading", hint: "Optional, e.g. how soon you call back.", max: 300, rows: 2, screen: "form", fallback: () => "No intro" },
+  { key: "submit", label: "Button", max: 40, screen: "form", fallback: (r) => r.send },
+  { key: "note", label: "Note under the button", hint: "Optional, e.g. how you use their details.", max: 300, rows: 2, screen: "form", fallback: () => "No note" },
+  { key: "success", label: "Thank-you message", hint: "{name} becomes the visitor's first name.", max: 300, rows: 3, screen: "sent", fallback: (r) => r.sent },
 ];
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const MAX_RECIPIENTS = 5;
 
 function SettingsPane({
   settings: s,
-  siteEmail,
   lang,
   onLang,
   onChange,
   onScreen,
   onDefaults,
 }: {
-  settings: AdminContactSettings;
-  siteEmail: string | null;
+  settings: AdminRequestSettings;
   lang: Lang;
   onLang: (l: Lang) => void;
-  onChange: (changes: Partial<AdminContactSettings>) => void;
+  onChange: (changes: Partial<AdminRequestSettings>) => void;
   onScreen: (screen: Screen) => void;
   onDefaults: () => void;
 }) {
   const readOnly = useReadOnly();
-  const contact = UI_RESOURCES[lang].contact;
+  const copy = UI_RESOURCES[lang].common.request;
   const word = (k: WordingKey) => s[wkey(k, lang)];
-  const setWord = (k: WordingKey, v: string) => onChange({ [wkey(k, lang)]: v.trim() ? v : null } as Partial<AdminContactSettings>);
+  const setWord = (k: WordingKey, v: string) => onChange({ [wkey(k, lang)]: v.trim() ? v : null } as Partial<AdminRequestSettings>);
   /** Languages with any wording of their own (a dot on their switch). */
   const customised = new Set(LANGS.filter((l) => WORDING.some(({ key }) => s[wkey(key, l.value)])).map((l) => l.value));
   const anyWording = customised.size > 0;
-  const closed = { key: "closed" as const, max: 400 };
+  const closedMax = 400;
 
   return (
     <div className="grid min-w-0 gap-6">
-      <Panel title="Taking messages" bodyClassName="grid gap-5 p-5">
+      <Panel title="Taking requests" bodyClassName="grid gap-5 p-5">
         <Toggle
           checked={s.accepting}
           onChange={(accepting) => {
@@ -633,7 +629,7 @@ function SettingsPane({
             onScreen(accepting ? "form" : "paused");
           }}
           disabled={readOnly}
-          label="Accept messages from the website"
+          label="Accept call requests from the website"
           description="Turn off to pause the form, e.g. over the holidays. Visitors then see a notice instead of the form, and nothing can be sent."
         />
         <div className={cx("grid gap-1.5 border-l-2 pl-4 transition-opacity", s.accepting ? "border-line opacity-70" : "border-warn")}>
@@ -642,29 +638,31 @@ function SettingsPane({
             aria-label={`Notice while paused, ${LANGS.find((l) => l.value === lang)!.long}`}
             lang={lang}
             rows={3}
-            maxLength={closed.max}
+            maxLength={closedMax}
             value={word("closed") ?? ""}
             readOnly={readOnly}
-            placeholder={contact.closed.body}
+            placeholder={copy.closed}
             onFocus={() => onScreen("paused")}
             onChange={(e) => setWord("closed", e.target.value)}
           />
           <p className="text-[0.8rem] text-muted">
-            {word("closed") ? `${word("closed")!.length}/${closed.max}` : "Empty: the standard notice shown in grey is used."} Mention when you&apos;ll be back, or another way to reach you.
+            {word("closed") ? `${word("closed")!.length}/${closedMax}` : "Empty: the standard notice shown in grey is used."} Mention when you&apos;ll be back, or another way to reach you.
           </p>
         </div>
       </Panel>
 
-      <Panel title="Email notifications" bodyClassName="grid gap-6 p-5">
-        <Recipients emails={s.notifyEmails} siteEmail={siteEmail} onChange={(notifyEmails) => onChange({ notifyEmails })} />
-        <div className="border-t border-line pt-5">
-          <Toggle
-            checked={s.autoReply}
-            onChange={(autoReply) => onChange({ autoReply })}
-            disabled={readOnly}
-            label="Send visitors a confirmation email"
-            description="An automatic “we received your message” email, in the visitor's language, with your contact details. Turn off if you'd rather reply personally first."
-          />
+      <Panel title="Email notifications" bodyClassName="p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-start gap-2.5 text-[0.86rem] text-ink-soft">
+            <BellRing aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+            <span>Who is emailed about each call request, and which other emails each address gets, is chosen in one place.</span>
+          </p>
+          <Link
+            href="/admin/email-notifications"
+            className="inline-flex h-9 shrink-0 items-center justify-center border border-line-strong px-3.5 text-[0.84rem] font-medium transition-colors hover:border-ink"
+          >
+            Email notifications
+          </Link>
         </div>
       </Panel>
 
@@ -691,110 +689,17 @@ function SettingsPane({
             readOnly,
             maxLength: max,
             value,
-            placeholder: fallback(contact),
+            placeholder: fallback(copy),
             onFocus: () => onScreen(screen),
             onChange: (e: { target: { value: string } }) => setWord(key, e.target.value),
           };
           return (
-            <Field
-              key={key}
-              label={label}
-              hint={[hint, value ? `${value.length}/${max}` : "Standard text"].filter(Boolean).join(" · ")}
-            >
+            <Field key={key} label={label} hint={[hint, value ? `${value.length}/${max}` : "Standard text"].filter(Boolean).join(" · ")}>
               {(a) => (rows ? <Textarea {...a} {...common} rows={rows} /> : <Input {...a} {...common} />)}
             </Field>
           );
         })}
       </Panel>
-    </div>
-  );
-}
-
-/** Who is emailed about each message: up to five addresses, or the company email when none. */
-function Recipients({ emails, siteEmail, onChange }: { emails: string[]; siteEmail: string | null; onChange: (emails: string[]) => void }) {
-  const readOnly = useReadOnly();
-  const [input, setInput] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
-
-  function add() {
-    const email = input.trim().toLowerCase();
-    if (!email) return;
-    if (!EMAIL_RE.test(email) || email.length > 254) return setProblem("Enter a valid email address, like sales@example.com.");
-    if (emails.includes(email)) return setProblem("That address is already on the list.");
-    onChange([...emails, email]);
-    setInput("");
-    setProblem(null);
-  }
-
-  return (
-    <div className="grid gap-3">
-      <div>
-        <p className="text-[0.88rem] font-medium">Who gets an email about each new message</p>
-        <p className="mt-0.5 text-[0.8rem] text-muted">Up to {MAX_RECIPIENTS} addresses. Each gets the full message and can reply to the visitor directly.</p>
-      </div>
-      {emails.length ? (
-        <ul className="flex flex-wrap gap-2" aria-label="Recipients">
-          {emails.map((email) => (
-            <li key={email} className="flex max-w-full items-center gap-1 rounded-full border border-line bg-paper-2/60 py-1 pr-1 pl-3 text-[0.84rem]">
-              <Mail aria-hidden className="size-3.5 shrink-0 text-muted" />
-              <span className="truncate">{email}</span>
-              {!readOnly && (
-                <button
-                  type="button"
-                  onClick={() => onChange(emails.filter((e) => e !== email))}
-                  className="grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
-                  aria-label={`Remove ${email}`}
-                >
-                  <X aria-hidden className="size-3.5" />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="border border-dashed border-line-strong px-3.5 py-3 text-[0.84rem] text-ink-soft">
-          No one chosen, so messages go to the company email{siteEmail ? <> <span className="font-medium break-all">{siteEmail}</span></> : ""} (Admin ›{" "}
-          <Link href="/admin/settings" className="underline underline-offset-2 hover:text-ink">
-            Settings
-          </Link>
-          ).
-        </p>
-      )}
-      {!readOnly && emails.length < MAX_RECIPIENTS && (
-        <div>
-          <div className="flex gap-2">
-            <Input
-              type="email"
-              inputMode="email"
-              autoComplete="off"
-              aria-label="Add a recipient's email address"
-              aria-invalid={problem ? true : undefined}
-              placeholder="name@example.com"
-              value={input}
-              maxLength={254}
-              onChange={(e) => {
-                setInput(e.target.value);
-                setProblem(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  add();
-                }
-              }}
-              className="min-w-0 flex-1"
-            />
-            <Button type="button" variant="outline" onClick={add} disabled={!input.trim()}>
-              <Plus aria-hidden className="size-4" /> Add
-            </Button>
-          </div>
-          {problem && (
-            <p role="alert" className="mt-1.5 text-[0.8rem] text-danger">
-              {problem}
-            </p>
-          )}
-        </div>
-      )}
     </div>
   );
 }
@@ -857,7 +762,7 @@ function FieldRow({
   const Icon = TYPES[f.type].icon;
   const meta = section
     ? "Section heading"
-    : [TYPES[f.type].label, f.required ? "Required" : "Optional", f.width === "full" ? "Full width" : "Half width", CHOICE_TYPES.has(f.type) ? `${f.options.length} choice${f.options.length === 1 ? "" : "s"}` : ""]
+    : [TYPES[f.type].label, f.required ? "Required" : "Optional", f.width === "full" ? "Full width" : "Half width", f.key === "service" ? "Your services" : CHOICE_TYPES.has(f.type) ? `${f.options.length} choice${f.options.length === 1 ? "" : "s"}` : ""]
         .filter(Boolean)
         .join(" · ");
   return (
@@ -971,7 +876,7 @@ function FieldEditor({
       required: type === "section" ? false : x.required,
       width: type === "section" ? "full" : x.width,
       // Choices carry over between the three choice types; other types start without.
-      options: CHOICE_TYPES.has(type) ? (x.options.length ? x.options : [blankOption(), blankOption()]) : x.key === "subject" ? x.options : [],
+      options: CHOICE_TYPES.has(type) ? (x.options.length ? x.options : [blankOption(), blankOption()]) : [],
     }));
   }
 
@@ -983,7 +888,7 @@ function FieldEditor({
 
   const labelName = section ? "Heading" : f.type === "checkbox" ? "Text beside the box" : "Label";
   const placeholderHint: Partial<Record<ContactFieldType, string>> = {
-    select: "Shown before a choice is made, e.g. “Choose one”.",
+    select: "Shown before a choice is made, e.g. “Choose a service”.",
     textarea: "Example text in the empty box, e.g. a question that helps people write.",
   };
 
@@ -994,7 +899,7 @@ function FieldEditor({
       title={isNew ? `New field: ${TYPES[f.type].label}` : `Edit ${builtIn ? `“${BUILT_IN[f.key]}”` : "field"}`}
       description={
         locked
-          ? "A standard field. You can change its wording; it is always shown and required, because the reply goes to it."
+          ? "A standard field. You can change its wording; it is always shown and required, because you call back on it."
           : builtIn
             ? "A standard field. You can change its wording, make it optional or hide it, but not delete it."
             : undefined
@@ -1027,16 +932,14 @@ function FieldEditor({
             )}
           </Field>
         ) : (
-          f.key === "subject" && (
-            <Segmented
-              label="Answer type"
-              value={f.type}
-              onChange={(v) => changeType(v as ContactFieldType)}
-              options={[
-                { value: "select", label: "Dropdown of choices" },
-                { value: "text", label: "Free text" },
-              ]}
-            />
+          f.key === "service" && (
+            <p className="border-l-2 border-gold bg-paper-2/60 px-3.5 py-2.5 text-[0.84rem] text-ink-soft">
+              A dropdown of your visible services, in the visitor&apos;s language. Change the choices in{" "}
+              <Link href="/admin/services" className="underline underline-offset-2 hover:text-ink">
+                Admin › Services
+              </Link>
+              .
+            </p>
           )
         )}
 
@@ -1072,7 +975,7 @@ function FieldEditor({
           />
         )}
 
-        {(choice || (f.key === "subject" && f.type === "select")) && (
+        {choice && f.key !== "service" && (
           <OptionsEditor options={f.options} onChange={(options) => set("options", options)} error={err("options")} />
         )}
 
@@ -1117,7 +1020,7 @@ function FieldEditor({
               value={f.width}
               onChange={(v) => set("width", v as AdminContactField["width"])}
               options={[
-                { value: "half", label: "Half: two fields side by side" },
+                { value: "half", label: "Half: two side by side on wider screens" },
                 { value: "full", label: "Full width" },
               ]}
             />

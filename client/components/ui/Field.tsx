@@ -23,7 +23,7 @@ export function Field({ label, error, hint, required, className, children }: Fie
       <label htmlFor={id} className="text-[0.82rem] font-medium text-ink-soft">
         {label}
         {required && (
-          <span aria-hidden className="ml-0.5 text-muted">
+          <span aria-hidden className="ms-0.5 text-muted">
             *
           </span>
         )}
@@ -57,10 +57,10 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
 export function Select({ className, children, ...props }: ComponentProps<"select">) {
   return (
     <span className="relative block">
-      <select className={cx(inputClass, "h-11 appearance-none pr-10", className)} {...props}>
+      <select className={cx(inputClass, "h-11 appearance-none pe-10", className)} {...props}>
         {children}
       </select>
-      <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted" strokeWidth={1.75} />
+      <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 end-3.5 size-4 -translate-y-1/2 text-muted" strokeWidth={1.75} />
     </span>
   );
 }
@@ -94,7 +94,7 @@ export function Toggle({
           onChange={(e) => onChange(e.target.checked)}
         />
         <span className="h-6 w-10 rounded-full bg-line-strong transition-colors peer-checked:bg-ok peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-paper" />
-        <span className="absolute top-1 left-1 size-4 rounded-full bg-white shadow transition-transform duration-200 peer-checked:translate-x-4" />
+        <span className="absolute top-1 start-1 size-4 rounded-full bg-white shadow transition-transform duration-200 peer-checked:translate-x-4 rtl:peer-checked:-translate-x-4" />
       </span>
       <span className="flex flex-col">
         <span id={`${id}-l`} className="text-[0.9rem] font-medium">

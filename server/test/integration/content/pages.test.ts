@@ -191,8 +191,10 @@ describe("page sections", () => {
 describe("page menu settings", () => {
   const nav = async (locale = "ka") => (await request(app).get(`/api/public/navigation?locale=${locale}`)).body;
 
+  // The design's top menu (migration 20261209150000_mockup_redesign_content): a link to Home's
+  // services and the About page; the website adds Home and Contacts around it.
   it("starts with today's menus", async () => {
-    expect((await nav("en")).header.map((l: { label: string }) => l.label)).toEqual(["Services", "Projects", "About"]);
+    expect((await nav("en")).header.map((l: { label: string }) => l.label)).toEqual(["Services", "About"]);
   });
 
   it("adds a page to the top menu at a chosen position and to the footer at the end", async () => {
@@ -210,9 +212,8 @@ describe("page menu settings", () => {
     });
     const menus = await nav("en");
     expect(menus.header).toEqual([
-      { label: "Services", href: "/services", newTab: false },
+      { label: "Services", href: "/#services", newTab: false },
       { label: "Warranty", href: "/warranty", newTab: false },
-      { label: "Projects", href: "/projects", newTab: false },
       { label: "About", href: "/about", newTab: false },
     ]);
     expect(menus.footer.at(-1)).toEqual({ label: "Warranty", href: "/warranty", newTab: false });
@@ -228,13 +229,13 @@ describe("page menu settings", () => {
     expect((await nav()).header[0].href).toBe("/warranty");
 
     await send("put", `/api/admin/pages/${created.body.id}`, page({ menu: { header: { show: false }, footer: { show: false } } }));
-    expect((await nav()).header.map((l: { href: string }) => l.href)).toEqual(["/services", "/projects", "/about"]);
+    expect((await nav()).header.map((l: { href: string }) => l.href)).toEqual(["/#services", "/about"]);
   });
 
   it("hides menu entries of unpublished pages, and lists menu flags in the admin", async () => {
     await send("post", "/api/admin/pages", page({ isPublished: false, menu: { header: { show: true }, footer: { show: false } } }));
 
-    expect((await nav()).header).toHaveLength(3);
+    expect((await nav()).header).toHaveLength(2);
     const list = await request(app).get("/api/admin/pages").set("Cookie", cookie);
     expect(list.body.items.find((p: { slug: string }) => p.slug === "warranty")).toMatchObject({ inHeader: true, inFooter: false });
   });
@@ -245,7 +246,7 @@ describe("page menu settings", () => {
 
     await send("put", `/api/admin/pages/${about.id}`, page({ slug: "about", titleKa: "ჩვენ შესახებ", menu: { header: { show: false }, footer: { show: true } } }));
 
-    expect((await nav()).header.map((l: { href: string }) => l.href)).toEqual(["/services", "/projects"]);
+    expect((await nav()).header.map((l: { href: string }) => l.href)).toEqual(["/#services"]);
   });
 });
 

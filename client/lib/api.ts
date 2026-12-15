@@ -400,6 +400,8 @@ type BlockInputBase =
       secondaryLabelRu?: string | null;
       secondaryHref?: string | null;
       facts: { labelKa: string; labelEn?: string | null; labelRu?: string | null; valueKa: string; valueEn?: string | null; valueRu?: string | null }[];
+      /** The photos behind the opening, in order (0–6); none = the website's built-in photos. */
+      mediaIds?: string[];
     }
   | { type: "slider" }
   | { type: "servicesOverview"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null; titleKa: string; titleEn?: string | null; titleRu?: string | null; leadKa?: string | null; leadEn?: string | null; leadRu?: string | null; linkLabelKa?: string | null; linkLabelEn?: string | null; linkLabelRu?: string | null; mediaId?: string | null; imageKey?: string | null; imageAltKa?: string | null; imageAltEn?: string | null; imageAltRu?: string | null }
@@ -455,9 +457,11 @@ type AdminBlockBase =
   | ({ id: string; images: ApiImage[] } & Extract<BlockInputBase, { type: "gallery" }>)
   | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "textImage" }>)
   | ({ id: string } & Omit<Extract<BlockInputBase, { type: "cards" }>, "items"> & { items: (CardInput & { image: ApiImage | null })[] })
-  | ({ id: string } & Extract<BlockInputBase, { type: "button" | "list" | "quote" | "divider" | "video" | "embed" | "points" | "stats" | "steps" | "faq" | "team" | "servicesList" | "hero" | "slider" | "featuredProjects" | "testimonials" | "reviews" | "projectsExplorer" | "contact" }>)
+  | ({ id: string } & Extract<BlockInputBase, { type: "button" | "list" | "quote" | "divider" | "video" | "embed" | "points" | "stats" | "steps" | "faq" | "team" | "servicesList" | "slider" | "featuredProjects" | "testimonials" | "reviews" | "projectsExplorer" | "contact" }>)
   | ({ id: string; image: ApiImage | null } & Omit<Extract<BlockInputBase, { type: "feature" }>, "look" | "points" | "stats"> & Required<Pick<Extract<BlockInputBase, { type: "feature" }>, "look" | "points" | "stats">>)
   | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "servicesOverview" }>)
+  // Older saves (before the opening had photos) come without them.
+  | ({ id: string; images?: ApiImage[] } & Extract<BlockInputBase, { type: "hero" }>)
   | { id: string; type: "columns"; columns: { items: AdminElement[] }[] };
 
 export type PageSummary = {
@@ -620,6 +624,8 @@ type PublicBlockBase =
       primary: { label: string; href: string } | null;
       secondary: { label: string; href: string } | null;
       facts: { label: string; value: string }[];
+      /** The photos behind the opening; empty (or missing, from an older API) = the built-in ones. */
+      photos?: ApiImage[];
     }
   | { id: string; type: "slider" }
   | { id: string; type: "servicesOverview"; eyebrow: string; title: string; lead: string; linkLabel: string; image: ApiImage | null; imageKey: string | null; imageAlt: string }
@@ -700,10 +706,10 @@ export type InquirySummary = {
   createdAt: string;
 };
 
-/** The contact form's fields (Admin › Inquiries › Contact form; server modules/inquiries/contact-form.ts). */
+/** A form field as an admin edits it (the request form; server modules/inquiries/request-form.ts). */
 export type ContactFieldType = "text" | "textarea" | "email" | "phone" | "number" | "date" | "select" | "radio" | "checkboxes" | "checkbox" | "section";
 export type ContactFieldOption = { id: string; labelKa: string; labelEn: string | null; labelRu: string | null };
-export type AdminContactField = {
+export type AdminFormField = {
   key: string;
   type: ContactFieldType;
   labelKa: string;
@@ -720,35 +726,49 @@ export type AdminContactField = {
   width: "full" | "half";
   options: ContactFieldOption[];
 };
-/** How the form behaves. Wording left empty (null) = the website's own wording in that language. */
-export type AdminContactSettings = {
+/** How the request form behaves. Wording left empty (null) = the website's own wording in that language. */
+export type AdminRequestSettings = {
   accepting: boolean;
   closedKa: string | null;
   closedEn: string | null;
   closedRu: string | null;
-  /** Who is emailed about new messages; empty = the company email (`siteEmail`). */
-  notifyEmails: string[];
-  autoReply: boolean;
+  titleKa: string | null;
+  titleEn: string | null;
+  titleRu: string | null;
+  introKa: string | null;
+  introEn: string | null;
+  introRu: string | null;
   submitKa: string | null;
   submitEn: string | null;
   submitRu: string | null;
   noteKa: string | null;
   noteEn: string | null;
   noteRu: string | null;
-  successTitleKa: string | null;
-  successTitleEn: string | null;
-  successTitleRu: string | null;
-  successBodyKa: string | null;
-  successBodyEn: string | null;
-  successBodyRu: string | null;
+  successKa: string | null;
+  successEn: string | null;
+  successRu: string | null;
 };
-export type AdminContactForm = {
-  fields: AdminContactField[];
-  settings: AdminContactSettings;
+/** Admin › Inquiries › Request form (GET/PUT /api/admin/request-form). */
+export type AdminRequestForm = {
+  fields: AdminFormField[];
+  settings: AdminRequestSettings;
   updatedAt: string | null;
-  defaults: { fields: AdminContactField[]; settings: AdminContactSettings };
-  /** The company email from Settings, where notifications go while no recipients are chosen. */
-  siteEmail: string | null;
+  defaults: { fields: AdminFormField[]; settings: AdminRequestSettings };
+};
+
+/** The emails an address can choose (server modules/notifications/email-routing.ts). */
+export type EmailEvent = "call_request" | "review_submitted" | "password_reset" | "password_changed" | "admin_invite";
+export type EmailRecipient = { email: string; label: string; events: EmailEvent[]; paused: boolean };
+/** Admin › Email notifications (GET/PUT /api/admin/email-notifications). */
+export type AdminEmailRouting = {
+  companyEvents: EmailEvent[];
+  recipients: EmailRecipient[];
+  /** The company inbox from Admin › Settings. */
+  companyEmail: string | null;
+  defaults: { companyEvents: EmailEvent[]; recipients: EmailRecipient[] };
+  maxRecipients: number;
+  /** Only Owners choose who hears about passwords and invitations. */
+  canEditSecurity: boolean;
 };
 export type InquiryNote = { id: string; text: string; createdAt: string };
 export type InquiryDetail = InquirySummary & { notes: InquiryNote[] };
@@ -787,10 +807,10 @@ export type ServiceInput = {
   featuresKa: string[];
   featuresEn: string[];
   featuresRu: string[];
-  imageId: string;
+  imageId?: string | null;
   visible: boolean;
 };
-export type AdminService = Required<ServiceInput> & { id: string; slug: string; image: ApiImage; position: number; updatedAt: string };
+export type AdminService = Required<ServiceInput> & { id: string; slug: string; image: ApiImage | null; position: number; updatedAt: string };
 
 export type TeamMemberInput = {
   nameKa: string;

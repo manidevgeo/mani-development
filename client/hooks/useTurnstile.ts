@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Locale } from "@/i18n/config";
+import { hasLocale, type SiteLocale } from "@/i18n/config";
 
 /** Cloudflare Turnstile (spam check), only when a site key is configured. */
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
@@ -20,7 +20,7 @@ type TurnstileWindow = Window & { turnstile?: Turnstile };
  * The Turnstile widget for a public form: put `widgetRef` on an empty div, send `token` with the
  * form, and call `reset` after a failed send (a token works once).
  */
-export function useTurnstile(locale: Locale) {
+export function useTurnstile(locale: SiteLocale) {
   const widgetEl = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const [turnstileReady, setTurnstileReady] = useState(false);
@@ -31,7 +31,8 @@ export function useTurnstile(locale: Locale) {
     if (!ts || !widgetEl.current || widgetId.current) return;
     widgetId.current = ts.render(widgetEl.current, {
       sitekey: TURNSTILE_SITE_KEY,
-      language: locale,
+      // An added language may be one the widget lacks: it then follows the browser.
+      language: hasLocale(locale) ? locale : "auto",
       callback: (value: string) => setToken(value),
       "expired-callback": () => setToken(""),
       "error-callback": () => setToken(""),

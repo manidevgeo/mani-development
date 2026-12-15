@@ -6,6 +6,11 @@ export const metadata: Metadata = {
 };
 
 // The admin area deliberately shares nothing with the public site chrome (header, footer, 3D).
+// Its texts are English, so it stays left to right when the site is in Hebrew or Arabic.
 export default function AdminRootLayout({ children }: LayoutProps<"/[lang]/admin">) {
-  return <div className="min-h-dvh bg-paper">{children}</div>;
+  return (
+    <div dir="ltr" className="min-h-dvh bg-paper">
+      {children}
+    </div>
+  );
 }

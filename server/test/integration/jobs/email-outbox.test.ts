@@ -14,10 +14,19 @@ const { app, db, config, close } = buildTestApp({ clock });
 const prisma = db.prisma;
 const logger = createLogger("silent");
 afterAll(close);
-beforeEach(() => resetDb());
+beforeEach(async () => {
+  await resetDb();
+  queuedFor.clear();
+});
 
-const submit = (overrides: Record<string, unknown> = {}) =>
-  request(app)
+/**
+ * A message through the contact form, with the company notification and the visitor's
+ * acknowledgement queued for it. The contact form itself no longer emails anyone (only call
+ * requests do), so the queue rows are written here: these tests are about sending them.
+ */
+const queuedFor = new Set<string>();
+async function submit(overrides: Record<string, unknown> = {}) {
+  const res = await request(app)
     .post("/api/public/inquiries")
     .set("Origin", ALLOWED_ORIGIN)
     .send({
@@ -28,6 +37,19 @@ const submit = (overrides: Record<string, unknown> = {}) =>
       message: "We own a 900 m² plot and would like a two-storey house.",
       ...overrides,
     });
+  const fresh = (await prisma.inquiry.findMany()).filter((i) => !queuedFor.has(i.id));
+  for (const inquiry of fresh) {
+    queuedFor.add(inquiry.id);
+    const queued = { locale: String(overrides.locale ?? "ka"), payload: { inquiryId: inquiry.id }, nextAttemptAt: clock.now() };
+    await prisma.emailMessage.createMany({
+      data: [
+        { ...queued, recipient: "info@manidevelopment.ge", template: "inquiry-notification" },
+        { ...queued, recipient: inquiry.email, template: "inquiry-acknowledgement" },
+      ],
+    });
+  }
+  return res;
+}
 
 const outbox = (mailer: Mailer) => createEmailOutbox({ prisma, mailer, clock, logger, config });
 const NOTIFY = { where: { template: "inquiry-notification" } } as const;

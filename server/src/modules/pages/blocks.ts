@@ -155,6 +155,8 @@ const heroBody = z
     ...lang("secondaryLabel", 40),
     secondaryHref: optionalHref,
     facts: z.array(z.strictObject({ ...lang("label", 60, true), ...lang("value", 40, true) })).max(4).default([]),
+    /** The photos behind the opening, in order (they crossfade); none = the website's built-in ones. */
+    mediaIds: z.array(z.uuid()).max(6).default([]),
   })
   .refine((b) => !b.primaryLabelKa === !b.primaryHref, { path: ["primaryHref"], message: "button_needs_label_and_link" })
   .refine((b) => !b.secondaryLabelKa === !b.secondaryHref, { path: ["secondaryHref"], message: "button_needs_label_and_link" });
@@ -297,6 +299,7 @@ export function mediaOf(block: BlockInput): { mediaId: string; position: number 
     case "textImage":
       return [{ mediaId: block.mediaId, position: 0 }];
     case "gallery":
+    case "hero":
       return block.mediaIds.map((mediaId, position) => ({ mediaId, position }));
     case "cards":
       return block.items.flatMap((item, position) => (item.mediaId ? [{ mediaId: item.mediaId, position }] : []));
@@ -399,6 +402,7 @@ function assembled(block: BlockRow, preview?: (m: MediaRow) => unknown): BlockDa
       return { look: "story", points: [], stats: [], ...base, mediaId: m?.id ?? null, ...img("image", m) };
     }
     case "gallery":
+    case "hero":
       return {
         ...base,
         mediaIds: block.media.map((m) => m.media.id),
@@ -554,6 +558,7 @@ export function publicBody(
         primary: link(data.primaryHref, { ka: data.primaryLabelKa, en: data.primaryLabelEn, ru: data.primaryLabelRu }),
         secondary: link(data.secondaryHref, { ka: data.secondaryLabelKa, en: data.secondaryLabelEn, ru: data.secondaryLabelRu }),
         facts: rows("facts").map((i) => ({ label: t(i.labelKa, i.labelEn, i.labelRu), value: t(i.valueKa, i.valueEn, i.valueRu) })),
+        photos: gallery(),
       };
     case "slider":
       return {};

@@ -73,3 +73,63 @@ const ru: UIResources = {
 };
 
 export const UI_RESOURCES: Record<Locale, UIResources> = { en, ka, ru };
+
+/**
+ * The interface texts of a language the admin added: its base language's texts with the admin's
+ * overrides ("namespace:key.path" → text, Admin › Languages) laid over them. Keys that don't exist
+ * in the base are ignored, so an override can never add or reshape a key.
+ */
+export function withOverrides(base: UIResources, overrides: Record<string, string>): UIResources {
+  const copy = structuredClone(base) as unknown as Record<string, unknown>;
+  for (const [id, text] of Object.entries(overrides)) {
+    const colon = id.indexOf(":");
+    if (colon < 1 || typeof text !== "string" || !text.trim()) continue;
+    const path = [id.slice(0, colon), ...id.slice(colon + 1).split(".")];
+    let node: unknown = copy;
+    for (const part of path.slice(0, -1)) {
+      node = node && typeof node === "object" && Object.hasOwn(node, part) ? (node as Record<string, unknown>)[part] : undefined;
+    }
+    const last = path[path.length - 1];
+    if (node && typeof node === "object" && Object.hasOwn(node, last) && typeof (node as Record<string, unknown>)[last] === "string") {
+      (node as Record<string, unknown>)[last] = text;
+    }
+  }
+  return copy as unknown as UIResources;
+}
+
+/**
+ * Gives every counted text the plural forms `locale` uses that its base language lacks, copied from
+ * its "_other" form: Hebrew asks for "_two" (2 projects), Arabic for "_zero", "_few" and "_many", and
+ * i18next shows the bare key when the form it looks for is missing. Returns a copy.
+ */
+export function withPluralForms(base: UIResources, locale: string): UIResources {
+  let categories: string[];
+  try {
+    categories = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
+  } catch {
+    return base;
+  }
+  const copy = structuredClone(base) as unknown as Record<string, unknown>;
+  const fill = (node: Record<string, unknown>) => {
+    for (const [key, value] of Object.entries(node)) {
+      if (value && typeof value === "object") fill(value as Record<string, unknown>);
+      else if (typeof value === "string" && key.endsWith("_other")) {
+        const stem = key.slice(0, -"other".length);
+        for (const c of categories) if (!Object.hasOwn(node, stem + c)) node[stem + c] = value;
+      }
+    }
+  };
+  fill(copy);
+  return copy as unknown as UIResources;
+}
+
+/** Every interface text as "namespace:key.path" → text (arrays by index), the shape the admin edits. */
+export function flattenResources(resources: UIResources): Record<string, string> {
+  const out: Record<string, string> = {};
+  const go = (value: unknown, path: string) => {
+    if (typeof value === "string") out[path] = value;
+    else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) go(v, path.includes(":") ? `${path}.${k}` : `${path}:${k}`);
+  };
+  for (const [ns, value] of Object.entries(resources)) go(value, ns);
+  return out;
+}

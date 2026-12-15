@@ -326,13 +326,13 @@ model Service {
   featuresKa    String[] @default([]) @map("features_ka")
   featuresEn    String[] @default([]) @map("features_en")
   featuresRu    String[] @default([]) @map("features_ru")
-  imageId       String   @map("image_id") @db.Uuid
+  imageId       String?  @map("image_id") @db.Uuid
   visible       Boolean  @default(true)
   position      Int
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  image MediaAsset @relation(fields: [imageId], references: [id], onDelete: Restrict)
+  image MediaAsset? @relation(fields: [imageId], references: [id], onDelete: Restrict)
 
   @@index([position])
   @@index([imageId])
@@ -409,6 +409,28 @@ model ContactForm {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("contact_form")
+}
+
+/// The website's request form ("Request a call"), edited in Admin › Inquiries › Request form:
+/// its fields and its settings (modules/inquiries/request-form.ts). An empty or invalid value
+/// means the built-in default.
+model RequestForm {
+  id        Int      @id @default(1) @db.SmallInt
+  fields    Json     @default("[]")
+  settings  Json     @default("{}")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("request_form")
+}
+
+/// Who is emailed about what (Admin › Email notifications): the company inbox's choices and the
+/// extra recipients with theirs (modules/notifications/email-routing.ts). '{}' = every default.
+model EmailRouting {
+  id        Int      @id @default(1) @db.SmallInt
+  settings  Json     @default("{}")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("email_routing")
 }
 
 model Inquiry {
@@ -848,4 +870,50 @@ model EmailMessage {
 
   @@index([status, nextAttemptAt])
   @@map("email_messages")
+}
+
+// ─── Languages added by the admin (Admin › Languages) ─────────────────────
+// The built-in languages (ka, en, ru) keep their own columns. An added language starts from one of
+// them (`baseLocale`) and overlays translations: every text the public API serves in the base
+// language can be given a translation (ContentTranslation, matched by the source text), and the
+// website's interface texts can be overridden (`uiStrings`). Anything untranslated shows the base.
+
+model SiteLanguage {
+  /** The address prefix (/de/...) and the API's `locale` value: 2–3 lowercase letters. */
+  code         String               @id @db.VarChar(3)
+  /** The language's own name, shown in the switcher's list ("Deutsch"). */
+  nativeName   String               @map("native_name") @db.VarChar(40)
+  /** The switcher's short label ("DE"). */
+  shortLabel   String               @map("short_label") @db.VarChar(4)
+  /** The built-in language shown wherever a text has no translation: ka, en or ru. */
+  baseLocale   String               @default("en") @map("base_locale") @db.VarChar(2)
+  /** Off: only the admin sees it; the website neither links nor serves it. */
+  enabled      Boolean              @default(false)
+  position     Int                  @default(0) @db.SmallInt
+  /** Website interface texts: "namespace:key.path" → text. */
+  uiStrings    Json                 @default("{}") @map("ui_strings")
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  translations ContentTranslation[]
+
+  @@map("site_languages")
+}
+
+model ContentTranslation {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  languageCode String       @map("language_code") @db.VarChar(3)
+  /** The text as the API serves it in the base language. */
+  source       String       @db.Text
+  /** sha256 of `source` (the unique key; texts can be long). */
+  sourceHash   String       @map("source_hash") @db.Char(64)
+  /** null: seen on the website, not translated yet. */
+  text         String?      @db.Text
+  /** When the website last showed this source text (old texts of edited content can be cleared). */
+  lastSeenAt   DateTime     @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  language     SiteLanguage @relation(fields: [languageCode], references: [code], onDelete: Cascade)
+
+  @@unique([languageCode, sourceHash])
+  @@map("content_translations")
 }

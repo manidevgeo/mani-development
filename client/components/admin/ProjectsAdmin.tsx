@@ -100,7 +100,7 @@ export function ProjectsAdmin() {
   // Marking a project completed sets it to 100% and, if missing, today's completion date (server side).
   const changeStatus = (p: AdminProject, next: ProjectStatus) => void save(p, { status: next }, `Status: ${STATUS_LABEL[next]}`);
 
-  const toggleFeatured = (p: AdminProject) => void save(p, { featured: !p.featured }, p.featured ? "Removed from homepage" : "Featured on homepage");
+  const toggleFeatured = (p: AdminProject) => void save(p, { featured: !p.featured }, p.featured ? "No longer featured" : "Featured");
   const togglePublished = (p: AdminProject) => void save(p, { isPublished: !p.isPublished }, p.isPublished ? "Unpublished" : "Published");
 
   async function remove(p: AdminProject) {
@@ -123,7 +123,7 @@ export function ProjectsAdmin() {
     <>
       <PageHeader
         title="Projects"
-        description="Published projects appear on the public Projects pages and the homepage selection."
+        description="Published projects appear on the Projects page. Featured ones also show in Featured projects sections."
         actions={
           <ButtonLink href="/admin/projects/new" size="sm">
             <Plus aria-hidden className="size-4" /> New project
@@ -415,8 +415,8 @@ function RowActions({
         type="button"
         onClick={() => onFeature(p)}
         aria-pressed={p.featured}
-        aria-label={p.featured ? `Unfeature ${p.titleKa}` : `Feature ${p.titleKa} on homepage`}
-        title={p.featured ? "Featured on homepage" : "Feature on homepage"}
+        aria-label={p.featured ? `Unfeature ${p.titleKa}` : `Feature ${p.titleKa}`}
+        title={p.featured ? "Featured" : "Feature"}
         className={cx("grid size-9 place-items-center hover:bg-paper-2", p.featured ? "text-accent-fg" : "text-muted")}
       >
         <Star aria-hidden className={cx("size-4", p.featured && "fill-current")} />

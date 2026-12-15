@@ -6,9 +6,9 @@ import {
   hasLocale,
   isUnlocalizedPath,
   localizeHref,
-  type Locale,
+  type SiteLocale,
 } from "./i18n/config";
-import { RESOLVE_API_BASE, createResolver, isDynamicPath } from "./lib/public-resolve";
+import { RESOLVE_API_BASE, createLanguageList, createResolver, isDynamicPath } from "./lib/public-resolve";
 
 /** Staging and previews: ask search engines not to index any page (SEO_ANALYTICS_PERFORMANCE §4). */
 const NOINDEX = process.env.SITE_NOINDEX === "1";
@@ -17,10 +17,12 @@ const NOINDEX = process.env.SITE_NOINDEX === "1";
 const NOT_FOUND_SLUG = "__placeholder__";
 
 const resolve = createResolver(RESOLVE_API_BASE);
+const addedLanguages = createLanguageList(RESOLVE_API_BASE);
 
 /**
  * Locale routing (see i18n/config.ts):
- *  - `/ka/...`, `/ru/...` → served as is; remembers Georgian or Russian in a cookie.
+ *  - `/ka/...`, `/ru/...` → served as is; remembers Georgian or Russian in a cookie. The same for
+ *                         a language the admin added and switched on (`/de/...`).
  *  - `/en/...`          → redirected to the unprefixed URL (one canonical English URL).
  *  - `/...` (no prefix) → rewritten to `/en/...`, unless the visitor chose Georgian or Russian,
  *                         then redirected to `/ka/...` or `/ru/...`.
@@ -46,8 +48,12 @@ async function route(request: NextRequest): Promise<NextResponse> {
   const { pathname } = url;
   const first = pathname.split("/")[1];
   const cookie = request.cookies.get(LOCALE_COOKIE)?.value;
+  // Only asked when the address or the cookie could name an added language.
+  const mayBeAdded = (value: string | undefined) => !!value && /^[a-z]{2,3}$/.test(value) && !hasLocale(value);
+  const added = mayBeAdded(first) || mayBeAdded(cookie) ? await addedLanguages() : [];
+  const known = (value: string | undefined): value is SiteLocale => hasLocale(value) || (!!value && added.includes(value));
 
-  if (hasLocale(first)) {
+  if (known(first)) {
     const rest = pathname.slice(first.length + 1) || "/";
     if (first === DEFAULT_LOCALE || isUnlocalizedPath(rest)) {
       const target = url.clone();
@@ -65,7 +71,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
     return response;
   }
 
-  if (!isUnlocalizedPath(pathname) && hasLocale(cookie) && cookie !== DEFAULT_LOCALE) {
+  if (!isUnlocalizedPath(pathname) && known(cookie) && cookie !== DEFAULT_LOCALE) {
     const target = url.clone();
     target.pathname = localizeHref(pathname, cookie);
     return NextResponse.redirect(target);
@@ -80,7 +86,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
 }
 
 /** Redirect or 404 for a dynamic address; null to continue normally. `path` is locale-free. */
-async function routeDynamic(request: NextRequest, locale: Locale, path: string): Promise<NextResponse | null> {
+async function routeDynamic(request: NextRequest, locale: SiteLocale, path: string): Promise<NextResponse | null> {
   if (!isDynamicPath(path)) return null;
   const found = await resolve(path.replace(/\/+$/, ""));
   if (!found || found.kind === "page" || found.kind === "project") return null;

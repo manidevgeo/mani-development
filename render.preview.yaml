@@ -1,0 +1,79 @@
+# Render Blueprint for the MANI DEVELOPMENT *design preview* API and database: the new website design
+# (branch `gabriel-code`), hosted beside staging (the first design) so the client can compare the two.
+# A copy of render.staging.yaml with its own names, branch, addresses and database, so neither copy
+# changes the other's content. In Render: New → Blueprint → this repository, branch `gabriel-code`,
+# Blueprint file path `render.preview.yaml`.
+#
+# The website for this API is the Vercel deployment of branch `gabriel-code` at
+# https://preview.manidevelopment.ge (Vercel → Settings → Domains → add the domain, Git branch
+# `gabriel-code`; Settings → Environment Variables, Preview, branch `gabriel-code`:
+# NEXT_PUBLIC_API_URL=https://api-preview.manidevelopment.ge,
+# NEXT_PUBLIC_SITE_URL=https://preview.manidevelopment.ge, SITE_NOINDEX=1, REVALIDATE_SECRET).
+# Both addresses must be on manidevelopment.ge: Safari refuses the sign-in cookie otherwise.
+# Delete this service and database once the client has chosen a design.
+#
+# Secrets use `sync: false`: Render asks for them once, in its dashboard. They never go into Git.
+
+previews:
+  generation: off
+
+services:
+  - type: web
+    name: mani-api-preview
+    runtime: node
+    rootDir: server
+    region: frankfurt
+    plan: 0.5c-512mb
+    branch: gabriel-code
+    # Dev dependencies (Prisma CLI, TypeScript) are needed to build; NODE_ENV=production would skip them.
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    # Runs before each new version goes live; a failed migration cancels the deploy.
+    preDeployCommand: npx prisma migrate deploy
+    startCommand: npm start
+    healthCheckPath: /api/health/ready
+    # A design preview: every push to gabriel-code goes live, so the client always sees the latest.
+    autoDeployTrigger: commit
+    domains:
+      - api-preview.manidevelopment.ge
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mani-db-preview
+          property: connectionString
+      - key: CORS_ORIGINS
+        value: https://preview.manidevelopment.ge
+      - key: PUBLIC_SITE_URL
+        value: https://preview.manidevelopment.ge
+      - key: API_PUBLIC_URL
+        value: https://api-preview.manidevelopment.ge
+      - key: LOG_LEVEL
+        value: info
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: MEDIA_PROVIDER
+        value: cloudflare
+      # Its own Cloudflare Images token if possible: a photo deleted in this admin would otherwise be
+      # gone from staging too, if both databases point at the same photo.
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_IMAGES_API_TOKEN
+        sync: false
+      - key: CLOUDFLARE_IMAGES_ACCOUNT_HASH
+        sync: false
+      # No email from a preview: contact-form messages still reach the admin inbox.
+      - key: MAIL_TRANSPORT
+        value: none
+      # Shared with the Vercel `gabriel-code` preview. 32+ characters; not the staging or production value.
+      - key: REVALIDATE_SECRET
+        sync: false
+
+databases:
+  - name: mani-db-preview
+    databaseName: mani
+    plan: 0.1c-256mb
+    region: frankfurt
+    postgresMajorVersion: "18"
+    # Only Render's own network may connect.
+    ipAllowList: []

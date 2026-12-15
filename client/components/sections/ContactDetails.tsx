@@ -22,7 +22,7 @@ export async function ContactDetails() {
     <ul className="divide-y divide-line border-y border-line">
       {shown.map((r) => (
         <li key={r.label} className="flex items-start gap-4 py-4">
-          <r.icon aria-hidden strokeWidth={1.5} className="mt-0.5 size-5 shrink-0 text-muted" />
+          <r.icon aria-hidden strokeWidth={1.5} className="mt-0.5 size-5 shrink-0 text-gold" />
           <div className="min-w-0">
             <p className="t-meta text-muted">{r.label}</p>
             {r.maps && r.href && r.channel ? (
@@ -33,7 +33,7 @@ export async function ContactDetails() {
                   {t("details.viewOnMap")}
                   <ArrowUpRight
                     aria-hidden
-                    className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
                   />
                 </span>
                 <span className="sr-only"> {tc("a11y.opensInNewTab")}</span>

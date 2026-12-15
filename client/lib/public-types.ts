@@ -31,6 +31,22 @@ export type PublicContactSettings = {
 /** The contact form as the admin set it up. */
 export type PublicContactForm = { fields: PublicContactField[]; settings: PublicContactSettings | null };
 
+/** One visible field of the request form ("Request a call"), in the visitor's language (GET /api/public/request-form). */
+export type PublicRequestField = PublicContactField;
+/** How the request form behaves, in one language; empty text = the website's own wording. */
+export type PublicRequestSettings = {
+  accepting: boolean;
+  closedMessage: string;
+  title: string;
+  intro: string;
+  submit: string;
+  note: string;
+  /** `{name}` stands for the visitor's first name. */
+  success: string;
+};
+/** The request form as the admin set it up; `null` settings = the website's own. */
+export type PublicRequestForm = { fields: PublicRequestField[]; settings: PublicRequestSettings | null };
+
 export type PublicSettings = {
   companyName: string;
   tagline: string;
@@ -92,7 +108,7 @@ export type PublicService = {
   summary: string;
   description: string;
   features: string[];
-  image: ApiImage;
+  image: ApiImage | null;
 };
 
 export type PublicTeamMember = { id: string; name: string; role: string; bio: string; photo: ApiImage };

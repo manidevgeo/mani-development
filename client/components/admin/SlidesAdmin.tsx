@@ -135,8 +135,8 @@ export function SlidesAdmin() {
   return (
     <>
       <PageHeader
-        title="Homepage slider"
-        description={`The large pictures at the top of the homepage, in this order. Up to ${MAX_SLIDES} slides; only published ones are shown.`}
+        title="Slides"
+        description={`Photo slides, shown in this order wherever a page has a Slides section (Pages › a page › Add section › Slides). Up to ${MAX_SLIDES} slides; only published ones are shown. The photos behind the home page opening are chosen in Pages › Home › Home opening.`}
         actions={
           <Button size="sm" disabled={!slides || full} onClick={() => setEditing({ item: null, key: Date.now() })} title={full ? `The slider holds at most ${MAX_SLIDES} slides` : undefined}>
             <Plus aria-hidden className="size-4" /> New slide
@@ -298,7 +298,7 @@ function SlideEditor({ item, onClose, onSaved }: { item: AdminSlide | null; onCl
           <Field label="Button link" error={err("ctaUrl")} hint="A site path like /projects, or an address starting with https://. Empty = no button.">
             {(a) => <Input {...a} value={d.ctaUrl} placeholder="/projects" onChange={(ev) => set("ctaUrl", ev.target.value)} />}
           </Field>
-          <Toggle checked={d.isPublished} onChange={(v) => set("isPublished", v)} label="Published" description="Show this slide on the homepage." />
+          <Toggle checked={d.isPublished} onChange={(v) => set("isPublished", v)} label="Published" description="Show this slide in Slides sections." />
         </div>
       </Dialog>
       <ImagePicker open={picker} onClose={() => setPicker(false)} initial={d.image ? [d.image] : []} onSelect={([img]) => img && set("image", img)} title="Choose a slide image" />

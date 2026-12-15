@@ -28,6 +28,7 @@ import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { PageColorsPanel, SectionStylePanel } from "@/components/admin/StyleControls";
 import { BlockBody, KIND, blockAlign, containerClass } from "@/components/sections/PageBlocks";
 import { PageIntro } from "@/components/sections/PageIntro";
+import { buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
@@ -506,7 +507,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
           multiple={picking?.kind === "gallery"}
           initial={pickerInitial}
           onSelect={onPicked}
-          title={picking?.kind === "gallery" ? "Select gallery photos" : "Choose a photo"}
+          title={picking?.kind === "gallery" ? "Select photos" : "Choose a photo"}
         />
         <ConfirmDialog
           open={toDelete !== null}
@@ -794,7 +795,7 @@ function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSection
     case "image":
       return (
         <figure>
-          <div className="relative overflow-hidden bg-paper-2" style={{ aspectRatio: s.image ? `${s.image.width} / ${s.image.height}` : "16 / 9" }}>
+          <div className="relative overflow-hidden rounded-[12px] bg-paper-2" style={{ aspectRatio: s.image ? `${s.image.width} / ${s.image.height}` : "16 / 9" }}>
             {s.image && <Img src={s.image.src} alt={s.image.alt} sizes="(min-width: 768px) 48rem, 100vw" />}
             <PhotoButton hasPhoto={!!s.image} label="Choose the photo for this section" onClick={() => pick({ key: s.key, kind: "image" })} />
           </div>
@@ -838,7 +839,8 @@ function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSection
               onChange={(v) => update(ka ? { textKa: v } : lang === "en" ? { textEn: v } : { textRu: v })}
               {...common}
             />
-            <span className="mt-8 inline-flex h-13 items-center gap-2 bg-white px-7 text-[0.95rem] font-medium text-[#151617]">
+            {/* The website's light button (gold on the website's skin); the label is edited here, the link in the settings. */}
+            <span className={buttonClass("light", "lg", "mt-8")}>
               <InlineText
                 value={inLang(lang, s.buttonLabelKa, s.buttonLabelEn, s.buttonLabelRu)}
                 placeholder={ph(s.buttonLabelKa, s.buttonLabelEn, "Button label (optional)")}
@@ -857,7 +859,7 @@ function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSection
           {s.images.length ? (
             <ul className="grid grid-cols-2 gap-[clamp(0.5rem,1.2vw,1rem)] md:grid-cols-4">
               {s.images.map((img) => (
-                <li key={img.id} className="relative aspect-[4/3] overflow-hidden">
+                <li key={img.id} className="relative aspect-[4/3] overflow-hidden rounded-[6px]">
                   <Img src={img.src} alt={img.alt} sizes="25vw" />
                 </li>
               ))}
@@ -878,7 +880,7 @@ function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSection
     case "textImage":
       return (
         <div className="grid items-center gap-[clamp(1.5rem,4vw,4rem)] lg:grid-cols-12">
-          <div className={cx("relative aspect-[4/3] overflow-hidden bg-paper-2 lg:col-span-6", s.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
+          <div className={cx("relative aspect-[4/3] overflow-hidden rounded-[12px] bg-paper-2 lg:col-span-6", s.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
             {s.image && <Img src={s.image.src} alt={s.image.alt} sizes="(min-width: 1024px) 48vw, 100vw" />}
             <PhotoButton hasPhoto={!!s.image} label="Choose the photo for this section" onClick={() => pick({ key: s.key, kind: "image" })} />
           </div>
@@ -920,10 +922,12 @@ function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSection
             onChange={(v) => update(ka ? { titleKa: v } : lang === "en" ? { titleEn: v } : { titleRu: v })}
             {...common}
           />
-          <ul className="mt-10 grid gap-x-[clamp(1rem,2.5vw,2.5rem)] gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          {/* As the website draws them: dark glass cards, paired when there are two or four, otherwise
+              rows of three. A card's photo slot shows while it has none, so one can be added. */}
+          <ul className={cx("mt-8 grid gap-[1.125rem] min-[701px]:grid-cols-2", s.items.length % 2 === 0 && s.items.length <= 4 ? "" : "lg:grid-cols-3")}>
             {s.items.map((item, j) => (
-              <li key={item.key} className="relative border-t border-line pt-5">
-                <div className="relative mb-5 aspect-[4/3] overflow-hidden bg-paper-2">
+              <li key={item.key} className="glass relative overflow-hidden">
+                <div className="relative aspect-[4/3] overflow-hidden bg-paper-2">
                   {item.image && <Img src={item.image.src} alt={item.image.alt} sizes="33vw" />}
                   <PhotoButton hasPhoto={!!item.image} label={`Choose a photo for card ${j + 1} (optional)`} onClick={() => pick({ key: s.key, kind: "card", cardKey: item.key })} />
                   {item.image && (
@@ -937,37 +941,39 @@ function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSection
                     </button>
                   )}
                 </div>
-                <InlineText
-                  as="h3"
-                  className="block font-display text-[1.35rem] leading-snug"
-                  value={inLang(lang, item.titleKa, item.titleEn, item.titleRu)}
-                  placeholder={ph(item.titleKa, item.titleEn, "Card title")}
-                  label={`Card ${j + 1} title (${who})`}
-                  maxLength={80}
-                  onChange={(v) => setItem(item.key, ka ? { titleKa: v } : lang === "en" ? { titleEn: v } : { titleRu: v })}
-                  {...common}
-                />
-                <InlineText
-                  as="p"
-                  className="mt-2 block leading-relaxed text-ink-soft"
-                  value={inLang(lang, item.textKa, item.textEn, item.textRu)}
-                  placeholder={ph(item.textKa, item.textEn, "Short text (optional)")}
-                  label={`Card ${j + 1} text (${who})`}
-                  maxLength={300}
-                  multiline
-                  onChange={(v) => setItem(item.key, ka ? { textKa: v } : lang === "en" ? { textEn: v } : { textRu: v })}
-                  {...common}
-                />
-                {s.items.length > 1 && (
-                  <button
-                    type="button"
-                    style={CHROME_STYLE}
-                    onClick={() => update({ items: s.items.filter((c) => c.key !== item.key) })}
-                    className="mt-3 inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[0.75rem] text-danger shadow-sm"
-                  >
-                    <Trash2 aria-hidden className="size-3.5" /> Remove card {j + 1}
-                  </button>
-                )}
+                <div className={item.image ? "p-6" : "p-8 max-[520px]:p-6"}>
+                  <InlineText
+                    as="h3"
+                    className="block text-[1.25rem] leading-[1.15] font-bold"
+                    value={inLang(lang, item.titleKa, item.titleEn, item.titleRu)}
+                    placeholder={ph(item.titleKa, item.titleEn, "Card title")}
+                    label={`Card ${j + 1} title (${who})`}
+                    maxLength={80}
+                    onChange={(v) => setItem(item.key, ka ? { titleKa: v } : lang === "en" ? { titleEn: v } : { titleRu: v })}
+                    {...common}
+                  />
+                  <InlineText
+                    as="p"
+                    className="mt-3 block text-[1rem] leading-[1.55] text-[#e6e2d8]"
+                    value={inLang(lang, item.textKa, item.textEn, item.textRu)}
+                    placeholder={ph(item.textKa, item.textEn, "Short text (optional)")}
+                    label={`Card ${j + 1} text (${who})`}
+                    maxLength={300}
+                    multiline
+                    onChange={(v) => setItem(item.key, ka ? { textKa: v } : lang === "en" ? { textEn: v } : { textRu: v })}
+                    {...common}
+                  />
+                  {s.items.length > 1 && (
+                    <button
+                      type="button"
+                      style={CHROME_STYLE}
+                      onClick={() => update({ items: s.items.filter((c) => c.key !== item.key) })}
+                      className="mt-4 inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[0.75rem] text-danger shadow-sm"
+                    >
+                      <Trash2 aria-hidden className="size-3.5" /> Remove card {j + 1}
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

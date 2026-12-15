@@ -2,10 +2,13 @@ import { Writable } from "node:stream";
 import request from "supertest";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createLogger } from "../../../src/lib/logger.js";
+import { DEFAULT_REQUEST_FIELDS } from "../../../src/modules/inquiries/request-form.js";
+import { inquiryNotification } from "../../../src/modules/inquiries/emails.js";
 import { ALLOWED_ORIGIN, buildTestApp } from "../../helpers/app.js";
 import { createTestAdmin, signIn, testClock } from "../../helpers/auth.js";
 import { api } from "../../helpers/content.js";
 import { resetDb } from "../../helpers/db.js";
+import { seedService } from "../../helpers/fixtures.js";
 
 /** Phase 9: the contact form and the admin inbox (docs/API_CONTRACTS.md §5, §6.5). */
 
@@ -35,7 +38,7 @@ const inquiry = (overrides: Record<string, unknown> = {}) => ({
 const submit = (body: object, target = app) => request(target).post("/api/public/inquiries").set("Origin", ALLOWED_ORIGIN).send(body);
 
 describe("POST /api/public/inquiries", () => {
-  it("stores the inquiry with a notification, an activity entry and a queued email, and returns no id", async () => {
+  it("stores the inquiry with a notification and an activity entry, emails no one, and returns no id", async () => {
     const res = await submit(inquiry());
 
     expect(res.status).toBe(201);
@@ -46,14 +49,8 @@ describe("POST /api/public/inquiries", () => {
     expect((await prisma.activityLog.findMany({ where: { kind: "inquiry" } })).map((a) => a.message)).toEqual([
       "New inquiry from Natia Gogoladze",
     ]);
-    const emails = await prisma.emailMessage.findMany();
-    expect(emails).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ recipient: "info@manidevelopment.ge", template: "inquiry-notification", status: "pending" }),
-        expect.objectContaining({ recipient: "natia@example.com", template: "inquiry-acknowledgement", locale: "ka", status: "pending" }),
-      ]),
-    );
-    expect(emails).toHaveLength(2);
+    // Contact page messages wait in Admin › Inquiries; only call requests are emailed.
+    expect(await prisma.emailMessage.count()).toBe(0);
   });
 
   it("treats a filled-in honeypot as success but stores nothing", async () => {
@@ -115,6 +112,74 @@ describe("POST /api/public/inquiries", () => {
     } finally {
       await logged.close();
     }
+  });
+});
+
+describe("POST /api/public/inquiries/callback", () => {
+  beforeEach(() => seedService(prisma));
+  const callback = (body: object) => request(app).post("/api/public/inquiries/callback").set("Origin", ALLOWED_ORIGIN).send(body);
+
+  it("stores a phone-only request under its service, notifies the company and sends the visitor nothing", async () => {
+    const res = await callback({ name: "Giorgi Arveladze", phone: "+995 568 200 900", service: "Consultation", locale: "en", website: "" });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({ received: true });
+    const stored = await prisma.inquiry.findFirstOrThrow();
+    expect(stored).toMatchObject({ name: "Giorgi Arveladze", email: "", phone: "+995 568 200 900", subject: "Consultation", message: "", status: "new" });
+    expect(await prisma.notification.count({ where: { inquiryId: stored.id, type: "NEW_INQUIRY" } })).toBe(1);
+    const emails = await prisma.emailMessage.findMany();
+    expect(emails).toEqual([expect.objectContaining({ recipient: "info@manidevelopment.ge", template: "inquiry-notification", locale: "en" })]);
+
+    // The company's email lists the name, the phone number and the service, and no empty email row.
+    const { inquiryNotification } = await import("../../../src/modules/inquiries/emails.js");
+    const email = inquiryNotification(stored, "info@manidevelopment.ge", "https://manidevelopment.ge", { locale: "en" });
+    expect(email.subject).toBe("Call request: Consultation — Giorgi Arveladze");
+    expect(email.text).toContain("Name:     Giorgi Arveladze");
+    expect(email.text).toContain("Phone:    +995 568 200 900");
+    expect(email.text).toContain("Service:  Consultation");
+    expect(email.text).not.toContain("Email:");
+    expect(email.html).toContain("Service");
+    expect(email.html).not.toContain("Not given");
+    expect(email.replyTo).toBeUndefined();
+  });
+
+  it("files a request without a service as a callback request", async () => {
+    expect((await callback({ name: "Nino M.", phone: "555 12 34 56" })).status).toBe(201);
+    expect(await prisma.inquiry.findFirstOrThrow()).toMatchObject({ subject: "Callback request", email: "" });
+  });
+
+  it("requires a name and a real phone number", async () => {
+    const res = await callback({ name: "", phone: "12ab" });
+    expect(res.status).toBe(400);
+    expect(Object.keys(res.body.error.details.fieldErrors).sort()).toEqual(["name", "phone"]);
+    expect(await prisma.inquiry.count()).toBe(0);
+  });
+
+  it("treats a filled-in honeypot as success but stores nothing", async () => {
+    expect((await callback({ name: "Bot", phone: "+995 555 000 000", website: "http://spam.example" })).status).toBe(201);
+    expect(await prisma.inquiry.count()).toBe(0);
+  });
+
+  it("is closed when the request form is paused", async () => {
+    await api(app, "put", "/api/admin/request-form", cookie, { fields: DEFAULT_REQUEST_FIELDS, settings: { accepting: false } });
+    const res = await callback({ name: "Tamar S.", phone: "+995 555 000 000" });
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe("FORM_CLOSED");
+  });
+
+  it("builds a notification with the phone, no email and a call button", () => {
+    const m = inquiryNotification(
+      { id: "x", name: "Giorgi Arveladze", email: "", phone: "+995 568 200 900", subject: "Consultation", message: "", createdAt: new Date("2026-12-09T10:00:00Z") },
+      "info@manidevelopment.ge",
+      "https://manidevelopment.ge",
+    );
+    expect(m.replyTo).toBeUndefined();
+    expect(m.html).toContain("Call Giorgi");
+    expect(m.html).toContain("tel:");
+    // A call request has no email: no empty row for it, and the service has its own.
+    expect(m.text).not.toContain("Email:");
+    expect(m.text).toContain("Service:  Consultation");
+    expect(m.text).toContain("Call Giorgi Arveladze back on +995 568 200 900.");
   });
 });
 

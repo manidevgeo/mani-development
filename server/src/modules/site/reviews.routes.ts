@@ -8,6 +8,8 @@ import { reviewStatus } from "../../lib/enum-map.js";
 import { AppError } from "../../lib/errors.js";
 import { parse } from "../../lib/validate.js";
 import { LOCALES } from "../media/media.serialize.js";
+import { recipientsFor } from "../notifications/email-routing.js";
+import { REVIEW_NOTIFICATION } from "../notifications/emails.js";
 
 /** Visitor reviews: the public form and the list of approved ones. */
 
@@ -59,10 +61,15 @@ export function publicReviewRoutes({
 
     const now = clock.now();
     await prisma.$transaction(async (tx) => {
-      await tx.review.create({
+      const review = await tx.review.create({
         data: { fullName: input.fullName, text: input.text, rating: input.rating, locale: input.locale, createdAt: now },
       });
       await recordActivity(tx, { kind: "review", message: `New review from ${input.fullName}`, at: now });
+      // Whoever chose to hear about new reviews (Admin › Email notifications); nobody by default.
+      const recipients = await recipientsFor(tx, "review_submitted");
+      await tx.emailMessage.createMany({
+        data: recipients.map((recipient) => ({ recipient, template: REVIEW_NOTIFICATION, locale: "en", payload: { reviewId: review.id }, nextAttemptAt: now })),
+      });
     });
     res.status(201).json({ received: true });
   });

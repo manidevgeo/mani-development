@@ -4,7 +4,7 @@ import { useId } from "react";
 import { AlignCenter, AlignLeft, AlignRight, Ban, TriangleAlert } from "lucide-react";
 import { Toggle } from "@/components/ui/Field";
 import { cx } from "@/lib/format";
-import { PALETTE, SITE_BACKGROUND, SITE_TEXT, contrastRatio, isCustomStyle, isHex, type Align, type PageStyle, type Padding, type SectionStyle, type Surface, type Width } from "@/lib/style";
+import { PALETTE, SITE_BACKGROUND, SITE_TEXT, contrastRatio, isCustomStyle, isHex, sectionColors, type Align, type PageStyle, type Padding, type SectionStyle, type Surface, type Width } from "@/lib/style";
 
 /** A color: none (site default), one of the site's colors, or any color from the picker. */
 export function ColorField({ label, value, onChange }: { label: string; value: string | null; onChange: (hex: string | null) => void }) {
@@ -103,8 +103,8 @@ const PADDING_OPTIONS: { value: Padding; label: string }[] = [
   { value: "large", label: "Large" },
 ];
 const SURFACE_OPTIONS: { value: Surface; label: string }[] = [
-  { value: "default", label: "Site default" },
-  { value: "night", label: "Dark band" },
+  { value: "default", label: "Concrete (site default)" },
+  { value: "night", label: "Dark glass band" },
 ];
 const WIDTH_OPTIONS: { value: Width; label: string }[] = [
   { value: "narrow", label: "Narrow" },
@@ -132,7 +132,7 @@ export function SectionStylePanel({ value, onChange, page, bare }: { value: Sect
         <ColorField label="Background" value={value.background} onChange={(v) => set("background", v)} />
         <ColorField label="Text color" value={value.textColor} onChange={(v) => set("textColor", v)} />
         <div className="sm:col-span-2">
-          <ContrastWarning text={value.textColor ?? page.textColor ?? SITE_TEXT} background={value.background ?? page.background ?? SITE_BACKGROUND} />
+          <ContrastWarning {...sectionColors(value, page)} />
         </div>
         <Choice label="Alignment" value={value.align} options={ALIGN_OPTIONS} onChange={(v) => set("align", v)} />
         <Choice label="Spacing" value={value.padding} options={PADDING_OPTIONS} onChange={(v) => set("padding", v)} />
@@ -151,12 +151,13 @@ export function PageColorsPanel({ value, onChange }: { value: PageStyle; onChang
         <h2 aria-hidden className="text-[0.95rem] font-semibold">
           Page colors
         </h2>
-        <p className="mt-0.5 text-[0.8rem] text-muted">For this page only. None = the site&rsquo;s usual colors.</p>
+        <p className="mt-0.5 text-[0.8rem] text-muted">For this page only. None = the site&rsquo;s usual colors: the concrete background with near-black text. Cards and panels stay dark glass whatever you choose here.</p>
       </div>
       <ColorField label="Background" value={value.background} onChange={(v) => onChange({ background: v })} />
       <ColorField label="Text" value={value.textColor} onChange={(v) => onChange({ textColor: v })} />
-      <ColorField label="Accent (links, buttons)" value={value.accent} onChange={(v) => onChange({ accent: v })} />
+      <ColorField label="Accent (link text)" value={value.accent} onChange={(v) => onChange({ accent: v })} />
       <ContrastWarning text={value.textColor ?? SITE_TEXT} background={value.background ?? SITE_BACKGROUND} />
+      {value.accent && <ContrastWarning text={value.accent} background={value.background ?? SITE_BACKGROUND} />}
     </fieldset>
   );
 }
@@ -179,7 +180,7 @@ function StyleFields({ value, set, page }: { value: SectionStyle; set: SetStyle;
       <HideAndBand value={value} set={set} />
       <ColorField label="Background" value={value.background} onChange={(v) => set("background", v)} />
       <ColorField label="Text color" value={value.textColor} onChange={(v) => set("textColor", v)} />
-      <ContrastWarning text={value.textColor ?? page.textColor ?? SITE_TEXT} background={value.background ?? page.background ?? SITE_BACKGROUND} />
+      <ContrastWarning {...sectionColors(value, page)} />
       <Choice label="Alignment" value={value.align} options={ALIGN_OPTIONS} onChange={(v) => set("align", v)} />
       <Choice label="Spacing" value={value.padding} options={PADDING_OPTIONS} onChange={(v) => set("padding", v)} />
       <Choice label="Width" value={value.width} options={WIDTH_OPTIONS} onChange={(v) => set("width", v)} />

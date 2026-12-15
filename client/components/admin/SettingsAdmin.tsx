@@ -249,17 +249,17 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
           {general && <ServerErrors message={general} fields={server} known={KNOWN} />}
           <Panel title="Brand" bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
             {text("companyName", "Company name", { required: true, hint: `${d.companyName.length}/24` })}
-            <BiField label="Tagline" maxLength={40} ka={d.taglineKa} en={d.taglineEn} ru={d.taglineRu} onKa={(v) => set("taglineKa", v)} onEn={(v) => set("taglineEn", v)} onRu={(v) => set("taglineRu", v)} errorKa={err("taglineKa")} errorEn={err("taglineEn")} errorRu={err("taglineRu")} />
+            <BiField label="Tagline" maxLength={40} hint="Kept for later: the current design does not show it. The gold BUILT TO LAST on the home page is fixed brand text." ka={d.taglineKa} en={d.taglineEn} ru={d.taglineRu} onKa={(v) => set("taglineKa", v)} onEn={(v) => set("taglineEn", v)} onRu={(v) => set("taglineRu", v)} errorKa={err("taglineKa")} errorEn={err("taglineEn")} errorRu={err("taglineRu")} />
           </Panel>
 
           <Panel title="Logo" bodyClassName="grid gap-6 p-5 sm:grid-cols-2">
             <p className="text-[0.85rem] text-muted sm:col-span-2">
-              The official MANI DEVELOPMENT logo is used until you choose your own. For your own, use PNG files with a transparent background, at least 600 px wide.
+              The official MANI DEVELOPMENT logo is used until you choose your own. For your own, use PNG files with a transparent background, at least 600 px wide. The website&rsquo;s header and menu are dark, so they show the logo for dark backgrounds (with one file only, that file).
             </p>
             {(
               [
-                { key: "logoOnLight", label: "Logo for light backgrounds", hint: "Dark artwork: the header on white pages, in the light theme.", bg: "bg-paper", tone: "black" },
-                { key: "logoOnDark", label: "Logo for dark backgrounds", hint: "White or light artwork: the black footer, the home page photo and the dark theme.", bg: "bg-night", tone: "white" },
+                { key: "logoOnLight", label: "Logo for light backgrounds", hint: "Dark artwork. Not shown by the current design (every logo spot is dark); kept for later.", bg: "bg-[#bdb8ad]", tone: "black" },
+                { key: "logoOnDark", label: "Logo for dark backgrounds", hint: "Light or gold artwork: the website's dark header, its phone menu and the “page not found” screen.", bg: "bg-[#1f1e1b]", tone: "gold" },
               ] as const
             ).map((slot) => (
               <div key={slot.key}>
@@ -287,10 +287,11 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
                 )}
               </div>
             ))}
+            {/* The footer of the current design has no logo, so only the header size is offered; the
+                footer size is kept as it is. */}
             {(
               [
                 { key: "headerLogoScale", label: "Size in the header" },
-                { key: "footerLogoScale", label: "Size in the footer" },
               ] as const
             ).map((slot) => (
               <Field key={slot.key} label={`${slot.label}: ${d[slot.key]}%`} error={err(slot.key)} hint={`From ${LOGO_SCALE.min}% to ${LOGO_SCALE.max}%. 100% is the standard size.`}>
@@ -386,19 +387,22 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
         <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start">
           <div className="rounded-md border border-line bg-card p-5">
             <p className="t-meta text-muted">Logo preview</p>
-            {/* The logo as the website will show it, at the sizes chosen in the Logo panel (unsaved
-                changes included). The company name and tagline above do not change the logo. */}
+            {/* The logo as the website shows it, at the size chosen in the Logo panel (unsaved changes
+                included): gold on the dark header bar over the concrete, at its phone and computer heights.
+                The company name and tagline above do not change the logo. */}
             <div className="mt-4 grid gap-3">
               <div>
-                <p className="mb-1.5 text-[0.78rem] text-muted">Header · {d.headerLogoScale}%</p>
-                <div className="flex h-(--header-h) items-center overflow-hidden border border-line bg-paper px-4">
-                  <BrandLogo logos={logos} scale={d.headerLogoScale} className="[--logo-h:2.15rem]" />
+                <p className="mb-1.5 text-[0.78rem] text-muted">Header, computer · {d.headerLogoScale}%</p>
+                <div className="flex h-[4.25rem] items-center overflow-hidden rounded-[6px] bg-[#bdb8ad]">
+                  <div className="flex h-full w-full items-center bg-[rgb(40_40_38/0.82)] px-4">
+                    <BrandLogo tone="gold" logos={logos} scale={d.headerLogoScale} className="[--logo-h:2.375rem]" />
+                  </div>
                 </div>
               </div>
               <div>
-                <p className="mb-1.5 text-[0.78rem] text-muted">Footer · {d.footerLogoScale}%</p>
-                <div className="flex h-24 items-center overflow-hidden bg-night px-4">
-                  <BrandLogo tone="white" logos={logos} scale={d.footerLogoScale} className="[--logo-h:2.4rem]" />
+                <p className="mb-1.5 text-[0.78rem] text-muted">Header, phone · {d.headerLogoScale}%</p>
+                <div className="flex h-[4.25rem] w-[min(100%,20rem)] items-center overflow-hidden rounded-[6px] bg-[rgb(20_19_15)] px-4">
+                  <BrandLogo tone="gold" logos={logos} scale={d.headerLogoScale} className="[--logo-h:2rem]" />
                 </div>
               </div>
             </div>

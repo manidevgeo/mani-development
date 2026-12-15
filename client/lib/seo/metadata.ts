@@ -1,6 +1,6 @@
 // Page metadata for every public route (SEO_ANALYTICS_PERFORMANCE §2). Pure: callers pass the data.
 import type { Metadata } from "next";
-import { LOCALE_LABELS, LOCALES, hasLocale, localizeHref, type Locale } from "@/i18n/config";
+import { LOCALES, hasLocale, htmlLangOf, localizeHref, ogLocaleOf, type Locale, type SiteLocale } from "@/i18n/config";
 import type { ApiImage } from "@/lib/api";
 import type { PublicSettings } from "@/lib/public-types";
 
@@ -25,16 +25,16 @@ export function absoluteUrl(pathOrUrl: string): string {
 }
 
 /** hreflang map for a locale-free path: every available language plus x-default. */
-export function languageAlternates(path: string, locales: readonly Locale[]): Record<string, string> {
+export function languageAlternates(path: string, locales: readonly SiteLocale[]): Record<string, string> {
   const languages: Record<string, string> = {};
-  for (const l of locales) languages[LOCALE_LABELS[l].htmlLang] = localizeHref(path, l);
+  for (const l of locales) languages[htmlLangOf(l)] = localizeHref(path, l);
   const xDefault = locales.includes(X_DEFAULT_LOCALE) ? X_DEFAULT_LOCALE : locales[0];
   if (xDefault) languages["x-default"] = localizeHref(path, xDefault);
   return languages;
 }
 
 export type MetadataInput = {
-  locale: Locale;
+  locale: SiteLocale;
   /** Locale-free path, e.g. "/projects/vake-terraces". */
   path: string;
   settings: PublicSettings;
@@ -48,6 +48,8 @@ export type MetadataInput = {
   image?: Pick<ApiImage, "src" | "width" | "height" | "alt"> | null;
   /** Languages this address exists in (from the sitemap feed); both when unknown. */
   locales?: readonly string[];
+  /** Languages the admin added and switched on: every address exists in them too. */
+  added?: readonly string[];
   index?: boolean;
   follow?: boolean;
   type?: "website" | "article";
@@ -56,7 +58,8 @@ export type MetadataInput = {
 export function buildMetadata(input: MetadataInput): Metadata {
   const { locale, path, settings } = input;
   const available = (input.locales ?? LOCALES).filter(hasLocale);
-  const locales: Locale[] = available.length ? available : [...LOCALES];
+  const builtIn: Locale[] = available.length ? available : [...LOCALES];
+  const locales: SiteLocale[] = [...builtIn, ...(input.added ?? [])];
   // An address without its own version in this language points search engines at one that exists.
   const canonicalLocale = locales.includes(locale) ? locale : locales.includes(X_DEFAULT_LOCALE) ? X_DEFAULT_LOCALE : locales[0];
   const canonical = localizeHref(path, canonicalLocale);
@@ -80,8 +83,8 @@ export function buildMetadata(input: MetadataInput): Metadata {
       title: fullTitle,
       description,
       url: canonical,
-      locale: LOCALE_LABELS[locale].ogLocale,
-      alternateLocale: locales.filter((l) => l !== locale).map((l) => LOCALE_LABELS[l].ogLocale),
+      locale: ogLocaleOf(locale),
+      alternateLocale: locales.filter((l) => l !== locale).map(ogLocaleOf),
       images: [ogImage],
     },
     twitter: { card: "summary_large_image", title: fullTitle, description, images: [ogImage] },

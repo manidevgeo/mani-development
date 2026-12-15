@@ -13,7 +13,7 @@ import { CHROME_STYLE } from "@/lib/style";
 const LiveEditor = dynamic(() => import("./LiveEditor").then((m) => m.LiveEditor), {
   ssr: false,
   loading: () => (
-    <div style={CHROME_STYLE} role="status" className="fixed right-4 bottom-4 z-[60] rounded-full bg-card px-4 py-2 text-[0.85rem] shadow-card">
+    <div style={CHROME_STYLE} role="status" className="fixed bottom-4 left-4 z-[60] sm:right-4 sm:left-auto rounded-full bg-card px-4 py-2 text-[0.85rem] shadow-card">
       Loading editor…
     </div>
   ),
@@ -64,7 +64,8 @@ export function EditablePage({ pageId, children }: { pageId: string; children: R
     <>
       {children}
       {isAdmin && (
-        <div style={CHROME_STYLE} className="fixed right-4 bottom-4 z-[60] flex items-center gap-2">
+        // Bottom left on phones, where the floating call and chat buttons take the bottom right.
+        <div style={CHROME_STYLE} className="fixed bottom-4 left-4 z-[60] flex items-center gap-2 sm:right-4 sm:left-auto">
           <button
             type="button"
             onClick={() => setEditing(true)}

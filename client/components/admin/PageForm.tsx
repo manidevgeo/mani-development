@@ -475,6 +475,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
                   checked={draft.menu[where].show}
                   onChange={(v) => setMenu({ [where]: { ...draft.menu[where], show: v } })}
                   label={where === "header" ? "Show in top menu" : "Show in footer menu"}
+                  description={where === "footer" ? "Kept for later: the current design's footer has no links." : undefined}
                 />
                 {draft.menu[where].show && (
                   <Field label="Position" error={err(`menu.${where}.position`) ?? err(`menu.${where}`)} hint="1 = first. Empty = keep its place, or add at the end.">
@@ -532,7 +533,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
         multiple={picking?.kind === "gallery"}
         initial={pickerInitial}
         onSelect={onPicked}
-        title={picking?.kind === "gallery" ? "Select gallery photos" : "Choose a photo"}
+        title={picking?.kind === "gallery" ? "Select photos" : "Choose a photo"}
       />
       {pageId && <PageHistory pageId={pageId} open={historyOpen} onClose={() => setHistoryOpen(false)} dirty={dirty} onLoaded={applyVersion} />}
       <ConfirmDialog
