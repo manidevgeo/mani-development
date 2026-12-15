@@ -58,6 +58,7 @@ const companyDetails = (prisma: PrismaClient): Promise<CompanyDetails> =>
       instagramUrl: true,
       linkedinUrl: true,
       facebookUrl: true,
+      behanceUrl: true,
     },
   });
 

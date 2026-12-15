@@ -4,6 +4,7 @@
 // <PageBlocks live={renderLive}>.
 import type { ReactNode } from "react";
 import { ContactChannels } from "@/components/contact/ContactChannels";
+import { SocialLinks } from "@/components/contact/SocialLinks";
 import { ContactDetails } from "@/components/sections/ContactDetails";
 import { ContactForm } from "@/components/sections/ContactForm";
 import { OfficeMap } from "@/components/sections/OfficeMap";
@@ -141,6 +142,7 @@ async function ContactSection({ block, band }: { block: Of<"contact">; band: Sec
         <aside className="glass space-y-7 p-6 sm:p-7 lg:order-last lg:col-span-5" aria-label={block.detailsLabel || undefined}>
           <ContactDetails />
           <ContactChannels />
+          <SocialLinks />
           <OfficeMap />
         </aside>
         <div className="glass p-6 sm:p-8 lg:col-span-7 lg:row-start-1">

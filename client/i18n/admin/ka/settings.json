@@ -30,8 +30,8 @@
   "Opening hours": "სამუშაო საათები",
   "Chat buttons": "ჩატის ღილაკები",
   "With country code, digits only, e.g. 995555123456. Empty = no WhatsApp button.": "ქვეყნის კოდით, მხოლოდ ციფრები, მაგ. 995555123456. ცარიელი = WhatsApp-ის ღილაკი არ ჩანს.",
-  "The name in m.me/…, e.g. manidevelopment. Empty = no Messenger button.": "სახელი m.me/…-ში, მაგ. manidevelopment. ცარიელი = Messenger-ის ღილაკი არ ჩანს.",
-  "manidevelopment": "manidevelopment",
+  "The name in messenger.com/t/…, e.g. manidevelopment1. Empty = no Messenger button.": "სახელი messenger.com/t/…-ში, მაგ. manidevelopment1. ცარიელი = Messenger-ის ღილაკი არ ჩანს.",
+  "manidevelopment1": "manidevelopment1",
   "In Google Maps: Share → Copy link. Empty = no map link.": "Google Maps-ში: გაზიარება → ბმულის კოპირება. ცარიელი = რუკის ბმული არ ჩანს.",
   "https://maps.app.goo.gl/…": "https://maps.app.goo.gl/…",
   "Optional, for the map pin, e.g. 41.7151": "არასავალდებულო, რუკის ნიშნულისთვის, მაგ. 41.7151",
@@ -62,6 +62,7 @@
   "Instagram": "Instagram",
   "LinkedIn": "LinkedIn",
   "Facebook": "Facebook",
+  "Behance": "Behance",
   "Google verification code": "Google-ის დადასტურების კოდი",
   "Google Tag Manager ID": "Google Tag Manager-ის ID"
 }

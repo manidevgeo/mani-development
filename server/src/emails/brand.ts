@@ -56,8 +56,8 @@ export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 // ── The logo ────────────────────────────────────────────────────────────────────────────────
 
 /**
- * The official horizontal lockup in white (symbol + Latin name, spaced as <Logo />), made from
- * client/public/brand/*-white.png: only cropped to the artwork and scaled, never redrawn.
+ * The official horizontal lockup in the brand gold, as in the website header (symbol + Latin name,
+ * spaced as <Logo />), made from client/public/brand/*-gold.png: only cropped and scaled, never redrawn.
  * 371×96 px, shown at 139×36 (the website header's 2.25rem) so it is sharp on high-density screens. Sent inside the email, so it
  * shows even while the website is on localhost and when the mail app blocks remote images.
  */
@@ -65,7 +65,7 @@ const LOGO = { cid: "logo@manidevelopment.ge", width: 139, height: 36 };
 let logoBytes: Buffer | undefined;
 
 export function brandImages(): InlineImage[] {
-  logoBytes ??= readFileSync(new URL("../../assets/email/logo-white.png", import.meta.url));
+  logoBytes ??= readFileSync(new URL("../../assets/email/logo-gold.png", import.meta.url));
   return [{ cid: LOGO.cid, filename: "mani-development.png", contentType: "image/png", content: logoBytes }];
 }
 

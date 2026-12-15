@@ -953,6 +953,7 @@ export type SettingsInput = {
   instagramUrl: string;
   linkedinUrl: string;
   facebookUrl: string;
+  behanceUrl: string;
   whatsappNumber: string;
   messengerUsername: string;
   mapUrl: string;

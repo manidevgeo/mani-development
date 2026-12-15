@@ -28,6 +28,7 @@ const company: CompanyDetails = {
   instagramUrl: "https://instagram.com/",
   linkedinUrl: "",
   facebookUrl: "https://facebook.com/",
+  behanceUrl: "",
 };
 
 const inquiry = {

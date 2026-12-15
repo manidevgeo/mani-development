@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
 import { Phone } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { MessengerIcon, WhatsAppIcon } from "@/components/brand/ChannelIcons";
+import { SocialIcon } from "@/components/brand/SocialIcons";
 import { ContactLink } from "@/components/contact/ContactLink";
 import { useLocalePath, useTranslation } from "@/i18n/client";
 import { formatPhone } from "@/lib/contact";
 import { cx } from "@/lib/format";
-import { contactHref } from "@/lib/public-types";
+import { contactHref, socialLinks } from "@/lib/public-types";
 import { useSiteSettings } from "./SiteSettings";
 
 // Round gold buttons with white icons (redesign 2026-12).
@@ -16,8 +17,9 @@ const circle = "peer fab";
 
 /**
  * Phone, WhatsApp and Messenger buttons fixed to every public page: at the right edge, half-way down,
- * on wide screens, and in the bottom-right corner on phones. Each one appears only when its number
- * or username is filled in under Admin → Settings. The Contact page lists the same channels in its
+ * on wide screens, and in the bottom-right corner on phones. Under them, on wide screens only (on a
+ * phone the column would cover the page), Facebook, Instagram, LinkedIn and Behance. Each one appears
+ * only when its number, username or link is filled in under Admin → Settings. The Contact page lists the same channels in its
  * own content, so the buttons stay off it rather than cover its map.
  */
 export function FloatingContact() {
@@ -26,6 +28,7 @@ export function FloatingContact() {
   const settings = useSiteSettings();
   const onContactPage = useLocalePath(usePathname()) === "/contact";
   const whatsapp = contactHref("whatsapp", settings);
+  const socials = socialLinks(settings);
 
   const channels = [
     {
@@ -55,7 +58,7 @@ export function FloatingContact() {
   ];
 
   if (onContactPage) return null;
-  if (!channels.some((c) => c.href) && process.env.NODE_ENV !== "development") return null;
+  if (!channels.some((c) => c.href) && !socials.some((x) => x.href) && process.env.NODE_ENV !== "development") return null;
 
   return (
     <aside
@@ -79,15 +82,29 @@ export function FloatingContact() {
           ) : null}
         </Item>
       ))}
+      {socials.map((x) => (
+        <Item key={x.network} tooltip={x.name} className="max-sm:hidden">
+          {x.href ? (
+            <a href={x.href} target="_blank" rel="noopener noreferrer" aria-label={`${x.name} ${t("a11y.opensInNewTab")}`} className={circle}>
+              <SocialIcon network={x.network} className="size-[1.3rem]" strokeWidth={1.75} />
+            </a>
+          ) : process.env.NODE_ENV === "development" ? (
+            // Dev-only placeholder, at full strength so the column can be judged: no link yet.
+            <span title={`Not configured: set ${x.name} in Admin → Settings → Social links (hidden in production builds).`} className={circle}>
+              <SocialIcon network={x.network} className="size-[1.3rem]" strokeWidth={1.75} />
+            </span>
+          ) : null}
+        </Item>
+      ))}
     </aside>
   );
 }
 
 /** Wraps a button with a label that slides out on hover or keyboard focus (pointer devices only). */
-function Item({ tooltip, children }: { tooltip: string; children: ReactNode }) {
+function Item({ tooltip, className, children }: { tooltip: string; className?: string; children: ReactNode }) {
   if (!children) return null;
   return (
-    <div className="relative flex items-center justify-end">
+    <div className={cx("relative flex items-center justify-end", className)}>
       {children}
       <span
         aria-hidden

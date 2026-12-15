@@ -34,6 +34,7 @@ type Draft = {
   instagramUrl: string;
   linkedinUrl: string;
   facebookUrl: string;
+  behanceUrl: string;
   whatsappNumber: string;
   messengerUsername: string;
   mapUrl: string;
@@ -67,6 +68,7 @@ const toDraft = (s: AdminSettings): Draft => ({
   instagramUrl: s.instagramUrl,
   linkedinUrl: s.linkedinUrl,
   facebookUrl: s.facebookUrl,
+  behanceUrl: s.behanceUrl,
   whatsappNumber: s.whatsappNumber,
   messengerUsername: s.messengerUsername,
   mapUrl: s.mapUrl,
@@ -102,6 +104,7 @@ const toInput = (d: Draft): SettingsInput => ({
   instagramUrl: d.instagramUrl.trim(),
   linkedinUrl: d.linkedinUrl.trim(),
   facebookUrl: d.facebookUrl.trim(),
+  behanceUrl: d.behanceUrl.trim(),
   // People paste "+995 555 12 34 56"; the API wants digits only.
   whatsappNumber: d.whatsappNumber.replace(/[\s+()-]/g, ""),
   messengerUsername: d.messengerUsername.trim(),
@@ -137,7 +140,7 @@ function validate(d: Draft, t: Translate): Record<string, string> {
   if (!EMAIL.test(i.email)) e.email = t("Enter a valid email address.");
   if (!/^[\d\s+()-]+$/.test(i.phone) || i.phone.replace(/\D/g, "").length < 7) e.phone = describeIssue({ code: "invalid_phone" });
   if (i.addressKa.length < 5) e.addressKa = t("Address is required (5+ characters).");
-  for (const k of ["instagramUrl", "linkedinUrl", "facebookUrl"] as const) if (i[k] && !URL_RE.test(i[k])) e[k] = describeIssue({ code: "invalid_url" });
+  for (const k of ["instagramUrl", "linkedinUrl", "facebookUrl", "behanceUrl"] as const) if (i[k] && !URL_RE.test(i[k])) e[k] = describeIssue({ code: "invalid_url" });
   if (i.whatsappNumber && !/^\d{8,15}$/.test(i.whatsappNumber)) e.whatsappNumber = describeIssue({ code: "invalid_whatsapp" });
   if (i.messengerUsername && !/^[A-Za-z0-9.]+$/.test(i.messengerUsername)) e.messengerUsername = describeIssue({ code: "invalid_username" });
   if (i.latitude !== null && !(Number.isFinite(i.latitude) && i.latitude >= -90 && i.latitude <= 90)) e.latitude = t("A number from -90 to 90.");
@@ -153,7 +156,7 @@ function validate(d: Draft, t: Translate): Record<string, string> {
 
 const KNOWN = new Set<string>([
   "companyName", "taglineKa", "taglineEn", "taglineRu", "email", "phone", "addressKa", "addressEn", "addressRu", "hoursKa", "hoursEn", "hoursRu",
-  "instagramUrl", "linkedinUrl", "facebookUrl", "whatsappNumber", "messengerUsername", "mapUrl", "latitude", "longitude",
+  "instagramUrl", "linkedinUrl", "facebookUrl", "behanceUrl", "whatsappNumber", "messengerUsername", "mapUrl", "latitude", "longitude",
   "defaultSeoDescriptionKa", "defaultSeoDescriptionEn", "defaultSeoDescriptionRu", "defaultOgImageId", "googleSiteVerification", "gtmContainerId",
   "logoOnLightId", "logoOnDarkId", "headerLogoScale", "footerLogoScale",
 ]);
@@ -322,7 +325,7 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
 
           <Panel title={t("Chat buttons")} bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
             {text("whatsappNumber", "WhatsApp number", { hint: t("With country code, digits only, e.g. 995555123456. Empty = no WhatsApp button."), placeholder: "995555123456", type: "tel" })}
-            {text("messengerUsername", "Messenger username", { hint: t("The name in m.me/…, e.g. manidevelopment. Empty = no Messenger button."), placeholder: t("manidevelopment") })}
+            {text("messengerUsername", "Messenger username", { hint: t("The name in messenger.com/t/…, e.g. manidevelopment1. Empty = no Messenger button."), placeholder: t("manidevelopment1") })}
           </Panel>
 
           <Panel title={t("Map")} bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
@@ -331,10 +334,11 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
             {text("longitude", "Longitude", { hint: t("Optional, e.g. 44.7871"), placeholder: "44.7871", type: "text" })}
           </Panel>
 
-          <Panel title={t("Social links")} bodyClassName="grid gap-5 p-5 sm:grid-cols-3">
+          <Panel title={t("Social links")} bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
+            {text("facebookUrl", "Facebook", { type: "url", placeholder: t("https://") })}
             {text("instagramUrl", "Instagram", { type: "url", placeholder: t("https://") })}
             {text("linkedinUrl", "LinkedIn", { type: "url", placeholder: t("https://") })}
-            {text("facebookUrl", "Facebook", { type: "url", placeholder: t("https://") })}
+            {text("behanceUrl", "Behance", { type: "url", placeholder: t("https://") })}
           </Panel>
 
           <Panel title={t("Search engines and sharing")} bodyClassName="grid gap-5 p-5 sm:grid-cols-2">

@@ -45,6 +45,7 @@ export type CompanyDetails = {
   instagramUrl: string;
   linkedinUrl: string;
   facebookUrl: string;
+  behanceUrl: string;
 };
 
 /** Visitor text in a header: line breaks and runs of spaces become one space. */
@@ -70,6 +71,7 @@ const socialLinks = (company: CompanyDetails) =>
     { label: "Instagram", href: company.instagramUrl },
     { label: "Facebook", href: company.facebookUrl },
     { label: "LinkedIn", href: company.linkedinUrl },
+    { label: "Behance", href: company.behanceUrl },
   ].filter((link) => /^https?:\/\//.test(link.href));
 
 // Same words as the website footer (client/i18n/locales/*/common.json).

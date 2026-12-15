@@ -19,7 +19,7 @@ export function websiteJsonLd(settings: PublicSettings, locale: Locale): Json {
 /** The company as a `GeneralContractor` (a LocalBusiness type). Needs at least a name and address. */
 export function contractorJsonLd(settings: PublicSettings, locale: Locale): Json | null {
   if (!settings.address) return null;
-  const sameAs = [settings.instagramUrl, settings.linkedinUrl, settings.facebookUrl].filter((u) => /^https?:\/\//i.test(u));
+  const sameAs = [settings.instagramUrl, settings.linkedinUrl, settings.facebookUrl, settings.behanceUrl].filter((u) => /^https?:\/\//i.test(u));
   return {
     "@context": "https://schema.org",
     "@type": "GeneralContractor",

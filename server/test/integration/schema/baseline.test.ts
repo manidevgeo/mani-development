@@ -29,7 +29,7 @@ describe("baseline rows created by the migration", () => {
       phone: "+995 568 200 900",
       addressKa: "თბილისი, საქართველო",
       whatsappNumber: "995568200900",
-      messengerUsername: "manidevelopment",
+      messengerUsername: "manidevelopment1", // 20261215140000_messenger_username
       gtmContainerId: "",
     });
   });

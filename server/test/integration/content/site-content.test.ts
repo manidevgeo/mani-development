@@ -312,6 +312,7 @@ describe("site settings", () => {
     instagramUrl: "https://instagram.com/mani",
     linkedinUrl: "",
     facebookUrl: "",
+    behanceUrl: "",
     whatsappNumber: "995555123456",
     messengerUsername: "mani.development",
     mapUrl: "https://maps.app.goo.gl/abc123",

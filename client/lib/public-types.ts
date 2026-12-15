@@ -57,6 +57,7 @@ export type PublicSettings = {
   instagramUrl: string;
   linkedinUrl: string;
   facebookUrl: string;
+  behanceUrl: string;
   /** International digits without "+", or "" (feature off). */
   whatsappNumber: string;
   messengerUsername: string;
@@ -86,6 +87,7 @@ export const EMPTY_SETTINGS: PublicSettings = {
   instagramUrl: "",
   linkedinUrl: "",
   facebookUrl: "",
+  behanceUrl: "",
   whatsappNumber: "",
   messengerUsername: "",
   mapUrl: "",
@@ -184,7 +186,8 @@ export function contactHref(channel: ContactChannel, s: PublicSettings): string 
     case "whatsapp":
       return /^\d{8,15}$/.test(s.whatsappNumber) ? `https://wa.me/${s.whatsappNumber}` : null;
     case "messenger":
-      return /^[A-Za-z0-9.]+$/.test(s.messengerUsername) ? `https://m.me/${s.messengerUsername}` : null;
+      // A Messenger chat with the company's page (messenger.com/t/<username>), not its Facebook profile.
+      return /^[A-Za-z0-9.]+$/.test(s.messengerUsername) ? `https://www.messenger.com/t/${s.messengerUsername}` : null;
     case "map":
       if (/^https:\/\//i.test(s.mapUrl)) return s.mapUrl;
       if (s.latitude !== null && s.longitude !== null) {
@@ -192,6 +195,22 @@ export function contactHref(channel: ContactChannel, s: PublicSettings): string 
       }
       return null;
   }
+}
+
+export type SocialNetwork = "facebook" | "instagram" | "linkedin" | "behance";
+
+/**
+ * The company's social profiles in the order the site shows them (Facebook, Instagram, LinkedIn,
+ * Behance), each with its link from Admin → Settings, or null when that link is empty.
+ */
+export function socialLinks(s: PublicSettings): { network: SocialNetwork; name: string; href: string | null }[] {
+  const link = (url: string) => (/^https?:\/\//i.test(url) ? url : null);
+  return [
+    { network: "facebook", name: "Facebook", href: link(s.facebookUrl) },
+    { network: "instagram", name: "Instagram", href: link(s.instagramUrl) },
+    { network: "linkedin", name: "LinkedIn", href: link(s.linkedinUrl) },
+    { network: "behance", name: "Behance", href: link(s.behanceUrl) },
+  ];
 }
 
 /** Only on-site paths and https addresses are shown as links. */

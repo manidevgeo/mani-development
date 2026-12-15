@@ -265,7 +265,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {gated && (
         <div className="grid min-h-dvh place-items-center" aria-busy="true">
           <div className="flex flex-col items-center gap-4 text-muted">
-            <LogoMark className="animate-pulse [--h:2.5rem]" />
+            <LogoMark tone="gold" className="animate-pulse [--h:2.5rem]" />
             <p className="t-meta">
               {session === null
                 ? t("Redirecting to sign in…")
@@ -392,9 +392,9 @@ function SidebarContent({
       >
         <Link href="/admin" aria-label={t("Admin overview")}>
           {collapsed ? (
-            <LogoMark className="[--h:1.6rem]" />
+            <LogoMark tone="gold" className="[--h:1.6rem]" />
           ) : (
-            <Logo className="[--h:1.6rem]" />
+            <Logo tone="gold" className="[--h:1.6rem]" />
           )}
         </Link>
       </div>

@@ -30,8 +30,8 @@
   "Opening hours": "Часы работы",
   "Chat buttons": "Кнопки чатов",
   "With country code, digits only, e.g. 995555123456. Empty = no WhatsApp button.": "С кодом страны, только цифры, например 995555123456. Пусто = без кнопки WhatsApp.",
-  "The name in m.me/…, e.g. manidevelopment. Empty = no Messenger button.": "Имя в m.me/…, например manidevelopment. Пусто = без кнопки Messenger.",
-  "manidevelopment": "manidevelopment",
+  "The name in messenger.com/t/…, e.g. manidevelopment1. Empty = no Messenger button.": "Имя в messenger.com/t/…, например manidevelopment1. Пусто = без кнопки Messenger.",
+  "manidevelopment1": "manidevelopment1",
   "In Google Maps: Share → Copy link. Empty = no map link.": "В Google Картах: Поделиться → Копировать ссылку. Пусто = без ссылки на карту.",
   "https://maps.app.goo.gl/…": "https://maps.app.goo.gl/…",
   "Optional, for the map pin, e.g. 41.7151": "Необязательно, для метки на карте, например 41.7151",
@@ -62,6 +62,7 @@
   "Instagram": "Instagram",
   "LinkedIn": "LinkedIn",
   "Facebook": "Facebook",
+  "Behance": "Behance",
   "Google verification code": "Код подтверждения Google",
   "Google Tag Manager ID": "ID Google Tag Manager"
 }

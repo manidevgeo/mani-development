@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ContactLink } from "@/components/contact/ContactLink";
 import { useSiteSettings } from "@/components/layout/SiteSettings";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
@@ -10,6 +11,10 @@ import { cx } from "@/lib/format";
 import { contactHref, type PublicTestimonial } from "@/lib/public-types";
 
 const REVIEW_MS = 7000;
+
+/** The reviews' back and next buttons: round, gold-ruled, filled gold on hover. */
+const ARROW =
+  "grid size-10 place-items-center rounded-full border-[1.5px] border-gold bg-white/75 text-ink shadow-[0_2px_8px_rgb(0_0_0/0.12)] transition-colors hover:border-gold hover:bg-gold hover:text-[#1c1a16] focus-visible:bg-gold focus-visible:text-[#1c1a16]";
 
 /**
  * Home's closing row (the design's `#contacts`): how to reach the company over a photograph, what
@@ -36,11 +41,6 @@ function ContactCard() {
   const s = useSiteSettings();
   const tel = contactHref("phone", s);
   const mail = contactHref("email", s);
-  const socials = [
-    { label: "Facebook", short: "f", href: s.facebookUrl },
-    { label: "LinkedIn", short: "in", href: s.linkedinUrl },
-    { label: "Instagram", short: "ig", href: s.instagramUrl },
-  ].filter((x) => /^https?:\/\//i.test(x.href));
   return (
     <div className="on-dark min-h-[16.25rem] rounded-[12px] bg-[linear-gradient(#000a,#000d),url(/images/mockup-terrace.jpg)] bg-cover bg-center p-[1.875rem] text-white">
       <h2 id="contacts-title" className="mb-5 inline-block border-b border-gold pb-2.5 text-[1.25rem] leading-[1.15] font-bold">
@@ -77,38 +77,20 @@ function ContactCard() {
           </li>
         )}
       </ul>
-      {socials.length > 0 && (
-        <ul className="mt-5 flex gap-2.5" aria-label={t("footer.follow")}>
-          {socials.map((x) => (
-            <li key={x.label}>
-              <a
-                href={x.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={x.label}
-                className="relative grid size-[1.625rem] place-items-center rounded-full border border-white text-[0.6875rem] font-bold transition-colors before:absolute before:-inset-2.5 hover:border-gold hover:bg-gold hover:text-[#1c1a16]"
-              >
-                <span aria-hidden>{x.short}</span>
-                <span className="sr-only">
-                  {x.label} {t("a11y.opensInNewTab")}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
 
-/** The design's reviews: five gold stars, the quote, who said it; dots under the card. */
+/** The design's reviews: five gold stars, the quote, who said it; back and next buttons under the card. */
 function ReviewsCard({ reviews }: { reviews: PublicTestimonial[] }) {
   const { t } = useTranslation("common");
+  const { t: th } = useTranslation("home");
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
   const i = index % reviews.length;
   const r = reviews[i];
+  const step = (by: number) => setIndex((i + by + reviews.length) % reviews.length);
 
   useEffect(() => {
     if (reduced || held || reviews.length < 2) return;
@@ -140,21 +122,20 @@ function ReviewsCard({ reviews }: { reviews: PublicTestimonial[] }) {
         </figcaption>
       </figure>
       {reviews.length > 1 && (
-        <ol className="mt-1.5 flex justify-center gap-0">
-          {reviews.map((item, n) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                onClick={() => setIndex(n)}
-                aria-label={t("contacts.review", { n: n + 1, total: reviews.length })}
-                aria-current={n === i ? "true" : undefined}
-                className="grid size-6 place-items-center"
-              >
-                <span className={cx("size-[0.4375rem] rounded-full transition-colors", n === i ? "bg-gold" : "bg-[#c9c3b6]")} />
-              </button>
-            </li>
-          ))}
-        </ol>
+        <div className="mt-3 flex items-center justify-center gap-3">
+          <button type="button" onClick={() => step(-1)} aria-label={th("reviews.previous")} className={ARROW}>
+            <ChevronLeft aria-hidden className="size-[1.125rem] rtl:-scale-x-100" strokeWidth={1.75} />
+          </button>
+          <span className="min-w-[3ch] text-center text-[0.875rem] font-medium tabular-nums text-ink">
+            <span className="sr-only">{t("contacts.review", { n: i + 1, total: reviews.length })}</span>
+            <span aria-hidden>
+              {i + 1} / {reviews.length}
+            </span>
+          </span>
+          <button type="button" onClick={() => step(1)} aria-label={th("reviews.next")} className={ARROW}>
+            <ChevronRight aria-hidden className="size-[1.125rem] rtl:-scale-x-100" strokeWidth={1.75} />
+          </button>
+        </div>
       )}
     </div>
   );

@@ -566,6 +566,7 @@ model SiteSettings {
   instagramUrl String @default("") @map("instagram_url") @db.VarChar(300)
   linkedinUrl  String @default("") @map("linkedin_url") @db.VarChar(300)
   facebookUrl  String @default("") @map("facebook_url") @db.VarChar(300)
+  behanceUrl   String @default("") @map("behance_url") @db.VarChar(300)
 
   whatsappNumber    String   @default("") @map("whatsapp_number") @db.VarChar(20)
   messengerUsername String   @default("") @map("messenger_username") @db.VarChar(100)

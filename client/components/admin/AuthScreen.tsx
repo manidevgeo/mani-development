@@ -15,7 +15,7 @@ export function AuthScreen({ title, intro, children }: { title: string; intro: s
     <main className="grid min-h-dvh lg:grid-cols-2">
       <div className="flex flex-col px-[var(--gutter)] py-8">
         <div className="flex items-center justify-between">
-          <Logo className="[--h:2rem]" />
+          <Logo tone="gold" className="[--h:2rem]" />
           <div className="flex items-center gap-4">
             <AdminLanguageSwitcher />
             <Link href="/" className="inline-flex items-center gap-1.5 text-[0.85rem] text-muted hover:text-ink">
