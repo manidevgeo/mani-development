@@ -170,8 +170,8 @@ describe("admin reviews", () => {
     const all = await api(app, "get", "/api/admin/reviews", cookie);
     expect(all.status).toBe(200);
     expect(all.body.items.map((r: { fullName: string }) => r.fullName)).toEqual(["R1", "A1", "P2", "P1"]);
-    expect(all.body.counts).toEqual({ all: 4, pending: 2, approved: 1, rejected: 1 });
-    expect(Object.keys(all.body.items[0]).sort()).toEqual(["createdAt", "fullName", "id", "locale", "rating", "reviewedAt", "status", "text"]);
+    expect(all.body.counts).toEqual({ all: 4, pending: 2, approved: 1, rejected: 1, home: 0 });
+    expect(Object.keys(all.body.items[0]).sort()).toEqual(["createdAt", "fullName", "id", "locale", "onHome", "rating", "reviewedAt", "status", "text"]);
     expect(all.body.items[0].reviewedAt).toBeNull();
 
     const pending = await api(app, "get", "/api/admin/reviews?status=pending", cookie);
@@ -185,7 +185,7 @@ describe("admin reviews", () => {
     const one = await api(app, "get", "/api/admin/reviews?status=pending&pageSize=1", cookie);
     expect(one.status).toBe(200);
     expect(one.body.items.map((r: { fullName: string }) => r.fullName)).toEqual(["P2"]);
-    expect(one.body.counts).toEqual({ all: 4, pending: 2, approved: 1, rejected: 1 });
+    expect(one.body.counts).toEqual({ all: 4, pending: 2, approved: 1, rejected: 1, home: 0 });
 
     expect((await api(app, "get", "/api/admin/reviews?pageSize=2", cookie)).body.items).toHaveLength(2);
     for (const bad of ["0", "101", "1.5", "x"]) {
@@ -211,6 +211,74 @@ describe("admin reviews", () => {
     const messages = (await prisma.activityLog.findMany({ where: { kind: "review" }, orderBy: { createdAt: "asc" } })).map((a) => a.message);
     expect(messages).toEqual(["Review approved: P1", "Review hidden: P1", "Review moved back to waiting: P1"]);
     expect((await prisma.activityLog.findFirstOrThrow({ where: { kind: "review" } })).actorId).not.toBeNull();
+  });
+
+  it("picks up to 5 approved reviews for the home page, newest first", async () => {
+    const base = new Date("2026-11-01T00:00:00Z").getTime();
+    await prisma.review.createMany({
+      data: Array.from({ length: 7 }, (_, i) => ({
+        fullName: `A${i}`,
+        text: "A review text that is long enough.",
+        rating: 5,
+        status: "approved" as const,
+        createdAt: new Date(base + i * 86_400_000),
+      })),
+    });
+    const home = async () => (await request(app).get("/api/public/reviews?home=1")).body.items.map((r: { fullName: string }) => r.fullName);
+    // Nothing picked: the home page shows none, the full list still has them all.
+    expect(await home()).toEqual([]);
+    expect((await request(app).get("/api/public/reviews")).body.items).toHaveLength(7);
+
+    for (const name of ["A0", "A2", "A3", "A5", "A6"]) {
+      const res = await api(app, "patch", `/api/admin/reviews/${(await first(name)).id}`, cookie, { onHome: true });
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ onHome: true, status: "approved", reviewedAt: null });
+    }
+    expect(await home()).toEqual(["A6", "A5", "A3", "A2", "A0"]);
+    expect((await api(app, "get", "/api/admin/reviews", cookie)).body.counts.home).toBe(5);
+
+    // A sixth is refused until one is taken off.
+    const full = await api(app, "patch", `/api/admin/reviews/${(await first("A1")).id}`, cookie, { onHome: true });
+    expect(full.status).toBe(409);
+    expect(full.body.error.code).toBe("HOME_REVIEWS_FULL");
+    // Picking one already there again is fine.
+    expect((await api(app, "patch", `/api/admin/reviews/${(await first("A6")).id}`, cookie, { onHome: true })).status).toBe(200);
+
+    expect((await api(app, "patch", `/api/admin/reviews/${(await first("A0")).id}`, cookie, { onHome: false })).body.onHome).toBe(false);
+    expect((await api(app, "patch", `/api/admin/reviews/${(await first("A1")).id}`, cookie, { onHome: true })).status).toBe(200);
+    expect(await home()).toEqual(["A6", "A5", "A3", "A2", "A1"]);
+
+    const messages = (await prisma.activityLog.findMany({ where: { kind: "review" }, orderBy: { createdAt: "asc" } })).map((a) => a.message);
+    expect(messages).toContain("Review shown on the home page: A6");
+    expect(messages).toContain("Review taken off the home page: A0");
+    // The repeated pick of A6 changed nothing and isn't logged twice.
+    expect(messages.filter((m) => m === "Review shown on the home page: A6")).toHaveLength(1);
+  });
+
+  it("keeps only approved reviews on the home page", async () => {
+    await seed();
+    const p1 = await first("P1");
+    const a1 = await first("A1");
+
+    const waiting = await api(app, "patch", `/api/admin/reviews/${p1.id}`, cookie, { onHome: true });
+    expect(waiting.status).toBe(409);
+    expect(waiting.body.error.code).toBe("REVIEW_NOT_APPROVED");
+    // Approving and picking in one go works.
+    expect((await api(app, "patch", `/api/admin/reviews/${p1.id}`, cookie, { status: "approved", onHome: true })).body).toMatchObject({
+      status: "approved",
+      onHome: true,
+    });
+
+    await api(app, "patch", `/api/admin/reviews/${a1.id}`, cookie, { onHome: true });
+    // Hiding one takes it off the home page.
+    expect((await api(app, "patch", `/api/admin/reviews/${a1.id}`, cookie, { status: "rejected" })).body.onHome).toBe(false);
+    expect((await request(app).get("/api/public/reviews?home=1")).body.items.map((r: { fullName: string }) => r.fullName)).toEqual(["P1"]);
+    // Approved again, it waits to be picked again.
+    expect((await api(app, "patch", `/api/admin/reviews/${a1.id}`, cookie, { status: "approved" })).body.onHome).toBe(false);
+
+    expect((await api(app, "patch", `/api/admin/reviews/${a1.id}`, cookie, {})).status).toBe(400);
+    expect((await api(app, "patch", `/api/admin/reviews/${a1.id}`, cookie, { onHome: "yes" })).status).toBe(400);
+    expect((await request(app).get("/api/public/reviews?home=yes")).status).toBe(400);
   });
 
   it("deletes a review, then reports it missing", async () => {

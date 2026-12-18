@@ -106,5 +106,7 @@
   "The slider holds at most 8 slides.": "В слайдере может быть не более 8 слайдов.",
   "That team member doesn't exist.": "Такого участника команды нет.",
   "That testimonial doesn't exist.": "Такого отзыва клиента нет.",
-  "The chosen project doesn't exist.": "Выбранного проекта нет."
+  "The chosen project doesn't exist.": "Выбранного проекта нет.",
+  "Approve the review before showing it on the home page.": "Одобрите отзыв, прежде чем показывать его на главной странице.",
+  "The home page shows at most 5 reviews. Take one off first.": "На главной странице показывается не более 5 отзывов. Сначала уберите один."
 }

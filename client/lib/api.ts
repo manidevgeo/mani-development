@@ -879,10 +879,15 @@ export type AdminReview = {
   rating: number;
   locale: "ka" | "en" | "ru";
   status: ReviewStatus;
+  /** Picked for the home page (approved reviews only, at most REVIEWS_ON_HOME). */
+  onHome: boolean;
   reviewedAt: string | null;
   createdAt: string;
 };
-export type ReviewList = { items: AdminReview[]; counts: { all: number; pending: number; approved: number; rejected: number } };
+/** `home`: how many are picked for the home page. */
+export type ReviewList = { items: AdminReview[]; counts: { all: number; pending: number; approved: number; rejected: number; home: number } };
+/** How many reviews the home page shows (the server's limit). */
+export const REVIEWS_ON_HOME = 5;
 
 export type SlideInput = {
   imageId: string;

@@ -109,6 +109,8 @@ export const getTeam = (locale: Locale) => orFallback(cachedTeam(locale), []);
 export const getTestimonials = (locale: Locale) => orFallback(cachedTestimonials(locale), []);
 /** Approved visitor reviews, newest first (at most 30). Shown as written, so no locale. */
 export const getReviews = () => orFallback(cachedReviews(), []);
+/** The approved reviews the admin picked for the home page (at most 5), newest first. */
+export const getHomeReviews = () => orFallback(cachedHomeReviews(), []);
 export const getSlides = (locale: Locale) => orFallback(cachedSlides(locale), []);
 /** Published projects, newest first, mapped for the website components. */
 export const getProjects = (locale: Locale) => orFallback(cachedProjects(locale), []);
@@ -180,6 +182,13 @@ async function cachedReviews(): Promise<PublicReview[]> {
   cacheLife(LIFE);
   cacheTag("reviews");
   return getItems<PublicReview>("/api/public/reviews");
+}
+
+async function cachedHomeReviews(): Promise<PublicReview[]> {
+  "use cache";
+  cacheLife(LIFE);
+  cacheTag("reviews");
+  return getItems<PublicReview>("/api/public/reviews?home=1");
 }
 
 async function cachedSlides(locale: Locale): Promise<PublicSlide[]> {

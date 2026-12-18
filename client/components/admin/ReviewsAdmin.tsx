@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Check, EyeOff, Star, Trash2 } from "lucide-react";
+import { Check, EyeOff, House, Star, Trash2 } from "lucide-react";
 import { BiField } from "@/components/admin/BiField";
 import { useCan } from "@/components/admin/access";
 import { LoadError } from "@/components/admin/parts";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
-import { announceAdminChange, api, ApiError, errorMessage, type AdminReview, type ReviewList, type ReviewStatus } from "@/lib/api";
+import { announceAdminChange, api, ApiError, errorMessage, REVIEWS_ON_HOME, type AdminReview, type ReviewList, type ReviewStatus } from "@/lib/api";
 import { cx, formatDate } from "@/lib/format";
 import { useT } from "@/components/admin/i18n";
 import { msg } from "@/i18n/admin";
@@ -21,7 +21,7 @@ import ruHome from "@/i18n/locales/ru/home.json";
 const LANGUAGE = { ka: msg("Georgian"), en: msg("English"), ru: msg("Russian") } as const;
 const EMPTY: Record<ReviewStatus, { title: string; body: string }> = {
   pending: { title: msg("Nothing waiting"), body: msg("New reviews from visitors will show up here for you to approve.") },
-  approved: { title: msg("No approved reviews"), body: msg("Approved reviews appear on the home page.") },
+  approved: { title: msg("No approved reviews"), body: msg("Approve a review, then pick it here to show it on the home page.") },
   rejected: { title: msg("No hidden reviews"), body: msg("Reviews you hide are kept here.") },
 };
 
@@ -49,13 +49,25 @@ export function ReviewsAdmin() {
   const rows = data?.items ?? [];
   const counts = data?.counts;
 
-  async function change(r: AdminReview, next: ReviewStatus) {
+  const onHome = counts?.home ?? 0;
+  const homeFull = onHome >= REVIEWS_ON_HOME;
+
+  /** Approve or hide it (`status`), or put it on the home page or take it off (`onHome`). */
+  async function change(r: AdminReview, body: { status: ReviewStatus } | { onHome: boolean }) {
     setBusy(r.id);
     try {
-      await api<AdminReview>(`/api/admin/reviews/${r.id}`, { method: "PATCH", body: { status: next } });
+      await api<AdminReview>(`/api/admin/reviews/${r.id}`, { method: "PATCH", body });
       list.reload();
       announceAdminChange();
-      toast({ tone: "success", title: next === "approved" ? t("Review approved") : t("Review hidden"), body: r.fullName });
+      const title =
+        "onHome" in body
+          ? body.onHome
+            ? t("Shown on the home page")
+            : t("Taken off the home page")
+          : body.status === "approved"
+            ? t("Review approved")
+            : t("Review hidden");
+      toast({ tone: "success", title, body: r.fullName });
     } catch (err) {
       toast({ tone: "error", title: t("Could not change"), body: errorMessage(err) });
       // Someone else may have changed or deleted it: show the list as it is now.
@@ -84,9 +96,12 @@ export function ReviewsAdmin() {
 
   return (
     <>
-      <PageHeader title={t("Reviews")} description={t("Approved reviews appear on the home page within a few minutes.")} />
+      <PageHeader
+        title={t("Reviews")}
+        description={t("Approve visitors' reviews, then pick up to {max} of them for the home page. Changes appear on the website within a few minutes.", { max: REVIEWS_ON_HOME })}
+      />
       <Panel>
-        <div className="border-b border-line p-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line p-3">
           <FilterTabs
             label={t("Filter reviews")}
             value={status}
@@ -97,6 +112,12 @@ export function ReviewsAdmin() {
               { value: "rejected", label: t("Hidden"), count: counts?.rejected },
             ]}
           />
+          {counts && (
+            <p className="flex items-center gap-1.5 px-1 text-[0.85rem] text-muted">
+              <House aria-hidden className="size-4" />
+              {t("On the home page: {count} of {max}", { count: onHome, max: REVIEWS_ON_HOME })}
+            </p>
+          )}
         </div>
         {list.error && !data ? (
           <LoadError message={list.error.message} onRetry={list.reload} />
@@ -112,6 +133,12 @@ export function ReviewsAdmin() {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="font-medium break-words">{r.fullName}</span>
                     <RatingStars rating={r.rating} />
+                    {r.onHome && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[0.75rem] font-medium text-accent-ink">
+                        <House aria-hidden className="size-3.5" />
+                        {t("On the home page")}
+                      </span>
+                    )}
                   </div>
                   <p className="mt-2 text-[0.92rem] break-words whitespace-pre-line">{r.text}</p>
                   <p className="t-meta mt-2 text-muted">
@@ -119,12 +146,25 @@ export function ReviewsAdmin() {
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
+                  {r.status === "approved" &&
+                    (r.onHome ? (
+                      <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => void change(r, { onHome: false })}>
+                        <House aria-hidden className="size-4" />{" "}{t("Take off the home page")}</Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        disabled={busy === r.id || homeFull}
+                        title={homeFull ? t("The home page already shows {max} reviews. Take one off first.", { max: REVIEWS_ON_HOME }) : undefined}
+                        onClick={() => void change(r, { onHome: true })}
+                      >
+                        <House aria-hidden className="size-4" />{" "}{t("Show on the home page")}</Button>
+                    ))}
                   {r.status !== "approved" && (
-                    <Button size="sm" disabled={busy === r.id} onClick={() => void change(r, "approved")}>
+                    <Button size="sm" disabled={busy === r.id} onClick={() => void change(r, { status: "approved" })}>
                       <Check aria-hidden className="size-4" />{" "}{t("Approve")}</Button>
                   )}
                   {r.status !== "rejected" && (
-                    <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => void change(r, "rejected")}>
+                    <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => void change(r, { status: "rejected" })}>
                       <EyeOff aria-hidden className="size-4" />{" "}{t("Hide")}</Button>
                   )}
                   <Button size="sm" variant="ghost" onClick={() => setToDelete(r)} aria-label={t("Delete review by {fullName}", { fullName: r.fullName })}>

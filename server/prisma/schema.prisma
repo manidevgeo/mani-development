@@ -504,6 +504,8 @@ model Review {
   rating     Int          @db.SmallInt
   locale     String       @default("ka") @db.VarChar(2)
   status     ReviewStatus @default(pending)
+  /// Picked in Admin › Reviews for the home page (at most 5, approved only).
+  onHome     Boolean      @default(false) @map("on_home")
   reviewedAt DateTime?    @map("reviewed_at") @db.Timestamptz(3)
   createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)

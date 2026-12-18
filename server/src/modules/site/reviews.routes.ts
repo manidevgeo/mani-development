@@ -14,6 +14,8 @@ import { REVIEW_NOTIFICATION } from "../notifications/emails.js";
 /** Visitor reviews: the public form and the list of approved ones. */
 
 const PUBLIC_LIMIT = 30;
+/** How many reviews the home page shows; the admin picks them in Admin › Reviews. */
+export const HOME_LIMIT = 5;
 
 const reviewInput = z.object({
   fullName: z.string().trim().min(2).max(100),
@@ -39,11 +41,13 @@ export function publicReviewRoutes({
 }) {
   const router = Router();
 
-  router.get("/", async (_req, res) => {
+  // `?home=1`: only the ones the admin picked for the home page.
+  router.get("/", async (req, res) => {
+    const { home } = parse(z.object({ home: z.literal("1").optional() }), req.query);
     const reviews = await prisma.review.findMany({
-      where: { status: reviewStatus.fromApi("approved") },
+      where: { status: reviewStatus.fromApi("approved"), ...(home ? { onHome: true } : {}) },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: PUBLIC_LIMIT,
+      take: home ? HOME_LIMIT : PUBLIC_LIMIT,
     });
     res.json({
       items: reviews.map((r) => ({ id: r.id, fullName: r.fullName, text: r.text, rating: r.rating, createdAt: r.createdAt.toISOString() })),
@@ -93,6 +97,7 @@ const toAdmin = (r: Prisma.ReviewGetPayload<object>) => ({
   rating: r.rating,
   locale: r.locale,
   status: reviewStatus.toApi(r.status),
+  onHome: r.onHome,
   reviewedAt: r.reviewedAt?.toISOString() ?? null,
   createdAt: r.createdAt.toISOString(),
 });
@@ -159,15 +164,16 @@ export function adminReviewRoutes({ prisma, clock }: { prisma: PrismaClient; clo
       z.object({ status: z.enum(statusValues).optional(), pageSize: z.coerce.number().int().min(1).max(100).optional() }),
       req.query,
     );
-    const [items, grouped] = await Promise.all([
+    const [items, grouped, home] = await Promise.all([
       prisma.review.findMany({
         where: query.status ? { status: reviewStatus.fromApi(query.status) as ReviewStatus } : {},
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: query.pageSize,
       }),
       prisma.review.groupBy({ by: ["status"], _count: { _all: true } }),
+      prisma.review.count({ where: { onHome: true } }),
     ]);
-    const counts = { all: 0, pending: 0, approved: 0, rejected: 0 };
+    const counts = { all: 0, pending: 0, approved: 0, rejected: 0, home };
     for (const row of grouped) {
       counts[reviewStatus.toApi(row.status) as keyof typeof counts] = row._count._all;
       counts.all += row._count._all;
@@ -175,15 +181,48 @@ export function adminReviewRoutes({ prisma, clock }: { prisma: PrismaClient; clo
     res.json({ items: items.map(toAdmin), counts });
   });
 
+  // Approve, hide or move back to waiting (`status`), and pick it for the home page or take it off
+  // (`onHome`). Only approved reviews can be on the home page, at most HOME_LIMIT of them; one that
+  // stops being approved leaves the home page.
   router.patch("/:id", async (req, res) => {
     const id = parse(idParam, req.params.id);
-    const { status } = parse(z.strictObject({ status: z.enum(statusValues) }), req.body);
-    const review = await prisma.review
-      .update({ where: { id }, data: { status: reviewStatus.fromApi(status) as ReviewStatus, reviewedAt: clock.now() } })
-      .catch((error: unknown) => {
-        throw isMissing(error) ? notFound() : error;
-      });
-    await recordActivity(prisma, { kind: "review", message: `Review ${ACTIVITY[status]}: ${review.fullName}`, actorId: actor(req) });
+    const input = parse(
+      z
+        .strictObject({ status: z.enum(statusValues).optional(), onHome: z.boolean().optional() })
+        .refine((v) => v.status !== undefined || v.onHome !== undefined, { message: "Send a status or onHome." }),
+      req.body,
+    );
+    const { review, before } = await prisma.$transaction(async (tx) => {
+      const before = await tx.review.findUnique({ where: { id } });
+      if (!before) throw notFound();
+      const approved = (input.status ?? reviewStatus.toApi(before.status)) === "approved";
+      if (input.onHome && !approved) {
+        throw new AppError(409, "REVIEW_NOT_APPROVED", "Approve the review before showing it on the home page.");
+      }
+      const onHome = approved && (input.onHome ?? before.onHome);
+      if (onHome && !before.onHome && (await tx.review.count({ where: { onHome: true } })) >= HOME_LIMIT) {
+        throw new AppError(409, "HOME_REVIEWS_FULL", `The home page shows at most ${HOME_LIMIT} reviews. Take one off first.`);
+      }
+      const review = await tx.review
+        .update({
+          where: { id },
+          data: {
+            onHome,
+            ...(input.status ? { status: reviewStatus.fromApi(input.status) as ReviewStatus, reviewedAt: clock.now() } : {}),
+          },
+        })
+        .catch((error: unknown) => {
+          throw isMissing(error) ? notFound() : error;
+        });
+      return { review, before };
+    });
+    if (input.status) {
+      await recordActivity(prisma, { kind: "review", message: `Review ${ACTIVITY[input.status]}: ${review.fullName}`, actorId: actor(req) });
+    }
+    if (input.onHome !== undefined && review.onHome !== before.onHome) {
+      const message = review.onHome ? "Review shown on the home page" : "Review taken off the home page";
+      await recordActivity(prisma, { kind: "review", message: `${message}: ${review.fullName}`, actorId: actor(req) });
+    }
     res.json(toAdmin(review));
   });
 
