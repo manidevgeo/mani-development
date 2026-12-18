@@ -238,3 +238,31 @@ describe("admin reviews", () => {
     expect((await request(app).get("/api/admin/reviews")).status).toBe(401);
   });
 });
+
+describe("the message after sending a review", () => {
+  it("is empty by default, saved per language, and served in the visitor's language only", async () => {
+    await createTestAdmin(prisma);
+    const cookie = await signIn(app);
+    const empty = { titleKa: "", titleEn: "", titleRu: "", bodyKa: "", bodyEn: "", bodyRu: "" };
+    expect((await api(app, "get", "/api/admin/reviews/message", cookie)).body).toEqual(empty);
+
+    const message = { ...empty, titleKa: " მადლობა! ", bodyKa: "გამოჩნდება შემოწმების შემდეგ.", titleEn: "Thanks!" };
+    const saved = await api(app, "put", "/api/admin/reviews/message", cookie, message);
+    expect(saved.status).toBe(200);
+    expect(saved.body).toEqual({ ...message, titleKa: "მადლობა!" });
+
+    const site = (locale: string) => request(app).get(`/api/public/settings?locale=${locale}`);
+    expect((await site("ka")).body).toMatchObject({ reviewThanksTitle: "მადლობა!", reviewThanksBody: "გამოჩნდება შემოწმების შემდეგ." });
+    // No fallback to Georgian: an empty language keeps the website's own text.
+    expect((await site("en")).body).toMatchObject({ reviewThanksTitle: "Thanks!", reviewThanksBody: "" });
+    expect((await site("ru")).body).toMatchObject({ reviewThanksTitle: "", reviewThanksBody: "" });
+    // Kept out of the general settings form.
+    expect((await api(app, "get", "/api/admin/settings", cookie)).body).not.toHaveProperty("reviewThanksTitleKa");
+
+    expect((await api(app, "put", "/api/admin/reviews/message", cookie, { ...empty, titleKa: "x".repeat(81) })).status).toBe(400);
+  });
+
+  it("needs a session", async () => {
+    expect((await request(app).get("/api/admin/reviews/message")).status).toBe(401);
+  });
+});

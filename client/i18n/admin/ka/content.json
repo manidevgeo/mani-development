@@ -160,5 +160,9 @@
   "Projects could not be loaded: {message}": "პროექტების ჩატვირთვა ვერ მოხერხდა: {message}",
   "Shown under the quote in Testimonials sections while the project is published (not in the home page's reviews card).": "ჩანს ციტატის ქვეშ „რეკომენდაციების“ სექციებში, სანამ პროექტი გამოქვეყნებულია (არა მთავარი გვერდის შეფასებების ბარათში).",
   " (draft)": " (მონახაზი)",
-  "Show in the home page's reviews card and in Testimonials sections.": "ჩვენება მთავარი გვერდის შეფასებების ბარათში და „რეკომენდაციების“ სექციებში."
+  "Show in the home page's reviews card and in Testimonials sections.": "ჩვენება მთავარი გვერდის შეფასებების ბარათში და „რეკომენდაციების“ სექციებში.",
+  "Message saved": "შეტყობინება შენახულია",
+  "Message after sending a review": "შეტყობინება შეფასების გაგზავნის შემდეგ",
+  "Visitors see this after they send a review. Leave a language empty to keep the website's own text (shown in grey). Added languages translate it in Languages.": "ვიზიტორები ამას ხედავენ შეფასების გაგზავნის შემდეგ. ენა ცარიელი დატოვეთ, თუ გსურთ საიტის საკუთარი ტექსტი (ნაცრისფრად ჩანს). დამატებული ენები მას „ენებში“ თარგმნიან.",
+  "Save message": "შეტყობინების შენახვა"
 }

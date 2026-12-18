@@ -236,13 +236,13 @@ export function UsersAdmin() {
             )}
 
             <Panel title={t("People with access ({count})", { count: people.data.people.length })}>
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className={tableClass}>
                   <caption className="sr-only">{t("People with access to the admin panel")}</caption>
                   <thead className={theadClass}>
                     <tr>
                       <th scope="col" className="px-5 py-3 text-left font-medium">{t("Person")}</th>
-                      <th scope="col" className="px-4 py-3 text-left font-medium">{t("Role")}</th>
+                      <th scope="col" className="px-4 py-3 text-left font-medium max-sm:hidden">{t("Role")}</th>
                       <th scope="col" className="px-4 py-3 text-left font-medium max-md:hidden">{t("Last signed in")}</th>
                       <th scope="col" className="px-4 py-3 text-right font-medium">
                         <span className="sr-only">{t("Actions")}</span>
@@ -252,7 +252,7 @@ export function UsersAdmin() {
                   <tbody>
                     {people.data.people.map((p) => (
                       <tr key={p.id} className={rowClass}>
-                        <td className="px-5 py-3">
+                        <td className="px-5 py-3 max-sm:px-3">
                           <div className="flex items-center gap-3">
                             <Avatar name={p.name} owner={p.role.isOwner} />
                             <div className="min-w-0">
@@ -261,10 +261,19 @@ export function UsersAdmin() {
                                 {p.isYou && <span className="ml-2 rounded-full bg-paper-2 px-2 py-0.5 text-[0.7rem] font-normal text-muted">{t("You")}</span>}
                               </p>
                               <p className="text-[0.8rem] break-all text-muted">{p.email}</p>
+                              {/* On phones the role sits under the person, so the table fits the screen. */}
+                              <div className="mt-2 sm:hidden">
+                                <RoleSelect
+                                  person={p}
+                                  roles={roleItems}
+                                  busy={busy === `role:${p.id}`}
+                                  onChange={(role) => (role.isOwner ? setPromotion({ person: p, role }) : void changeRole(p, role))}
+                                />
+                              </div>
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 max-sm:hidden">
                           <RoleSelect
                             person={p}
                             roles={roleItems}

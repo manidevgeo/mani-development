@@ -442,5 +442,11 @@
   "These photos were deleted since: {names}.": "ეს ფოტოები მას შემდეგ წაიშალა: {names}.",
   "Section {number} ({type}) was left out: its photo was deleted.": "სექცია {number} ({type}) გამოტოვებულია: მისი ფოტო წაიშალა.",
   "Section {number} ({type}) was left out: the editor no longer accepts it.": "სექცია {number} ({type}) გამოტოვებულია: რედაქტორი მას აღარ იღებს.",
-  "Section {number} ({type}) is missing some of its photos.": "სექცია {number}-ს ({type}) ზოგიერთი ფოტო აკლია."
+  "Section {number} ({type}) is missing some of its photos.": "სექცია {number}-ს ({type}) ზოგიერთი ფოტო აკლია.",
+  "Change photo {value}": "ფოტო {value}-ის შეცვლა",
+  "Shown full height on the right, one after another (every 5.5 s). “Change” swaps one photo for another, the arrows move it, × removes it. Wide landscape photos work best, at least 1600 px wide. With none, the website's own three photos are used.": "ჩანს სრული სიმაღლით მარჯვნივ, ერთმანეთის მიყოლებით (ყოველ 5.5 წმ-ში). „შეცვლა“ ერთ ფოტოს მეორით ცვლის, ისრები მის ადგილს ცვლის, × შლის. საუკეთესოა ფართო ჰორიზონტალური ფოტოები, მინიმუმ 1600 პქს სიგანის. თუ არცერთია, გამოიყენება საიტის საკუთარი სამი ფოტო.",
+  "Add photos": "ფოტოების დამატება",
+  "Home page opening photos": "მთავარი გვერდის შესავლის ფოტოები",
+  "The large photos at the top of the home page. Change any of them, add new ones (up to 10) or change their order.": "დიდი ფოტოები მთავარი გვერდის თავში. შეცვალეთ ნებისმიერი, დაამატეთ ახალი (10-მდე) ან შეცვალეთ მათი რიგი.",
+  "Edit opening photos": "შესავლის ფოტოების რედაქტირება"
 }

@@ -442,5 +442,11 @@
   "These photos were deleted since: {names}.": "Эти фото с тех пор удалены: {names}.",
   "Section {number} ({type}) was left out: its photo was deleted.": "Раздел {number} ({type}) пропущен: его фото удалено.",
   "Section {number} ({type}) was left out: the editor no longer accepts it.": "Раздел {number} ({type}) пропущен: редактор его больше не поддерживает.",
-  "Section {number} ({type}) is missing some of its photos.": "В разделе {number} ({type}) не хватает некоторых фото."
+  "Section {number} ({type}) is missing some of its photos.": "В разделе {number} ({type}) не хватает некоторых фото.",
+  "Change photo {value}": "Заменить фото {value}",
+  "Shown full height on the right, one after another (every 5.5 s). “Change” swaps one photo for another, the arrows move it, × removes it. Wide landscape photos work best, at least 1600 px wide. With none, the website's own three photos are used.": "Показываются на всю высоту справа, по очереди (каждые 5,5 с). «Заменить» меняет одно фото на другое, стрелки перемещают его, × удаляет. Лучше всего подходят широкие горизонтальные фото шириной от 1600 px. Если фото нет, используются три собственных фото сайта.",
+  "Add photos": "Добавить фото",
+  "Home page opening photos": "Фото в начале главной страницы",
+  "The large photos at the top of the home page. Change any of them, add new ones (up to 10) or change their order.": "Большие фото вверху главной страницы. Замените любое, добавьте новые (до 10) или измените их порядок.",
+  "Edit opening photos": "Изменить фото начала"
 }

@@ -64,5 +64,11 @@
   "Facebook": "Facebook",
   "Behance": "Behance",
   "Google verification code": "Google-ის დადასტურების კოდი",
-  "Google Tag Manager ID": "Google Tag Manager-ის ID"
+  "Google Tag Manager ID": "Google Tag Manager-ის ID",
+  "Call requests can be split by service: choose “Only some services” under an address, and it gets only the requests about those services. A request that no address is chosen for still goes to the company inbox.": "ზარის მოთხოვნები შეიძლება სერვისების მიხედვით გაიყოს: მისამართის ქვეშ აირჩიეთ „მხოლოდ ზოგიერთი სერვისი“ და ის მიიღებს მხოლოდ ამ სერვისების მოთხოვნებს. მოთხოვნა, რომლისთვისაც არცერთი მისამართი არ არის არჩეული, მაინც კომპანიის ფოსტაში მიდის.",
+  "Which call requests": "რომელი ზარის მოთხოვნები",
+  "All services": "ყველა სერვისი",
+  "Only some services": "მხოლოდ ზოგიერთი სერვისი",
+  "hidden": "დამალული",
+  "Tick at least one service, or this address keeps getting every call request.": "მონიშნეთ ერთი სერვისი მაინც, თორემ ეს მისამართი ყველა ზარის მოთხოვნას მიიღებს."
 }

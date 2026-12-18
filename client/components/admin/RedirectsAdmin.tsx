@@ -174,7 +174,7 @@ export function RedirectsAdmin() {
         ) : list.items.length === 0 ? (
           <EmptyState icon={Signpost} title={term ? t("No matching redirects") : t("No redirects yet")} body={term ? t("Try another search.") : t("Add one above when an address changes.")} />
         ) : (
-          <div className={cx("overflow-x-auto", loading && "opacity-60")}>
+          <div className={cx("relative overflow-x-auto", loading && "opacity-60")}>
             <table className={tableClass}>
               <caption className="sr-only">{t("Redirects")}</caption>
               <thead className={theadClass}>

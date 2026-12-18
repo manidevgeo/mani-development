@@ -295,6 +295,8 @@ export function RequestForm({ initialService = "", services, fields: given, sett
           name: asText(values.name).trim(),
           phone: asText(values.phone).trim(),
           service: services.find((s) => s.slug === values.service)?.title ?? "",
+          // Decides who is emailed about it (Admin › Email notifications, by service).
+          ...(services.some((s) => s.slug === values.service) ? { serviceSlug: values.service } : {}),
           answers,
           locale,
           website,

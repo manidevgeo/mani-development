@@ -9,6 +9,7 @@ import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/i18n/client";
 import { cx } from "@/lib/format";
+import { HERO_BUILT_IN } from "@/lib/hero-photos";
 
 /** The hero's editable texts (Home's hero section in the database). */
 export type HeroContent = {
@@ -26,7 +27,7 @@ export type HeroContent = {
  * design draws them (full height, anchored right, under a shade from the left). The first is the one
  * that stays for reduced motion.
  */
-const BUILT_IN_SLIDES = ["/images/mockup-villa.jpg", "/images/mockup-pool.jpg", "/images/mockup-terrace.jpg"];
+const BUILT_IN_SLIDES = Object.values(HERO_BUILT_IN);
 const INTERVAL_MS = 5500;
 
 /** The other photos start loading this long after the page is ready, so they never compete with it. */
@@ -191,7 +192,7 @@ function HeroPhotos({ still, slides, children }: { still: boolean; slides: strin
     <div className="flex items-end gap-4" role="group" aria-label={t("hero.photos")}>
       <ol className="flex gap-[1.625rem]">
         {slides.map((src, i) => (
-          <li key={src}>
+          <li key={`${i}-${src}`}>
             <button
               type="button"
               onClick={() => show(i)}
@@ -230,7 +231,7 @@ function HeroPhotos({ still, slides, children }: { still: boolean; slides: strin
           i === 0 || (ready && !still) ? (
             // eslint-disable-next-line @next/next/no-img-element -- a decorative backdrop sized to the hero's height; preloaded above
             <img
-              key={src}
+              key={`${i}-${src}`}
               src={src}
               alt=""
               draggable={false}

@@ -345,19 +345,34 @@ describe("home sections", () => {
     const home = await homePage();
     const plain = await send("put", `/api/admin/pages/${home.id}`, homeBody(home, [hero]));
     expect(plain.status).toBe(200);
-    expect(plain.body.blocks[0]).toMatchObject({ mediaIds: [], images: [] });
+    expect(plain.body.blocks[0]).toMatchObject({ photos: [], images: [] });
     expect((await request(app).get("/api/public/pages/home?locale=en")).body.blocks[0]).toMatchObject({ photos: [] });
 
     const [a, b] = [await uploadImage(app, cookie), await uploadImage(app, cookie)];
     const saved = await send("put", `/api/admin/pages/${home.id}`, homeBody(home, [{ ...hero, mediaIds: [b.id, a.id] }]));
     expect(saved.status).toBe(200);
-    expect(saved.body.blocks[0]).toMatchObject({ mediaIds: [b.id, a.id], images: [{ id: b.id }, { id: a.id }] });
+    expect(saved.body.blocks[0]).toMatchObject({ photos: [{ mediaId: b.id }, { mediaId: a.id }], images: [{ id: b.id }, { id: a.id }] });
     const [h] = (await request(app).get("/api/public/pages/home?locale=en")).body.blocks;
     expect(h.photos.map((p: { id: string }) => p.id)).toEqual([b.id, a.id]);
     expect((await send("delete", `/api/admin/media/${a.id}`)).status).toBe(409);
 
-    const tooMany = await send("put", `/api/admin/pages/${home.id}`, homeBody(home, [{ ...hero, mediaIds: Array(7).fill(a.id) }]));
+    const tooMany = await send("put", `/api/admin/pages/${home.id}`, homeBody(home, [{ ...hero, mediaIds: Array(11).fill(a.id) }]));
     expect(tooMany.status).toBe(400);
+  });
+
+  it("the hero mixes built-in and uploaded photos in any order", async () => {
+    const home = await homePage();
+    const a = await uploadImage(app, cookie);
+    const photos = [{ imageKey: "mockup-pool" }, { mediaId: a.id }, { imageKey: "mockup-villa" }];
+    const saved = await send("put", `/api/admin/pages/${home.id}`, homeBody(home, [{ ...hero, photos }]));
+    expect(saved.status).toBe(200);
+    expect(saved.body.blocks[0]).toMatchObject({ photos, images: [{ builtIn: "mockup-pool" }, { id: a.id }, { builtIn: "mockup-villa" }] });
+    const [h] = (await request(app).get("/api/public/pages/home?locale=en")).body.blocks;
+    expect(h.photos).toMatchObject([{ imageKey: "mockup-pool" }, { id: a.id }, { imageKey: "mockup-villa" }]);
+    expect((await send("delete", `/api/admin/media/${a.id}`)).status).toBe(409);
+
+    const unknown = await send("put", `/api/admin/pages/${home.id}`, homeBody(home, [{ ...hero, photos: [{ imageKey: "not-a-photo" }] }]));
+    expect(unknown.status).toBe(400);
   });
 
   it("a hero button needs both a label and a link", async () => {

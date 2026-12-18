@@ -589,6 +589,15 @@ model SiteSettings {
   headerLogoScale Int     @default(100) @map("header_logo_scale") @db.SmallInt
   footerLogoScale Int     @default(100) @map("footer_logo_scale") @db.SmallInt
 
+  // What a visitor sees after sending a review (Admin › Reviews), per language; "" = the website's
+  // built-in text in that language.
+  reviewThanksTitleKa String @default("") @map("review_thanks_title_ka") @db.VarChar(80)
+  reviewThanksTitleEn String @default("") @map("review_thanks_title_en") @db.VarChar(80)
+  reviewThanksTitleRu String @default("") @map("review_thanks_title_ru") @db.VarChar(80)
+  reviewThanksBodyKa  String @default("") @map("review_thanks_body_ka") @db.VarChar(300)
+  reviewThanksBodyEn  String @default("") @map("review_thanks_body_en") @db.VarChar(300)
+  reviewThanksBodyRu  String @default("") @map("review_thanks_body_ru") @db.VarChar(300)
+
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   defaultOgImage MediaAsset? @relation("SettingsOgImage", fields: [defaultOgImageId], references: [id], onDelete: SetNull)

@@ -84,6 +84,7 @@
   },
   "chat": {
     "region": "მოგვწერეთ",
+    "phoneChoice": "დარეკვა ან WhatsApp",
     "whatsapp": "მოგვწერეთ WhatsApp-ში",
     "messenger": "მოგვწერეთ Messenger-ში"
   },

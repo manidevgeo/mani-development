@@ -52,6 +52,7 @@ import { Img } from "@/components/ui/Img";
 import { BiRichField } from "@/components/admin/RichTextEditor";
 import type { AdminBlock, AdminElement, ApiImage, BlockInput, ButtonLook, DividerVariant, ElementInput, FeatureLook, PointsLayout, PointsLook, RichTextDoc, Size3, StepsMarker } from "@/lib/api";
 import { builtInImage } from "@/lib/builtin-images";
+import { HERO_BUILT_IN_KEYS, HERO_PHOTOS_MAX, builtInHeroImage, heroKeyOf, isHeroKey } from "@/lib/hero-photos";
 import { extractIframeSrc, parseVideoUrl } from "@/lib/embeds";
 import { REQUEST_HREF } from "@/lib/request";
 import { isEmptyDoc, isSafeHref } from "@/lib/richtext";
@@ -179,7 +180,10 @@ type SectionBody =
       primaryHref: string;
       secondaryHref: string;
       facts: HeroFact[];
-      /** The photos behind the opening, in order (0–6); none = the website's built-in photos. */
+      /**
+       * The photos behind the opening, in order (0–10): uploaded ones and the website's own ones
+       * (builtInHeroImage, id `builtin:<key>`); none = the website's three.
+       */
       images: ApiImage[];
     } & Three<"title" | "lead" | "primaryLabel" | "secondaryLabel", string>)
   | ({
@@ -333,8 +337,7 @@ const blankStep = (): StepItem => ({ key: newKey("step"), labelKa: "", labelEn: 
 const blankFaq = (): FaqItem => ({ key: newKey("faq"), qKa: "", qEn: "", qRu: "", aKa: "", aEn: "", aRu: "" });
 const blankTeaserPoint = (): TeaserPoint => ({ key: newKey("tp"), titleKa: "", titleEn: "", titleRu: "", bodyKa: "", bodyEn: "", bodyRu: "" });
 const blankTeaserStat = (): TeaserStat => ({ key: newKey("ts"), valueKa: "", valueEn: "", valueRu: "", labelKa: "", labelEn: "", labelRu: "" });
-/** How many photos the home page opening can crossfade (the server allows the same). */
-export const HERO_PHOTOS_MAX = 6;
+export { HERO_PHOTOS_MAX };
 
 const blankFact = (): HeroFact => ({ key: newKey("fact"), labelKa: "", labelEn: "", labelRu: "", valueKa: "", valueEn: "", valueRu: "" });
 const blank3 = <K extends string>(name: K) => ({ [`${name}Ka`]: "", [`${name}En`]: "", [`${name}Ru`]: "" }) as Record<`${K}Ka` | `${K}En` | `${K}Ru`, string>;
@@ -417,7 +420,7 @@ function newBody(type: SectionType): SectionBody {
     case "servicesList":
       return { key, type };
     case "hero":
-      return { key, type, ...blank3("title"), ...blank3("lead"), ...blank3("primaryLabel"), primaryHref: "", ...blank3("secondaryLabel"), secondaryHref: "", facts: [], images: [] };
+      return { key, type, ...blank3("title"), ...blank3("lead"), ...blank3("primaryLabel"), primaryHref: "", ...blank3("secondaryLabel"), secondaryHref: "", facts: [], images: heroImages([]) };
     case "servicesOverview":
       return { key, type, image: null, imageKey: null, ...blank3("imageAlt"), ...blank3("eyebrow"), ...blank3("title"), ...blank3("lead"), ...blank3("linkLabel") };
     case "slider":
@@ -577,7 +580,7 @@ function bodyFromBlock(b: AdminBlock | AdminElement): SectionBody {
         ...load3("secondaryLabel", b),
         secondaryHref: s(b.secondaryHref),
         facts: (b.facts ?? []).map((i) => ({ key: newKey("fact"), ...load3("label", i), ...load3("value", i) })),
-        images: b.images ?? [],
+        images: heroImages(b.images),
       };
     case "servicesOverview":
       return {
@@ -746,7 +749,10 @@ function bodyInput(b: SectionBody): BlockInput {
         ...opt3("secondaryLabel", b),
         secondaryHref: orNull(b.secondaryHref),
         facts: b.facts.map((i) => ({ ...req3("label", i), ...req3("value", i) })),
-        mediaIds: b.images.map((i) => i.id),
+        photos: b.images.map((i) => {
+          const imageKey = heroKeyOf(i);
+          return imageKey ? { imageKey } : { mediaId: i.id };
+        }),
       };
     case "servicesOverview":
       return {
@@ -926,7 +932,7 @@ function validateBody(b: SectionBody, prefix: string, e: Record<string, string>,
       const secondary = checkLabelledLink(b.secondaryLabelKa, b.secondaryLabelEn, b.secondaryLabelRu, b.secondaryHref, msg("second button"), t);
       if (secondary) e[k("secondaryHref")] = secondary;
       if (b.facts.length > 4) e[k("facts")] = t("At most 4 facts.");
-      if (b.images.length > HERO_PHOTOS_MAX) e[k("mediaIds")] = t("At most {HERO_PHOTOS_MAX} photos.", { HERO_PHOTOS_MAX });
+      if (b.images.length > HERO_PHOTOS_MAX) e[k("photos")] = t("At most {HERO_PHOTOS_MAX} photos.", { HERO_PHOTOS_MAX });
       b.facts.forEach((item, j) => {
         if (!item.labelKa.trim()) e[k(`facts.${j}.labelKa`)] = t("Fact {value}: Georgian label is required.", { value: j + 1 });
         if (!item.valueKa.trim()) e[k(`facts.${j}.valueKa`)] = t("Fact {value}: Georgian value is required.", { value: j + 1 });
@@ -948,8 +954,20 @@ function validateBody(b: SectionBody, prefix: string, e: Record<string, string>,
   }
 }
 
-/** What to pick photos for: a section's main photo, its gallery, one card's photo, or a photo inside columns. */
-export type PickTarget = { key: string; kind: "image" | "gallery" | "card" | "element"; cardKey?: string; elementKey?: string };
+/**
+ * What to pick photos for: a section's main photo, its gallery, one card's photo, a photo inside
+ * columns, or one photo of a list (`slot`: the photo at `index`, replaced by the one picked).
+ */
+export type PickTarget = { key: string; kind: "image" | "gallery" | "card" | "element" | "slot"; cardKey?: string; elementKey?: string; index?: number };
+
+/**
+ * The home page opening's photos as the editor lists them. The API sends built-in ones by key; an
+ * opening with none shows the website's three, so each one can be changed, moved or removed.
+ */
+function heroImages(images: (ApiImage | { builtIn: string })[] | undefined): ApiImage[] {
+  const list = (images ?? []).flatMap((i) => ("builtIn" in i ? (isHeroKey(i.builtIn) ? [builtInHeroImage(i.builtIn)] : []) : [i]));
+  return list.length ? list : HERO_BUILT_IN_KEYS.map((key) => builtInHeroImage(key));
+}
 
 function findImageElement(section: Section, elementKey: string | undefined): ImageBody | undefined {
   if (section.type !== "columns") return undefined;
@@ -962,7 +980,12 @@ function findImageElement(section: Section, elementKey: string | undefined): Ima
 
 /** The photos the picker starts with for a target. */
 export function pickerInitial(section: Section, target: PickTarget): ApiImage[] {
-  if (target.kind === "gallery") return section.type === "gallery" || section.type === "hero" ? section.images : [];
+  // The picker lists uploaded photos only: the website's own ones in the opening stay where they are.
+  if (target.kind === "gallery") return section.type === "gallery" ? section.images : section.type === "hero" ? section.images.filter((i) => !heroKeyOf(i)) : [];
+  if (target.kind === "slot") {
+    const current = section.type === "hero" || section.type === "gallery" ? section.images[target.index ?? -1] : undefined;
+    return current && !heroKeyOf(current) ? [current] : [];
+  }
   if (target.kind === "card") {
     const card = section.type === "cards" ? section.items.find((c) => c.key === target.cardKey) : undefined;
     return card?.image ? [card.image] : [];
@@ -976,7 +999,20 @@ export function pickerInitial(section: Section, target: PickTarget): ApiImage[] 
 
 /** The change to a section once photos were picked for a target; null when there is nothing to change. */
 export function applyPicked(section: Section, target: PickTarget, images: ApiImage[]): Partial<Section> | null {
+  if (target.kind === "gallery" && section.type === "hero") {
+    // The built-in photos keep their places; uploaded ones still picked keep theirs, and new ones follow.
+    const picked = new Set(images.map((i) => i.id));
+    const kept = section.images.filter((i) => heroKeyOf(i) || picked.has(i.id));
+    const added = images.filter((i) => !kept.some((k) => k.id === i.id));
+    return { images: [...kept, ...added].slice(0, HERO_PHOTOS_MAX) } as Partial<Section>;
+  }
   if (target.kind === "gallery") return { images } as Partial<Section>;
+  if (target.kind === "slot" && (section.type === "hero" || section.type === "gallery")) {
+    const image = images[0];
+    const index = target.index ?? -1;
+    if (!image || index < 0 || index >= section.images.length) return null;
+    return { images: section.images.map((i, j) => (j === index ? image : i)) } as Partial<Section>;
+  }
   if (target.kind === "card" && section.type === "cards") {
     return { items: section.items.map((c) => (c.key === target.cardKey ? { ...c, image: images[0] ?? null } : c)) } as Partial<Section>;
   }
@@ -1050,14 +1086,37 @@ function PhotoSlot({
  * An ordered row of photos (a gallery, the home page opening): choose or upload, move each one
  * earlier or later, remove it. `empty`: what the row says when there are none.
  */
-function PhotoList({ label, hint, images, onPick, onChange, error, empty = msg("No photos yet.") }: { label: string; hint?: string; images: ApiImage[]; onPick: () => void; onChange: (images: ApiImage[]) => void; error?: string; empty?: string }) {
+function PhotoList({
+  label,
+  hint,
+  images,
+  onPick,
+  onChange,
+  onReplace,
+  addLabel = msg("Select or upload photos"),
+  canAdd = true,
+  error,
+  empty = msg("No photos yet."),
+}: {
+  label: string;
+  hint?: string;
+  images: ApiImage[];
+  onPick: () => void;
+  onChange: (images: ApiImage[]) => void;
+  /** Swap the photo at an index for another (a "Change" button on each photo). */
+  onReplace?: (index: number) => void;
+  addLabel?: string;
+  canAdd?: boolean;
+  error?: string;
+  empty?: string;
+}) {
   const t = useT();
   return (
     <div className="sm:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[0.82rem] font-medium text-ink-soft">{label}</p>
-        <Button type="button" variant="outline" size="sm" onClick={onPick}>
-          <Plus aria-hidden className="size-4" />{" "}{t("Select or upload photos")}</Button>
+        <Button type="button" variant="outline" size="sm" onClick={onPick} disabled={!canAdd}>
+          <Plus aria-hidden className="size-4" />{" "}{t(addLabel)}</Button>
       </div>
       {hint && <p className="mt-0.5 text-[0.8rem] text-muted">{hint}</p>}
       {images.length === 0 ? (
@@ -1065,8 +1124,19 @@ function PhotoList({ label, hint, images, onPick, onChange, error, empty = msg("
       ) : (
         <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
           {images.map((img, i) => (
-            <li key={img.id} className="relative aspect-square overflow-hidden">
+            <li key={`${i}-${img.id}`} className="relative aspect-square overflow-hidden">
               <Img src={img.src} alt={t("Photo {value}", { value: i + 1 })} sizes="120px" />
+              {onReplace && (
+                <button
+                  type="button"
+                  onClick={() => onReplace(i)}
+                  aria-label={t("Change photo {value}", { value: i + 1 })}
+                  className="absolute inset-x-1 top-1 inline-flex min-h-7 items-center justify-center gap-1 rounded bg-black/55 px-1.5 text-[0.72rem] text-white backdrop-blur-sm transition-colors hover:bg-black/75"
+                >
+                  <ImagePlus aria-hidden className="size-3.5 shrink-0" />
+                  <span className="truncate">{t("Change")}</span>
+                </button>
+              )}
               <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-black/60 to-transparent p-1 text-white">
                 <button type="button" aria-label={t("Move photo {value} earlier", { value: i + 1 })} disabled={i === 0} onClick={() => onChange(move(images, i, -1))} className="grid size-7 place-items-center rounded disabled:opacity-30">
                   <ArrowUp aria-hidden className="size-3.5 -rotate-90" />
@@ -1716,11 +1786,14 @@ function heroFields(b: HeroSection, update: (patch: Partial<HeroSection>) => voi
         {t(FIXED_SECTION_NOTE)} {t("The gold line BUILT TO LAST above the title is part of the brand and stays the same in every language.")}</FormNote>
       <PhotoList
         label={t("Photos · {count} (0–{HERO_PHOTOS_MAX})", { count: b.images.length, HERO_PHOTOS_MAX })}
-        hint={t("Shown full height on the right, one after another (every 5.5 s). Wide landscape photos work best, at least 1600 px wide. With none, the website's own three photos are used.")}
+        hint={t("Shown full height on the right, one after another (every 5.5 s). “Change” swaps one photo for another, the arrows move it, × removes it. Wide landscape photos work best, at least 1600 px wide. With none, the website's own three photos are used.")}
         images={b.images}
         onPick={() => pick({ key: b.key, kind: "gallery" })}
+        onReplace={(index) => pick({ key: b.key, kind: "slot", index })}
         onChange={(images) => update({ images })}
-        error={errorFor("mediaIds")}
+        addLabel={msg("Add photos")}
+        canAdd={b.images.length < HERO_PHOTOS_MAX}
+        error={errorFor("mediaIds") ?? errorFor("photos")}
         empty={t("None chosen: the website's built-in photos are shown.")}
       />
       <BiField label={t("Title")} required maxLength={200} hint={t("The main heading of the home page, under the gold BUILT TO LAST.")} {...bi("title", b, update, errorFor)} />

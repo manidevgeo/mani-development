@@ -54,7 +54,7 @@ describe("the settings", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(res.body.recipients).toEqual([{ email: "sales@example.com", label: "Sales", events: ["call_request", "review_submitted"], paused: false }]);
+    expect(res.body.recipients).toEqual([{ email: "sales@example.com", label: "Sales", events: ["call_request", "review_submitted"], services: [], paused: false }]);
     expect(await prisma.activityLog.findFirst({ where: { message: "Email notifications updated" } })).not.toBeNull();
   });
 
@@ -92,6 +92,50 @@ describe("call requests", () => {
     await save({ companyEvents: [], recipients: [{ email: "reviews@example.com", events: ["review_submitted"] }] });
 
     await callRequest();
+    expect((await queued("inquiry-notification")).map((m) => m.recipient)).toEqual([companyEmail]);
+  });
+
+  it("go only to the addresses chosen for the service asked about", async () => {
+    const make = (slug: string, title: string, position: number) =>
+      prisma.service.create({ data: { slug, titleKa: title, titleEn: title, summaryKa: "s", descriptionKa: "d", position } });
+    const [design, build] = [await make("design-x", "Design X", 900), await make("build-x", "Build X", 901)];
+    await save({
+      companyEvents: [],
+      recipients: [
+        { email: "design@example.com", events: ["call_request"], services: [design.id] },
+        { email: "build@example.com", events: ["call_request"], services: [build.id] },
+        { email: "all@example.com", events: ["call_request"] },
+      ],
+    });
+    const ask = (body: object) =>
+      request(app)
+        .post("/api/public/inquiries/callback")
+        .set("Origin", ALLOWED_ORIGIN)
+        .send({ name: "Giorgi Arveladze", phone: "+995 568 200 900", locale: "en", website: "", ...body });
+    const sentTo = async () => {
+      const list = (await queued("inquiry-notification")).map((m) => m.recipient);
+      await prisma.emailMessage.deleteMany({});
+      return list;
+    };
+
+    expect((await ask({ service: "Design X", serviceSlug: "design-x" })).status).toBe(201);
+    expect(await sentTo()).toEqual(["all@example.com", "design@example.com"]);
+    // Older pages send the title only.
+    await ask({ service: "Build X" });
+    expect(await sentTo()).toEqual(["all@example.com", "build@example.com"]);
+    await ask({ service: "" });
+    expect(await sentTo()).toEqual(["all@example.com"]);
+  });
+
+  it("reach the company inbox when no address is chosen for the service", async () => {
+    const other = await prisma.service.create({ data: { slug: "other-x", titleKa: "Other X", summaryKa: "s", descriptionKa: "d", position: 902 } });
+    const only = await prisma.service.create({ data: { slug: "only-x", titleKa: "Only X", summaryKa: "s", descriptionKa: "d", position: 903 } });
+    await save({ companyEvents: [], recipients: [{ email: "only@example.com", events: ["call_request"], services: [only.id] }] });
+
+    await request(app)
+      .post("/api/public/inquiries/callback")
+      .set("Origin", ALLOWED_ORIGIN)
+      .send({ name: "Giorgi Arveladze", phone: "+995 568 200 900", service: "Other X", serviceSlug: other.slug, locale: "en", website: "" });
     expect((await queued("inquiry-notification")).map((m) => m.recipient)).toEqual([companyEmail]);
   });
 });

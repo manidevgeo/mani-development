@@ -52,6 +52,8 @@ const callbackInput = z.object({
     .max(40)
     .refine((v) => /^[\d\s+()-]+$/.test(v) && v.replace(/\D/g, "").length >= 7, { message: "invalid_phone" }),
   service: z.string().trim().max(120).default(""),
+  /** The chosen service's address name: decides who is emailed (Admin › Email notifications). */
+  serviceSlug: z.string().trim().max(80).optional().catch(undefined),
   answers: answersInput,
   locale: z.enum(LOCALES).default("ka"),
   turnstileToken: z.string().max(2048).optional(),
@@ -191,8 +193,9 @@ export function publicInquiryRoutes({
       });
       await tx.notification.create({ data: { type: "NEW_INQUIRY", inquiryId: inquiry.id, createdAt: now } });
       await recordActivity(tx, { kind: "inquiry", message: `New callback request from ${inquiry.name}`, at: now });
-      // Who hears about it: Admin › Email notifications (the company inbox when nobody is chosen).
-      const recipients = await recipientsFor(tx, "call_request");
+      // Who hears about it: Admin › Email notifications, by the service asked about (the company
+      // inbox when nobody is chosen for it).
+      const recipients = await recipientsFor(tx, "call_request", { serviceId: await serviceIdOf(tx, checked.service, input.serviceSlug) });
       await tx.emailMessage.createMany({
         data: recipients.map((recipient) => ({
           locale: input.locale,
@@ -207,6 +210,24 @@ export function publicInquiryRoutes({
   });
 
   return router;
+}
+
+/**
+ * The service a call request is about, by its address name, or else by its title in any language
+ * (older pages send only the title). Null when there is none or it can't be found.
+ */
+async function serviceIdOf(db: Prisma.TransactionClient, title: string, slug: string | undefined): Promise<string | null> {
+  if (!title) return null;
+  if (slug) {
+    const bySlug = await db.service.findUnique({ where: { slug }, select: { id: true } });
+    if (bySlug) return bySlug.id;
+  }
+  const byTitle = await db.service.findFirst({
+    where: { OR: [{ titleKa: title }, { titleEn: title }, { titleRu: title }] },
+    orderBy: { position: "asc" },
+    select: { id: true },
+  });
+  return byTitle?.id ?? null;
 }
 
 const listQuery = z.object({

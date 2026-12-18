@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Check, EyeOff, Star, Trash2 } from "lucide-react";
+import { BiField } from "@/components/admin/BiField";
+import { useCan } from "@/components/admin/access";
 import { LoadError } from "@/components/admin/parts";
 import { EmptyState, FilterTabs, PageHeader, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/Button";
@@ -12,6 +14,9 @@ import { announceAdminChange, api, ApiError, errorMessage, type AdminReview, typ
 import { cx, formatDate } from "@/lib/format";
 import { useT } from "@/components/admin/i18n";
 import { msg } from "@/i18n/admin";
+import enHome from "@/i18n/locales/en/home.json";
+import kaHome from "@/i18n/locales/ka/home.json";
+import ruHome from "@/i18n/locales/ru/home.json";
 
 const LANGUAGE = { ka: msg("Georgian"), en: msg("English"), ru: msg("Russian") } as const;
 const EMPTY: Record<ReviewStatus, { title: string; body: string }> = {
@@ -139,6 +144,105 @@ export function ReviewsAdmin() {
         loading={deleting}
         onConfirm={() => toDelete && void remove(toDelete)}
       />
+      <ThanksMessage />
     </>
+  );
+}
+
+type Thanks = { titleKa: string; titleEn: string; titleRu: string; bodyKa: string; bodyEn: string; bodyRu: string };
+const NO_THANKS: Thanks = { titleKa: "", titleEn: "", titleRu: "", bodyKa: "", bodyEn: "", bodyRu: "" };
+
+/** The website's own words in each language: shown greyed in an empty box, and used while it stays empty. */
+const BUILT_IN = {
+  title: { ka: kaHome.reviews.form.thanksTitle, en: enHome.reviews.form.thanksTitle, ru: ruHome.reviews.form.thanksTitle },
+  body: { ka: kaHome.reviews.form.thanksBody, en: enHome.reviews.form.thanksBody, ru: ruHome.reviews.form.thanksBody },
+};
+
+/**
+ * What a visitor reads after sending a review, in each language. An empty box keeps the website's
+ * own text in that language. Added languages translate it in Admin › Languages, like other texts.
+ */
+function ThanksMessage() {
+  const t = useT();
+  const toast = useToast();
+  const canEdit = useCan("reviews", "edit");
+  const loaded = useApiData<Thanks>("/api/admin/reviews/message");
+  // The edits; null = as saved.
+  const [edited, setEdited] = useState<Thanks | null>(null);
+  const [saving, setSaving] = useState(false);
+  const saved = loaded.data;
+  const draft = edited ?? saved ?? NO_THANKS;
+  const dirty = !!saved && (Object.keys(NO_THANKS) as (keyof Thanks)[]).some((k) => draft[k] !== saved[k]);
+
+  const set = (key: keyof Thanks) => (value: string) => setEdited({ ...draft, [key]: value });
+
+  async function save(ev: FormEvent) {
+    ev.preventDefault();
+    setSaving(true);
+    try {
+      const next = await api<Thanks>("/api/admin/reviews/message", { method: "PUT", body: draft });
+      loaded.update(() => next);
+      setEdited(null);
+      announceAdminChange();
+      toast({ tone: "success", title: t("Message saved") });
+    } catch (err) {
+      toast({ tone: "error", title: t("Could not save"), body: errorMessage(err) });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Panel title={t("Message after sending a review")} className="mt-6">
+      {loaded.error && !saved ? (
+        <LoadError message={loaded.error.message} onRetry={loaded.reload} />
+      ) : !saved ? (
+        <div className="h-48 animate-pulse bg-paper-2/50" aria-busy="true" />
+      ) : (
+        <form onSubmit={(ev) => void save(ev)} className="grid gap-5 p-5">
+          <p className="text-[0.85rem] text-muted">
+            {t("Visitors see this after they send a review. Leave a language empty to keep the website's own text (shown in grey). Added languages translate it in Languages.")}
+          </p>
+          <fieldset disabled={!canEdit} className="grid min-w-0 gap-5">
+            <BiField
+              label={t("Title")}
+              maxLength={80}
+              ka={draft.titleKa}
+              en={draft.titleEn}
+              ru={draft.titleRu}
+              onKa={set("titleKa")}
+              onEn={set("titleEn")}
+              onRu={set("titleRu")}
+              placeholders={BUILT_IN.title}
+            />
+            <BiField
+              label={t("Text")}
+              multiline
+              rows={3}
+              maxLength={300}
+              ka={draft.bodyKa}
+              en={draft.bodyEn}
+              ru={draft.bodyRu}
+              onKa={set("bodyKa")}
+              onEn={set("bodyEn")}
+              onRu={set("bodyRu")}
+              placeholders={BUILT_IN.body}
+            />
+          </fieldset>
+          {canEdit && (
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" size="sm" loading={saving} disabled={!dirty || saving}>
+                {t("Save message")}
+              </Button>
+              {dirty && (
+                <Button type="button" size="sm" variant="ghost" onClick={() => setEdited(null)}>
+                  {t("Cancel")}
+                </Button>
+              )}
+            </div>
+          )}
+        </form>
+      )}
+    </Panel>
   );
 }

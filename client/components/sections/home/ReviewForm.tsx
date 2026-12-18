@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { useEffect, useId, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { CircleCheck, Star, TriangleAlert } from "lucide-react";
+import { useSiteSettings } from "@/components/layout/SiteSettings";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { TURNSTILE_SCRIPT_SRC, useTurnstile } from "@/hooks/useTurnstile";
@@ -50,6 +51,7 @@ export function ReviewForm({
 }) {
   const { t } = useTranslation("home");
   const locale = useLocale();
+  const settings = useSiteSettings();
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
   /** Fields the server rejected; cleared when the visitor edits them. */
   const [serverErrors, setServerErrors] = useState<Errors>({});
@@ -134,8 +136,9 @@ export function ReviewForm({
     return (
       <div className="flex flex-col items-start" role="status">
         <CircleCheck aria-hidden className="size-9 text-ok" strokeWidth={1.4} />
-        <h3 className="t-h3 mt-5">{t("reviews.form.thanksTitle")}</h3>
-        <p className="mt-2 max-w-md leading-relaxed text-ink-soft">{t("reviews.form.thanksBody")}</p>
+        {/* The admin's own words (Admin › Reviews) when set for this language, else the built-in ones. */}
+        <h3 className="t-h3 mt-5">{settings.reviewThanksTitle || t("reviews.form.thanksTitle")}</h3>
+        <p className="mt-2 max-w-md leading-relaxed whitespace-pre-line text-ink-soft">{settings.reviewThanksBody || t("reviews.form.thanksBody")}</p>
         <Button ref={closeButton} variant="outline" className="mt-7" onClick={onClose}>
           {t("reviews.form.close")}
         </Button>

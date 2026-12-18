@@ -74,6 +74,9 @@ export type PublicSettings = {
   /** Percent of the standard logo size in the header and the footer. */
   headerLogoScale: number;
   footerLogoScale: number;
+  /** The message after a visitor sends a review (Admin › Reviews); "" = the built-in text. */
+  reviewThanksTitle: string;
+  reviewThanksBody: string;
 };
 
 /** What the site shows when the API can't be reached: the name only, every feature off. */
@@ -101,6 +104,8 @@ export const EMPTY_SETTINGS: PublicSettings = {
   logoOnDark: null,
   headerLogoScale: 100,
   footerLogoScale: 100,
+  reviewThanksTitle: "",
+  reviewThanksBody: "",
 };
 
 export type PublicService = {

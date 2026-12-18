@@ -11,9 +11,9 @@ import { ConfirmDialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
-import { api, errorMessage, type AdminEmailRouting, type EmailEvent, type EmailRecipient } from "@/lib/api";
+import { api, errorMessage, type AdminEmailRouting, type EmailEvent, type EmailRecipient, type RoutingService } from "@/lib/api";
 import { cx } from "@/lib/format";
-import { TextWith, useT } from "@/components/admin/i18n";
+import { TextWith, useAdminLocale, useT } from "@/components/admin/i18n";
 import { msg, type Translate } from "@/i18n/admin";
 
 /**
@@ -33,7 +33,7 @@ const EVENTS: EventInfo[] = [
 ];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-type Draft = Pick<AdminEmailRouting, "companyEvents" | "recipients">;
+type Draft = Pick<AdminEmailRouting, "companyEvents" | "companyServices" | "recipients">;
 
 const CODE_TEXT: Record<string, string> = {
   duplicate_email: msg("this address is on the list twice"),
@@ -65,7 +65,11 @@ export function EmailNotificationsAdmin() {
   const [toRemove, setToRemove] = useState<string | null>(null);
   const [testing, setTesting] = useState<string | null>(null);
 
-  const saved: Draft | null = data ? { companyEvents: data.companyEvents, recipients: data.recipients } : null;
+  // Older APIs send no services: every address then gets every call request.
+  const saved: Draft | null = data
+    ? { companyEvents: data.companyEvents, companyServices: data.companyServices ?? [], recipients: data.recipients.map((r) => ({ ...r, services: r.services ?? [] })) }
+    : null;
+  const services = data?.services ?? [];
   const current = draft ?? saved;
   const dirty = !!draft && !!saved && JSON.stringify(draft) !== JSON.stringify(saved);
   const canSecurity = !!data?.canEditSecurity;
@@ -154,6 +158,9 @@ export function EmailNotificationsAdmin() {
                 />
               }
               events={current.companyEvents}
+              services={services}
+              chosenServices={current.companyServices}
+              onServices={(companyServices) => change({ companyServices })}
               paused={false}
               canSecurity={canSecurity}
               readOnly={readOnly}
@@ -176,6 +183,9 @@ export function EmailNotificationsAdmin() {
                         label={r.label}
                         onLabel={(label) => changeRecipient(r.email, { label })}
                         events={r.events}
+                        services={services}
+                        chosenServices={r.services}
+                        onServices={(chosen) => changeRecipient(r.email, { services: chosen })}
                         paused={r.paused}
                         canSecurity={canSecurity}
                         readOnly={readOnly}
@@ -201,6 +211,7 @@ export function EmailNotificationsAdmin() {
           <aside className="grid gap-4 xl:sticky xl:top-24">
             <Panel title={t("How it works")} bodyClassName="grid gap-3 p-5 text-[0.84rem] leading-relaxed text-ink-soft">
               <p>{t("Tick the emails each address should get. Untick everything, or pause an address, to stop its emails without removing it.")}</p>
+              <p>{t("Call requests can be split by service: choose “Only some services” under an address, and it gets only the requests about those services. A request that no address is chosen for still goes to the company inbox.")}</p>
               <p>
                 <TextWith
                   text={t("Contact-page messages and new requests also wait in {inquiries}, with the bell, whoever is emailed.")}
@@ -272,6 +283,9 @@ function RecipientCard({
   label,
   onLabel,
   events,
+  services,
+  chosenServices,
+  onServices,
   paused,
   canSecurity,
   readOnly,
@@ -288,6 +302,10 @@ function RecipientCard({
   label?: string;
   onLabel?: (label: string) => void;
   events: EmailEvent[];
+  /** Every service, and the ones this address's call requests are limited to (empty = all). */
+  services: RoutingService[];
+  chosenServices: string[];
+  onServices: (services: string[]) => void;
   paused: boolean;
   canSecurity: boolean;
   readOnly: boolean;
@@ -362,6 +380,9 @@ function RecipientCard({
                         <span className="block text-[0.78rem] text-muted">{t(e.hint)}</span>
                       </span>
                     </label>
+                    {e.id === "call_request" && events.includes("call_request") && services.length > 0 && (
+                      <ServiceChoice services={services} chosen={chosenServices} onChange={onServices} />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -370,6 +391,74 @@ function RecipientCard({
         })}
       </div>
     </section>
+  );
+}
+
+/**
+ * Which call requests an address gets: all of them, or only those about the services ticked. A
+ * service that is hidden on the website is still listed (its requests can't come in while hidden).
+ */
+function ServiceChoice({ services, chosen, onChange }: { services: RoutingService[]; chosen: string[]; onChange: (services: string[]) => void }) {
+  const t = useT();
+  const [locale] = useAdminLocale();
+  const id = useId();
+  // "Only some" stays open while the admin ticks services, even before the first one.
+  const [some, setSome] = useState(chosen.length > 0);
+  const limited = some || chosen.length > 0;
+  const title = (s: RoutingService) => (locale === "ru" ? s.titleRu || s.titleEn : locale === "en" ? s.titleEn : null) || s.titleKa;
+  const toggle = (serviceId: string, on: boolean) =>
+    onChange(services.map((s) => s.id).filter((x) => (x === serviceId ? on : chosen.includes(x))));
+
+  return (
+    <div className="ms-6.5 mt-2.5 rounded-md border border-line bg-paper-2/40 p-3">
+      <p id={`${id}-label`} className="text-[0.78rem] font-medium text-ink-soft">
+        {t("Which call requests")}
+      </p>
+      <div role="radiogroup" aria-labelledby={`${id}-label`} className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5">
+        <label className="flex cursor-pointer items-center gap-2 text-[0.84rem]">
+          <input
+            type="radio"
+            name={`${id}-scope`}
+            checked={!limited}
+            onChange={() => {
+              setSome(false);
+              onChange([]);
+            }}
+            className="size-4 accent-[var(--gold)]"
+          />
+          {t("All services")}
+        </label>
+        <label className="flex cursor-pointer items-center gap-2 text-[0.84rem]">
+          <input type="radio" name={`${id}-scope`} checked={limited} onChange={() => setSome(true)} className="size-4 accent-[var(--gold)]" />
+          {t("Only some services")}
+        </label>
+      </div>
+      {limited && (
+        <>
+          <ul className="mt-2.5 grid gap-x-4 gap-y-1.5 sm:grid-cols-2" aria-label={t("Services")}>
+            {services.map((s) => (
+              <li key={s.id} className="min-w-0">
+                <label className="flex cursor-pointer items-start gap-2 text-[0.84rem]">
+                  <input
+                    type="checkbox"
+                    checked={chosen.includes(s.id)}
+                    onChange={(ev) => toggle(s.id, ev.target.checked)}
+                    className="mt-0.5 size-4 shrink-0 accent-[var(--gold)]"
+                  />
+                  <span className="min-w-0 break-words">
+                    {title(s)}
+                    {!s.visible && <span className="text-muted"> · {t("hidden")}</span>}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          {chosen.length === 0 && (
+            <p className="mt-2 text-[0.78rem] text-warn">{t("Tick at least one service, or this address keeps getting every call request.")}</p>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -386,7 +475,7 @@ function AddRecipient({ taken, onAdd }: { taken: string[]; onAdd: (r: EmailRecip
     if (!EMAIL_RE.test(value) || value.length > 254) return setProblem(t("Enter a valid email address, like sales@example.com."));
     if (taken.includes(value)) return setProblem(t("That address is already on the list."));
     // A new address starts with call requests: the reason most are added.
-    onAdd({ email: value, label: label.trim(), events: ["call_request"], paused: false });
+    onAdd({ email: value, label: label.trim(), events: ["call_request"], services: [], paused: false });
     setEmail("");
     setLabel("");
     setProblem(null);

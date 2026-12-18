@@ -104,7 +104,7 @@ export function InquiriesAdmin() {
             <ClipboardList aria-hidden className="size-4" />{" "}{t("Edit the form")}</Link>
         }
       />
-      <div className="grid overflow-hidden rounded-md border border-line bg-card lg:h-[calc(100dvh-14rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(20rem,26rem)_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-md border border-line bg-card lg:h-[calc(100dvh-14rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]">
         {/* List */}
         <div className={cx("flex min-h-0 flex-col border-line lg:border-r", selectedId && "max-lg:hidden")}>
           <div className="space-y-2 border-b border-line p-3">
@@ -168,11 +168,11 @@ export function InquiriesAdmin() {
               </ul>
               {pages > 1 && (
                 <nav aria-label={t("Pages")} className="flex items-center justify-between gap-2 border-t border-line px-3 py-2 text-[0.82rem]">
-                  <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                  <Button variant="ghost" size="sm" className="shrink-0 max-[400px]:px-2" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                     <ChevronLeft aria-hidden className="size-4" />{" "}{t("Newer")}</Button>
-                  <span className="text-muted tabular-nums">{t("Page {page} of {pages}", { page, pages })}
+                  <span className="min-w-0 text-center leading-tight text-muted tabular-nums">{t("Page {page} of {pages}", { page, pages })}
                   </span>
-                  <Button variant="ghost" size="sm" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>{t("Older")}{" "}<ChevronRight aria-hidden className="size-4" />
+                  <Button variant="ghost" size="sm" className="shrink-0 max-[400px]:px-2" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>{t("Older")}{" "}<ChevronRight aria-hidden className="size-4" />
                   </Button>
                 </nav>
               )}

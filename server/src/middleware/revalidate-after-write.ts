@@ -32,7 +32,8 @@ const TAGS_BY_AREA: Record<string, readonly string[]> = {
   services: ["services"],
   team: ["team"],
   testimonials: ["testimonials"],
-  reviews: ["reviews"],
+  // The message after sending a review is served with the settings.
+  reviews: ["reviews", "settings"],
   slides: ["slides"],
   navigation: ["navigation"],
   settings: ["settings"],

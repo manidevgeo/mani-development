@@ -63,16 +63,16 @@ export function PagesAdmin() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className={tableClass}>
               <caption className="sr-only">{t("Pages")}</caption>
               <thead className={theadClass}>
                 <tr>
                   <th scope="col" className="px-4 py-3 text-left font-medium">{t("Page")}</th>
                   <th scope="col" className="px-4 py-3 text-left font-medium max-sm:hidden">{t("Address")}</th>
-                  <th scope="col" className="px-4 py-3 text-left font-medium">{t("Status")}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-medium max-sm:hidden">{t("Status")}</th>
                   <th scope="col" className="px-4 py-3 text-left font-medium max-md:hidden">{t("Menu")}</th>
-                  <th scope="col" className="px-4 py-3 text-left font-medium max-lg:hidden">{t("Updated")}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-medium max-xl:hidden">{t("Updated")}</th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">
                     <span className="sr-only">{t("Actions")}</span>
                   </th>
@@ -81,20 +81,26 @@ export function PagesAdmin() {
               <tbody>
                 {pages.map((p) => (
                   <tr key={p.id} className={rowClass}>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 break-words max-sm:px-3">
                       <Link href={`/admin/pages/${p.id}/edit`} className="font-medium hover:text-accent-fg">
                         {p.titleKa}
                       </Link>
                       {p.titleEn && <span className="block text-[0.8rem] text-muted">{p.titleEn}</span>}
                       {p.titleRu && <span className="block text-[0.8rem] text-muted">{p.titleRu}</span>}
-                      {p.kind === "system" && (
-                        <span className="mt-1 inline-flex items-center gap-1 text-[0.72rem] text-muted">
-                          <Lock aria-hidden className="size-3" />{" "}{t("Built-in")}</span>
-                      )}
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        {/* On phones the status sits here, so the table fits the screen (long Georgian words). */}
+                        <span className={cx("rounded-full px-2 py-0.5 text-[0.72rem] sm:hidden", p.isPublished ? "bg-ok-soft text-ok" : "bg-paper-2 text-muted")}>
+                          {p.isPublished ? t("Published") : t("Draft")}
+                        </span>
+                        {p.kind === "system" && (
+                          <span className="inline-flex items-center gap-1 text-[0.72rem] text-muted">
+                            <Lock aria-hidden className="size-3" />{" "}{t("Built-in")}</span>
+                        )}
+                      </span>
                     </td>
                     <td className="px-4 py-3 font-mono text-[0.8rem] text-muted max-sm:hidden">{publicPathOf(p)}</td>
-                    <td className="px-4 py-3">
-                      <span className={cx("rounded-full px-2.5 py-1 text-[0.75rem]", p.isPublished ? "bg-ok-soft text-ok" : "bg-paper-2 text-muted")}>
+                    <td className="px-4 py-3 max-sm:hidden">
+                      <span className={cx("rounded-full px-2.5 py-1 text-[0.75rem] whitespace-nowrap", p.isPublished ? "bg-ok-soft text-ok" : "bg-paper-2 text-muted")}>
                         {p.isPublished ? t("Published") : t("Draft")}
                       </span>
                     </td>
@@ -108,7 +114,7 @@ export function PagesAdmin() {
                         <span className="text-[0.8rem] text-muted">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-muted max-lg:hidden">{formatDate(p.updatedAt, t)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-muted max-xl:hidden">{formatDate(p.updatedAt, t)}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-0.5">
                         {p.isPublished && (

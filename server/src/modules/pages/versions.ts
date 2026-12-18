@@ -80,8 +80,20 @@ function withoutNulls(block: BlockData): BlockData {
 function canonicalBlock(row: BlockRow): BlockData {
   const stored = storedBlock(row);
   const parsed = blockInput.safeParse(stored);
-  const block = withoutNulls(parsed.success ? (parsed.data as BlockData) : stored);
+  const block = heroAsBefore(withoutNulls(parsed.success ? (parsed.data as BlockData) : stored));
   return { ...block, style: blockStyle(block.style) };
+}
+
+/**
+ * An opening with uploaded photos only, in the shape snapshots had before built-in photos could be
+ * listed (`mediaIds`), so versions saved earlier still compare equal to the same page now.
+ */
+function heroAsBefore(block: BlockData): BlockData {
+  if (block.type !== "hero" || !Array.isArray(block.photos)) return block;
+  const photos = block.photos as Record<string, unknown>[];
+  if (!photos.every((photo) => typeof photo.mediaId === "string")) return block;
+  const { photos: _photos, ...rest } = block;
+  return { ...rest, mediaIds: photos.map((photo) => photo.mediaId) };
 }
 
 /** The page's canonical snapshot (architecture AD-2). Every "same page" check compares these. */
@@ -121,7 +133,10 @@ const SINGLE_PHOTO = new Set(["image", "banner", "textImage", "feature", "servic
 function photoIdsOf(block: BlockData): string[] {
   const ids: string[] = [];
   if (SINGLE_PHOTO.has(String(block.type)) && isId(block.mediaId)) ids.push(block.mediaId);
-  if (block.type === "gallery" && Array.isArray(block.mediaIds)) ids.push(...block.mediaIds.filter(isId));
+  if ((block.type === "gallery" || block.type === "hero") && Array.isArray(block.mediaIds)) ids.push(...block.mediaIds.filter(isId));
+  if (block.type === "hero" && Array.isArray(block.photos)) {
+    for (const photo of block.photos) if (isObject(photo) && isId(photo.mediaId)) ids.push(photo.mediaId);
+  }
   if (block.type === "cards" && Array.isArray(block.items)) {
     for (const item of block.items) if (isObject(item) && isId(item.mediaId)) ids.push(item.mediaId);
   }
@@ -198,6 +213,23 @@ export async function loadSnapshot(content: unknown, findReadyImages: ReadyImage
       if (kept.length !== block.mediaIds.length) {
         block.mediaIds = kept;
         lostPhoto = trimmed = true;
+      }
+    }
+    // The home page opening keeps its other photos (built-in ones included); with none it shows the built-in three.
+    if (type === "hero") {
+      if (Array.isArray(block.mediaIds)) {
+        const kept = block.mediaIds.filter((id) => present(id) || (noteMissing(id), false));
+        if (kept.length !== block.mediaIds.length) {
+          block.mediaIds = kept;
+          lostPhoto = trimmed = true;
+        }
+      }
+      if (Array.isArray(block.photos)) {
+        const kept = block.photos.filter((photo) => !isObject(photo) || !isId(photo.mediaId) || present(photo.mediaId) || (noteMissing(photo.mediaId), false));
+        if (kept.length !== block.photos.length) {
+          block.photos = kept;
+          lostPhoto = trimmed = true;
+        }
       }
     }
     let emptied = false;

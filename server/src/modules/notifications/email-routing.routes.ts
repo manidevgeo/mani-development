@@ -14,8 +14,25 @@ export function adminEmailRoutingRoutes({ prisma, clock }: { prisma: PrismaClien
   const router = Router();
 
   const respond = async (isOwner: boolean) => {
-    const [routing, site] = await Promise.all([loadRouting(prisma), prisma.siteSettings.findUnique({ where: { id: 1 }, select: { email: true } })]);
-    return { ...routing, companyEmail: site?.email ?? null, defaults: DEFAULT_ROUTING, maxRecipients: MAX_RECIPIENTS, canEditSecurity: isOwner };
+    const [routing, site, services] = await Promise.all([
+      loadRouting(prisma),
+      prisma.siteSettings.findUnique({ where: { id: 1 }, select: { email: true } }),
+      prisma.service.findMany({ orderBy: { position: "asc" }, select: { id: true, titleKa: true, titleEn: true, titleRu: true, visible: true } }),
+    ]);
+    // A deleted service drops out of every address's list.
+    const known = new Set(services.map((s) => s.id));
+    const kept = (ids: string[]) => ids.filter((id) => known.has(id));
+    return {
+      ...routing,
+      companyServices: kept(routing.companyServices),
+      recipients: routing.recipients.map((r) => ({ ...r, services: kept(r.services) })),
+      companyEmail: site?.email ?? null,
+      defaults: DEFAULT_ROUTING,
+      maxRecipients: MAX_RECIPIENTS,
+      canEditSecurity: isOwner,
+      // The services a call request can be about, to choose from.
+      services,
+    };
   };
   const isOwner = (req: { session?: { user: { role: { isOwner: boolean } } } }) => req.session!.user.role.isOwner;
 

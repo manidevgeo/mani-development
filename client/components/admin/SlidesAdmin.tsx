@@ -8,13 +8,13 @@ import { ImagePicker } from "@/components/admin/ImagePicker";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { DragHandleButton, LoadError, ServerErrors, without } from "@/components/admin/parts";
 import { EmptyState, IconButton, PageHeader, Panel } from "@/components/admin/ui";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Toggle } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
-import { api, errorMessage, fieldErrorsFrom, MAX_SLIDES, orNull, saveOrder, type AdminSlide, type ApiImage, type SlideInput } from "@/lib/api";
+import { api, errorMessage, fieldErrorsFrom, MAX_SLIDES, orNull, saveOrder, type AdminSlide, type ApiImage, type PageSummary, type SlideInput } from "@/lib/api";
 import { cx } from "@/lib/format";
 import { useT } from "@/components/admin/i18n";
 import { type Translate } from "@/i18n/admin";
@@ -145,6 +145,7 @@ export function SlidesAdmin() {
             <Plus aria-hidden className="size-4" />{" "}{t("New slide")}</Button>
         }
       />
+      <HeroPhotosNote />
       <Panel
         title={slides ? t("{count} of {MAX_SLIDES} slides", { count: slides.length, MAX_SLIDES }) : t("Slides")}
         action={full ? <span className="text-[0.8rem] text-muted">{t("Full. Delete a slide to add another.")}</span> : undefined}
@@ -305,5 +306,28 @@ function SlideEditor({ item, onClose, onSaved }: { item: AdminSlide | null; onCl
       </Dialog>
       <ImagePicker open={picker} onClose={() => setPicker(false)} initial={d.image ? [d.image] : []} onSelect={([img]) => img && set("image", img)} title={t("Choose a slide image")} />
     </>
+  );
+}
+
+/**
+ * The photos behind the home page opening live in its section (Pages › Home › Home opening); admins
+ * looking for them here get a direct way there.
+ */
+function HeroPhotosNote() {
+  const t = useT();
+  const { data } = useApiData<{ items: PageSummary[] }>("/api/admin/pages");
+  const home = data?.items.find((p) => p.kind === "system" && p.systemKey === "home");
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border border-line bg-paper-2/60 px-4 py-3">
+      <div className="min-w-0 flex-1 basis-64">
+        <p className="text-[0.9rem] font-medium text-ink">{t("Home page opening photos")}</p>
+        <p className="mt-0.5 text-[0.82rem] text-muted">{t("The large photos at the top of the home page. Change any of them, add new ones (up to 10) or change their order.")}</p>
+      </div>
+      {home && (
+        <ButtonLink href={`/admin/pages/${home.id}/edit`} variant="outline" size="sm">
+          <ImagePlus aria-hidden className="size-4" />{" "}{t("Edit opening photos")}
+        </ButtonLink>
+      )}
+    </div>
   );
 }

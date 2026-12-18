@@ -75,7 +75,22 @@ const include = { defaultOgImage: true, logoOnLight: true, logoOnDark: true } as
 const load = (prisma: PrismaClient) => prisma.siteSettings.findUniqueOrThrow({ where: { id: 1 }, include });
 
 const toAdmin = (s: Row, config: Config) => {
-  const { defaultOgImage, logoOnLight, logoOnDark, latitude, longitude, updatedAt, ...rest } = s;
+  const {
+    defaultOgImage,
+    logoOnLight,
+    logoOnDark,
+    latitude,
+    longitude,
+    updatedAt,
+    // Edited in Admin › Reviews (reviews.routes.ts), not with the other settings.
+    reviewThanksTitleKa: _tk,
+    reviewThanksTitleEn: _te,
+    reviewThanksTitleRu: _tr,
+    reviewThanksBodyKa: _bk,
+    reviewThanksBodyEn: _be,
+    reviewThanksBodyRu: _br,
+    ...rest
+  } = s;
   return {
     ...rest,
     id: undefined,
@@ -136,6 +151,9 @@ export function publicSettingsRoutes({ config, prisma }: { config: Config; prism
       logoOnDark: s.logoOnDark ? toImage(s.logoOnDark, config, locale) : null,
       headerLogoScale: s.headerLogoScale,
       footerLogoScale: s.footerLogoScale,
+      // In this language only, no fallback: "" = the website's own text in this language.
+      reviewThanksTitle: { ka: s.reviewThanksTitleKa, en: s.reviewThanksTitleEn, ru: s.reviewThanksTitleRu }[locale],
+      reviewThanksBody: { ka: s.reviewThanksBodyKa, en: s.reviewThanksBodyEn, ru: s.reviewThanksBodyRu }[locale],
     });
   });
   return router;

@@ -12,6 +12,7 @@ import { Img } from "@/components/ui/Img";
 import type { ApiImage, PublicBlock } from "@/lib/api";
 import { builtInImage } from "@/lib/builtin-images";
 import { featureColumns } from "@/lib/builtin-layout";
+import { heroPhotoSrc } from "@/lib/hero-photos";
 import { cx } from "@/lib/format";
 import { isSafeHref } from "@/lib/richtext";
 
@@ -40,13 +41,16 @@ const safeLink = (link: { label: string; href: string } | null) => (link && link
 
 /** Home's opening (a client component: its 3D house runs in the browser). */
 export function HeroSection({ block, ed }: { block: Of<"hero">; ed?: TextEditing }): ReactNode {
+  // Uploaded photos come with their address, built-in ones by key.
+  const photos = (block.photos ?? []).flatMap((p) => {
+    const src = heroPhotoSrc(p as { src?: string; imageKey?: string });
+    return src ? [{ src }] : [];
+  });
   // While editing, both buttons show: their labels are edited in place, their links in the side panel.
   return ed ? (
-    <Hero content={{ title: block.title, lead: block.lead, primary: block.primary, secondary: block.secondary, facts: block.facts, photos: block.photos }} ed={ed} />
+    <Hero content={{ title: block.title, lead: block.lead, primary: block.primary, secondary: block.secondary, facts: block.facts, photos }} ed={ed} />
   ) : (
-    <Hero
-      content={{ title: block.title, lead: block.lead, primary: safeLink(block.primary), secondary: safeLink(block.secondary), facts: block.facts, photos: block.photos }}
-    />
+    <Hero content={{ title: block.title, lead: block.lead, primary: safeLink(block.primary), secondary: safeLink(block.secondary), facts: block.facts, photos }} />
   );
 }
 

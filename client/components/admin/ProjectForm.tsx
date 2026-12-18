@@ -463,7 +463,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
               )}
             </div>
             <div className="sm:col-span-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[0.82rem] font-medium text-ink-soft">{t("Gallery · {count} images", { count: draft.gallery.length })}</p>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setPicker("gallery")}>
                   <Plus aria-hidden className="size-4" />{" "}{t("Select or upload images")}</Button>

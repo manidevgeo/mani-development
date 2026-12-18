@@ -203,17 +203,17 @@ export function ProjectsAdmin() {
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line px-4 py-2.5 text-[0.82rem] text-muted">{t("The website shows projects in the order of the # column. To change it, clear the filters and sort by #.")}<button type="button" onClick={showOrder} className="font-medium text-ink underline underline-offset-2 hover:text-accent-fg">{t("Show order")}</button>
               </p>
             )}
-            <div className="hidden overflow-x-auto md:block">
+            <div className="relative hidden overflow-x-auto xl:block">
               <table className={tableClass}>
                 <caption className="sr-only">{t("Projects, sortable by column")}</caption>
                 <thead className={theadClass}>
                   <tr>
                     <SortHeader label="#" active={sort.key === "position"} dir={sort.dir} onClick={() => toggleSort("position")} className="w-20" />
                     <SortHeader label={t("Project")} active={sort.key === "title"} dir={sort.dir} onClick={() => toggleSort("title")} />
-                    <th scope="col" className="px-4 py-3 text-left font-medium max-xl:hidden">{t("Category")}</th>
+                    <th scope="col" className="px-4 py-3 text-left font-medium max-[1799px]:hidden">{t("Category")}</th>
                     <SortHeader label={t("Status")} active={sort.key === "status"} dir={sort.dir} onClick={() => toggleSort("status")} />
                     <SortHeader label={t("Progress")} active={sort.key === "progress"} dir={sort.dir} onClick={() => toggleSort("progress")} />
-                    <SortHeader label={t("Updated")} active={sort.key === "updatedAt"} dir={sort.dir} onClick={() => toggleSort("updatedAt")} className="max-lg:hidden" />
+                    <SortHeader label={t("Updated")} active={sort.key === "updatedAt"} dir={sort.dir} onClick={() => toggleSort("updatedAt")} className="max-2xl:hidden" />
                     <th scope="col" className="px-4 py-3 text-right font-medium">
                       <span className="sr-only">{t("Actions")}</span>
                     </th>
@@ -230,8 +230,9 @@ export function ProjectsAdmin() {
                           <div className="relative size-11 shrink-0 overflow-hidden">
                             <Img src={p.cover.src} alt="" sizes="44px" />
                           </div>
-                          <div className="min-w-0">
-                            <Link href={`/admin/projects/${p.id}/edit`} className="block truncate font-medium hover:text-accent-fg">
+                          {/* A cap, so long titles are cut short instead of widening the table past the panel. */}
+                          <div className="min-w-0 max-w-[12rem] 2xl:max-w-[16rem]">
+                            <Link href={`/admin/projects/${p.id}/edit`} className="block truncate font-medium hover:text-accent-fg" title={p.titleKa}>
                               {p.titleKa}
                             </Link>
                             <span className="block truncate text-[0.8rem] text-muted">
@@ -240,7 +241,7 @@ export function ProjectsAdmin() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-ink-soft max-xl:hidden">{t(CATEGORY_LABEL[p.category])}</td>
+                      <td className="px-4 py-3 text-ink-soft max-[1799px]:hidden">{t(CATEGORY_LABEL[p.category])}</td>
                       <td className="px-4 py-3">
                         <StatusSelect project={p} onChange={changeStatus} />
                       </td>
@@ -252,7 +253,7 @@ export function ProjectsAdmin() {
                           <span className="tabular-nums text-muted">{p.progress}%</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-muted max-lg:hidden">{formatDate(p.updatedAt, t)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap text-muted max-2xl:hidden">{formatDate(p.updatedAt, t)}</td>
                       <td className="px-4 py-3">
                         <RowActions project={p} onFeature={toggleFeatured} onPublish={togglePublished} onDelete={setToDelete} />
                       </td>
@@ -262,7 +263,8 @@ export function ProjectsAdmin() {
               </table>
             </div>
 
-            <ul className="divide-y divide-line md:hidden">
+            {/* The cards up to laptop width: the table needs more room than a tablet gives (long Georgian labels). */}
+            <ul className="divide-y divide-line xl:hidden">
               {rows.map((p) => (
                 <li key={p.id} className="p-4">
                   <div className="flex gap-3">
@@ -355,8 +357,9 @@ function PlaceCell({ project: p, total, editable, onMove }: { project: AdminProj
 function StatusSelect({ project, onChange }: { project: AdminProject; onChange: (p: AdminProject, s: ProjectStatus) => void }) {
   const t = useT();
   return (
-    <div className="relative inline-flex">
-      <StatusBadge status={project.status} label={t(STATUS_LABEL[project.status])} className="pointer-events-none pr-6" />
+    <div className="relative inline-flex max-w-full">
+      {/* Long Georgian labels wrap instead of running past a phone's edge. */}
+      <StatusBadge status={project.status} label={t(STATUS_LABEL[project.status])} className="pointer-events-none max-w-full pr-6 leading-tight whitespace-normal!" />
       <label className="sr-only" htmlFor={`st-${project.id}`}>{t("Change status for {titleKa}", { titleKa: project.titleKa })}
       </label>
       <select

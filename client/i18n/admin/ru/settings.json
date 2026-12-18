@@ -64,5 +64,11 @@
   "Facebook": "Facebook",
   "Behance": "Behance",
   "Google verification code": "Код подтверждения Google",
-  "Google Tag Manager ID": "ID Google Tag Manager"
+  "Google Tag Manager ID": "ID Google Tag Manager",
+  "Call requests can be split by service: choose “Only some services” under an address, and it gets only the requests about those services. A request that no address is chosen for still goes to the company inbox.": "Запросы звонка можно разделить по услугам: выберите «Только некоторые услуги» у адреса, и он будет получать только запросы по этим услугам. Запрос, для которого не выбран ни один адрес, всё равно приходит на почту компании.",
+  "Which call requests": "Какие запросы звонка",
+  "All services": "Все услуги",
+  "Only some services": "Только некоторые услуги",
+  "hidden": "скрыта",
+  "Tick at least one service, or this address keeps getting every call request.": "Отметьте хотя бы одну услугу, иначе этот адрес будет получать все запросы звонка."
 }

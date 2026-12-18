@@ -694,7 +694,7 @@ body:has(.site-skin) {
     font-size: 3rem;
   }
   .site-skin #services .services-head a {
-    font-size: 1rem;
+    font-size: 3rem;
   }
 }
 @media (min-width: 2200px) {
@@ -702,7 +702,7 @@ body:has(.site-skin) {
     font-size: 3.75rem;
   }
   .site-skin #services .services-head a {
-    font-size: 1.125rem;
+    font-size: 3.75rem;
   }
 }
 .site-skin .t-h3,

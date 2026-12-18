@@ -43,6 +43,7 @@ export function BiField({
   errorEn,
   errorRu,
   hint,
+  placeholders,
   className,
 }: {
   label: string;
@@ -60,6 +61,8 @@ export function BiField({
   errorEn?: string;
   errorRu?: string;
   hint?: string;
+  /** Each language's placeholder, as shown (not translated); replaces the "empty shows…" ones. */
+  placeholders?: Partial<Record<Lang, string>>;
   className?: string;
 }) {
   const t = useT();
@@ -96,7 +99,7 @@ export function BiField({
             id: boxId,
             lang,
             value,
-            placeholder: placeholder ? t(placeholder) : undefined,
+            placeholder: placeholders?.[lang] ?? (placeholder ? t(placeholder) : undefined),
             "aria-invalid": error ? true : undefined,
             "aria-describedby": error ? `${id}-errors` : hint ? `${id}-hint` : undefined,
             className:

@@ -143,6 +143,15 @@ const featureBody = z
 
 // ─── Home (2026-11-28) ──────────────────────────────────────────────────────
 
+/**
+ * The website's own photos behind the home page opening (client/lib/hero-photos.ts), shown while
+ * the admin has chosen none, and choosable one by one beside uploaded photos.
+ */
+export const HERO_PHOTO_KEYS = ["mockup-villa", "mockup-pool", "mockup-terrace"] as const;
+export const HERO_PHOTOS_MAX = 10;
+const heroPhoto = z.union([z.strictObject({ mediaId: z.uuid() }), z.strictObject({ imageKey: z.enum(HERO_PHOTO_KEYS) })]);
+type HeroPhoto = z.output<typeof heroPhoto>;
+
 /** Home's fixed top part; the page rules (pages.routes.ts) keep it first on Home and off every other page. */
 const heroBody = z
   .strictObject({
@@ -155,11 +164,15 @@ const heroBody = z
     ...lang("secondaryLabel", 40),
     secondaryHref: optionalHref,
     facts: z.array(z.strictObject({ ...lang("label", 60, true), ...lang("value", 40, true) })).max(4).default([]),
-    /** The photos behind the opening, in order (they crossfade); none = the website's built-in ones. */
-    mediaIds: z.array(z.uuid()).max(6).default([]),
+    /** Older editors: uploaded photos only, in order. Read as `photos` (below). */
+    mediaIds: z.array(z.uuid()).max(HERO_PHOTOS_MAX).optional(),
+    /** The photos behind the opening, in order (they crossfade): uploaded ones and built-in ones mixed. */
+    photos: z.array(heroPhoto).max(HERO_PHOTOS_MAX).optional(),
   })
   .refine((b) => !b.primaryLabelKa === !b.primaryHref, { path: ["primaryHref"], message: "button_needs_label_and_link" })
-  .refine((b) => !b.secondaryLabelKa === !b.secondaryHref, { path: ["secondaryHref"], message: "button_needs_label_and_link" });
+  .refine((b) => !b.secondaryLabelKa === !b.secondaryHref, { path: ["secondaryHref"], message: "button_needs_label_and_link" })
+  // One list from here on: `photos` when sent, else the older `mediaIds`. None = the built-in three.
+  .transform(({ mediaIds, photos, ...rest }) => ({ ...rest, photos: photos ?? (mediaIds ?? []).map((mediaId) => ({ mediaId })) }));
 
 const servicesOverviewBody = z
   .strictObject({
@@ -299,8 +312,10 @@ export function mediaOf(block: BlockInput): { mediaId: string; position: number 
     case "textImage":
       return [{ mediaId: block.mediaId, position: 0 }];
     case "gallery":
-    case "hero":
       return block.mediaIds.map((mediaId, position) => ({ mediaId, position }));
+    case "hero":
+      // An uploaded photo is stored at its place in the list; built-in ones are kept in `data`.
+      return block.photos.flatMap((photo, position) => ("mediaId" in photo ? [{ mediaId: photo.mediaId, position }] : []));
     case "cards":
       return block.items.flatMap((item, position) => (item.mediaId ? [{ mediaId: item.mediaId, position }] : []));
     case "feature":
@@ -339,6 +354,13 @@ export function dataOf(block: BlockInput): BlockData {
     rest.docRu = block.docRu ?? null;
   }
   if (block.type === "cards") rest.items = block.items.map(({ mediaId: _m, ...item }) => item);
+  if (block.type === "hero") {
+    delete rest.photos;
+    // Each place in the list: a built-in photo's key, or null where an uploaded photo sits. Kept only
+    // when a built-in photo is used: uploaded photos alone are stored as before (in their order).
+    const keys = block.photos.map((photo) => ("imageKey" in photo ? photo.imageKey : null));
+    if (keys.some((key) => key !== null)) rest.photoKeys = keys;
+  }
   if (block.type === "columns") rest.columns = block.columns.map((column) => ({ items: column.items.map(elementData) }));
   return rest;
 }
@@ -402,12 +424,21 @@ function assembled(block: BlockRow, preview?: (m: MediaRow) => unknown): BlockDa
       return { look: "story", points: [], stats: [], ...base, mediaId: m?.id ?? null, ...img("image", m) };
     }
     case "gallery":
-    case "hero":
       return {
         ...base,
         mediaIds: block.media.map((m) => m.media.id),
         ...(preview ? { images: block.media.map((m) => preview(m.media)) } : {}),
       };
+    case "hero": {
+      const { photoKeys: _keys, ...rest } = base as BlockData;
+      const slots = heroSlots(block);
+      return {
+        ...rest,
+        photos: slots.map((slot): HeroPhoto => ("imageKey" in slot ? { imageKey: slot.imageKey } : { mediaId: slot.media.id })),
+        // A built-in photo's preview is drawn by the editor from its key.
+        ...(preview ? { images: slots.map((slot) => ("imageKey" in slot ? { builtIn: slot.imageKey } : preview(slot.media))) } : {}),
+      };
+    }
     case "cards": {
       const items = (data.items as BlockData[] | undefined) ?? [];
       return {
@@ -436,6 +467,23 @@ function assembled(block: BlockRow, preview?: (m: MediaRow) => unknown): BlockDa
   }
 }
 
+type HeroSlot = { imageKey: (typeof HERO_PHOTO_KEYS)[number] } | { media: MediaRow };
+const isHeroKey = (value: unknown): value is (typeof HERO_PHOTO_KEYS)[number] => HERO_PHOTO_KEYS.includes(value as never);
+
+/**
+ * The opening's photos in order. `photoKeys` holds a built-in photo's key at its place (null where
+ * an uploaded photo sits); sections saved before it have uploaded photos only.
+ */
+function heroSlots(block: BlockRow): HeroSlot[] {
+  const keys = (block.data as BlockData).photoKeys;
+  if (!Array.isArray(keys)) return block.media.map((m) => ({ media: m.media }));
+  return keys.flatMap((key, position): HeroSlot[] => {
+    if (isHeroKey(key)) return [{ imageKey: key }];
+    const media = mediaAt(block, position);
+    return media ? [{ media }] : [];
+  });
+}
+
 /** For the website: one language (Russian → English → Georgian fallback). Hidden and broken sections are dropped. */
 export function toPublicBlock(block: BlockRow, config: Config, locale: Locale) {
   const style = blockStyle((block.data as BlockData).style);
@@ -451,7 +499,10 @@ function publicContent(block: BlockRow, config: Config, locale: Locale) {
     const m = mediaAt(block, position);
     return m ? toImage(m, config, locale) : null;
   };
-  const gallery = () => block.media.map((m) => toImage(m.media, config, locale));
+  const gallery = () =>
+    block.type === "hero"
+      ? heroSlots(block).map((slot) => ("imageKey" in slot ? { imageKey: slot.imageKey } : toImage(slot.media, config, locale)))
+      : block.media.map((m) => toImage(m.media, config, locale));
   const body = publicBody(block.type, block.data as BlockData, imageAt, locale, gallery);
   return body && { id: block.id, type: block.type, ...body };
 }
@@ -465,7 +516,7 @@ export function publicBody(
   data: BlockData,
   imageAt: (position: number) => PublicImage | null,
   locale: Locale,
-  gallery: () => PublicImage[] = () => [],
+  gallery: () => (PublicImage | { imageKey: string })[] = () => [],
 ): BlockData | null {
   const t = (ka: unknown, en: unknown, ru: unknown) =>
     pick(String(ka ?? ""), (en as string | null) ?? null, (ru as string | null) ?? null, locale);

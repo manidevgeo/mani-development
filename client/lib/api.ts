@@ -414,7 +414,9 @@ type BlockInputBase =
       secondaryLabelRu?: string | null;
       secondaryHref?: string | null;
       facts: { labelKa: string; labelEn?: string | null; labelRu?: string | null; valueKa: string; valueEn?: string | null; valueRu?: string | null }[];
-      /** The photos behind the opening, in order (0–6); none = the website's built-in photos. */
+      /** The photos behind the opening, in order: uploaded and built-in ones (0–10); none = the built-in three. */
+      photos?: ({ mediaId: string } | { imageKey: string })[];
+      /** Older saves: uploaded photos only. */
       mediaIds?: string[];
     }
   | { type: "slider" }
@@ -475,7 +477,7 @@ type AdminBlockBase =
   | ({ id: string; image: ApiImage | null } & Omit<Extract<BlockInputBase, { type: "feature" }>, "look" | "points" | "stats"> & Required<Pick<Extract<BlockInputBase, { type: "feature" }>, "look" | "points" | "stats">>)
   | ({ id: string; image: ApiImage | null } & Extract<BlockInputBase, { type: "servicesOverview" }>)
   // Older saves (before the opening had photos) come without them.
-  | ({ id: string; images?: ApiImage[] } & Extract<BlockInputBase, { type: "hero" }>)
+  | ({ id: string; images?: (ApiImage | { builtIn: string })[] } & Extract<BlockInputBase, { type: "hero" }>)
   | { id: string; type: "columns"; columns: { items: AdminElement[] }[] };
 
 export type PageSummary = {
@@ -638,8 +640,8 @@ type PublicBlockBase =
       primary: { label: string; href: string } | null;
       secondary: { label: string; href: string } | null;
       facts: { label: string; value: string }[];
-      /** The photos behind the opening; empty (or missing, from an older API) = the built-in ones. */
-      photos?: ApiImage[];
+      /** The photos behind the opening: uploaded or built-in (by key); empty (or missing, from an older API) = the built-in three. */
+      photos?: (ApiImage | { imageKey: string })[];
     }
   | { id: string; type: "slider" }
   | { id: string; type: "servicesOverview"; eyebrow: string; title: string; lead: string; linkLabel: string; image: ApiImage | null; imageKey: string | null; imageAlt: string }
@@ -772,11 +774,18 @@ export type AdminRequestForm = {
 
 /** The emails an address can choose (server modules/notifications/email-routing.ts). */
 export type EmailEvent = "call_request" | "review_submitted" | "password_reset" | "password_changed" | "admin_invite";
-export type EmailRecipient = { email: string; label: string; events: EmailEvent[]; paused: boolean };
+/** `services`: the ids of the services whose call requests the address gets; empty = all of them. */
+export type EmailRecipient = { email: string; label: string; events: EmailEvent[]; services: string[]; paused: boolean };
+/** A service a call request can be about, to route by (Admin › Email notifications). */
+export type RoutingService = { id: string; titleKa: string; titleEn: string | null; titleRu: string | null; visible: boolean };
 /** Admin › Email notifications (GET/PUT /api/admin/email-notifications). */
 export type AdminEmailRouting = {
   companyEvents: EmailEvent[];
+  /** The company inbox's call requests: only about these services; empty = all of them. */
+  companyServices: string[];
   recipients: EmailRecipient[];
+  /** Every service, in the website's order (older APIs send none). */
+  services?: RoutingService[];
   /** The company inbox from Admin › Settings. */
   companyEmail: string | null;
   defaults: { companyEvents: EmailEvent[]; recipients: EmailRecipient[] };

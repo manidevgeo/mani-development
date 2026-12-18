@@ -99,9 +99,59 @@ const toAdmin = (r: Prisma.ReviewGetPayload<object>) => ({
 
 const ACTIVITY: Record<string, string> = { approved: "approved", rejected: "hidden", pending: "moved back to waiting" };
 
+/** The message after a visitor sends a review, per language; "" = the website's built-in text. */
+const thanksInput = z.strictObject({
+  titleKa: z.string().trim().max(80),
+  titleEn: z.string().trim().max(80),
+  titleRu: z.string().trim().max(80),
+  bodyKa: z.string().trim().max(300),
+  bodyEn: z.string().trim().max(300),
+  bodyRu: z.string().trim().max(300),
+});
+
+const thanksSelect = {
+  reviewThanksTitleKa: true,
+  reviewThanksTitleEn: true,
+  reviewThanksTitleRu: true,
+  reviewThanksBodyKa: true,
+  reviewThanksBodyEn: true,
+  reviewThanksBodyRu: true,
+} as const;
+
+const toThanks = (s: Prisma.SiteSettingsGetPayload<{ select: typeof thanksSelect }>) => ({
+  titleKa: s.reviewThanksTitleKa,
+  titleEn: s.reviewThanksTitleEn,
+  titleRu: s.reviewThanksTitleRu,
+  bodyKa: s.reviewThanksBodyKa,
+  bodyEn: s.reviewThanksBodyEn,
+  bodyRu: s.reviewThanksBodyRu,
+});
+
 export function adminReviewRoutes({ prisma, clock }: { prisma: PrismaClient; clock: Clock }) {
   const router = Router();
   const actor = (req: { session?: { user: { id: string } } }) => req.session!.user.id;
+
+  router.get("/message", async (_req, res) => {
+    res.json(toThanks(await prisma.siteSettings.findUniqueOrThrow({ where: { id: 1 }, select: thanksSelect })));
+  });
+
+  router.put("/message", async (req, res) => {
+    const input = parse(thanksInput, req.body);
+    const saved = await prisma.siteSettings.update({
+      where: { id: 1 },
+      data: {
+        reviewThanksTitleKa: input.titleKa,
+        reviewThanksTitleEn: input.titleEn,
+        reviewThanksTitleRu: input.titleRu,
+        reviewThanksBodyKa: input.bodyKa,
+        reviewThanksBodyEn: input.bodyEn,
+        reviewThanksBodyRu: input.bodyRu,
+      },
+      select: thanksSelect,
+    });
+    await recordActivity(prisma, { kind: "review", message: "Review thank-you message updated", actorId: actor(req) });
+    res.json(toThanks(saved));
+  });
 
   router.get("/", async (req, res) => {
     // Without `pageSize` every matching review is listed; the counts never depend on it.
