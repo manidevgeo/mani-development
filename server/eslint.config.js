@@ -23,7 +23,8 @@ export default defineConfig([
           message: "Unsafe raw SQL is banned. Use the Prisma client or a tagged $queryRaw template.",
         },
       ],
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+      // `const { dropped: _x, ...rest } = obj` is how fields are left out of an object.
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", ignoreRestSiblings: true }],
     },
   },
   {
