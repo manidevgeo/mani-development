@@ -12,14 +12,18 @@ export type FieldIssue ={ code: string; minimum?: number; maximum?: number };
 export type FieldErrors = Record<string, FieldIssue[]>;
 
 export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-    readonly fieldErrors: FieldErrors = {},
-  ) {
+  // Plain fields, not constructor parameter properties: Node runs the unit tests by stripping types,
+  // and stripping can't handle parameter properties.
+  readonly status: number;
+  readonly code: string;
+  readonly fieldErrors: FieldErrors;
+
+  constructor(status: number, code: string, message: string, fieldErrors: FieldErrors = {}) {
     super(message);
     this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.fieldErrors = fieldErrors;
   }
 }
 

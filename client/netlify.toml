@@ -7,7 +7,7 @@
   publish = ".next"
 
 [build.environment]
-  NODE_VERSION = "24"
+  NODE_VERSION = "26"
 
 # Netlify's Next.js runtime: turns the .next build into server functions. Listed explicitly (and in
 # package.json devDependencies) so it always runs; without it every page is a Netlify 404.

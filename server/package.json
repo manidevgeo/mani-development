@@ -5,7 +5,7 @@
   "description": "API for the MANI DEVELOPMENT website and admin panel",
   "type": "module",
   "engines": {
-    "node": ">=24.19.0 <25"
+    "node": ">=26.15.0 <27"
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -49,7 +49,7 @@
     "@eslint/js": "10.0.1",
     "@types/cors": "2.8.19",
     "@types/express": "5.0.6",
-    "@types/node": "24.19.2",
+    "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "@types/supertest": "7.2.1",
     "eslint": "10.15.0",
