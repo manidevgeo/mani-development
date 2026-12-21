@@ -1,4 +1,6 @@
 import type { Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { CloudflareAnalytics } from "@/components/analytics/CloudflareAnalytics";
 import { TagManager } from "@/components/analytics/TagManager";
 import { ConsentBanner } from "@/components/consent/ConsentBanner";
@@ -40,6 +42,10 @@ export default async function SiteLayout({ children }: LayoutProps<"/[lang]">) {
         <ConsentBanner enabled={analytics} />
         <TagManager containerId={settings.gtmContainerId} />
         <CloudflareAnalytics />
+        {/* Vercel Web Analytics and Speed Insights: cookieless, so no consent needed. They only send
+            data on Vercel (turn both on in the Vercel project); locally they stay silent. */}
+        <Analytics />
+        <SpeedInsights />
         <FloatingContact />
       </RequestProvider>
     </div>
