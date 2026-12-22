@@ -1,8 +1,8 @@
 {
   "notFound": {
-    "eyebrow": "Error 404: drawing not found",
-    "title": "This opening has <em>no lintel.</em>",
-    "body": "The page you’re looking for doesn’t exist or has moved. Let’s get you back onto solid ground.",
+    "eyebrow": "Error 404",
+    "title": "Page not found",
+    "body": "The page you’re looking for doesn’t exist or has moved.",
     "home": "Back to home",
     "projects": "View projects"
   },
