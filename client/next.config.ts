@@ -1,11 +1,16 @@
 import type { NextConfig } from "next";
 
 // Without these a production build would quietly fall back to localhost: an empty site, a contact
-// form that posts nowhere and localhost links in the sitemap. Fail the build instead.
-if (process.env.VERCEL_ENV === "production") {
+// form that posts nowhere and localhost in every canonical, hreflang and sitemap URL. Fail the build
+// instead, on either host: Vercel (VERCEL_ENV) or Netlify (CONTEXT, set during its builds).
+const productionHost =
+  process.env.VERCEL_ENV === "production" ? "Vercel → Settings → Environment Variables"
+  : process.env.CONTEXT === "production" ? "Netlify → Site configuration → Environment variables"
+  : null;
+if (productionHost) {
   for (const name of ["NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_SITE_URL"]) {
     if (!process.env[name]?.startsWith("https://")) {
-      throw new Error(`${name} must be set to an https:// address for a production build (Vercel → Settings → Environment Variables).`);
+      throw new Error(`${name} must be set to an https:// address for a production build (${productionHost}).`);
     }
   }
 }

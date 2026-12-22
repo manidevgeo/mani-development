@@ -1,14 +1,16 @@
 // Page metadata for every public route (SEO_ANALYTICS_PERFORMANCE §2). Pure: callers pass the data.
+// Relative `.ts` imports so `npm test` (Node, no path aliases) can load this file.
 import type { Metadata } from "next";
-import { LOCALES, hasLocale, htmlLangOf, localizeHref, ogLocaleOf, type Locale, type SiteLocale } from "@/i18n/config";
+import { LOCALES, hasLocale, htmlLangOf, localizeHref, ogLocaleOf, type Locale, type SiteLocale } from "../../i18n/config.ts";
 import type { ApiImage } from "@/lib/api";
 import type { PublicSettings } from "@/lib/public-types";
+import { SITE_NOINDEX } from "./indexing.ts";
 
 /** The public address of the site, e.g. https://www.manidevelopment.ge (no trailing slash). */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
 
-/** Staging and previews set SITE_NOINDEX=1: every page then asks search engines not to index it. */
-export const SITE_NOINDEX = process.env.SITE_NOINDEX === "1";
+/** Staging and previews (lib/seo/indexing.ts): every page then asks search engines not to index it. */
+export { SITE_NOINDEX };
 
 /** `x-default` (visitors whose language matches neither version) gets the Georgian address. */
 export const X_DEFAULT_LOCALE: Locale = "ka";
@@ -22,6 +24,17 @@ export function absoluteUrl(pathOrUrl: string): string {
   // The home page without a trailing slash, matching the canonical Next.js writes.
   if (pathOrUrl === "/") return SITE_URL;
   return new URL(pathOrUrl, `${SITE_URL}/`).toString();
+}
+
+/**
+ * Every language one address exists in: the built-in ones the sitemap feed lists for it (all three
+ * when unknown), then every language the admin added and switched on (the site serves each address
+ * in those). Page metadata and the sitemap both use this, so their hreflang sets always agree.
+ */
+export function addressLocales(locales: readonly string[] | undefined, added: readonly string[] = []): SiteLocale[] {
+  const available = (locales ?? LOCALES).filter(hasLocale);
+  const builtIn: Locale[] = available.length ? available : [...LOCALES];
+  return [...builtIn, ...added.filter((code) => !hasLocale(code))];
 }
 
 /** hreflang map for a locale-free path: every available language plus x-default. */
@@ -57,9 +70,7 @@ export type MetadataInput = {
 
 export function buildMetadata(input: MetadataInput): Metadata {
   const { locale, path, settings } = input;
-  const available = (input.locales ?? LOCALES).filter(hasLocale);
-  const builtIn: Locale[] = available.length ? available : [...LOCALES];
-  const locales: SiteLocale[] = [...builtIn, ...(input.added ?? [])];
+  const locales = addressLocales(input.locales, input.added);
   // An address without its own version in this language points search engines at one that exists.
   const canonicalLocale = locales.includes(locale) ? locale : locales.includes(X_DEFAULT_LOCALE) ? X_DEFAULT_LOCALE : locales[0];
   const canonical = localizeHref(path, canonicalLocale);

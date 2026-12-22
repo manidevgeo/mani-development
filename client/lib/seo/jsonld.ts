@@ -1,10 +1,13 @@
 // Structured data builders (SEO_ANALYTICS_PERFORMANCE §5). Values come only from settings,
-// API records and the configured site address.
-import { localizeHref, type SiteLocale as Locale } from "@/i18n/config";
+// API records and the configured site address. Relative `.ts` imports so `npm test` can load it.
+import { localizeHref, type SiteLocale as Locale } from "../../i18n/config.ts";
 import type { PublicSettings } from "@/lib/public-types";
-import { absoluteUrl } from "./metadata";
+import { SITE_URL, absoluteUrl } from "./metadata.ts";
 
 type Json = Record<string, unknown>;
+
+/** One identifier for the company in every language, so the pages describe a single entity. */
+export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 
 export function websiteJsonLd(settings: PublicSettings, locale: Locale): Json {
   return {
@@ -13,6 +16,8 @@ export function websiteJsonLd(settings: PublicSettings, locale: Locale): Json {
     name: settings.companyName,
     url: absoluteUrl(localizeHref("/", locale)),
     inLanguage: locale,
+    // The company the site belongs to; contractorJsonLd describes it (when it has an address).
+    ...(settings.address ? { publisher: { "@id": ORGANIZATION_ID } } : {}),
   };
 }
 
@@ -23,6 +28,7 @@ export function contractorJsonLd(settings: PublicSettings, locale: Locale): Json
   return {
     "@context": "https://schema.org",
     "@type": "GeneralContractor",
+    "@id": ORGANIZATION_ID,
     name: settings.companyName,
     url: absoluteUrl(localizeHref("/", locale)),
     logo: absoluteUrl("/icon.svg"),
@@ -52,7 +58,11 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[], locale
   };
 }
 
-/** JSON for a <script type="application/ld+json">: `<` is escaped so no value can close the tag. */
+/**
+ * JSON for a <script type="application/ld+json">. `<`, `>` and `&` become JSON escapes (the
+ * backslash must reach the output: "\u003c" alone in source is just "<"), so no value, such as a
+ * page title with "</script>", can close the tag or open a comment. JSON.parse reads it back unchanged.
+ */
 export function serializeJsonLd(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, "\u003c");
+  return JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
 }

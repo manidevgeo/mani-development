@@ -9,9 +9,9 @@ import {
   type SiteLocale,
 } from "./i18n/config";
 import { RESOLVE_API_BASE, createLanguageList, createResolver, isDynamicPath } from "./lib/public-resolve";
+import { SITE_NOINDEX as NOINDEX } from "./lib/seo/indexing";
 
-/** Staging and previews: ask search engines not to index any page (SEO_ANALYTICS_PERFORMANCE §4). */
-const NOINDEX = process.env.SITE_NOINDEX === "1";
+// Staging and previews (lib/seo/indexing.ts): ask search engines not to index any page (SEO_ANALYTICS_PERFORMANCE §4).
 
 /** Rewrite target for unknown addresses: an invalid slug, so the [slug] route renders the not-found page. */
 const NOT_FOUND_SLUG = "__placeholder__";
