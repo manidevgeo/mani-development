@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Phone } from "lucide-react";
+import { Check, Phone } from "lucide-react";
 import type { CSSProperties } from "react";
 import { ContactLink } from "@/components/contact/ContactLink";
 import { SectionHead } from "@/components/sections/SectionHead";
@@ -31,10 +31,7 @@ export async function ServiceDetail({ service: s, services, settings }: { servic
   return (
     <div className="mx-auto max-w-[77.5rem] px-[5vw] pt-[calc(var(--header-h)+env(safe-area-inset-top)+clamp(1.5rem,4vw,3rem))] pb-[4.375rem]">
       <article>
-        <Link href="/services" className="-my-2.5 inline-flex items-center gap-2 py-2.5 text-[0.9rem] text-ink-soft transition-colors hover:text-ink">
-          <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" /> {t("detail.back")}
-        </Link>
-        <h1 className="t-h1 rise-in mt-5 wrap-anywhere">{s.title}</h1>
+        <h1 className="t-h1 rise-in wrap-anywhere">{s.title}</h1>
 
         <div className="mt-[1.625rem] grid items-start gap-[1.125rem] min-[1001px]:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="glass rise-in p-6 min-[521px]:p-8" style={delay(80)}>

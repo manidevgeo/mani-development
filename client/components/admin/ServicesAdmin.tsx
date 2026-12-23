@@ -280,7 +280,8 @@ export function ServicesAdmin() {
   );
 }
 
-function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; onClose: () => void; onSaved: (s: AdminService, isNew: boolean) => void }) {
+/** Also opened from a service's own page on the website (live-edit/LiveServiceEditor). */
+export function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; onClose: () => void; onSaved: (s: AdminService, isNew: boolean) => void }) {
   const t = useT();
   const drafts = useTranslationDrafts();
   const [d, setD] = useState<Draft>(() => (item ? toDraft(item) : blank()));

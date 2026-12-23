@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { EditableService } from "@/components/live-edit/EditableService";
 import { ServiceDetail } from "@/components/sections/ServiceDetail";
 import { Unavailable } from "@/components/sections/Unavailable";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -68,6 +69,7 @@ async function ServiceContent({ slug }: { slug: string }) {
         ]}
       />
       <ServiceDetail service={service} services={services} settings={settings} />
+      <EditableService id={service.id} slug={service.slug} />
     </>
   );
 }
