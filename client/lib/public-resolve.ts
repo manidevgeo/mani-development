@@ -1,19 +1,22 @@
 // What lives at a dynamic site address (GET /api/public/resolve, API_CONTRACTS §8.6), for proxy.ts.
 // Pure apart from the injected `fetch`, so it can be tested without Next.js.
 
-export type Resolution = { kind: "page" | "project" } | { kind: "redirect"; to: string } | { kind: "none" };
+export type Resolution = { kind: "page" | "project" | "service" } | { kind: "redirect"; to: string } | { kind: "none" };
+
+/** Lists whose items have their own page, at `/<list>/<slug>`. */
+const DETAIL = new Set(["projects", "services"]);
 
 /** Fixed routes under app/[lang]/(site) (and the admin): they never need the API lookup. */
 const FIXED = new Set(["", "projects", "services", "about", "contact", "admin"]);
 
 /**
- * True for the addresses served by the dynamic routes: `/<slug>` (custom pages) and
- * `/projects/<slug>`. Paths are locale-free (`/ka` already removed).
+ * True for the addresses served by the dynamic routes: `/<slug>` (custom pages),
+ * `/projects/<slug>` and `/services/<slug>`. Paths are locale-free (`/ka` already removed).
  */
 export function isDynamicPath(path: string): boolean {
   const parts = path.replace(/\/+$/, "").split("/").slice(1);
   if (parts.length === 1) return !FIXED.has(parts[0]);
-  return parts.length === 2 && parts[0] === "projects" && parts[1] !== "";
+  return parts.length === 2 && DETAIL.has(parts[0]) && parts[1] !== "";
 }
 
 /** Server-to-API address (same rule as lib/public-api.ts). */
@@ -75,7 +78,7 @@ export function createResolver(apiBase: string, fetchImpl: typeof fetch = fetch,
 function parse(body: unknown): Resolution | null {
   if (!body || typeof body !== "object") return null;
   const { kind, to } = body as { kind?: unknown; to?: unknown };
-  if (kind === "page" || kind === "project" || kind === "none") return { kind };
+  if (kind === "page" || kind === "project" || kind === "service" || kind === "none") return { kind };
   // Only same-site paths are followed (never "//host" or a full URL).
   if (kind === "redirect" && typeof to === "string" && /^\/(?!\/)[^\s?#]*$/.test(to)) return { kind, to };
   return null;

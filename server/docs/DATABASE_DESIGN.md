@@ -502,7 +502,7 @@ model ContentBlockMedia {           // which library items a block uses, in orde
 **Publishing rules:**
 - Draft = `isPublished = false`. Drafts appear only in the admin and in preview (API_CONTRACTS §8).
 - Saving a published item changes the live site immediately. Keeping a separate "draft of changes" for something already published needs version history, which is a **future enhancement**, not MVP.
-- Services, team members and testimonials keep their existing `visible` / `published` switches. They are list items, not pages, so they have no SEO fields.
+- Services, team members and testimonials keep their existing `visible` / `published` switches. They have no SEO fields: a visible service's page (`/services/<slug>`) takes its title and description from the service's own texts, and team members and testimonials are list items, not pages.
 
 **Preview tokens (CR-CMS-07):**
 

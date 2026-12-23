@@ -144,7 +144,7 @@ type AdminUser = { id: string; name: string; email: string };
   - **Public outputs** keep the single field names above (`title`, `summary`, …), already resolved for `?locale`.
   - **Admin inputs and outputs** use language-suffixed pairs for every translatable field: `titleKa` (required) / `titleEn` (optional, `null` or `""` = use Georgian), likewise `summary*`, `description*`, `location*`, `city*`, spec `label*`/`value*`, `features*`, `quote*`, `author*`, `role*`, `name*`, `bio*`, `alt*`, `tagline*`, `address*`, `hours*`. The lists in DATABASE_DESIGN §3 mark them 🌐.
   - So in §6 below, read `title` in an admin body as the pair `titleKa`/`titleEn`.
-- **`Service` also has `slug`** (stable `/services#<slug>` anchor, DATABASE_DESIGN §3.4).
+- **`Service` also has `slug`** (its own page is `/services/<slug>`, and it stays the `/services#<slug>` anchor; DATABASE_DESIGN §3.4).
 
 ---
 
@@ -192,7 +192,7 @@ type AdminUser = { id: string; name: string; email: string };
 | GET | `/api/public/pages/:key` | CR-CMS-03 | `PageDetail` (§8.3) | `:key` is a custom page slug or a system page key (`home`, `projects`, `services`, `about`, `contact`). Published only |
 | GET | `/api/public/navigation` | CR-PW-08 | `{ header: NavLink[], footer: NavLink[] }` (§8.4) | Visible items whose target page is published |
 | GET | `/api/public/slides` | CR-PW-02 | `{ items: Slide[] }` (§8.5) | Published only, by `position` |
-| GET | `/api/public/resolve?path=` | CR-SEO-13 | `{ kind: "project" \| "page" \| "redirect" \| "none", to?: string }` (§8.6) | Lets the frontend return a real 404 or a redirect before rendering |
+| GET | `/api/public/resolve?path=` | CR-SEO-13 | `{ kind: "project" \| "service" \| "page" \| "redirect" \| "none", to?: string }` (§8.6) | Lets the frontend return a real 404 or a redirect before rendering |
 | GET | `/api/public/sitemap` | CR-SEO-08 | `{ items: SitemapEntry[] }` (§8.7) | Every indexable published address |
 | GET | `/api/public/services` | F-04 | `{ items: Service[] }` | Visible only, by `position` |
 | GET | `/api/public/team` | F-05 | `{ items: TeamMember[] }` | Visible only, by `position` |
@@ -610,12 +610,12 @@ type Slide = { id: string; image: Image; heading: string; text: string;
 
 | Method | Path | Body / query | Success |
 |---|---|---|---|
-| GET | `/api/public/resolve` | `?path=/projects/old-slug` (locale-free) | `{ kind: "project" }`, `{ kind: "page" }`, `{ kind: "redirect", to: "/projects/new-slug" }` or `{ kind: "none" }` |
+| GET | `/api/public/resolve` | `?path=/projects/old-slug` (locale-free) | `{ kind: "project" }`, `{ kind: "service" }`, `{ kind: "page" }`, `{ kind: "redirect", to: "/projects/new-slug" }` or `{ kind: "none" }` |
 | GET | `/api/admin/redirects` | `?q=&page=&pageSize=` | `{ items: { id, fromPath, toPath, createdAt }[], page, pageSize, total }` |
 | POST | `/api/admin/redirects` | `{ fromPath, toPath }` | `201`; `409 REDIRECT_EXISTS`; `400` if `fromPath` is a live address or equals `toPath` |
 | DELETE | `/api/admin/redirects/:id` | — | `204` |
 
-- `resolve` is a single indexed lookup. It answers `project` or `page` only for **published** records.
+- `resolve` is a single indexed lookup. It answers `project` or `page` only for **published** records, and `service` only for **visible** ones.
 - Automatic redirect creation on slug change is described in DATABASE_DESIGN §3.12.
 - Both paths must start with one `/`, contain no `//`, and be at most 300 characters.
 
@@ -627,7 +627,7 @@ type SitemapEntry = { path: string;              // locale-free, e.g. /projects/
                       locales: ("ka" | "en")[] };
 ```
 
-- Includes: the five system pages, every published custom page and every published project, **excluding** records with `robotsIndex = false`.
+- Includes: the five system pages, every published custom page, every visible service (`/services/<slug>`) and every published project, **excluding** records with `robotsIndex = false`.
 - The frontend turns each entry into absolute URLs with language alternates (SEO_ANALYTICS_PERFORMANCE §4).
 
 ### 8.8 Preview of drafts (Phases 6 and 11; CR-CMS-07)

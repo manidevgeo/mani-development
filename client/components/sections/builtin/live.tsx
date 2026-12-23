@@ -72,7 +72,7 @@ async function SliderSection({ band }: { band: SectionBand }) {
   );
 }
 
-/** What the company offers (the design's service cards, each opening its details). */
+/** What the company offers (the design's service cards, each leading to its own page). */
 async function ServicesOverviewSection({ block, band }: { block: Of<"servicesOverview">; band: SectionBand }) {
   const locale = await getLocale();
   if (!(await getServices(locale)).length) return null;

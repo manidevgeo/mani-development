@@ -9,6 +9,13 @@
     "index": "Services index",
     "empty": "Our services are being updated. Please contact us directly."
   },
+  "detail": {
+    "back": "All services",
+    "included": "What's included",
+    "others": "Other services",
+    "ctaTitle": "Interested in this service?",
+    "ctaBody": "Leave your number and we will call you back."
+  },
   "steps": {
     "eyebrow": "Working with us",
     "title": "How a project runs, from first call to handover",

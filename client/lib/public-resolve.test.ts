@@ -1,7 +1,7 @@
 // Run with `npm test`.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PAUSE_AFTER_FAILURE_MS, createResolver } from "./public-resolve.ts";
+import { PAUSE_AFTER_FAILURE_MS, createResolver, isDynamicPath } from "./public-resolve.ts";
 
 /** A fake API that gives `answers` in turn (then repeats the last), and a clock the test moves. */
 function setup(answers: object[]) {
@@ -12,7 +12,18 @@ function setup(answers: object[]) {
   return { resolve, tick: (ms: number) => (clock += ms), calls: () => calls };
 }
 
+describe("isDynamicPath", () => {
+  it("looks up custom pages, projects and services, and never the fixed pages", () => {
+    for (const path of ["/warranty", "/projects/vake", "/services/permits", "/services/permits/"]) assert.equal(isDynamicPath(path), true, path);
+    for (const path of ["/", "/services", "/services/", "/projects", "/about", "/services/a/b"]) assert.equal(isDynamicPath(path), false, path);
+  });
+});
+
 describe("createResolver", () => {
+  it("knows a service's page", async () => {
+    assert.deepEqual(await setup([{ kind: "service" }]).resolve("/services/permits"), { kind: "service" });
+  });
+
   it("reuses an answer for a burst of requests to the same address", async () => {
     const t = setup([{ kind: "page" }]);
     await t.resolve("/warranty");

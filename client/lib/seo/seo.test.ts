@@ -10,7 +10,7 @@ delete process.env.VERCEL_ENV;
 delete process.env.CONTEXT;
 
 const { SITE_URL, absoluteUrl, addressLocales, buildMetadata, languageAlternates } = await import("./metadata.ts");
-const { ORGANIZATION_ID, breadcrumbJsonLd, contractorJsonLd, serializeJsonLd, websiteJsonLd } = await import("./jsonld.ts");
+const { ORGANIZATION_ID, breadcrumbJsonLd, contractorJsonLd, serializeJsonLd, serviceJsonLd, websiteJsonLd } = await import("./jsonld.ts");
 const { isNoindexDeployment } = await import("./indexing.ts");
 
 // The settings the API sends when nothing is filled in (EMPTY_SETTINGS), with a name and address.
@@ -146,6 +146,24 @@ describe("isNoindexDeployment", () => {
     assert.equal(isNoindexDeployment({ VERCEL_ENV: "development" }), true);
     assert.equal(isNoindexDeployment({ CONTEXT: "deploy-preview" }), true);
     assert.equal(isNoindexDeployment({ CONTEXT: "branch-deploy" }), true);
+  });
+});
+
+describe("serviceJsonLd", () => {
+  const service = { id: "1", slug: "permits", title: "Permits", summary: "Approvals", description: "", features: ["Filing"], image: null };
+  const read = (s: PublicSettings) => JSON.parse(serializeJsonLd(serviceJsonLd(service, s, "ka")));
+
+  it("describes the service at its own address, provided by the company", () => {
+    const data = read({ ...settings, address: "Tbilisi" });
+    assert.equal(data.url, "https://www.example.ge/ka/services/permits");
+    assert.equal(data.description, "Approvals");
+    assert.equal(data.provider["@id"], ORGANIZATION_ID);
+    assert.equal("@context" in data.provider, false);
+    assert.equal(data.hasOfferCatalog.itemListElement[0].itemOffered.name, "Filing");
+  });
+
+  it("names the company even without an address", () => {
+    assert.equal(read(settings).provider.name, "MANI DEVELOPMENT");
   });
 });
 

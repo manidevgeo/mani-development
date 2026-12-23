@@ -29,7 +29,8 @@ const TAGS_BY_AREA: Record<string, readonly string[]> = {
   // A page's title and address also show in menus and the sitemap.
   pages: ["pages", "navigation", "sitemap"],
   projects: ["projects", "sitemap"],
-  services: ["services"],
+  // Each visible service has its own page, listed in the sitemap.
+  services: ["services", "sitemap"],
   team: ["team"],
   testimonials: ["testimonials"],
   // The message after sending a review is served with the settings.

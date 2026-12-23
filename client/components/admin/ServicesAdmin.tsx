@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
-import { ArrowDown, ArrowUp, Briefcase, Check, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowDown, ArrowUp, Briefcase, Check, ExternalLink, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { BiField } from "@/components/admin/BiField";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { DragHandleButton, LoadError, ServerErrors, without } from "@/components/admin/parts";
@@ -185,7 +186,7 @@ export function ServicesAdmin() {
     <>
       <PageHeader
         title={t("Services")}
-        description={t("The service cards on the home page and the Services page, in this order. Drag or use the arrows to reorder.")}
+        description={t("The service cards on the home page and the Services page, in this order. Each visible service also has its own page on the website. Drag or use the arrows to reorder.")}
         actions={
           <Button size="sm" onClick={() => setEditing({ item: null, key: Date.now() })}>
             <Plus aria-hidden className="size-4" />{" "}{t("New service")}</Button>
@@ -228,6 +229,17 @@ export function ServicesAdmin() {
                           <span className="max-sm:hidden">
                             <IconButton label={t("Move {titleKa} down", { titleKa: s.titleKa })} icon={ArrowDown} disabled={i === services.length - 1} onClick={() => void move(i, i + 1)} />
                           </span>
+                          {s.visible && (
+                            <Link
+                              href={`/services/${s.slug}`}
+                              target="_blank"
+                              className="grid size-9 place-items-center text-muted transition-colors hover:bg-paper-2 hover:text-ink"
+                              aria-label={t("View {titleKa} on website (new tab)", { titleKa: s.titleKa })}
+                              title={t("View on website")}
+                            >
+                              <ExternalLink aria-hidden className="size-4" />
+                            </Link>
+                          )}
                           <IconButton label={s.visible ? t("Hide {titleKa}", { titleKa: s.titleKa }) : t("Show {titleKa}", { titleKa: s.titleKa })} icon={s.visible ? Eye : EyeOff} onClick={() => void toggleVisible(s)} />
                           <IconButton viewSafe label={t("Edit {titleKa}", { titleKa: s.titleKa })} icon={Pencil} onClick={() => setEditing({ item: s, key: Date.now() })} />
                           <IconButton label={t("Delete {titleKa}", { titleKa: s.titleKa })} icon={Trash2} tone="danger" onClick={() => setToDelete(s)} />
@@ -259,7 +271,7 @@ export function ServicesAdmin() {
         open={!!toDelete}
         onClose={() => setToDelete(null)}
         title={t("Delete \"{titleKa}\"?", { titleKa: toDelete?.titleKa })}
-        description={t("It will disappear from the Services page. Consider hiding it instead if you may need it again.")}
+        description={t("It will disappear from the website, together with its own page. Consider hiding it instead if you may need it again.")}
         confirmLabel={t("Delete service")}
         loading={deleting}
         onConfirm={() => toDelete && void remove(toDelete)}
@@ -333,13 +345,13 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
               <BiField label={t("Summary")} required maxLength={200} hint={t("One short line under the name, 10 to 200 characters.")} ka={d.summaryKa} en={d.summaryEn} ru={d.summaryRu} onKa={(v) => set("summaryKa", v)} onEn={(v) => set("summaryEn", v)} onRu={(v) => set("summaryRu", v)} errorKa={err("summaryKa")} errorEn={err("summaryEn")} errorRu={err("summaryRu")} />
             </FormSection>
 
-            <FormSection step={2} title={t("Details")} description={t("Shown when a visitor opens the card, and on the Services page.")}>
+            <FormSection step={2} title={t("Details")} description={t("Shown on the service's own page, which is what search engines find. A few unique sentences here help it rank.")}>
               <BiField label={t("Description")} required multiline rows={4} maxLength={2000} hint={t("A few sentences about the service, at least 20 characters.")} ka={d.descriptionKa} en={d.descriptionEn} ru={d.descriptionRu} onKa={(v) => set("descriptionKa", v)} onEn={(v) => set("descriptionEn", v)} onRu={(v) => set("descriptionRu", v)} errorKa={err("descriptionKa")} errorEn={err("descriptionEn")} errorRu={err("descriptionRu")} />
               <BiField label={t("What's included")} lines multiline rows={4} hint={t("One item per line, up to 12. Each becomes a gold-bulleted point.")} ka={d.featuresKa} en={d.featuresEn} ru={d.featuresRu} onKa={(v) => set("featuresKa", v)} onEn={(v) => set("featuresEn", v)} onRu={(v) => set("featuresRu", v)} errorKa={err("featuresKa")} errorEn={err("featuresEn")} errorRu={err("featuresRu")} />
             </FormSection>
 
             <FormSection step={3} title={t("Address and icon")}>
-              <Field label={t("Web address")} error={err("slug")} hint={t("Optional: made from the title when empty. A word in it picks the gold icon (design, permit, drainage, waterproofing…).")}>
+              <Field label={t("Web address")} error={err("slug")} hint={t("The service's page is /services/ followed by this. Optional: made from the title when empty; if you change it later, the old address redirects to the new one. A word in it picks the gold icon (design, permit, drainage, waterproofing…).")}>
                 {(a) => (
                   <div className="flex items-stretch gap-3">
                     <Input {...a} value={d.slug} placeholder={slugify(d.titleEn || d.titleKa) || t("e.g. house-construction")} onChange={(ev) => set("slug", ev.target.value.toLowerCase())} />
@@ -357,7 +369,7 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
             <CardPreview d={d} />
             <Languages d={d} drafts={drafts} />
             <div className="border border-line bg-paper/60 p-3.5">
-              <Toggle checked={d.visible} onChange={(v) => set("visible", v)} label={t("Visible on website")} description={d.visible ? t("Shown on the home page and the Services page.") : t("Saved, but hidden from visitors.")} />
+              <Toggle checked={d.visible} onChange={(v) => set("visible", v)} label={t("Visible on website")} description={d.visible ? t("Shown on the home page, the Services page and its own page.") : t("Saved, but hidden from visitors.")} />
             </div>
           </aside>
         </div>

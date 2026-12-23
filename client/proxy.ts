@@ -30,9 +30,9 @@ const addedLanguages = createLanguageList(RESOLVE_API_BASE);
  * Unknown prefixes (`/fr/x`) fall through to English and render the localized 404.
  * Every redirect target is handled by a non-redirecting branch, so there are no loops.
  *
- * Dynamic addresses (`/<slug>`, `/projects/<slug>`, in either language) are looked up first
+ * Dynamic addresses (`/<slug>`, `/projects/<slug>`, `/services/<slug>`, in every language) are looked up first
  * (lib/public-resolve.ts, remembered for a few seconds), so the status code is right before rendering starts:
- *  - a live page or project → served as usual;
+ *  - a live page, project or service → served as usual;
  *  - a renamed address      → 308 to the new one, in the same language;
  *  - nothing there          → the not-found page with a real 404 status.
  * If the API can't answer, the request goes through unchanged (the page itself shows not-found).
@@ -89,7 +89,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
 async function routeDynamic(request: NextRequest, locale: SiteLocale, path: string): Promise<NextResponse | null> {
   if (!isDynamicPath(path)) return null;
   const found = await resolve(path.replace(/\/+$/, ""));
-  if (!found || found.kind === "page" || found.kind === "project") return null;
+  if (!found || (found.kind !== "redirect" && found.kind !== "none")) return null;
   const target = request.nextUrl.clone();
   if (found.kind === "redirect") {
     target.pathname = localizeHref(found.to, locale);

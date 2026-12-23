@@ -17,9 +17,10 @@ import {
   slugTaken,
   writePositions,
 } from "../content/fields.js";
+import { recordAddressChange, servicePath } from "../content/redirects.js";
 import { pick, pickList, toImage, type Locale } from "../media/media.serialize.js";
 
-/** Company services (docs/API_CONTRACTS.md §6.2), shown on the services page and the homepage. */
+/** Company services (docs/API_CONTRACTS.md §6.2), shown on the homepage, the services page and each on its own page, /services/<slug>. */
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
 const features = z.array(z.string().trim().min(1).max(100)).max(12).default([]);
@@ -127,9 +128,17 @@ export function adminServiceRoutes({ config, prisma }: { config: Config; prisma:
     const id = parse(idParam, req.params.id);
     const input = parse(serviceInput, req.body);
     if (input.imageId) await assertReadyImages(prisma, [input.imageId]);
-    if (!(await prisma.service.findUnique({ where: { id }, select: { id: true } }))) throw notFound();
+    const existing = await prisma.service.findUnique({ where: { id }, select: { slug: true, visible: true } });
+    if (!existing) throw notFound();
+    const data = columns(input);
     try {
-      const service = await prisma.service.update({ where: { id }, data: columns(input), include });
+      const service = await prisma.$transaction(async (tx) => {
+        // A visible service's old address keeps working (docs/DATABASE_DESIGN.md §3.12).
+        if (existing.visible && existing.slug !== data.slug) {
+          await recordAddressChange(tx, servicePath(existing.slug), servicePath(data.slug));
+        }
+        return tx.service.update({ where: { id }, data, include });
+      });
       await recordActivity(prisma, { kind: "service", message: `Service updated: ${service.titleKa}`, actorId: req.session!.user.id });
       res.json(toAdmin(service, config));
     } catch (error) {

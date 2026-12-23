@@ -163,6 +163,24 @@ async function cachedServices(locale: Locale): Promise<PublicService[]> {
   return getItems<PublicService>(`/api/public/services?locale=${locale}`);
 }
 
+/** One visible service: `null` when it doesn't exist, `undefined` when the API failed. */
+export const getService = (slug: string, locale: Locale) =>
+  orFallback<PublicService | null | undefined>(cachedService(slug, locale), undefined);
+
+/**
+ * Its own entry per address, read from the API and not through cachedServices: the site layout puts
+ * that list in the prerendered shell of /services/[slug], and the first visit to a service added
+ * since would be answered from the shell's old list, as not found and "noindex".
+ */
+async function cachedService(slug: string, locale: Locale): Promise<PublicService | null | undefined> {
+  "use cache";
+  cacheLife(LIFE);
+  cacheTag("services");
+  if (!SLUG_RE.test(slug)) return null;
+  const data = await orBuildFallback<{ items?: PublicService[] } | null | undefined>(getJsonOrThrow(`/api/public/services?locale=${locale}`), undefined);
+  return data && (data.items?.find((s) => s.slug === slug) ?? null);
+}
+
 async function cachedTeam(locale: Locale): Promise<PublicTeamMember[]> {
   "use cache";
   cacheLife(LIFE);
@@ -272,7 +290,7 @@ async function cachedNavigation(locale: Locale): Promise<Menus | null> {
 async function cachedSitemap(): Promise<SitemapEntry[] | undefined> {
   "use cache";
   cacheLife(LIFE);
-  cacheTag("sitemap", "pages", "projects");
+  cacheTag("sitemap", "pages", "projects", "services");
   const data = await orBuildFallback(getJsonOrThrow<{ items?: SitemapEntry[] }>("/api/public/sitemap"), null);
   return Array.isArray(data?.items) ? data.items : undefined;
 }

@@ -29,7 +29,7 @@ export const useRequest = () => useContext(RequestContext);
  * one, worded by the translation files.
  *
  * Opened by any link to `/#request` on the page (the hero's button, the About page's call to
- * action, any button an admin points there) and by the service details. Without JavaScript such a
+ * action, any button an admin points there, a service's page, which names its service in `data-service`). Without JavaScript such a
  * link simply goes to Home.
  */
 export function RequestProvider({ services, form, children }: { services: RequestService[]; form: PublicRequestForm | null; children: ReactNode }) {

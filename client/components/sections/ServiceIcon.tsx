@@ -11,13 +11,27 @@ const PATHS = {
   document: "M6 3h9l4 4v14H6zM9 12h7M9 16h7",
   helmet: "M4 17a8 8 0 0 1 16 0zM3 17h18v3H3zM12 5v5",
   drop: "M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z",
-  pipes: "M4 20V8h6v3M10 11h5a3 3 0 0 1 3 3v6M8 8V4M4 4h8",
-  gear: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1",
   digger: "M3 20h12M5 16l3-8h5l2 8M13 8l5-4 2 3M17 20a2 2 0 1 0 4 0",
   shield: "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",
   office: "M4 21V4h10v17M14 9h6v12M3 21h18M7 8h3M7 12h3M7 16h3M17 13h0M17 17h0",
 } as const;
-type IconName = keyof typeof PATHS;
+
+/**
+ * The company's own icons (MANI_icons_final, 2026-12-23), each on its own grid. The crane and gear
+ * lines are a little heavier than in the files, to match the other icons at card size.
+ */
+const BRAND = {
+  crane: { box: 64, stroke: 3, d: "M7 57H30 M14 57V17H23V57 M14 20L23 30L14 40L23 50 M5 17H58L18 5L5 17 M18 5V17 M23 17L43 12 M50 17V36 Q50 43 45 40 M10 57H27" },
+  pipes: { box: 48, stroke: 2.6, d: "M8 9 V28 Q8 38 18 38 H37 V28 H18 V9 Z M5 9 H21 M34 26 V40 M5 15 H21" },
+  gear: {
+    box: 64,
+    stroke: 3.4,
+    square: true,
+    // The square-toothed wheel, then its hub (a circle of radius 9).
+    d: "M26 13 L26 7 L38 7 L38 13 L41.192 14.322 L45.435 10.080 L53.920 18.565 L49.678 22.808 L51 26 L57 26 L57 38 L51 38 L49.678 41.192 L53.920 45.435 L45.435 53.920 L41.192 49.678 L38 51 L38 57 L26 57 L26 51 L22.808 49.678 L18.565 53.920 L10.080 45.435 L14.322 41.192 L13 38 L7 38 L7 26 L13 26 L14.322 22.808 L10.080 18.565 L18.565 10.080 L22.808 14.322 Z M41 32a9 9 0 1 1-18 0a9 9 0 1 1 18 0z",
+  },
+} as const;
+type IconName = keyof typeof PATHS | keyof typeof BRAND;
 
 const MATCH: [RegExp, IconName][] = [
   [/permit|licen|approv/, "document"],
@@ -32,7 +46,8 @@ const MATCH: [RegExp, IconName][] = [
   [/secur|cctv|alarm|smart/, "shield"],
   [/commerc|office|retail/, "office"],
   [/apartment|residential|develop/, "buildings"],
-  [/house|home|villa|construct|build/, "helmet"],
+  [/construct|build/, "crane"],
+  [/house|home|villa/, "helmet"],
 ];
 const ORDER: IconName[] = ["helmet", "drafting", "gear", "document", "buildings", "drop", "pipes", "digger", "shield", "office"];
 
@@ -41,18 +56,20 @@ export function serviceIconName(slug: string, index: number): IconName {
 }
 
 export function ServiceIcon({ slug, index, className }: { slug: string; index: number; className?: string }) {
+  const name = serviceIconName(slug, index);
+  const icon: { box: number; stroke: number; square?: boolean; d: string } = name in BRAND ? BRAND[name as keyof typeof BRAND] : { box: 24, stroke: 1.5, d: PATHS[name as keyof typeof PATHS] };
   return (
     <svg
       aria-hidden
-      viewBox="0 0 24 24"
+      viewBox={`0 0 ${icon.box} ${icon.box}`}
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      strokeWidth={icon.stroke}
+      strokeLinecap={icon.square ? "square" : "round"}
+      strokeLinejoin={icon.square ? "miter" : "round"}
       className={cx("size-[2.375rem] text-gold", className)}
     >
-      <path d={PATHS[serviceIconName(slug, index)]} />
+      <path d={icon.d} />
     </svg>
   );
 }

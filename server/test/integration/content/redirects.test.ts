@@ -39,6 +39,18 @@ async function createProject(overrides: Record<string, unknown> = {}) {
 const renameProject = (id: string, slug: string, overrides: Record<string, unknown> = {}) =>
   api(app, "put", `/api/admin/projects/${id}`, cookie, projectInput(imageId, { slug, ...overrides }));
 
+const serviceInput = (overrides: Record<string, unknown> = {}) => ({
+  slug: "waterproofing",
+  titleKa: "ჰიდროიზოლაცია",
+  titleEn: "Waterproofing",
+  summaryKa: "შიდა და გარე ჰიდროიზოლაციის სისტემები",
+  descriptionKa: "ვიცავთ საძირკველს, სარდაფს, ტერასას და სახურავს წყლისგან.",
+  visible: true,
+  ...overrides,
+});
+const createService = async (overrides: Record<string, unknown> = {}) =>
+  (await api(app, "post", "/api/admin/services", cookie, serviceInput(overrides))).body as { id: string };
+
 describe("automatic redirects", () => {
   it("redirects the old address when a published project's slug changes", async () => {
     const project = await createProject({ slug: "old-house" });
@@ -77,6 +89,27 @@ describe("automatic redirects", () => {
     expect(await resolve("/careers")).toEqual({ kind: "redirect", to: "/jobs" });
     expect(await resolve("/jobs")).toEqual({ kind: "page" });
   });
+
+  it("redirects a renamed visible service, but not a hidden one", async () => {
+    const shown = await createService({ slug: "old-service" });
+    await api(app, "put", `/api/admin/services/${shown.id}`, cookie, serviceInput({ slug: "new-service" }));
+    const hidden = await createService({ slug: "hidden-service", visible: false });
+    await api(app, "put", `/api/admin/services/${hidden.id}`, cookie, serviceInput({ slug: "hidden-service-2", visible: false }));
+
+    expect(await resolve("/services/old-service")).toEqual({ kind: "redirect", to: "/services/new-service" });
+    expect(await resolve("/services/new-service")).toEqual({ kind: "service" });
+    expect(await prisma.redirect.count()).toBe(1);
+  });
+
+  it("keeps the old address when a rename fails because the slug is taken", async () => {
+    await createService({ slug: "taken" });
+    const service = await createService({ slug: "mine" });
+    const res = await api(app, "put", `/api/admin/services/${service.id}`, cookie, serviceInput({ slug: "taken" }));
+
+    expect(res.status).toBe(409);
+    expect(await resolve("/services/mine")).toEqual({ kind: "service" });
+    expect(await prisma.redirect.count()).toBe(0);
+  });
 });
 
 describe("GET /api/public/resolve", () => {
@@ -92,6 +125,9 @@ describe("GET /api/public/resolve", () => {
 
     expect(await resolve("/projects/secret")).toEqual({ kind: "none" });
     expect(await resolve("/hidden")).toEqual({ kind: "none" });
+    await createService({ slug: "hidden", visible: false });
+    expect(await resolve("/services/hidden")).toEqual({ kind: "none" });
+    expect(await resolve("/services/never-existed")).toEqual({ kind: "none" });
     expect(await resolve("/never-existed")).toEqual({ kind: "none" });
     expect(await resolve("/a/b/c")).toEqual({ kind: "none" });
   });
@@ -157,19 +193,21 @@ describe("admin redirects", () => {
 });
 
 describe("GET /api/public/sitemap", () => {
-  it("lists built-in pages, published pages and projects, without drafts or noindex records", async () => {
+  it("lists built-in pages, published pages, projects and visible services, without drafts or noindex records", async () => {
     await createProject({ slug: "shown" });
     await createProject({ slug: "draft", isPublished: false });
     await api(app, "post", "/api/admin/pages", cookie, pageInput({ slug: "careers" }));
     await api(app, "post", "/api/admin/pages", cookie, pageInput({ slug: "private", isPublished: false }));
     await prisma.project.update({ where: { slug: "shown" }, data: {} });
+    await createService({ slug: "waterproofing" });
+    await createService({ slug: "hidden", visible: false });
     const noindex = await createProject({ slug: "hidden-from-search" });
     await prisma.project.update({ where: { id: noindex.id }, data: { robotsIndex: false } });
 
     const res = await request(app).get("/api/public/sitemap");
 
     const paths = res.body.items.map((i: { path: string }) => i.path).sort();
-    expect(paths).toEqual(["/", "/about", "/careers", "/contact", "/projects", "/projects/shown", "/services"]);
+    expect(paths).toEqual(["/", "/about", "/careers", "/contact", "/projects", "/projects/shown", "/services", "/services/waterproofing"]);
     const careers = res.body.items.find((i: { path: string }) => i.path === "/careers");
     expect(careers).toEqual({ path: "/careers", lastModified: expect.any(String), locales: ["ka"] });
     const shown = res.body.items.find((i: { path: string }) => i.path === "/projects/shown");

@@ -16,7 +16,7 @@ export type ServicesOverviewTexts = {
 /**
  * What the company does (the design's services section, `#services`): the head (the title and the
  * link to every service) in a panel with the header's dark tone and blur, as wide as the cards, then
- * the visible services (managed in the admin) as dark glass cards, each opening its details. On
+ * the visible services (managed in the admin) as dark glass cards, each leading to its own page. On
  * large screens the section grows with the screen. `texts`: the texts from the database;
  * without them, the built-in texts.
  */
@@ -51,7 +51,7 @@ export async function ServicesOverview({ texts }: { texts?: ServicesOverviewText
         </div>
         <ServiceGrid
           rows={rows}
-          services={services.map((s) => ({ id: s.id, slug: s.slug, title: s.title, summary: s.summary, features: s.features ?? [] }))}
+          services={services.map((s) => ({ id: s.id, slug: s.slug, title: s.title, summary: s.summary }))}
         />
       </div>
     </section>

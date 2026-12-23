@@ -1,7 +1,7 @@
 // Structured data builders (SEO_ANALYTICS_PERFORMANCE §5). Values come only from settings,
 // API records and the configured site address. Relative `.ts` imports so `npm test` can load it.
 import { localizeHref, type SiteLocale as Locale } from "../../i18n/config.ts";
-import type { PublicSettings } from "@/lib/public-types";
+import type { PublicService, PublicSettings } from "@/lib/public-types";
 import { SITE_URL, absoluteUrl } from "./metadata.ts";
 
 type Json = Record<string, unknown>;
@@ -41,6 +41,38 @@ export function contractorJsonLd(settings: PublicSettings, locale: Locale): Json
       : {}),
     ...(/^https:\/\//i.test(settings.mapUrl) ? { hasMap: settings.mapUrl } : {}),
     ...(sameAs.length ? { sameAs } : {}),
+  };
+}
+
+/** One service, provided by the company (described in full when it has an address, else by name). */
+export function serviceJsonLd(service: PublicService, settings: PublicSettings, locale: Locale): Json {
+  const url = absoluteUrl(localizeHref(`/services/${service.slug}`, locale));
+  // Each page is read on its own, so the company is written out here and not only referred to.
+  const company = contractorJsonLd(settings, locale) ?? {
+    "@type": "Organization",
+    name: settings.companyName,
+    url: absoluteUrl(localizeHref("/", locale)),
+  };
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "@id": `${url}#service`,
+    name: service.title,
+    serviceType: service.title,
+    description: service.description || service.summary,
+    url,
+    areaServed: { "@type": "Country", name: "Georgia" },
+    // Without its own @context (JSON leaves out undefined): the one above covers it.
+    provider: { ...company, "@context": undefined },
+    ...(service.features.length
+      ? {
+          hasOfferCatalog: {
+            "@type": "OfferCatalog",
+            name: service.title,
+            itemListElement: service.features.map((name) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name } })),
+          },
+        }
+      : {}),
   };
 }
 
