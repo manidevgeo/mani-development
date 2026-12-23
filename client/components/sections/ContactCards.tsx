@@ -1,78 +1,114 @@
-import { ArrowUpRight, Clock, Mail, MapPin, Phone, Share2, type LucideIcon } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { CONTACT_CARD_ICON } from "@/components/contact/cardIcons";
 import { ContactLink } from "@/components/contact/ContactLink";
 import { SocialButtons } from "@/components/contact/SocialButtons";
+import { LocaleLink as Link } from "@/i18n/LocaleLink";
 import { getT } from "@/i18n/server";
 import { formatPhone, mapsHref } from "@/lib/contact";
+import { contactGrid, defaultContactCards, linkFromText, type PublicContactCard } from "@/lib/contact-cards";
 import { cx } from "@/lib/format";
 import { getSettings } from "@/lib/public-api";
 import { contactHref, socialLinks, type ContactChannel } from "@/lib/public-types";
+import { isSafeHref } from "@/lib/richtext";
 
 const CARD = "glass on-dark flex h-full flex-col p-[1.625rem]";
 
+/** The channel a link is counted under in the analytics; null for links to other places. */
+function channelOf(href: string, source: PublicContactCard["source"]): ContactChannel | null {
+  if (/^tel:/i.test(href)) return "phone";
+  if (/^mailto:/i.test(href)) return "email";
+  return source === "address" && /^https?:/i.test(href) ? "map" : null;
+}
+
 /**
- * How to reach the company (the Contact page), in the same dark glass cards as the services: phone,
- * email, address, hours and the social profiles. The whole card is the link. The details come from
- * Admin › Settings; anything not filled in is left out.
+ * How to reach the company (the Contact page), in the same dark glass cards as the services. The
+ * whole card is the link. `cards`: the ones set on the page (Admin › Pages › Contact); without them,
+ * one per detail in Admin › Settings. A card from Settings shows its own title, text or link where the
+ * admin wrote one, and what Settings has otherwise; with neither, it is left out.
  */
-export async function ContactCards({ label }: { label?: string }) {
+export async function ContactCards({ label, cards: chosen }: { label?: string; cards?: PublicContactCard[] | null }) {
   const { t, locale } = await getT("contact");
   const { t: tc } = await getT("common");
   const s = await getSettings(locale);
-  const map = mapsHref(s);
-  const cards: { icon: LucideIcon; label: string; value: ReactNode; channel?: ContactChannel; href?: string | null }[] = [
-    // Numbers and addresses read left to right in every language (Hebrew too).
-    ...(s.phone ? [{ icon: Phone, label: t("details.phone"), value: <bdi dir="ltr" className="tabular-nums">{formatPhone(s.phone)}</bdi>, channel: "phone" as const, href: contactHref("phone", s) }] : []),
-    ...(s.email ? [{ icon: Mail, label: t("details.email"), value: <bdi dir="ltr" className="wrap-anywhere">{s.email}</bdi>, channel: "email" as const, href: contactHref("email", s) }] : []),
-    ...(s.address ? [{ icon: MapPin, label: t("details.studio"), value: s.address, channel: "map" as const, href: map }] : []),
-    ...(s.hours ? [{ icon: Clock, label: t("details.hours"), value: s.hours }] : []),
-  ];
-  const follow = socialLinks(s).some((x) => x.href);
-  const count = cards.length + (follow ? 1 : 0);
-  if (!count) return null;
+  const hasSocial = socialLinks(s).some((x) => x.href);
+
+  // What Settings has for a card: its usual title, the detail, and where it leads.
+  const fromSettings = (source: PublicContactCard["source"]): { title: string; value: ReactNode; href: string | null } => {
+    switch (source) {
+      // Numbers and addresses read left to right in every language (Hebrew too).
+      case "phone":
+        return { title: t("details.phone"), value: s.phone && <bdi dir="ltr" className="tabular-nums">{formatPhone(s.phone)}</bdi>, href: contactHref("phone", s) };
+      case "email":
+        return { title: t("details.email"), value: s.email && <bdi dir="ltr" className="wrap-anywhere">{s.email}</bdi>, href: contactHref("email", s) };
+      case "address":
+        return { title: t("details.studio"), value: s.address, href: mapsHref(s) };
+      case "hours":
+        return { title: t("details.hours"), value: s.hours, href: null };
+      case "social":
+        return { title: tc("footer.follow"), value: hasSocial && <SocialButtons className="flex flex-wrap gap-2.5" />, href: null };
+      case "custom":
+        return { title: "", value: null, href: null };
+    }
+  };
+
+  const cards = (chosen ?? defaultContactCards()).flatMap((c) => {
+    const usual = fromSettings(c.source);
+    if (c.source !== "custom" && !c.text && !usual.value) return [];
+    const own = c.href && isSafeHref(c.href) ? c.href : null;
+    return [
+      {
+        source: c.source,
+        Icon: CONTACT_CARD_ICON[c.icon] ?? CONTACT_CARD_ICON.info,
+        title: c.title || usual.title,
+        // Typed texts keep their line breaks; numbers in them still read left to right.
+        text: c.text ? <bdi className="whitespace-pre-line wrap-anywhere">{c.text}</bdi> : c.source === "social" ? null : usual.value,
+        // The profiles are links of their own, so that card is never one big link.
+        social: c.source === "social" ? usual.value : null,
+        href: c.source === "social" ? null : (own ?? linkFromText(c.source, c.text) ?? usual.href),
+      },
+    ];
+  });
+  if (!cards.length) return null;
 
   return (
-    <ul
-      aria-label={label || t("channels.label")}
-      className={cx(
-        "grid gap-[1.125rem]",
-        count > 1 && "min-[701px]:grid-cols-2",
-        count === 3 && "min-[701px]:grid-cols-3",
-        count === 4 && "min-[1001px]:grid-cols-4",
-        count > 4 && "min-[1001px]:grid-cols-3",
-      )}
-    >
-      {cards.map((c) => {
+    <ul aria-label={label || t("channels.label")} className={contactGrid(cards.length)}>
+      {cards.map((c, i) => {
+        const outside = !!c.href && /^https?:/i.test(c.href);
+        const channel = c.href ? channelOf(c.href, c.source) : null;
+        const className = cx(CARD, "glass-hover");
         const body = (
           <>
             <span className="flex items-start justify-between">
-              <c.icon aria-hidden strokeWidth={1.4} className="size-9 text-gold" />
-              {c.channel === "map" && c.href && <ArrowUpRight aria-hidden className="size-4 text-gold rtl:-scale-x-100" />}
+              <c.Icon aria-hidden strokeWidth={1.4} className="size-9 text-gold" />
+              {outside && <ArrowUpRight aria-hidden className="size-4 text-gold rtl:-scale-x-100" />}
             </span>
-            <h2 className="mt-4 text-[1.125rem] leading-[1.15] font-bold text-white">{c.label}</h2>
-            <p className="mt-2 text-[#e6e2d8]">{c.value}</p>
+            <h2 className="mt-4 text-[1.125rem] leading-[1.15] font-bold text-white">{c.title}</h2>
+            {c.text && <p className="mt-2 text-[#e6e2d8]">{c.text}</p>}
+            {c.social && <div className="mt-3">{c.social}</div>}
+            {outside && <span className="sr-only"> {tc("a11y.opensInNewTab")}</span>}
           </>
         );
         return (
-          <li key={c.label}>
-            {c.href && c.channel ? (
-              <ContactLink channel={c.channel} href={c.href} className={cx(CARD, "glass-hover")}>
-                {body}
-                {/^https?:/i.test(c.href) && <span className="sr-only"> {tc("a11y.opensInNewTab")}</span>}
-              </ContactLink>
-            ) : (
+          <li key={i}>
+            {!c.href ? (
               <div className={CARD}>{body}</div>
+            ) : channel ? (
+              <ContactLink channel={channel} href={c.href} className={className}>
+                {body}
+              </ContactLink>
+            ) : outside ? (
+              <a href={c.href} target="_blank" rel="noopener noreferrer" className={className}>
+                {body}
+              </a>
+            ) : (
+              <Link href={c.href} className={className}>
+                {body}
+              </Link>
             )}
           </li>
         );
       })}
-      {follow && (
-        <li className={CARD}>
-          <Share2 aria-hidden strokeWidth={1.4} className="size-9 text-gold" />
-          <h2 className="mt-4 text-[1.125rem] leading-[1.15] font-bold text-white">{tc("footer.follow")}</h2>
-          <SocialButtons className="mt-3 flex flex-wrap gap-2.5" />
-        </li>
-      )}
     </ul>
   );
 }

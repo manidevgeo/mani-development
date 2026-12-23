@@ -146,6 +146,9 @@ describe("toPreviewBlock", () => {
     const hero = {
       key: "h",
       type: "hero",
+      taglineKa: "აშენებულია",
+      taglineEn: "Built To Last",
+      taglineRu: "",
       titleKa: "სახლები",
       titleEn: "Homes",
       titleRu: "Дома",
@@ -170,6 +173,7 @@ describe("toPreviewBlock", () => {
     assert.deepEqual(toPreviewBlock(hero, "ru"), {
       id: "h",
       type: "hero",
+      tagline: "Built To Last",
       title: "Дома",
       lead: "Lead",
       primary: { label: "Contact us", href: "/contact" },
@@ -296,7 +300,7 @@ describe("toPreviewBlock", () => {
     assert.deepEqual(editing.link, { label: "", href: "" });
     assert.deepEqual(editing.points, [{ title: "", body: "" }]);
 
-    const hero = { key: "h", type: "hero", ...blank("title"), ...blank("lead"), ...blank("primaryLabel"), primaryHref: "/contact", ...blank("secondaryLabel"), secondaryHref: "", facts: [], images: [], style } as unknown as Section;
+    const hero = { key: "h", type: "hero", ...blank("tagline"), ...blank("title"), ...blank("lead"), ...blank("primaryLabel"), primaryHref: "/contact", ...blank("secondaryLabel"), secondaryHref: "", facts: [], images: [], style } as unknown as Section;
     const shown = toPreviewBlock(hero, "ru");
     assert.ok(shown && shown.type === "hero");
     assert.equal(shown.primary, null);
@@ -316,8 +320,10 @@ describe("toPreviewBlock", () => {
 
   it("previews the project list and the contact section, the contact texts in the edited language", () => {
     assert.deepEqual(toPreviewBlock({ key: "px", type: "projectsExplorer", style } as Section, "ru"), { id: "px", type: "projectsExplorer", style });
-    const contact = { key: "ct", type: "contact", detailsLabelKa: "კონტაქტი", detailsLabelEn: "Contact information", detailsLabelRu: "", formTitleKa: "მოგვწერეთ", formTitleEn: "", formTitleRu: "Напишите нам", style } as Section;
-    assert.deepEqual(toPreviewBlock(contact, "ru"), { id: "ct", type: "contact", detailsLabel: "Contact information", formTitle: "Напишите нам", style });
-    assert.deepEqual(toPreviewBlock(contact, "en"), { id: "ct", type: "contact", detailsLabel: "Contact information", formTitle: "მოგვწერეთ", style });
+    const card = { key: "c1", source: "custom", icon: "info", titleKa: "საწყობი", titleEn: "Warehouse", titleRu: "", textKa: "რუსთავი", textEn: "", textRu: "", linkHref: " " };
+    const contact = { key: "ct", type: "contact", detailsLabelKa: "კონტაქტი", detailsLabelEn: "Contact information", detailsLabelRu: "", formTitleKa: "მოგვწერეთ", formTitleEn: "", formTitleRu: "Напишите нам", cards: [card], showMap: false, showRequest: true, style } as Section;
+    const shown = { cards: [{ source: "custom", icon: "info", title: "Warehouse", text: "რუსთავი", href: null }], showMap: false, showRequest: true };
+    assert.deepEqual(toPreviewBlock(contact, "ru"), { id: "ct", type: "contact", detailsLabel: "Contact information", formTitle: "Напишите нам", ...shown, style });
+    assert.deepEqual(toPreviewBlock(contact, "en"), { id: "ct", type: "contact", detailsLabel: "Contact information", formTitle: "მოგვწერეთ", ...shown, style });
   });
 });

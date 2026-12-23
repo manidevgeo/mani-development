@@ -90,7 +90,6 @@
   "Review inquiries": "მოთხოვნების ნახვა",
   "Upload media": "მედიის ატვირთვა",
   "Company settings": "კომპანიის პარამეტრები",
-  "Portfolio, pipeline and inbox at a glance.": "პორტფოლიო, მიმდინარე სამუშაოები და მოთხოვნები ერთი შეხედვით.",
   "Signed in as {value}.": "შესული ხართ როგორც {value}.",
   "New project": "ახალი პროექტი",
   "What you can open": "რისი გახსნაც შეგიძლიათ",
@@ -116,5 +115,6 @@
   "Accept invitation": "მოწვევის მიღება",
   "Forgot password": "დავიწყებული პაროლი",
   "Reset password": "პაროლის აღდგენა",
-  "Edit project": "პროექტის რედაქტირება"
+  "Edit project": "პროექტის რედაქტირება",
+  "Your inbox and recent activity at a glance.": "თქვენი შეტყობინებები და ბოლო აქტივობა ერთი შეხედვით."
 }

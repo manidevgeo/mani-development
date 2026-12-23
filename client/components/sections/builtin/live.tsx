@@ -1,16 +1,14 @@
 // Live sections: their items come from the admin's own lists (team members, services, slides,
-// projects, testimonials, reviews, the project list, and the contact details). Server components that read the API, so only the website
+// testimonials, reviews, and the contact details). Server components that read the API, so only the website
 // renders them (never the live editor, which shows a placeholder card instead). Passed to
 // <PageBlocks live={renderLive}>.
 import type { ReactNode } from "react";
 import { ContactCards } from "@/components/sections/ContactCards";
 import { OfficeMap } from "@/components/sections/OfficeMap";
-import { ProjectsExplorer } from "@/components/sections/ProjectsExplorer";
 import { ServicesList } from "@/components/sections/ServicesList";
 import { TeamGrid } from "@/components/sections/TeamGrid";
 import { SectionHead } from "@/components/sections/SectionHead";
 import { sectionPhoto } from "@/components/sections/builtin/content";
-import { FeaturedProjects, pickFeatured } from "@/components/sections/home/FeaturedProjects";
 import { Reviews } from "@/components/sections/home/Reviews";
 import { ServicesOverview } from "@/components/sections/home/ServicesOverview";
 import { Slider } from "@/components/sections/home/Slider";
@@ -19,7 +17,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { getLocale, getT } from "@/i18n/server";
 import type { SectionBand } from "@/components/sections/PageBlocks";
 import type { PublicBlock } from "@/lib/api";
-import { getProjects, getReviews, getServices, getSlides, getTeam, getTestimonials } from "@/lib/public-api";
+import { getReviews, getServices, getSlides, getTeam, getTestimonials } from "@/lib/public-api";
 import { REQUEST_HREF } from "@/lib/request";
 
 type Of<T extends PublicBlock["type"]> = Extract<PublicBlock, { type: T }>;
@@ -42,14 +40,14 @@ export function renderLive(block: PublicBlock, band: SectionBand): ReactNode {
       return <SliderSection band={band} />;
     case "servicesOverview":
       return <ServicesOverviewSection block={block} band={band} />;
-    case "featuredProjects":
-      return <FeaturedProjectsSection block={block} band={band} />;
     case "testimonials":
       return <TestimonialsSection block={block} band={band} />;
     case "reviews":
       return <ReviewsSection block={block} band={band} />;
+    // The website has no projects any more: a page saved with one of these shows nothing for it.
+    case "featuredProjects":
     case "projectsExplorer":
-      return <ProjectsExplorerSection band={band} />;
+      return null;
     case "contact":
       return <ContactSection block={block} band={band} />;
     default:
@@ -84,16 +82,6 @@ async function ServicesOverviewSection({ block, band }: { block: Of<"servicesOve
   );
 }
 
-/** The featured projects, topped up with private houses. */
-async function FeaturedProjectsSection({ block, band }: { block: Of<"featuredProjects">; band: SectionBand }) {
-  if (!pickFeatured(await getProjects(await getLocale())).length) return null;
-  return (
-    <section className={band.className} style={band.style}>
-      <FeaturedProjects texts={{ eyebrow: block.eyebrow, title: block.title }} />
-    </section>
-  );
-}
-
 /** What clients say, one quote at a time. */
 async function TestimonialsSection({ block, band }: { block: Of<"testimonials">; band: SectionBand }) {
   const items = await getTestimonials(await getLocale());
@@ -119,35 +107,26 @@ async function ReviewsSection({ block, band }: { block: Of<"reviews">; band: Sec
   );
 }
 
-// Projects and Contact.
-
-/** The project list with its filters. Read on the server (cached), so the list is in the first HTML. */
-async function ProjectsExplorerSection({ band }: { band: SectionBand }) {
-  const projects = await getProjects(await getLocale());
-  return (
-    <section className={band.className} style={band.style}>
-      <ProjectsExplorer initialProjects={projects} />
-    </section>
-  );
-}
-
 /**
  * The Contact page, as plain as About and Services: the ways to reach the company as cards, the office
- * on the map, and one line with the button that opens the request form (as on About).
+ * on the map, and one line with the button that opens the request form (as on About). The admin edits the cards and may leave out
+ * the map or the line.
  */
 async function ContactSection({ block, band }: { block: Of<"contact">; band: SectionBand }) {
   const { t } = await getT("common");
   return (
     <section className={band.className} style={band.style}>
       <div className="mx-auto grid max-w-[77.5rem] gap-[1.125rem] px-[5vw] pb-[4.375rem]">
-        <ContactCards label={block.detailsLabel} />
-        <OfficeMap />
-        <div className="glass flex flex-wrap items-center justify-between gap-5 p-8 max-[520px]:p-6">
-          <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">{block.formTitle}</p>
-          <ButtonLink href={REQUEST_HREF} variant="accent" size="lg" className="gap-3.5 max-sm:w-full">
-            {t("request.open")} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
-          </ButtonLink>
-        </div>
+        <ContactCards label={block.detailsLabel} cards={block.cards} />
+        {block.showMap !== false && <OfficeMap />}
+        {block.showRequest !== false && (
+          <div className="glass flex flex-wrap items-center justify-between gap-5 p-8 max-[520px]:p-6">
+            <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">{block.formTitle}</p>
+            <ButtonLink href={REQUEST_HREF} variant="accent" size="lg" className="gap-3.5 max-sm:w-full">
+              {t("request.open")} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
+            </ButtonLink>
+          </div>
+        )}
       </div>
     </section>
   );

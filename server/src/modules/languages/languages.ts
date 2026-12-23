@@ -348,10 +348,7 @@ async function fillFromBundle(prisma: PrismaClient, code: string) {
  * private listener on this machine for the length of the scan), so every text is recorded.
  */
 async function scanWebsite(prisma: PrismaClient, app: Express, code: string) {
-  const [pages, projects] = await Promise.all([
-    prisma.page.findMany({ where: { isPublished: true }, select: { slug: true } }),
-    prisma.project.findMany({ where: { isPublished: true }, select: { slug: true } }),
-  ]);
+  const pages = await prisma.page.findMany({ where: { isPublished: true }, select: { slug: true } });
   const paths = [
     "/api/public/settings",
     "/api/public/navigation",
@@ -361,8 +358,6 @@ async function scanWebsite(prisma: PrismaClient, app: Express, code: string) {
     "/api/public/slides",
     "/api/public/contact-form",
     "/api/public/request-form",
-    "/api/public/projects",
-    ...projects.map((p) => `/api/public/projects/${encodeURIComponent(p.slug)}`),
     ...pages.map((p) => `/api/public/pages/${encodeURIComponent(p.slug)}`),
   ];
   const server = app.listen(0, "127.0.0.1");

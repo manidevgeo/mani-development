@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Building2, Eye, EyeOff, ExternalLink, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
+import { Building2, Eye, EyeOff, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { EmptyState, FilterTabs, IconButton, PageHeader, Panel, SortHeader, rowClass, tableClass, theadClass, type SortDir } from "@/components/admin/ui";
 import { ButtonLink, Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
@@ -415,17 +415,6 @@ function RowActions({
       >
         <Star aria-hidden className={cx("size-4", p.featured && "fill-current")} />
       </button>
-      {p.isPublished && (
-        <Link
-          href={`/projects/${p.slug}`}
-          target="_blank"
-          className="grid size-9 place-items-center text-muted hover:bg-paper-2 hover:text-ink"
-          aria-label={t("View {titleKa} on website (new tab)", { titleKa: p.titleKa })}
-          title={t("View on website")}
-        >
-          <ExternalLink aria-hidden className="size-4" />
-        </Link>
-      )}
       <Link href={`/admin/projects/${p.id}/edit`} className="grid size-9 place-items-center text-muted hover:bg-paper-2 hover:text-ink" aria-label={t("Edit {titleKa}", { titleKa: p.titleKa })} title={t("Edit")}>
         <Pencil aria-hidden className="size-4" />
       </Link>

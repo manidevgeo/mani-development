@@ -1,3 +1,4 @@
+import type { ContactCardIcon, ContactCardSource, PublicContactCard } from "./contact-cards";
 import type { PageStyle, SectionStyle } from "./style";
 
 // Typed client for the MANI DEVELOPMENT API (server/docs/API_CONTRACTS.md).
@@ -403,6 +404,10 @@ type BlockInputBase =
   | { type: "servicesList" }
   | {
       type: "hero";
+      /** The big gold line. All three left out = the brand's BUILT TO LAST; empty = no line. */
+      taglineKa?: string | null;
+      taglineEn?: string | null;
+      taglineRu?: string | null;
       titleKa: string;
       titleEn?: string | null;
       titleRu?: string | null;
@@ -429,7 +434,20 @@ type BlockInputBase =
   | { type: "testimonials"; eyebrowKa?: string | null; eyebrowEn?: string | null; eyebrowRu?: string | null }
   | { type: "reviews"; titleKa: string; titleEn?: string | null; titleRu?: string | null }
   | { type: "projectsExplorer" }
-  | { type: "contact"; detailsLabelKa?: string | null; detailsLabelEn?: string | null; detailsLabelRu?: string | null; formTitleKa: string; formTitleEn?: string | null; formTitleRu?: string | null };
+  | { type: "contact"; detailsLabelKa?: string | null; detailsLabelEn?: string | null; detailsLabelRu?: string | null; formTitleKa: string; formTitleEn?: string | null; formTitleRu?: string | null; /** Left out = one card per detail in Settings. */ cards?: ContactCardInput[]; /** Left out = shown. */ showMap?: boolean; showRequest?: boolean };
+
+/** One card of the Contact page: a detail from Settings (empty fields show what Settings has) or the admin's own. */
+export type ContactCardInput = {
+  source: ContactCardSource;
+  icon: ContactCardIcon;
+  titleKa?: string | null;
+  titleEn?: string | null;
+  titleRu?: string | null;
+  textKa?: string | null;
+  textEn?: string | null;
+  textRu?: string | null;
+  linkHref?: string | null;
+};
 
 /** "story" = About's story; "teaser" = Home's About part, with points, figures and a link. */
 export type FeatureLook = "story" | "teaser";
@@ -639,6 +657,8 @@ type PublicBlockBase =
   | {
       id: string;
       type: "hero";
+      /** The big gold line; missing (an older API) = BUILT TO LAST, empty = no line. */
+      tagline?: string;
       title: string;
       lead: string;
       primary: { label: string; href: string } | null;
@@ -653,7 +673,7 @@ type PublicBlockBase =
   | { id: string; type: "testimonials"; eyebrow: string }
   | { id: string; type: "reviews"; title: string }
   | { id: string; type: "projectsExplorer" }
-  | { id: string; type: "contact"; detailsLabel: string; formTitle: string };
+  | { id: string; type: "contact"; detailsLabel: string; formTitle: string; /** null, or missing from an older API = one card per detail in Settings. */ cards?: PublicContactCard[] | null; showMap?: boolean; showRequest?: boolean };
 
 type PublicButton = { type: "button"; items: { label: string; href: string; look: ButtonLook; newTab: boolean }[] };
 type PublicList = { type: "list"; ordered: boolean; items: string[] };

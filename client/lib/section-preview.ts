@@ -136,6 +136,7 @@ export function toPreviewBlock(section: Section, lang: Locale, { editing = false
       return {
         ...base,
         type: "hero",
+        tagline: t(section.taglineKa, section.taglineEn, section.taglineRu),
         title: t(section.titleKa, section.titleEn, section.titleRu),
         lead: t(section.leadKa, section.leadEn, section.leadRu),
         primary: link(t(section.primaryLabelKa, section.primaryLabelEn, section.primaryLabelRu), section.primaryHref),
@@ -208,6 +209,9 @@ export function toPreviewBlock(section: Section, lang: Locale, { editing = false
         type: "contact",
         detailsLabel: t(section.detailsLabelKa, section.detailsLabelEn, section.detailsLabelRu),
         formTitle: t(section.formTitleKa, section.formTitleEn, section.formTitleRu),
+        cards: section.cards.map((c) => ({ source: c.source, icon: c.icon, title: t(c.titleKa, c.titleEn, c.titleRu), text: t(c.textKa, c.textEn, c.textRu), href: c.linkHref.trim() || null })),
+        showMap: section.showMap,
+        showRequest: section.showRequest,
       };
   }
 }

@@ -14,7 +14,6 @@ export type { Menus, NavLink };
 /** Built-in links (labels are keys in common:nav), as the site had them before the menu was editable. */
 const FALLBACK_HEADER = [
   { href: "/services", key: "services" },
-  { href: "/projects", key: "projects" },
   { href: "/about", key: "about" },
 ] as const;
 const FALLBACK_FOOTER = [{ href: "/", key: "home" }, ...FALLBACK_HEADER, { href: "/contact", key: "contact" }] as const;

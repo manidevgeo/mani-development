@@ -10,7 +10,6 @@
   "The website now uses these details.": "Теперь сайт использует эти данные.",
   "Brand": "Бренд",
   "Tagline": "Слоган",
-  "Kept for later: the current design does not show it. The gold BUILT TO LAST on the home page is fixed brand text.": "Сохранено на будущее: в текущем дизайне не показывается. Золотая надпись BUILT TO LAST на главной — неизменный текст бренда.",
   "Logo": "Логотип",
   "The official MANI DEVELOPMENT logo is used until you choose your own. For your own, use PNG files with a transparent background, at least 600 px wide. The website’s header and menu are dark, so they show the logo for dark backgrounds (with one file only, that file).": "Пока вы не выберете свой, используется официальный логотип MANI DEVELOPMENT. Для своего используйте PNG с прозрачным фоном шириной не менее 600 px. Шапка и меню сайта тёмные, поэтому в них показывается логотип для тёмного фона (если файл один — он).",
   "Logo for light backgrounds": "Логотип для светлого фона",
@@ -70,5 +69,6 @@
   "All services": "Все услуги",
   "Only some services": "Только некоторые услуги",
   "hidden": "скрыта",
-  "Tick at least one service, or this address keeps getting every call request.": "Отметьте хотя бы одну услугу, иначе этот адрес будет получать все запросы звонка."
+  "Tick at least one service, or this address keeps getting every call request.": "Отметьте хотя бы одну услугу, иначе этот адрес будет получать все запросы звонка.",
+  "Kept for later: the current design does not show it. The big gold line of the home page is edited under Pages › Home.": "Сохранено на будущее: текущий дизайн это не показывает. Большая золотая строка главной страницы меняется в разделе Страницы › Главная."
 }

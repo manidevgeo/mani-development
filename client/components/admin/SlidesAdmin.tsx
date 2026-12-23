@@ -82,7 +82,7 @@ function validate(d: Draft, t: Translate): Record<string, string> {
   if (len(d.ctaLabelEn) > 40) e.ctaLabelEn = t("At most 40 characters.");
   if (len(d.ctaLabelRu) > 40) e.ctaLabelRu = t("At most 40 characters.");
   const url = d.ctaUrl.trim();
-  if (url && !LINK.test(url)) e.ctaUrl = t("Use a site path like /projects or an address starting with https://.");
+  if (url && !LINK.test(url)) e.ctaUrl = t("Use a site path like /services or an address starting with https://.");
   else if (!len(d.ctaLabelKa) !== !url) e[url ? "ctaLabelKa" : "ctaUrl"] = t("Give the button both a label and a link, or leave both empty.");
   return e;
 }
@@ -302,8 +302,8 @@ function SlideEditor({ item, onClose, onSaved }: { item: AdminSlide | null; onCl
           <BiField label={t("Heading")} required maxLength={120} ka={d.headingKa} en={d.headingEn} ru={d.headingRu} onKa={(v) => set("headingKa", v)} onEn={(v) => set("headingEn", v)} onRu={(v) => set("headingRu", v)} errorKa={err("headingKa")} errorEn={err("headingEn")} errorRu={err("headingRu")} />
           <BiField label={t("Text")} multiline rows={3} maxLength={300} hint={t("Optional")} ka={d.textKa} en={d.textEn} ru={d.textRu} onKa={(v) => set("textKa", v)} onEn={(v) => set("textEn", v)} onRu={(v) => set("textRu", v)} errorKa={err("textKa")} errorEn={err("textEn")} errorRu={err("textRu")} />
           <BiField label={t("Button label")} maxLength={40} hint={t("Optional")} ka={d.ctaLabelKa} en={d.ctaLabelEn} ru={d.ctaLabelRu} onKa={(v) => set("ctaLabelKa", v)} onEn={(v) => set("ctaLabelEn", v)} onRu={(v) => set("ctaLabelRu", v)} errorKa={err("ctaLabelKa")} errorEn={err("ctaLabelEn")} errorRu={err("ctaLabelRu")} />
-          <Field label={t("Button link")} error={err("ctaUrl")} hint={t("A site path like /projects, or an address starting with https://. Empty = no button.")}>
-            {(a) => <Input {...a} value={d.ctaUrl} placeholder={t("/projects")} onChange={(ev) => set("ctaUrl", ev.target.value)} />}
+          <Field label={t("Button link")} error={err("ctaUrl")} hint={t("A site path like /services, or an address starting with https://. Empty = no button.")}>
+            {(a) => <Input {...a} value={d.ctaUrl} placeholder={t("/services")} onChange={(ev) => set("ctaUrl", ev.target.value)} />}
           </Field>
           <Toggle checked={d.isPublished} onChange={(v) => set("isPublished", v)} label={t("Published")} description={t("Show this slide in Slides sections.")} />
         </div>

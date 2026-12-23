@@ -66,7 +66,6 @@
   "Choose an image.": "აირჩიეთ სურათი.",
   "Heading is required.": "სათაური სავალდებულოა.",
   "At most 120 characters.": "მაქსიმუმ 120 სიმბოლო.",
-  "Use a site path like /projects or an address starting with https://.": "გამოიყენეთ საიტის მისამართი, მაგ. /projects, ან https://-ით დაწყებული მისამართი.",
   "Give the button both a label and a link, or leave both empty.": "მიუთითეთ ღილაკს წარწერაც და ბმულიც, ან ორივე ცარიელი დატოვეთ.",
   "Slide hidden": "სლაიდი დაიმალა",
   "Slide published": "სლაიდი გამოქვეყნდა",
@@ -96,7 +95,6 @@
   "Add slide": "სლაიდის დამატება",
   "A wide photo, at least 1920 pixels across.": "ფართო ფოტო, მინიმუმ 1920 პიქსელი სიგანეში.",
   "Selected slide image": "სლაიდის არჩეული სურათი",
-  "A site path like /projects, or an address starting with https://. Empty = no button.": "საიტის მისამართი, მაგ. /projects, ან https://-ით დაწყებული მისამართი. ცარიელი = ღილაკის გარეშე.",
   "Show this slide in Slides sections.": "ამ სლაიდის ჩვენება „სლაიდების“ სექციებში.",
   "Choose a slide image": "აირჩიეთ სლაიდის სურათი",
   "Name is required (2+ characters).": "სახელი სავალდებულოა (2+ სიმბოლო).",
@@ -171,5 +169,7 @@
   "Shown on the home page": "მთავარ გვერდზე გამოჩნდა",
   "Taken off the home page": "მთავარი გვერდიდან მოიხსნა",
   "Visitors see this after they send a review. Leave a language empty to keep the website's own text (shown in grey).": "ვიზიტორი ამას შეფასების გაგზავნის შემდეგ ხედავს. ენა ცარიელი დატოვეთ, თუ გსურთ საიტის საკუთარი ტექსტი (ნაცრისფრად ნაჩვენები).",
-  "Fill in the Georgian texts; the other languages can follow later.": "შეავსეთ ქართული ტექსტები; სხვა ენები მოგვიანებითაც შეიძლება."
+  "Fill in the Georgian texts; the other languages can follow later.": "შეავსეთ ქართული ტექსტები; სხვა ენები მოგვიანებითაც შეიძლება.",
+  "Use a site path like /services or an address starting with https://.": "გამოიყენეთ საიტის მისამართი, მაგ. /services, ან მისამართი, რომელიც https://-ით იწყება.",
+  "A site path like /services, or an address starting with https://. Empty = no button.": "საიტის მისამართი, მაგ. /services, ან მისამართი, რომელიც https://-ით იწყება. ცარიელი = ღილაკი არ არის."
 }

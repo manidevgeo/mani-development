@@ -11,12 +11,11 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
-import type { ProjectCard, ProjectDetail, PublicPage } from "./api";
+import type { PublicPage } from "./api";
 import {
   EMPTY_SETTINGS,
   SLUG_RE,
   isSafeLink,
-  toProject,
   type Menus,
   type PublicContactForm,
   type PublicRequestForm,
@@ -29,7 +28,6 @@ import {
   type PublicTestimonial,
   type SitemapEntry,
 } from "./public-types";
-import type { Project } from "./types";
 import { LOCALE_CODE, hasLocale, type AddedLanguage, type SiteLocale as Locale } from "@/i18n/config";
 
 /** Server-to-API address. API_INTERNAL_URL lets a deployment use a private network address. */
@@ -112,8 +110,6 @@ export const getReviews = () => orFallback(cachedReviews(), []);
 /** The approved reviews the admin picked for the home page (at most 5), newest first. */
 export const getHomeReviews = () => orFallback(cachedHomeReviews(), []);
 export const getSlides = (locale: Locale) => orFallback(cachedSlides(locale), []);
-/** Published projects, newest first, mapped for the website components. */
-export const getProjects = (locale: Locale) => orFallback(cachedProjects(locale), []);
 /** The two menus; `null` falls back to the built-in links. */
 export const getNavigation = (locale: Locale) => orFallback(cachedNavigation(locale), null);
 /** The contact form's visible fields and settings; `null` falls back to the built-in form. */
@@ -215,27 +211,6 @@ async function cachedSlides(locale: Locale): Promise<PublicSlide[]> {
   cacheTag("slides");
   const slides = await getItems<PublicSlide>(`/api/public/slides?locale=${locale}`);
   return slides.map((s) => ({ ...s, cta: s.cta && isSafeLink(s.cta.href) ? s.cta : null }));
-}
-
-async function cachedProjects(locale: Locale): Promise<Project[]> {
-  "use cache";
-  cacheLife(LIFE);
-  cacheTag("projects");
-  return (await getItems<ProjectCard>(`/api/public/projects?locale=${locale}`)).map(toProject);
-}
-
-export type ProjectWithSeo = ProjectDetail & { seo?: PublicSeo };
-
-/** One published project: `null` when it doesn't exist, `undefined` when the API failed. */
-export const getProject = (slug: string, locale: Locale) =>
-  orFallback<ProjectWithSeo | null | undefined>(cachedProject(slug, locale), undefined);
-
-async function cachedProject(slug: string, locale: Locale): Promise<ProjectWithSeo | null | undefined> {
-  "use cache";
-  cacheLife(LIFE);
-  cacheTag("projects", `project:${slug}`);
-  if (!SLUG_RE.test(slug)) return null;
-  return orBuildFallback<ProjectWithSeo | null | undefined>(getJsonOrThrow(`/api/public/projects/${slug}?locale=${locale}`), undefined);
 }
 
 export type PageWithSeo = PublicPage & { seo?: PublicSeo };

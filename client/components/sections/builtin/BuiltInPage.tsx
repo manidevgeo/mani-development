@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { EditablePage } from "@/components/live-edit/EditablePage";
 import { PageBlocks } from "@/components/sections/PageBlocks";
 import { PageIntro } from "@/components/sections/PageIntro";
@@ -17,18 +17,16 @@ import { cleanPageStyle, pageColorStyle } from "@/lib/style";
  * The content is drawn when a visitor asks, not at build time (`connection()`), like admin-built
  * pages: a website build never depends on the API being up, and never bakes in an answer from an
  * older API mid-deploy. The page data itself stays cached (lib/public-api.ts), so this stays fast.
- *
- * `aside`: live data beside the page's heading (Projects' summary figures), drawn by the route.
  */
-export function BuiltInPage({ slug, aside }: { slug: string; aside?: ReactNode }) {
+export function BuiltInPage({ slug }: { slug: string }) {
   return (
     <Suspense fallback={<div className="min-h-[60dvh]" aria-busy="true" />}>
-      <BuiltInContent slug={slug} aside={aside} />
+      <BuiltInContent slug={slug} />
     </Suspense>
   );
 }
 
-async function BuiltInContent({ slug, aside }: { slug: string; aside?: ReactNode }) {
+async function BuiltInContent({ slug }: { slug: string }) {
   await connection();
   const locale = await getLocale();
   const page = await fetchPage(slug, locale);
@@ -40,7 +38,7 @@ async function BuiltInContent({ slug, aside }: { slug: string; aside?: ReactNode
       <div style={colors} className={colors ? "page-has-colors" : undefined}>
         {/* Home opens with its hero, which holds the page's h1. `||`/`??`: an older API (mid-deploy) has no headline or eyebrow yet. */}
         {page.blocks[0]?.type !== "hero" && (
-          <PageIntro eyebrow={page.eyebrow ?? ""} title={page.headline || page.title} lead={page.intro || undefined} aside={aside} />
+          <PageIntro eyebrow={page.eyebrow ?? ""} title={page.headline || page.title} lead={page.intro || undefined} />
         )}
         <PageBlocks blocks={page.blocks} pageTitle={page.title} flush live={renderLive} />
       </div>

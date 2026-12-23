@@ -169,6 +169,9 @@ export function PageForm({ pageId }: { pageId?: string }) {
   const [notice, setNotice] = useState<RestoreNotice | null>(null);
 
   const isSystem = adopted?.kind === "system";
+  // Home: its opening section has the texts at the top, so the page's own headline, small line and
+  // intro are never drawn (BuiltInPage). They are left out here too, and kept as saved.
+  const opensWithHero = draft.sections[0]?.type === "hero";
   const clientErrors = validate(draft, isSystem, t);
   const err = (k: string) => serverErrors[k] ?? (showErrors ? clientErrors[k] : undefined);
   const sectionErrors = (i: number) =>
@@ -337,9 +340,13 @@ export function PageForm({ pageId }: { pageId?: string }) {
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-6">
           <Panel title={t("Page")} description={t("Georgian is the main language. English and Russian are optional; empty English fields show the Georgian text, empty Russian fields the English (or Georgian) text.")}>
-            <BiField label={t("Title")} required maxLength={120} ka={draft.titleKa} en={draft.titleEn} ru={draft.titleRu} onKa={setTitleKa} onEn={setTitleEn} onRu={setTitleRu} errorKa={err("titleKa")} errorEn={err("titleEn")} errorRu={err("titleRu")} />
-            <BiField label={t("Small line above the heading")} maxLength={80} hint={t("Optional")} ka={draft.eyebrowKa} en={draft.eyebrowEn} ru={draft.eyebrowRu} onKa={(v) => set("eyebrowKa", v)} onEn={(v) => set("eyebrowEn", v)} onRu={(v) => set("eyebrowRu", v)} errorKa={err("eyebrowKa")} errorEn={err("eyebrowEn")} errorRu={err("eyebrowRu")} />
-            <BiField label={t("Headline")} maxLength={200} hint={t("Optional. The big heading on the page; empty = the page title.")} ka={draft.headlineKa} en={draft.headlineEn} ru={draft.headlineRu} onKa={(v) => set("headlineKa", v)} onEn={(v) => set("headlineEn", v)} onRu={(v) => set("headlineRu", v)} errorKa={err("headlineKa")} errorEn={err("headlineEn")} errorRu={err("headlineRu")} />
+            <BiField label={t("Title")} required maxLength={120} hint={opensWithHero ? t("The page's name in the menus and here. The texts visitors see at the top of the home page are in “Home opening” below.") : isSystem ? t("The page's name in the menus and here. The big heading on the page is the Headline below.") : undefined} ka={draft.titleKa} en={draft.titleEn} ru={draft.titleRu} onKa={setTitleKa} onEn={setTitleEn} onRu={setTitleRu} errorKa={err("titleKa")} errorEn={err("titleEn")} errorRu={err("titleRu")} />
+            {!opensWithHero && (
+              <>
+                <BiField label={t("Small line above the heading")} maxLength={80} hint={t("Optional")} ka={draft.eyebrowKa} en={draft.eyebrowEn} ru={draft.eyebrowRu} onKa={(v) => set("eyebrowKa", v)} onEn={(v) => set("eyebrowEn", v)} onRu={(v) => set("eyebrowRu", v)} errorKa={err("eyebrowKa")} errorEn={err("eyebrowEn")} errorRu={err("eyebrowRu")} />
+                <BiField label={t("Headline")} maxLength={200} hint={t("Optional. The big heading on the page; empty = the page title.")} ka={draft.headlineKa} en={draft.headlineEn} ru={draft.headlineRu} onKa={(v) => set("headlineKa", v)} onEn={(v) => set("headlineEn", v)} onRu={(v) => set("headlineRu", v)} errorKa={err("headlineKa")} errorEn={err("headlineEn")} errorRu={err("headlineRu")} />
+              </>
+            )}
             {!isSystem && (
               <div className="sm:col-span-2">
                 <Field label={t("URL slug")} required error={err("slug")} hint={t("/{value} · Latin letters, numbers and hyphens", { value: draft.slug || "your-page" })}>
@@ -356,7 +363,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
                 </Field>
               </div>
             )}
-            <BiField label={t("Intro")} multiline rows={3} maxLength={400} hint={t("Short text under the title")} ka={draft.introKa} en={draft.introEn} ru={draft.introRu} onKa={(v) => set("introKa", v)} onEn={(v) => set("introEn", v)} onRu={(v) => set("introRu", v)} errorKa={err("introKa")} errorEn={err("introEn")} errorRu={err("introRu")} />
+            {!opensWithHero && <BiField label={t("Intro")} multiline rows={3} maxLength={400} hint={t("Short text under the title")} ka={draft.introKa} en={draft.introEn} ru={draft.introRu} onKa={(v) => set("introKa", v)} onEn={(v) => set("introEn", v)} onRu={(v) => set("introRu", v)} errorKa={err("introKa")} errorEn={err("introEn")} errorRu={err("introRu")} />}
           </Panel>
 
           <section aria-label={t("Page sections")} className="space-y-4">

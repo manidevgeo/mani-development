@@ -36,14 +36,13 @@ describe("baseline rows created by the migration", () => {
     });
   });
 
-  it("creates the five built-in pages, published, with Georgian and English headings", async () => {
+  it("creates the four built-in pages (Projects was removed), published, with Georgian and English headings", async () => {
     const pages = await prisma.page.findMany({ orderBy: { slug: "asc" } });
 
     expect(pages.map((p) => [p.systemKey, p.slug, p.kind, p.isPublished])).toEqual([
       ["about", "about", "SYSTEM", true],
       ["contact", "contact", "SYSTEM", true],
       ["home", "home", "SYSTEM", true],
-      ["projects", "projects", "SYSTEM", true],
       ["services", "services", "SYSTEM", true],
     ]);
     for (const p of pages) {
@@ -71,7 +70,6 @@ describe("baseline rows created by the migration", () => {
     expect(menu("FOOTER")).toEqual([
       ["home", "მთავარი", "Home"],
       ["services", "სერვისები", "Services"],
-      ["projects", "პროექტები", "Projects"],
       ["about", "ჩვენს შესახებ", "About"],
       ["contact", "კონტაქტი", "Contact"],
     ]);

@@ -8,7 +8,7 @@ import type { Snapshot } from "./versions.js";
 export const PINNED = false;
 
 /** Each built-in page as a database that ran every migration and was never edited holds it. */
-export const PAGE_ORIGINALS: Readonly<Record<SystemPageKey, Snapshot>> = {
+export const PAGE_ORIGINALS: Readonly<Partial<Record<SystemPageKey, Snapshot>>> = {
   "home": {
     "format": 1,
     "page": {
@@ -88,55 +88,6 @@ export const PAGE_ORIGINALS: Readonly<Record<SystemPageKey, Snapshot>> = {
         "linkLabelKa": "ყველა სერვისი",
         "linkLabelEn": "All services",
         "linkLabelRu": "Все услуги"
-      }
-    ],
-    "media": {}
-  },
-  "projects": {
-    "format": 1,
-    "page": {
-      "titleKa": "კერძო სახლები და ჩვენი სხვა ნამუშევრები",
-      "titleEn": "Private houses, and the rest of our work",
-      "titleRu": "Частные дома и другие наши работы",
-      "introKa": "საოჯახო სახლები და ვილები, ასევე მრავალბინიანი და საოფისე შენობები და რენოვაციის პროექტები, რომლებსაც ვაშენებთ. დასრულებული, მშენებარე და დაპროექტების ეტაპზე მყოფი.",
-      "introEn": "Family houses and villas, alongside the apartment buildings, workplaces and renovations we also build. Completed, on site, and in design.",
-      "introRu": "Семейные дома и виллы, а также жилые дома, офисные здания и реконструкция. Завершённые, строящиеся и на стадии проектирования.",
-      "eyebrowKa": "პროექტები",
-      "eyebrowEn": "Projects",
-      "eyebrowRu": "Проекты",
-      "headlineKa": "სახლები, ბინები და ოფისები",
-      "headlineEn": "Houses, apartments and offices",
-      "headlineRu": "Дома, квартиры и офисы"
-    },
-    "style": {
-      "background": null,
-      "textColor": null,
-      "accent": null
-    },
-    "seo": {
-      "titleKa": "პროექტები",
-      "titleEn": "Projects",
-      "titleRu": "Проекты",
-      "descriptionKa": "კერძო სახლები, ასევე მრავალბინიანი, კომერციული და რენოვაციის პროექტები, რომლებიც MANI DEVELOPMENT-მა საქართველოს მასშტაბით ააშენა.",
-      "descriptionEn": "Private houses, plus apartment, commercial and renovation projects built by MANI DEVELOPMENT across Georgia.",
-      "descriptionRu": "Частные дома, а также жилые, коммерческие проекты и реконструкции, построенные MANI DEVELOPMENT по всей Грузии.",
-      "ogImageId": null,
-      "robotsIndex": true,
-      "robotsFollow": true
-    },
-    "blocks": [
-      {
-        "type": "projectsExplorer",
-        "style": {
-          "background": null,
-          "textColor": null,
-          "align": "left",
-          "padding": "none",
-          "width": "normal",
-          "surface": "default",
-          "hidden": false,
-          "lines": "none"
-        }
       }
     ],
     "media": {}

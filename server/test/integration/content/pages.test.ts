@@ -208,7 +208,7 @@ describe("page menu settings", () => {
       labelEn: null,
       labelRu: null,
       header: { show: true, position: 2 },
-      footer: { show: true, position: 6 },
+      footer: { show: true, position: 5 },
     });
     const menus = await nav("en");
     expect(menus.header).toEqual([

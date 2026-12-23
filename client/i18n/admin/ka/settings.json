@@ -10,7 +10,6 @@
   "The website now uses these details.": "საიტი ახლა ამ მონაცემებს იყენებს.",
   "Brand": "ბრენდი",
   "Tagline": "სლოგანი",
-  "Kept for later: the current design does not show it. The gold BUILT TO LAST on the home page is fixed brand text.": "შენახულია მომავლისთვის: მიმდინარე დიზაინი მას არ აჩვენებს. მთავარ გვერდზე ოქროსფერი BUILT TO LAST ბრენდის უცვლელი ტექსტია.",
   "Logo": "ლოგო",
   "The official MANI DEVELOPMENT logo is used until you choose your own. For your own, use PNG files with a transparent background, at least 600 px wide. The website’s header and menu are dark, so they show the logo for dark backgrounds (with one file only, that file).": "სანამ საკუთარს არ აირჩევთ, გამოიყენება MANI DEVELOPMENT-ის ოფიციალური ლოგო. საკუთარისთვის გამოიყენეთ PNG ფაილები გამჭვირვალე ფონით, მინიმუმ 600 პქს სიგანის. საიტის ზედა ზოლი და მენიუ მუქია, ამიტომ მათში ჩანს ლოგო მუქი ფონისთვის (თუ მხოლოდ ერთი ფაილია — ეს ფაილი).",
   "Logo for light backgrounds": "ლოგო ღია ფონისთვის",
@@ -70,5 +69,6 @@
   "All services": "ყველა სერვისი",
   "Only some services": "მხოლოდ ზოგიერთი სერვისი",
   "hidden": "დამალული",
-  "Tick at least one service, or this address keeps getting every call request.": "მონიშნეთ ერთი სერვისი მაინც, თორემ ეს მისამართი ყველა ზარის მოთხოვნას მიიღებს."
+  "Tick at least one service, or this address keeps getting every call request.": "მონიშნეთ ერთი სერვისი მაინც, თორემ ეს მისამართი ყველა ზარის მოთხოვნას მიიღებს.",
+  "Kept for later: the current design does not show it. The big gold line of the home page is edited under Pages › Home.": "შენახულია მომავლისთვის: მიმდინარე დიზაინი არ აჩვენებს. მთავარი გვერდის დიდი ოქროსფერი ხაზი იცვლება განყოფილებაში გვერდები › მთავარი."
 }

@@ -266,6 +266,42 @@ describe("content and live sections", () => {
   });
 });
 
+describe("contact cards", () => {
+  const contact = { type: "contact", formTitleKa: "დაგვიტოვეთ ნომერი" };
+  const phone = { source: "phone", icon: "phone" };
+  const own = { source: "custom", icon: "building", titleKa: "საწყობი", titleEn: "Warehouse", textKa: "რუსთავი", linkHref: "https://maps.example.com/x" };
+
+  it("without cards the site draws the ones from Settings, with the map and the request line", async () => {
+    await send("post", "/api/admin/pages", page([contact]));
+    expect((await site()).body.blocks[0]).toMatchObject({ cards: null, showMap: true, showRequest: true });
+  });
+
+  it("keeps the admin's cards in order, in one language for the site, and what is switched off", async () => {
+    const created = await send("post", "/api/admin/pages", page([{ ...contact, cards: [own, phone], showMap: false, showRequest: false }]));
+    expect(created.status).toBe(201);
+    expect(created.body.blocks[0].cards.map((c: { source: string }) => c.source)).toEqual(["custom", "phone"]);
+    expect((await site("en")).body.blocks[0]).toMatchObject({
+      cards: [
+        { source: "custom", icon: "building", title: "Warehouse", text: "რუსთავი", href: "https://maps.example.com/x" },
+        { source: "phone", icon: "phone", title: "", text: "", href: null },
+      ],
+      showMap: false,
+      showRequest: false,
+    });
+  });
+
+  it("every card may go", async () => {
+    await send("post", "/api/admin/pages", page([{ ...contact, cards: [] }]));
+    expect((await site()).body.blocks[0].cards).toEqual([]);
+  });
+
+  it("refuses an own card without a title, an unsafe link, an unknown icon and a 13th card", async () => {
+    for (const cards of [[{ ...own, titleKa: "" }], [{ ...own, linkHref: "javascript:alert(1)" }], [{ ...own, icon: "skull" }], Array(13).fill(phone)]) {
+      expect((await send("post", "/api/admin/pages", page([{ ...contact, cards }]))).status).toBe(400);
+    }
+  });
+});
+
 describe("home sections", () => {
   const hero = {
     type: "hero",
@@ -327,6 +363,18 @@ describe("home sections", () => {
       secondary: { label: "პროექტები", href: "/projects" },
       facts: [{ label: "Founded", value: "2009 год" }],
     });
+  });
+
+  it("the hero's gold line is the brand's tagline until an admin writes another, and can be emptied", async () => {
+    const home = await homePage();
+    const line = async (tagline: object, locale: string) => {
+      expect((await send("put", `/api/admin/pages/${home.id}`, homeBody(home, [{ ...hero, ...tagline }]))).status).toBe(200);
+      return (await request(app).get(`/api/public/pages/home?locale=${locale}`)).body.blocks[0].tagline;
+    };
+    expect(await line({}, "ka")).toBe("BUILT TO LAST");
+    expect(await line({ taglineKa: "built to last", taglineEn: "Built To Last", taglineRu: "" }, "ka")).toBe("built to last");
+    expect(await line({ taglineKa: "built to last", taglineEn: "Built To Last", taglineRu: "" }, "ru")).toBe("Built To Last");
+    expect(await line({ taglineKa: "", taglineEn: "", taglineRu: "" }, "en")).toBe("");
   });
 
   it("a services overview takes a built-in or an uploaded photo, not both, and the photo can't be deleted", async () => {
@@ -467,7 +515,7 @@ describe("projects and contact sections", () => {
     expect(Object.keys(explorer).sort()).toEqual(["id", "style", "type"]);
     expect(explorer.type).toBe("projectsExplorer");
     expect(contact).toMatchObject({ type: "contact", detailsLabel: "Contact information", formTitle: "Напишите нам" });
-    expect(Object.keys(contact).sort()).toEqual(["detailsLabel", "formTitle", "id", "style", "type"]);
+    expect(Object.keys(contact).sort()).toEqual(["cards", "detailsLabel", "formTitle", "id", "showMap", "showRequest", "style", "type"]);
   });
 
   it("the contact section needs a Georgian form title", async () => {

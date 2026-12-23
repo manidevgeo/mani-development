@@ -70,7 +70,7 @@ export class AdminApi {
     return (await this.json<{ items: { id: string; kind: string; systemKey: string | null; slug: string }[] }>(await this.ctx.get("/api/admin/pages"), "list pages")).items;
   }
 
-  async builtIn(key: "home" | "about" | "services" | "projects" | "contact") {
+  async builtIn(key: "home" | "about" | "services" | "contact") {
     const found = (await this.pages()).find((p) => p.systemKey === key);
     if (!found) throw new Error(`no built-in page ${key}`);
     return this.page(found.id);

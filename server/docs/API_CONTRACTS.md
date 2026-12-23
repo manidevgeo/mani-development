@@ -513,14 +513,14 @@ Admin input uses one field per language (`…Ka` required where marked, `…En` 
 | `faq` | `title…`*, `items`: 1–30 × `{ q…* (200), a…* (2000) }` | the same |
 | `team` | `eyebrow…`, `title…`* (live: members come from the Team list) | `{ eyebrow, title }` |
 | `servicesList` | nothing (live: the Services list) | `{}` |
-| `hero` | `title…`* (200), `lead…` (400), `primaryLabel…` (40), `primaryHref` (safe link, nullable), `secondaryLabel…` (40), `secondaryHref`, `facts`: 0–4 × `{ label…* (60), value…* (40) }`. Each button has both a Georgian label and a link, or neither (`button_needs_label_and_link`). Only on Home, always its first section (below). | `{ title, lead, primary: { label, href } \| null, secondary: { label, href } \| null, facts: { label, value }[] }` |
+| `hero` | `tagline…` (60; the big gold line: all three left out = BUILT TO LAST, saved empty = no line), `title…`* (200), `lead…` (400), `primaryLabel…` (40), `primaryHref` (safe link, nullable), `secondaryLabel…` (40), `secondaryHref`, `facts`: 0–4 × `{ label…* (60), value…* (40) }`. Each button has both a Georgian label and a link, or neither (`button_needs_label_and_link`). Only on Home, always its first section (below). | `{ tagline, title, lead, primary: { label, href } \| null, secondary: { label, href } \| null, facts: { label, value }[] }` |
 | `slider` | nothing (live: the homepage slides) | `{}` |
 | `servicesOverview` | `eyebrow…` (80), `title…`* (150), `lead…` (400), `linkLabel…` (60), `mediaId` or `imageKey` (not both), `imageAlt…` (200). The photo is stored at position 0, so it can't be deleted while used. | `{ eyebrow, title, lead, linkLabel, image, imageKey, imageAlt }` (`imageKey` only when no uploaded photo) |
 | `featuredProjects` | `eyebrow…` (80), `title…`* (150) (live: the featured projects) | `{ eyebrow, title }` |
 | `testimonials` | `eyebrow…` (80) (live: the Testimonials list) | `{ eyebrow }` |
 | `reviews` | `title…`* (150) (live: the published reviews) | `{ title }` |
-| `projectsExplorer` | nothing (live: the published projects, with the category filter and search) | `{}` |
-| `contact` | `detailsLabel…` (80, the accessible name of the details column), `formTitle…`* (150, the form's heading) (live: the contact details and channels from the site settings, the map and the form) | `{ detailsLabel, formTitle }` |
+| `projectsExplorer` | nothing. The website shows no projects since 2026-12-23: the section draws nothing and is no longer offered | `{}` |
+| `contact` | `detailsLabel…` (80, the accessible name of the details column), `formTitle…`* (150, the line beside the request button), `cards?`: 0–12 × `{ source: phone \| email \| address \| hours \| social \| custom, icon, title… (80; Georgian required for custom), text… (300), linkHref }` (left out = one card per detail in the site settings; an empty field of a card that isn't custom shows what the settings have), `showMap?`, `showRequest?` (left out = shown) | `{ detailsLabel, formTitle, cards: { source, icon, title, text, href }[] \| null, showMap, showRequest }` |
 
 **The hero rule.** On create and update, the `home` built-in page must have exactly one `hero`, at position 0; any other page may have none. A violation is `400 VALIDATION_FAILED` with `fieldErrors.blocks = [{ code: "hero_first_on_home" }]` (Home) or `[{ code: "hero_only_on_home" }]` (any other page).
 
@@ -610,7 +610,7 @@ type Slide = { id: string; image: Image; heading: string; text: string;
 
 | Method | Path | Body / query | Success |
 |---|---|---|---|
-| GET | `/api/public/resolve` | `?path=/projects/old-slug` (locale-free) | `{ kind: "project" }`, `{ kind: "service" }`, `{ kind: "page" }`, `{ kind: "redirect", to: "/projects/new-slug" }` or `{ kind: "none" }` |
+| GET | `/api/public/resolve` | `?path=/services/old-slug` (locale-free) | `{ kind: "service" }`, `{ kind: "page" }`, `{ kind: "redirect", to: "/services/new-slug" }` or `{ kind: "none" }` |
 | GET | `/api/admin/redirects` | `?q=&page=&pageSize=` | `{ items: { id, fromPath, toPath, createdAt }[], page, pageSize, total }` |
 | POST | `/api/admin/redirects` | `{ fromPath, toPath }` | `201`; `409 REDIRECT_EXISTS`; `400` if `fromPath` is a live address or equals `toPath` |
 | DELETE | `/api/admin/redirects/:id` | — | `204` |
@@ -622,7 +622,7 @@ type Slide = { id: string; image: Image; heading: string; text: string;
 ### 8.7 Sitemap feed (Phase 6; CR-SEO-08)
 
 ```ts
-type SitemapEntry = { path: string;              // locale-free, e.g. /projects/vake-terraces
+type SitemapEntry = { path: string;              // locale-free, e.g. /services/consultation (projects are not listed)
                       lastModified: string;      // ISO timestamp
                       locales: ("ka" | "en")[] };
 ```
@@ -671,7 +671,7 @@ type LoadedVersion = {
 
 | Method | Path | Success | Errors |
 |---|---|---|---|
-| GET | `/api/admin/pages/:id/versions` | `{ items: VersionListItem[], hasOriginal: boolean }` (never the content); `hasOriginal` is `true` for the five built-in pages | `404` unknown page |
+| GET | `/api/admin/pages/:id/versions` | `{ items: VersionListItem[], hasOriginal: boolean }` (never the content); `hasOriginal` is `true` for the four built-in pages | `404` unknown page |
 | GET | `/api/admin/pages/:id/versions/:versionId` | `LoadedVersion` | `400` malformed id; `404 NOT_FOUND` unknown id or another page's version; `422 VERSION_UNREADABLE` unknown snapshot format |
 | GET | `/api/admin/pages/:id/original` | `LoadedVersion` with `source: { kind: "original" }`: the page as a freshly migrated database holds it. The notice is expected to be empty while the originals guard test passes, but that is not guaranteed; clients show any notice as for a version | `400` malformed id; `404 NOT_FOUND` unknown page or a custom page |
 

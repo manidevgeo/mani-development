@@ -21,7 +21,6 @@ import {
   toDate,
   writePositions,
 } from "../content/fields.js";
-import { projectPath, recordAddressChange } from "../content/redirects.js";
 import { adminSeo, publicSeo, seoColumns, seoInput } from "../content/seo.js";
 import { pick, toImage, type Locale } from "../media/media.serialize.js";
 
@@ -312,10 +311,6 @@ export function adminProjectRoutes({ config, prisma }: { config: Config; prisma:
         // Saving replaces the gallery and specs as a whole.
         await tx.projectImage.deleteMany({ where: { projectId: id } });
         await tx.projectSpec.deleteMany({ where: { projectId: id } });
-        // A published project's old address keeps working (docs/DATABASE_DESIGN.md §3.12).
-        if (existing.isPublished && existing.slug !== input.slug) {
-          await recordAddressChange(tx, projectPath(existing.slug), projectPath(input.slug));
-        }
         return tx.project.update({
           where: { id },
           data: {

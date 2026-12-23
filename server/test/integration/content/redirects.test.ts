@@ -2,8 +2,9 @@ import request from "supertest";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildTestApp } from "../../helpers/app.js";
 import { createTestAdmin, signIn } from "../../helpers/auth.js";
-import { api, projectInput, uploadImage } from "../../helpers/content.js";
+import { api } from "../../helpers/content.js";
 import { resetDb } from "../../helpers/db.js";
+import { project } from "../../helpers/fixtures.js";
 
 /** Phase 6: automatic redirects, path resolution and the sitemap feed (API_CONTRACTS §8.6–8.7). */
 
@@ -13,12 +14,10 @@ afterAll(close);
 afterEach(settle);
 
 let cookie: string;
-let imageId: string;
 beforeEach(async () => {
   await resetDb();
   await createTestAdmin(prisma);
   cookie = await signIn(app);
-  imageId = (await uploadImage(app, cookie)).id;
 });
 
 const resolve = async (path: string) => (await request(app).get("/api/public/resolve").query({ path })).body;
@@ -33,12 +32,6 @@ const pageInput = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-async function createProject(overrides: Record<string, unknown> = {}) {
-  return (await api(app, "post", "/api/admin/projects", cookie, projectInput(imageId, overrides))).body as { id: string };
-}
-const renameProject = (id: string, slug: string, overrides: Record<string, unknown> = {}) =>
-  api(app, "put", `/api/admin/projects/${id}`, cookie, projectInput(imageId, { slug, ...overrides }));
-
 const serviceInput = (overrides: Record<string, unknown> = {}) => ({
   slug: "waterproofing",
   titleKa: "ჰიდროიზოლაცია",
@@ -50,36 +43,29 @@ const serviceInput = (overrides: Record<string, unknown> = {}) => ({
 });
 const createService = async (overrides: Record<string, unknown> = {}) =>
   (await api(app, "post", "/api/admin/services", cookie, serviceInput(overrides))).body as { id: string };
+const renameService = (id: string, slug: string) => api(app, "put", `/api/admin/services/${id}`, cookie, serviceInput({ slug }));
 
 describe("automatic redirects", () => {
-  it("redirects the old address when a published project's slug changes", async () => {
-    const project = await createProject({ slug: "old-house" });
-    await renameProject(project.id, "new-house");
-
-    expect(await resolve("/projects/old-house")).toEqual({ kind: "redirect", to: "/projects/new-house" });
-    expect(await resolve("/projects/new-house")).toEqual({ kind: "project" });
-  });
-
   it("creates no redirect for a draft", async () => {
-    const project = await createProject({ slug: "draft-house", isPublished: false });
-    await renameProject(project.id, "draft-house-2", { isPublished: false });
+    const page = (await api(app, "post", "/api/admin/pages", cookie, pageInput({ isPublished: false }))).body;
+    await api(app, "put", `/api/admin/pages/${page.id}`, cookie, pageInput({ slug: "jobs", isPublished: false }));
 
     expect(await prisma.redirect.count()).toBe(0);
-    expect(await resolve("/projects/draft-house-2")).toEqual({ kind: "none" });
+    expect(await resolve("/jobs")).toEqual({ kind: "none" });
   });
 
   it("never forms chains, and a reused address stops redirecting", async () => {
-    const project = await createProject({ slug: "a" });
-    await renameProject(project.id, "b");
-    await renameProject(project.id, "c");
+    const service = await createService({ slug: "a" });
+    await renameService(service.id, "b");
+    await renameService(service.id, "c");
 
-    expect(await resolve("/projects/a")).toEqual({ kind: "redirect", to: "/projects/c" });
-    expect(await resolve("/projects/b")).toEqual({ kind: "redirect", to: "/projects/c" });
+    expect(await resolve("/services/a")).toEqual({ kind: "redirect", to: "/services/c" });
+    expect(await resolve("/services/b")).toEqual({ kind: "redirect", to: "/services/c" });
 
-    await renameProject(project.id, "a");
-    expect(await resolve("/projects/a")).toEqual({ kind: "project" });
-    expect(await resolve("/projects/c")).toEqual({ kind: "redirect", to: "/projects/a" });
-    expect(await prisma.redirect.count({ where: { fromPath: "/projects/a" } })).toBe(0);
+    await renameService(service.id, "a");
+    expect(await resolve("/services/a")).toEqual({ kind: "service" });
+    expect(await resolve("/services/c")).toEqual({ kind: "redirect", to: "/services/a" });
+    expect(await prisma.redirect.count({ where: { fromPath: "/services/a" } })).toBe(0);
   });
 
   it("redirects a renamed custom page", async () => {
@@ -114,16 +100,23 @@ describe("automatic redirects", () => {
 
 describe("GET /api/public/resolve", () => {
   it("knows the built-in pages and ignores a trailing slash", async () => {
-    for (const path of ["/", "/projects", "/services", "/about", "/contact", "/about/"]) {
+    for (const path of ["/", "/services", "/about", "/contact", "/about/"]) {
       expect(await resolve(path)).toEqual({ kind: "page" });
     }
   });
 
+  it("has no Projects page: its address and its projects' addresses lead nowhere, unless an admin redirects them", async () => {
+    await project(prisma, { slug: "vake-house", isPublished: true });
+    expect(await resolve("/projects")).toEqual({ kind: "none" });
+    expect(await resolve("/projects/vake-house")).toEqual({ kind: "none" });
+
+    expect((await api(app, "post", "/api/admin/redirects", cookie, { fromPath: "/projects", toPath: "/services" })).status).toBe(201);
+    expect(await resolve("/projects")).toEqual({ kind: "redirect", to: "/services" });
+  });
+
   it("answers the same for a draft and for an address that never existed", async () => {
-    await createProject({ slug: "secret", isPublished: false });
     await api(app, "post", "/api/admin/pages", cookie, pageInput({ slug: "hidden", isPublished: false }));
 
-    expect(await resolve("/projects/secret")).toEqual({ kind: "none" });
     expect(await resolve("/hidden")).toEqual({ kind: "none" });
     await createService({ slug: "hidden", visible: false });
     expect(await resolve("/services/hidden")).toEqual({ kind: "none" });
@@ -158,9 +151,9 @@ describe("admin redirects", () => {
   });
 
   it("refuses redirecting a live address, to itself, or off the site", async () => {
-    await createProject({ slug: "live" });
+    await createService({ slug: "live" });
     const cases = [
-      { fromPath: "/projects/live", toPath: "/about" },
+      { fromPath: "/services/live", toPath: "/about" },
       { fromPath: "/about", toPath: "/contact" },
       { fromPath: "/x", toPath: "/x" },
       { fromPath: "/x", toPath: "https://evil.example.com" },
@@ -193,24 +186,22 @@ describe("admin redirects", () => {
 });
 
 describe("GET /api/public/sitemap", () => {
-  it("lists built-in pages, published pages, projects and visible services, without drafts or noindex records", async () => {
-    await createProject({ slug: "shown" });
-    await createProject({ slug: "draft", isPublished: false });
+  it("lists built-in pages, published pages and visible services, without drafts, noindex records or projects", async () => {
+    await project(prisma, { slug: "shown", isPublished: true });
     await api(app, "post", "/api/admin/pages", cookie, pageInput({ slug: "careers" }));
     await api(app, "post", "/api/admin/pages", cookie, pageInput({ slug: "private", isPublished: false }));
-    await prisma.project.update({ where: { slug: "shown" }, data: {} });
     await createService({ slug: "waterproofing" });
     await createService({ slug: "hidden", visible: false });
-    const noindex = await createProject({ slug: "hidden-from-search" });
-    await prisma.project.update({ where: { id: noindex.id }, data: { robotsIndex: false } });
+    await api(app, "post", "/api/admin/pages", cookie, pageInput({ slug: "hidden-from-search" }));
+    await prisma.page.update({ where: { slug: "hidden-from-search" }, data: { robotsIndex: false } });
 
     const res = await request(app).get("/api/public/sitemap");
 
     const paths = res.body.items.map((i: { path: string }) => i.path).sort();
-    expect(paths).toEqual(["/", "/about", "/careers", "/contact", "/projects", "/projects/shown", "/services", "/services/waterproofing"]);
+    expect(paths).toEqual(["/", "/about", "/careers", "/contact", "/services", "/services/waterproofing"]);
     const careers = res.body.items.find((i: { path: string }) => i.path === "/careers");
     expect(careers).toEqual({ path: "/careers", lastModified: expect.any(String), locales: ["ka"] });
-    const shown = res.body.items.find((i: { path: string }) => i.path === "/projects/shown");
+    const shown = res.body.items.find((i: { path: string }) => i.path === "/services/waterproofing");
     expect(shown.locales).toEqual(["ka", "en", "ru"]);
   });
 });

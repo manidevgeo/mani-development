@@ -35,8 +35,8 @@ export default async function NotFound() {
             <ButtonLink href="/" size="lg">
               {t("notFound.home")}
             </ButtonLink>
-            <ButtonLink href="/projects" variant="outline" size="lg">
-              {t("notFound.projects")}
+            <ButtonLink href="/contact" variant="outline" size="lg">
+              {t("notFound.contact")}
             </ButtonLink>
           </div>
         </div>

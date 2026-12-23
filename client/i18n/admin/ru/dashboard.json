@@ -90,7 +90,6 @@
   "Review inquiries": "Просмотреть заявки",
   "Upload media": "Загрузить медиа",
   "Company settings": "Настройки компании",
-  "Portfolio, pipeline and inbox at a glance.": "Портфолио, текущие работы и заявки — всё на одном экране.",
   "Signed in as {value}.": "Вы вошли как {value}.",
   "New project": "Новый проект",
   "What you can open": "Что вам доступно",
@@ -116,5 +115,6 @@
   "Accept invitation": "Принять приглашение",
   "Forgot password": "Забыли пароль",
   "Reset password": "Сброс пароля",
-  "Edit project": "Изменить проект"
+  "Edit project": "Изменить проект",
+  "Your inbox and recent activity at a glance.": "Входящие и последние действия одним взглядом."
 }

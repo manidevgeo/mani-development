@@ -12,7 +12,7 @@ import { Img } from "@/components/ui/Img";
 import type { ApiImage, PublicBlock } from "@/lib/api";
 import { builtInImage } from "@/lib/builtin-images";
 import { featureColumns } from "@/lib/builtin-layout";
-import { heroPhotoSrc } from "@/lib/hero-photos";
+import { HERO_TAGLINE, heroPhotoSrc } from "@/lib/hero-photos";
 import { cx } from "@/lib/format";
 import { isSafeHref } from "@/lib/richtext";
 
@@ -46,11 +46,13 @@ export function HeroSection({ block, ed }: { block: Of<"hero">; ed?: TextEditing
     const src = heroPhotoSrc(p as { src?: string; imageKey?: string });
     return src ? [{ src }] : [];
   });
+  // An older API (mid-deploy) sends no gold line: the brand's own.
+  const tagline = block.tagline ?? HERO_TAGLINE;
   // While editing, both buttons show: their labels are edited in place, their links in the side panel.
   return ed ? (
-    <Hero content={{ title: block.title, lead: block.lead, primary: block.primary, secondary: block.secondary, facts: block.facts, photos }} ed={ed} />
+    <Hero content={{ tagline, title: block.title, lead: block.lead, primary: block.primary, secondary: block.secondary, facts: block.facts, photos }} ed={ed} />
   ) : (
-    <Hero content={{ title: block.title, lead: block.lead, primary: safeLink(block.primary), secondary: safeLink(block.secondary), facts: block.facts, photos }} />
+    <Hero content={{ tagline, title: block.title, lead: block.lead, primary: safeLink(block.primary), secondary: safeLink(block.secondary), facts: block.facts, photos }} />
   );
 }
 

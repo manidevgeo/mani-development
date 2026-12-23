@@ -152,11 +152,29 @@ export const HERO_PHOTOS_MAX = 10;
 const heroPhoto = z.union([z.strictObject({ mediaId: z.uuid() }), z.strictObject({ imageKey: z.enum(HERO_PHOTO_KEYS) })]);
 type HeroPhoto = z.output<typeof heroPhoto>;
 
+/** The opening's gold line until an admin writes another (client/lib/hero-photos.ts has the same). */
+export const HERO_TAGLINE = "BUILT TO LAST";
+// Not optionalText: a line that was left out must stay left out, so it differs from an emptied one.
+const taglineText = z.string().trim().max(60).nullish();
+const heroTagline = { taglineKa: taglineText, taglineEn: taglineText, taglineRu: taglineText };
+
+/** The gold line's three texts as they show: the brand's tagline when the section has none stored. */
+function heroTaglineOf(data: BlockData): { taglineKa: string; taglineEn: string; taglineRu: string } {
+  const texts = [data.taglineKa, data.taglineEn, data.taglineRu];
+  const [ka, en, ru] = texts.every((v) => typeof v !== "string") ? texts.map(() => HERO_TAGLINE) : texts.map((v) => (typeof v === "string" ? v : ""));
+  return { taglineKa: ka!, taglineEn: en!, taglineRu: ru! };
+}
+
 /** Home's fixed top part; the page rules (pages.routes.ts) keep it first on Home and off every other page. */
 const heroBody = z
   .strictObject({
     style: blockStyleInput.optional(),
     type: z.literal("hero"),
+    /**
+     * The big gold line. Left out (sections saved before it could be edited) = the brand's tagline,
+     * HERO_TAGLINE; saved empty = no line.
+     */
+    ...heroTagline,
     ...lang("title", 200, true),
     ...lang("lead", 400),
     ...lang("primaryLabel", 40),
@@ -229,9 +247,35 @@ const faqBody = z.strictObject({
 const teamBody = z.strictObject({ type: z.literal("team"), ...lang("eyebrow", 80), ...lang("title", 150, true) });
 const servicesListBody = z.strictObject({ type: z.literal("servicesList") });
 
-// Live sections of Projects and Contact: the project list, and the contact details, map and form.
+// Live sections of Projects and Contact: the project list, and the contact cards, map and request line.
 const projectsExplorerBody = z.strictObject({ type: z.literal("projectsExplorer") });
-const contactBody = z.strictObject({ type: z.literal("contact"), ...lang("detailsLabel", 80), ...lang("formTitle", 150, true) });
+
+/**
+ * What a contact card shows: one of the details in Admin › Settings, or the admin's own text.
+ * On a card from Settings, every empty field (title, text, link) shows what Settings has.
+ */
+export const CONTACT_CARD_SOURCES = ["phone", "email", "address", "hours", "social", "custom"] as const;
+export const CONTACT_CARD_ICONS = ["phone", "email", "address", "hours", "social", "message", "person", "building", "calendar", "globe", "info"] as const;
+export const CONTACT_CARDS_MAX = 12;
+const contactCard = z
+  .strictObject({
+    source: z.enum(CONTACT_CARD_SOURCES),
+    icon: z.enum(CONTACT_CARD_ICONS),
+    ...lang("title", 80),
+    ...lang("text", 300),
+    linkHref: optionalHref,
+  })
+  .refine((c) => c.source !== "custom" || !!c.titleKa, { path: ["titleKa"], message: "required" });
+const contactBody = z.strictObject({
+  type: z.literal("contact"),
+  ...lang("detailsLabel", 80),
+  ...lang("formTitle", 150, true),
+  /** Left out (sections saved before the cards could be edited) = one card per detail in Settings. */
+  cards: z.array(contactCard).max(CONTACT_CARDS_MAX).optional(),
+  /** Left out = shown. */
+  showMap: z.boolean().optional(),
+  showRequest: z.boolean().optional(),
+});
 
 const withStyle = { style: blockStyleInput.optional() };
 
@@ -602,8 +646,10 @@ export function publicBody(
         link: link(data.linkHref, { ka: data.linkLabelKa, en: data.linkLabelEn, ru: data.linkLabelRu }),
       };
     }
-    case "hero":
+    case "hero": {
+      const tagline = heroTaglineOf(data);
       return {
+        tagline: t(tagline.taglineKa, tagline.taglineEn, tagline.taglineRu),
         title: t(data.titleKa, data.titleEn, data.titleRu),
         lead: t(data.leadKa, data.leadEn, data.leadRu),
         primary: link(data.primaryHref, { ka: data.primaryLabelKa, en: data.primaryLabelEn, ru: data.primaryLabelRu }),
@@ -611,6 +657,7 @@ export function publicBody(
         facts: rows("facts").map((i) => ({ label: t(i.labelKa, i.labelEn, i.labelRu), value: t(i.valueKa, i.valueEn, i.valueRu) })),
         photos: gallery(),
       };
+    }
     case "slider":
       return {};
     case "servicesOverview": {
@@ -661,7 +708,22 @@ export function publicBody(
     case "projectsExplorer":
       return {};
     case "contact":
-      return { detailsLabel: t(data.detailsLabelKa, data.detailsLabelEn, data.detailsLabelRu), formTitle: t(data.formTitleKa, data.formTitleEn, data.formTitleRu) };
+      return {
+        detailsLabel: t(data.detailsLabelKa, data.detailsLabelEn, data.detailsLabelRu),
+        formTitle: t(data.formTitleKa, data.formTitleEn, data.formTitleRu),
+        // null = one card per detail in Settings (the website draws those itself).
+        cards: Array.isArray(data.cards)
+          ? rows("cards").map((c) => ({
+              source: c.source,
+              icon: c.icon,
+              title: t(c.titleKa, c.titleEn, c.titleRu),
+              text: t(c.textKa, c.textEn, c.textRu),
+              href: typeof c.linkHref === "string" && SAFE_HREF.test(c.linkHref) ? c.linkHref : null,
+            }))
+          : null,
+        showMap: data.showMap !== false,
+        showRequest: data.showRequest !== false,
+      };
     case "columns": {
       const columns = ((data.columns as { items: BlockData[] }[] | undefined) ?? []).map((column, c) => ({
         items: column.items.flatMap((item, i) => {

@@ -317,9 +317,11 @@ describe("admin saves Russian for projects and pages", () => {
 
 describe("Russian around the site", () => {
   it("lists a page for Russian in the sitemap when it has a Russian or an English title", async () => {
-    await api(app, "post", "/api/admin/projects", cookie, projectInput(imageId, { slug: "english", titleRu: null }));
-    await api(app, "post", "/api/admin/projects", cookie, projectInput(imageId, { slug: "russian", titleEn: null, titleRu: "Дом" }));
-    await api(app, "post", "/api/admin/projects", cookie, projectInput(imageId, { slug: "georgian", titleEn: null, titleRu: null }));
+    const page = (slug: string, titleEn: string | null, titleRu: string | null) =>
+      api(app, "post", "/api/admin/pages", cookie, { slug, titleKa: "სახლი", titleEn, titleRu, introKa: "", isPublished: true, blocks: [] });
+    await page("english", "House", null);
+    await page("russian", null, "Дом");
+    await page("georgian", null, null);
 
     const items = (await pub("/api/public/sitemap")).body.items as { path: string; locales: string[] }[];
     const locales = (slug: string) => items.find((i) => i.path.endsWith(`/${slug}`))!.locales;
@@ -337,7 +339,7 @@ describe("Russian around the site", () => {
     const settings = (await pub("/api/public/settings?locale=ru")).body;
 
     expect(nav.header.map((i: { label: string }) => i.label)).toEqual(["Услуги", "О нас"]);
-    expect(nav.footer.map((i: { label: string }) => i.label)).toEqual(["Главная", "Услуги", "Проекты", "О нас", "Контакты"]);
+    expect(nav.footer.map((i: { label: string }) => i.label)).toEqual(["Главная", "Услуги", "О нас", "Контакты"]);
     expect(home.titleRu).toMatch(/[А-Яа-яЁё]/);
     expect(home.seoDescriptionRu).toMatch(/[А-Яа-яЁё]/);
     expect(await prisma.page.count({ where: { kind: "SYSTEM", titleRu: null } })).toBe(0);

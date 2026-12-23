@@ -6,30 +6,24 @@ import { useMemo } from "react";
 import { useNow } from "@/hooks/useNow";
 import {
   ArrowUpRight,
-  Building2,
-  FilePlus2,
   Image as ImageIcon,
   Inbox,
   Settings,
   type LucideIcon,
 } from "lucide-react";
 import { Panel, PageHeader } from "@/components/admin/ui";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAdminSession } from "@/hooks/useAdminSession";
 import { useApiData } from "@/hooks/useApiData";
 import { AREAS, can, canUseMedia } from "@/lib/access";
-import type { DashboardData, ProjectStatus } from "@/lib/api";
-import { INQUIRY_STATUS_LABEL, STATUS_LABEL, cx, timeAgo } from "@/lib/format";
+import type { DashboardData } from "@/lib/api";
+import { INQUIRY_STATUS_LABEL, cx, timeAgo } from "@/lib/format";
 import { useT } from "@/components/admin/i18n";
 import { msg } from "@/i18n/admin";
 
 const ChartSkeleton = () => (
   <div className="h-52 animate-pulse rounded bg-paper-2" />
-);
-const StatusChart = dynamic(
-  () => import("./DashboardCharts").then((m) => m.StatusChart),
-  { ssr: false, loading: ChartSkeleton },
 );
 const InquiriesChart = dynamic(
   () => import("./DashboardCharts").then((m) => m.InquiriesChart),
@@ -59,17 +53,8 @@ export function Dashboard() {
   const now = useNow();
   // The server leaves out what the role may not see; the screen leaves out those sections too.
   const role = useAdminSession()?.role;
-  const seesProjects = can(role, "projects");
   const seesInquiries = can(role, "inquiries");
 
-  const statusData = useMemo(
-    () =>
-      (Object.keys(STATUS_LABEL) as ProjectStatus[]).map((s) => ({
-        label: t(STATUS_LABEL[s]),
-        value: data?.projects?.byStatus[s] ?? 0,
-      })),
-    [data, t],
-  );
   // "2026-11" → "Nov"; the server counts the last six calendar months.
   const monthly = useMemo(
     () =>
@@ -92,11 +77,9 @@ export function Dashboard() {
     );
   }
 
-  const ps = data?.projects?.byStatus;
   const qs = data?.inquiries?.byStatus;
   const n = (v: number | undefined) => (data ? (v ?? 0) : "–");
   const recentInquiries = data?.recentInquiries ?? [];
-  const recentProjects = data?.recentProjects ?? [];
   const activity = data?.activity ?? [];
   const tiles: {
     label: string;
@@ -104,28 +87,6 @@ export function Dashboard() {
     note: string;
     href: string;
   }[] = [
-    ...(seesProjects
-      ? [
-          {
-            label: t("Total projects"),
-            value: n(data?.projects?.total),
-            note: t("{value} in planning", { value: n(ps?.planning) }),
-            href: "/admin/projects",
-          },
-          {
-            label: t("Active projects"),
-            value: n(ps?.["in-progress"]),
-            note: t("Under construction"),
-            href: "/admin/projects?status=in-progress",
-          },
-          {
-            label: t("Completed"),
-            value: n(ps?.completed),
-            note: t("Delivered to clients"),
-            href: "/admin/projects?status=completed",
-          },
-        ]
-      : []),
     ...(seesInquiries
       ? [
           {
@@ -151,12 +112,6 @@ export function Dashboard() {
     show: boolean;
   }[] = [
     {
-      label: t("Add a project"),
-      href: "/admin/projects/new",
-      icon: FilePlus2,
-      show: can(role, "projects", "edit"),
-    },
-    {
       label: t("Review inquiries"),
       href: "/admin/inquiries",
       icon: Inbox,
@@ -176,26 +131,21 @@ export function Dashboard() {
     },
   ];
   const myShortcuts = shortcuts.filter((s) => s.show);
-  // A role without projects or inquiries gets a short list of what it can open instead.
-  const myAreas = AREAS.filter((a) => can(role, a.key));
+  // The website shows no projects, so that area is left out. A role without inquiries gets a short list of what it can open instead.
+  const myAreas = AREAS.filter((a) => a.key !== "projects" && can(role, a.key));
 
   return (
     <>
       <PageHeader
         title={t("Overview")}
         description={
-          seesProjects || seesInquiries
-            ? t("Portfolio, pipeline and inbox at a glance.")
+          seesInquiries
+            ? t("Your inbox and recent activity at a glance.")
             : t("Signed in as {value}.", { value: role?.name ?? "" })
-        }
-        actions={
-          can(role, "projects", "edit") ? (
-            <ButtonLink href="/admin/projects/new" size="sm">{t("New project")}</ButtonLink>
-          ) : undefined
         }
       />
 
-      {!seesProjects && !seesInquiries && role && (
+      {!seesInquiries && role && (
         <Panel title={t("What you can open")} bodyClassName="p-3">
           {myAreas.length === 0 ? (
             <p className="px-2 py-6 text-center text-[0.88rem] text-muted">{t("Your role doesn't include any area yet. Ask an Owner to change it.")}</p>
@@ -226,26 +176,10 @@ export function Dashboard() {
 
       {tiles.length > 0 && (
         <ul
-          className={cx(
-            "grid grid-cols-2 gap-3",
-            tiles.length === 5
-              ? "md:grid-cols-3 xl:grid-cols-5"
-              : tiles.length === 3
-                ? "md:grid-cols-3"
-                : "",
-          )}
+          className="grid grid-cols-2 gap-3"
         >
-          {tiles.map((tile, i) => (
-            <li
-              key={tile.label}
-              className={
-                tiles.length === 5 && i === 4
-                  ? "col-span-2 md:col-span-1"
-                  : tiles.length === 3 && i === 2
-                    ? "col-span-2 md:col-span-1"
-                    : undefined
-              }
-            >
+          {tiles.map((tile) => (
+            <li key={tile.label}>
               <Link
                 href={tile.href}
                 className="group block h-full rounded-md border border-line bg-card p-4 transition-colors hover:border-line-strong sm:p-5"
@@ -267,24 +201,10 @@ export function Dashboard() {
         </ul>
       )}
 
-      {(seesProjects || seesInquiries) && (
-        <div
-          className={cx(
-            "mt-6 grid gap-6",
-            seesProjects && seesInquiries && "xl:grid-cols-2",
-          )}
-        >
-          {seesProjects && (
-            <Panel title={t("Projects by status")} bodyClassName="p-5">
-              {data ? <StatusChart data={statusData} /> : <ChartSkeleton />}
-            </Panel>
-          )}
-          {seesInquiries && (
-            <Panel title={t("Inquiries per month")} bodyClassName="p-5">
-              {data ? <InquiriesChart data={monthly} /> : <ChartSkeleton />}
-            </Panel>
-          )}
-        </div>
+      {seesInquiries && (
+        <Panel title={t("Inquiries per month")} className="mt-6" bodyClassName="p-5">
+          {data ? <InquiriesChart data={monthly} /> : <ChartSkeleton />}
+        </Panel>
       )}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
@@ -363,48 +283,9 @@ export function Dashboard() {
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
-        {seesProjects && (
-          <Panel title={t("Recent project updates")} className="xl:col-span-2">
-            <ul>
-              {recentProjects.map((p) => (
-                <li key={p.id} className="border-b border-line last:border-0">
-                  <Link
-                    href={`/admin/projects/${p.id}/edit`}
-                    className="flex items-center gap-4 px-5 py-3.5 hover:bg-paper/60"
-                  >
-                    <Building2
-                      aria-hidden
-                      className="size-4.5 shrink-0 text-muted"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[0.9rem] font-medium">
-                        {p.title}
-                      </span>
-                      <span className="block truncate text-[0.82rem] text-muted">
-                        {p.location}
-                      </span>
-                    </span>
-                    <span className="hidden w-28 sm:block">
-                      <span className="block h-1 overflow-hidden rounded-full bg-line">
-                        <span
-                          className="block h-full rounded-full bg-ink"
-                          style={{ width: `${p.progress}%` }}
-                        />
-                      </span>
-                      <span className="t-meta mt-1 block text-right text-muted">
-                        {p.progress}%
-                      </span>
-                    </span>
-                    <StatusBadge status={p.status} label={t(STATUS_LABEL[p.status])} className="max-sm:hidden" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        )}
         <Panel
           title={t("Activity")}
-          className={cx(!seesProjects && "xl:col-span-3")}
+          className="xl:col-span-3"
         >
           <ol className="max-h-96 overflow-y-auto px-5 py-2">
             {data && activity.length === 0 && (

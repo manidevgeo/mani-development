@@ -7,7 +7,6 @@ import {
   Bell,
   BellRing,
   Briefcase,
-  Building2,
   ChevronRight,
   ExternalLink,
   FileText,
@@ -81,12 +80,6 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { href: "/admin", label: msg("Overview"), icon: LayoutDashboard, exact: true },
-  {
-    href: "/admin/projects",
-    label: msg("Projects"),
-    icon: Building2,
-    area: "projects",
-  },
   { href: "/admin/pages", label: msg("Pages"), icon: FileText, area: "pages" },
   {
     href: "/admin/slider",

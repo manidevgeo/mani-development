@@ -4,7 +4,7 @@ import { getAddedLanguages, getSitemap } from "@/lib/public-api";
 import { absoluteUrl, addressLocales, languageAlternates } from "@/lib/seo/metadata";
 
 /** The fixed pages, listed when the API can't be reached so the sitemap is never empty. */
-const FIXED_PATHS = ["/", "/projects", "/services", "/about", "/contact"];
+const FIXED_PATHS = ["/", "/services", "/about", "/contact"];
 
 /**
  * One entry per language version of every indexable published address (GET /api/public/sitemap),

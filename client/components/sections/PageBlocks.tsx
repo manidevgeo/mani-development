@@ -284,11 +284,11 @@ const LIVE_LABEL: Record<LiveType, string> = {
   servicesList: "The services list appears here. Edit it under Services in the admin panel.",
   slider: "Slides appear here. Edit them under Slides in the admin panel.",
   servicesOverview: "The services overview appears here. Edit the services under Services in the admin panel.",
-  featuredProjects: "Featured projects appear here. Mark projects as featured under Projects in the admin panel.",
+  featuredProjects: "The website no longer shows projects: this section is empty. You can delete it.",
   testimonials: "Testimonials appear here. Edit them under Testimonials in the admin panel.",
   reviews: "Visitor reviews appear here, with the form to write one. Approve them under Reviews in the admin panel.",
-  projectsExplorer: "The project list appears here, with its filters and search. Edit the projects under Projects in the admin panel.",
-  contact: "The contact details and map appear here. Edit the details under Settings in the admin panel.",
+  projectsExplorer: "The website no longer shows projects: this section is empty. You can delete it.",
+  contact: "The map appears here. Add, remove or reorder the cards, or hide the map, with “Edit this section”.",
 };
 
 /** `bare`: inside a layout that has its own page margins. */

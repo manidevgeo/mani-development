@@ -257,7 +257,7 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
           {general && <ServerErrors message={general} fields={server} known={KNOWN} />}
           <Panel title={t("Brand")} bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
             {text("companyName", "Company name", { required: true, hint: `${d.companyName.length}/24` })}
-            <BiField label={t("Tagline")} maxLength={40} hint={t("Kept for later: the current design does not show it. The gold BUILT TO LAST on the home page is fixed brand text.")} ka={d.taglineKa} en={d.taglineEn} ru={d.taglineRu} onKa={(v) => set("taglineKa", v)} onEn={(v) => set("taglineEn", v)} onRu={(v) => set("taglineRu", v)} errorKa={err("taglineKa")} errorEn={err("taglineEn")} errorRu={err("taglineRu")} />
+            <BiField label={t("Tagline")} maxLength={40} hint={t("Kept for later: the current design does not show it. The big gold line of the home page is edited under Pages › Home.")} ka={d.taglineKa} en={d.taglineEn} ru={d.taglineRu} onKa={(v) => set("taglineKa", v)} onEn={(v) => set("taglineEn", v)} onRu={(v) => set("taglineRu", v)} errorKa={err("taglineKa")} errorEn={err("taglineEn")} errorRu={err("taglineRu")} />
           </Panel>
 
           <Panel title={t("Logo")} bodyClassName="grid gap-6 p-5 sm:grid-cols-2">

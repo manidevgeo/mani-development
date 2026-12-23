@@ -39,7 +39,7 @@ export function PagesAdmin() {
     <>
       <PageHeader
         title={t("Pages")}
-        description={t("Built-in pages (home, projects, services, about, contact) and your own pages. Published custom pages appear at their own address.")}
+        description={t("Built-in pages (home, services, about, contact) and your own pages. Published custom pages appear at their own address.")}
         actions={
           <ButtonLink href="/admin/pages/new" size="sm">
             <Plus aria-hidden className="size-4" />{" "}{t("New page")}</ButtonLink>

@@ -22,7 +22,6 @@ export const sitePath = z
   .refine((p) => !p.includes("//"), { message: "invalid_path" })
   .transform((p) => (p.length > 1 ? p.replace(/\/+$/, "") : p));
 
-export const projectPath = (slug: string) => `/projects/${slug}`;
 export const servicePath = (slug: string) => `/services/${slug}`;
 export const customPagePath = (slug: string) => `/${slug}`;
 
@@ -39,14 +38,10 @@ export async function recordAddressChange(tx: Prisma.TransactionClient, fromPath
   await tx.redirect.upsert({ where: { fromPath }, create: { fromPath, toPath }, update: { toPath } });
 }
 
-/** What lives at a path: a published project, a visible service, a published page, or nothing. */
-async function liveKind(prisma: PrismaClient, path: string): Promise<"project" | "service" | "page" | null> {
+/** What lives at a path: a visible service, a published page, or nothing. */
+async function liveKind(prisma: PrismaClient, path: string): Promise<"service" | "page" | null> {
   if (path === "/") return "page";
   const parts = path.slice(1).split("/");
-  if (parts.length === 2 && parts[0] === "projects") {
-    const found = await prisma.project.findFirst({ where: { slug: parts[1], isPublished: true }, select: { id: true } });
-    return found ? "project" : null;
-  }
   if (parts.length === 2 && parts[0] === "services") {
     const found = await prisma.service.findFirst({ where: { slug: parts[1], visible: true }, select: { id: true } });
     return found ? "service" : null;
@@ -80,15 +75,10 @@ export function publicPathRoutes({ prisma }: { prisma: PrismaClient }) {
   });
 
   router.get("/sitemap", async (_req, res) => {
-    const [pages, projects, services] = await Promise.all([
+    const [pages, services] = await Promise.all([
       prisma.page.findMany({
         where: { isPublished: true, robotsIndex: true },
         select: { systemKey: true, slug: true, titleEn: true, titleRu: true, updatedAt: true },
-      }),
-      prisma.project.findMany({
-        where: { isPublished: true, robotsIndex: true },
-        select: { slug: true, titleEn: true, titleRu: true, updatedAt: true },
-        orderBy: { updatedAt: "desc" },
       }),
       prisma.service.findMany({
         where: { visible: true },
@@ -97,7 +87,7 @@ export function publicPathRoutes({ prisma }: { prisma: PrismaClient }) {
       }),
     ]);
     // English is listed once the page has an English title. Russian is listed once it has a Russian
-    // or an English title: project names often stay untranslated, and the Russian page around them
+    // or an English title: names often stay untranslated, and the Russian page around them
     // (menus, labels, any Russian text) is still Russian.
     const locales = (p: { titleEn: string | null; titleRu: string | null }) => [
       "ka",
@@ -108,7 +98,6 @@ export function publicPathRoutes({ prisma }: { prisma: PrismaClient }) {
       items: [
         ...pages.map((p) => ({ path: pageHref(p), lastModified: p.updatedAt.toISOString(), locales: locales(p) })),
         ...services.map((s) => ({ path: servicePath(s.slug), lastModified: s.updatedAt.toISOString(), locales: locales(s) })),
-        ...projects.map((p) => ({ path: projectPath(p.slug), lastModified: p.updatedAt.toISOString(), locales: locales(p) })),
       ],
     });
   });

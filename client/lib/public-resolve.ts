@@ -1,17 +1,20 @@
 // What lives at a dynamic site address (GET /api/public/resolve, API_CONTRACTS §8.6), for proxy.ts.
 // Pure apart from the injected `fetch`, so it can be tested without Next.js.
 
-export type Resolution = { kind: "page" | "project" | "service" } | { kind: "redirect"; to: string } | { kind: "none" };
+export type Resolution = { kind: "page" | "service" } | { kind: "redirect"; to: string } | { kind: "none" };
 
-/** Lists whose items have their own page, at `/<list>/<slug>`. */
+/**
+ * Lists whose items have their own page, at `/<list>/<slug>`. The website has no projects any more;
+ * their old addresses are still looked up, so an admin can redirect them (otherwise: not found).
+ */
 const DETAIL = new Set(["projects", "services"]);
 
 /** Fixed routes under app/[lang]/(site) (and the admin): they never need the API lookup. */
-const FIXED = new Set(["", "projects", "services", "about", "contact", "admin"]);
+const FIXED = new Set(["", "services", "about", "contact", "admin"]);
 
 /**
- * True for the addresses served by the dynamic routes: `/<slug>` (custom pages),
- * `/projects/<slug>` and `/services/<slug>`. Paths are locale-free (`/ka` already removed).
+ * True for the addresses served by the dynamic routes: `/<slug>` (custom pages) and
+ * `/services/<slug>`, plus the old `/projects/<slug>`. Paths are locale-free (`/ka` already removed).
  */
 export function isDynamicPath(path: string): boolean {
   const parts = path.replace(/\/+$/, "").split("/").slice(1);
@@ -78,7 +81,7 @@ export function createResolver(apiBase: string, fetchImpl: typeof fetch = fetch,
 function parse(body: unknown): Resolution | null {
   if (!body || typeof body !== "object") return null;
   const { kind, to } = body as { kind?: unknown; to?: unknown };
-  if (kind === "page" || kind === "project" || kind === "service" || kind === "none") return { kind };
+  if (kind === "page" || kind === "service" || kind === "none") return { kind };
   // Only same-site paths are followed (never "//host" or a full URL).
   if (kind === "redirect" && typeof to === "string" && /^\/(?!\/)[^\s?#]*$/.test(to)) return { kind, to };
   return null;

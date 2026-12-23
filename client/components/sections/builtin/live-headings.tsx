@@ -6,24 +6,28 @@
 import type { ReactNode } from "react";
 import type { TextEditing } from "@/components/live-edit/TextEditing";
 import type { PublicBlock } from "@/lib/api";
+import { CONTACT_CARD_ICON } from "@/components/contact/cardIcons";
+import { contactGrid } from "@/lib/contact-cards";
 import { cx } from "@/lib/format";
 import { EYEBROW_FIELD } from "./content";
+
+/** The usual titles of the contact cards, shown while a card has none of its own. */
+const CARD_TITLE = { phone: "Phone", email: "Email", address: "Studio", hours: "Hours", social: "Follow", custom: "Card title" };
 
 const TITLE = { label: "Title", maxLength: 150 };
 
 /**
  * The website's section head (components/sections/SectionHead.tsx) with editable texts: the gold rule
- * across the width, then the title, a short line and a "see all" link spread apart. The link is
+ * across the width, then the title and a "see all" link spread apart. The link is
  * drawn as text, so nothing leaves the editor.
  */
-function Head({ eyebrow, title, lead, link }: { eyebrow?: ReactNode; title: ReactNode; lead?: ReactNode; link?: ReactNode }) {
+function Head({ eyebrow, title, link }: { eyebrow?: ReactNode; title: ReactNode; link?: ReactNode }) {
   return (
     <div className="sec-rule mb-8 flex w-full flex-wrap items-center justify-between gap-6">
       <div className="min-w-0">
         {eyebrow && <p className="t-eyebrow mt-4 text-muted">{eyebrow}</p>}
         <h2 className={cx("t-h2", eyebrow ? "mt-2" : "mt-[1.125rem]")}>{title}</h2>
       </div>
-      {lead && <p className="mt-[1.125rem] max-w-[21.25rem] text-ink-soft">{lead}</p>}
       {link && (
         <span className="mt-[1.125rem] border-b border-gold pb-[3px] text-[0.8125rem] text-accent-fg">
           {link} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
@@ -44,13 +48,12 @@ export function LiveHeadings({ block, ed, placeholder }: { block: PublicBlock; e
         </div>
       );
     case "servicesOverview":
-      // The section's photo is not part of this design, so it isn't shown (the form keeps it).
+      // The section's photo and short intro are not part of this design, so neither is shown (both are kept).
       return (
         <div className="mx-auto max-w-[77.5rem] px-[5vw] py-[4.375rem]">
           <Head
             eyebrow={ed.text("eyebrow", EYEBROW_FIELD)}
             title={ed.text("title", TITLE)}
-            lead={ed.text("lead", { label: "Short intro", placeholder: "Short intro (optional)", maxLength: 400, multiline: true })}
             link={ed.text("linkLabel", { label: "Link label", placeholder: "Link label (optional)", maxLength: 60 })}
           />
           {placeholder}
@@ -88,12 +91,33 @@ export function LiveHeadings({ block, ed, placeholder }: { block: PublicBlock; e
       // The details label is the details panel's accessible name, never shown: edited in the side panel.
       return (
         <div className="mx-auto grid max-w-[77.5rem] gap-[1.125rem] px-[5vw] pb-[4.375rem]">
-          <div className="glass p-6 sm:p-7">{placeholder}</div>
-          <div className="glass p-8 max-[520px]:p-6">
-            <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">
-              {ed.text("formTitle", { label: "Line beside the request button", maxLength: 150 })}
-            </p>
-          </div>
+          {!!block.cards?.length && (
+            <ul className={contactGrid(block.cards.length)}>
+              {block.cards.map((c, i) => {
+                const Icon = CONTACT_CARD_ICON[c.icon];
+                const own = c.source === "custom";
+                return (
+                  <li key={i} className="glass on-dark flex h-full flex-col p-[1.625rem]">
+                    <Icon aria-hidden strokeWidth={1.4} className="size-9 text-gold" />
+                    <h2 className="mt-4 text-[1.125rem] leading-[1.15] font-bold text-white">
+                      {ed.text(`cards.${i}.title`, { label: "Card title", placeholder: CARD_TITLE[c.source], maxLength: 80 })}
+                    </h2>
+                    <p className="mt-2 text-[#e6e2d8]">
+                      {ed.text(`cards.${i}.text`, { label: "Card text", placeholder: own ? "Short text (optional)" : "From Settings; type to replace it", maxLength: 300, multiline: true })}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {placeholder}
+          {block.showRequest !== false && (
+            <div className="glass p-8 max-[520px]:p-6">
+              <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">
+                {ed.text("formTitle", { label: "Line beside the request button", maxLength: 150 })}
+              </p>
+            </div>
+          )}
         </div>
       );
     default:

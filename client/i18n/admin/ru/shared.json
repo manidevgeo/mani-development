@@ -124,5 +124,8 @@
   "UPPERCASE": "ПРОПИСНЫЕ (UPPERCASE)",
   "lowercase": "строчные (lowercase)",
   "Capitalize Each Word": "Каждое Слово С Прописной (Capitalize)",
-  "As it was before": "Как было раньше"
+  "As it was before": "Как было раньше",
+  "From Settings: {value}": "Из настроек: {value}",
+  "Settings has nothing for this card yet, so it is hidden until you write a text here or fill in Settings.": "В настройках для этой карточки пока ничего нет, поэтому она скрыта, пока вы не напишете текст здесь или не заполните настройки.",
+  "Open Settings": "Открыть настройки"
 }

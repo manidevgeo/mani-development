@@ -7,7 +7,6 @@ import {
   ArrowUp,
   BookOpenText,
   BriefcaseBusiness,
-  Building2,
   ChartNoAxesColumn,
   Columns2,
   Columns3,
@@ -19,7 +18,6 @@ import {
   ImagePlus,
   Images,
   LayoutGrid,
-  LayoutList,
   LayoutPanelLeft,
   List,
   ListChecks,
@@ -45,6 +43,7 @@ import type { ReactNode } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { BiField } from "@/components/admin/BiField";
+import { ContactSettingsValue } from "@/components/admin/ContactSettingsValue";
 import { IconButton } from "@/components/admin/ui";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
@@ -52,7 +51,8 @@ import { Img } from "@/components/ui/Img";
 import { BiRichField } from "@/components/admin/RichTextEditor";
 import type { AdminBlock, AdminElement, ApiImage, BlockInput, ButtonLook, DividerVariant, ElementInput, FeatureLook, PointsLayout, PointsLook, RichTextDoc, Size3, StepsMarker } from "@/lib/api";
 import { builtInImage } from "@/lib/builtin-images";
-import { HERO_BUILT_IN_KEYS, HERO_PHOTOS_MAX, builtInHeroImage, heroKeyOf, isHeroKey } from "@/lib/hero-photos";
+import { CONTACT_CARDS_MAX, CONTACT_CARD_ICONS, CONTACT_CARD_SOURCES, DEFAULT_CARD_SOURCES, areDefaultCards, defaultCardIcon, type ContactCardIcon, type ContactCardSource } from "@/lib/contact-cards";
+import { HERO_BUILT_IN_KEYS, HERO_PHOTOS_MAX, HERO_TAGLINE, builtInHeroImage, heroKeyOf, isHeroKey } from "@/lib/hero-photos";
 import { extractIframeSrc, parseVideoUrl } from "@/lib/embeds";
 import { REQUEST_HREF } from "@/lib/request";
 import { isEmptyDoc, isSafeHref } from "@/lib/richtext";
@@ -71,6 +71,8 @@ export type FaqItem = { key: string; qKa: string; qEn: string; qRu: string; aKa:
 export type TeaserPoint = { key: string; titleKa: string; titleEn: string; titleRu: string; bodyKa: string; bodyEn: string; bodyRu: string };
 /** A figure of a teaser story: a number and what it counts. */
 export type TeaserStat = { key: string; valueKa: string; valueEn: string; valueRu: string; labelKa: string; labelEn: string; labelRu: string };
+/** One card of the Contact page: a detail from Settings, or the admin's own text. */
+export type ContactCardItem = { key: string; source: ContactCardSource; icon: ContactCardIcon; titleKa: string; titleEn: string; titleRu: string; textKa: string; textEn: string; textRu: string; linkHref: string };
 /** One fact under the home page opening, e.g. "Founded · 2010". */
 export type HeroFact = { key: string; labelKa: string; labelEn: string; labelRu: string; valueKa: string; valueEn: string; valueRu: string };
 
@@ -185,7 +187,7 @@ type SectionBody =
        * (builtInHeroImage, id `builtin:<key>`); none = the website's three.
        */
       images: ApiImage[];
-    } & Three<"title" | "lead" | "primaryLabel" | "secondaryLabel", string>)
+    } & Three<"tagline" | "title" | "lead" | "primaryLabel" | "secondaryLabel", string>)
   | ({
       key: string;
       type: "servicesOverview";
@@ -198,7 +200,7 @@ type SectionBody =
   | ({ key: string; type: "testimonials" } & Three<"eyebrow", string>)
   | ({ key: string; type: "reviews" } & Three<"title", string>)
   | { key: string; type: "projectsExplorer" }
-  | ({ key: string; type: "contact" } & Three<"detailsLabel" | "formTitle", string>);
+  | ({ key: string; type: "contact"; cards: ContactCardItem[]; showMap: boolean; showRequest: boolean } & Three<"detailsLabel" | "formTitle", string>);
 
 /** One section in the editor: its content plus its style. */
 export type Section = SectionBody & { style: SectionStyle };
@@ -242,15 +244,18 @@ export const SECTION_TYPES: { type: SectionType; preset?: SectionPreset; group: 
   { type: "servicesList", group: msg("Live"), label: msg("Services list"), description: msg("Every service from Services in the admin panel, with its description and list."), icon: BriefcaseBusiness },
   { type: "slider", group: msg("Live"), label: msg("Slides"), description: msg("The slides from Slides in the admin panel, shown one after another."), icon: GalleryHorizontal },
   { type: "servicesOverview", group: msg("Live"), label: msg("Services overview"), description: msg("A title and the services from Services as glass cards that open their details."), icon: LayoutPanelLeft },
-  { type: "featuredProjects", group: msg("Live"), label: msg("Featured projects"), description: msg("The projects marked as featured in Projects, always up to date."), icon: Building2 },
   { type: "testimonials", group: msg("Live"), label: msg("Testimonials"), description: msg("The quotes from Testimonials, one at a time in a glass panel."), icon: MessageSquareQuote },
   { type: "reviews", group: msg("Live"), label: msg("Visitor reviews"), description: msg("The visitor reviews you approve, with a form to write one."), icon: Star },
-  { type: "projectsExplorer", group: msg("Live"), label: msg("Project list"), description: msg("The published projects from Projects, with category filters and search."), icon: LayoutList },
-  { type: "contact", group: msg("Live"), label: msg("Contact details and map"), description: msg("The phone, email, address, hours, channels and map from Settings, with a button to request a call."), icon: Mail },
+  { type: "contact", group: msg("Live"), label: msg("Contact details and map"), description: msg("Cards with the phone, email, address and more, which you can add, edit and remove, the map, and a button to request a call."), icon: Mail },
 ];
 
 /** Section types that aren't offered in the chooser, by name. */
-const OTHER_LABELS: Partial<Record<SectionType, string>> = { hero: msg("Home opening") };
+const OTHER_LABELS: Partial<Record<SectionType, string>> = {
+  hero: msg("Home opening"),
+  // The website shows no projects any more; older pages may still have these sections.
+  featuredProjects: msg("Featured projects"),
+  projectsExplorer: msg("Project list"),
+};
 
 /** The home page opening: always the first section of Home, and nowhere else. */
 const isFixedSection = (s: { type: SectionType }) => s.type === "hero";
@@ -339,6 +344,9 @@ const blankTeaserPoint = (): TeaserPoint => ({ key: newKey("tp"), titleKa: "", t
 const blankTeaserStat = (): TeaserStat => ({ key: newKey("ts"), valueKa: "", valueEn: "", valueRu: "", labelKa: "", labelEn: "", labelRu: "" });
 export { HERO_PHOTOS_MAX };
 
+const TAGLINE_3 = { taglineKa: HERO_TAGLINE, taglineEn: HERO_TAGLINE, taglineRu: HERO_TAGLINE };
+const blankContactCard = (source: ContactCardSource): ContactCardItem => ({ key: newKey("card"), source, icon: defaultCardIcon(source), titleKa: "", titleEn: "", titleRu: "", textKa: "", textEn: "", textRu: "", linkHref: "" });
+const defaultCards = () => DEFAULT_CARD_SOURCES.map(blankContactCard);
 const blankFact = (): HeroFact => ({ key: newKey("fact"), labelKa: "", labelEn: "", labelRu: "", valueKa: "", valueEn: "", valueRu: "" });
 const blank3 = <K extends string>(name: K) => ({ [`${name}Ka`]: "", [`${name}En`]: "", [`${name}Ru`]: "" }) as Record<`${K}Ka` | `${K}En` | `${K}Ru`, string>;
 
@@ -420,7 +428,7 @@ function newBody(type: SectionType): SectionBody {
     case "servicesList":
       return { key, type };
     case "hero":
-      return { key, type, ...blank3("title"), ...blank3("lead"), ...blank3("primaryLabel"), primaryHref: "", ...blank3("secondaryLabel"), secondaryHref: "", facts: [], images: heroImages([]) };
+      return { key, type, ...TAGLINE_3, ...blank3("title"), ...blank3("lead"), ...blank3("primaryLabel"), primaryHref: "", ...blank3("secondaryLabel"), secondaryHref: "", facts: [], images: heroImages([]) };
     case "servicesOverview":
       return { key, type, image: null, imageKey: null, ...blank3("imageAlt"), ...blank3("eyebrow"), ...blank3("title"), ...blank3("lead"), ...blank3("linkLabel") };
     case "slider":
@@ -434,7 +442,7 @@ function newBody(type: SectionType): SectionBody {
     case "projectsExplorer":
       return { key, type };
     case "contact":
-      return { key, type, ...blank3("detailsLabel"), ...blank3("formTitle") };
+      return { key, type, ...blank3("detailsLabel"), ...blank3("formTitle"), cards: defaultCards(), showMap: true, showRequest: true };
   }
 }
 
@@ -573,6 +581,8 @@ function bodyFromBlock(b: AdminBlock | AdminElement): SectionBody {
       return {
         key,
         type: "hero",
+        // None stored: the brand's own line.
+        ...([b.taglineKa, b.taglineEn, b.taglineRu].every((v) => typeof v !== "string") ? TAGLINE_3 : load3("tagline", b)),
         ...load3("title", b),
         ...load3("lead", b),
         ...load3("primaryLabel", b),
@@ -606,7 +616,15 @@ function bodyFromBlock(b: AdminBlock | AdminElement): SectionBody {
     case "projectsExplorer":
       return { key, type: "projectsExplorer" };
     case "contact":
-      return { key, type: "contact", ...load3("detailsLabel", b), ...load3("formTitle", b) };
+      return {
+        key,
+        type: "contact",
+        ...load3("detailsLabel", b),
+        ...load3("formTitle", b),
+        cards: b.cards ? b.cards.map((c) => ({ key: newKey("card"), source: c.source, icon: c.icon, ...load3("title", c), ...load3("text", c), linkHref: s(c.linkHref) })) : defaultCards(),
+        showMap: b.showMap !== false,
+        showRequest: b.showRequest !== false,
+      };
   }
 }
 
@@ -742,6 +760,8 @@ function bodyInput(b: SectionBody): BlockInput {
     case "hero":
       return {
         type: "hero",
+        // Left out while it is the brand's own line; an emptied one is saved as empty (no line).
+        ...([b.taglineKa, b.taglineEn, b.taglineRu].every((v) => v.trim() === HERO_TAGLINE) ? {} : { taglineKa: b.taglineKa.trim(), taglineEn: b.taglineEn.trim(), taglineRu: b.taglineRu.trim() }),
         ...req3("title", b),
         ...opt3("lead", b),
         ...opt3("primaryLabel", b),
@@ -776,7 +796,15 @@ function bodyInput(b: SectionBody): BlockInput {
     case "projectsExplorer":
       return { type: "projectsExplorer" };
     case "contact":
-      return { type: "contact", ...opt3("detailsLabel", b), ...req3("formTitle", b) };
+      return {
+        type: "contact",
+        ...opt3("detailsLabel", b),
+        ...req3("formTitle", b),
+        // Left out while nothing differs from the usual page, so an untouched page saves as it was.
+        ...(areDefaultCards(b.cards) ? {} : { cards: b.cards.map((c) => ({ source: c.source, icon: c.icon, ...opt3("title", c), ...opt3("text", c), linkHref: orNull(c.linkHref) })) }),
+        ...(b.showMap ? {} : { showMap: false }),
+        ...(b.showRequest ? {} : { showRequest: false }),
+      };
   }
 }
 
@@ -946,6 +974,11 @@ function validateBody(b: SectionBody, prefix: string, e: Record<string, string>,
       break;
     case "contact":
       if (!b.formTitleKa.trim()) e[k("formTitleKa")] = t("The Georgian line beside the request button is required.");
+      if (b.cards.length > CONTACT_CARDS_MAX) e[k("cards")] = t("At most {max} cards.", { max: CONTACT_CARDS_MAX });
+      b.cards.forEach((c, j) => {
+        if (c.source === "custom" && !c.titleKa.trim()) e[k(`cards.${j}.titleKa`)] = t("Card {value}: Georgian title is required.", { value: j + 1 });
+        if (c.linkHref.trim() && !isSafeHref(c.linkHref.trim())) e[k(`cards.${j}.linkHref`)] = t("Use a link starting with https://, http://, mailto:, tel: or a site path like /contact.");
+      });
       break;
     case "slider":
     case "testimonials":
@@ -1683,7 +1716,7 @@ export function sectionFields({ section, update, pick, errorFor, t }: EditorProp
       const b = section;
       return (
         <>
-          <FormNote>{t("Shows the projects marked as featured in Projects: one large card and up to two beside it, with a link to all projects.")}</FormNote>
+          <FormNote>{t("The website no longer shows projects: this section is empty. You can delete it.")}</FormNote>
           <BiField label={t("Small line above the title")} maxLength={80} hint={t("Optional")} {...bi("eyebrow", b, update, errorFor)} />
           <BiField label={t("Title")} required maxLength={150} {...bi("title", b, update, errorFor)} />
         </>
@@ -1713,13 +1746,99 @@ export function sectionFields({ section, update, pick, errorFor, t }: EditorProp
       const b = section;
       return (
         <>
-          <FormNote>{t("Shows the phone, email, address, working hours, channels and map from Settings in the admin panel, and a button that opens the call request form. Requests arrive under Inquiries.")}</FormNote>
+          <FormNote>{t("Cards with the ways to reach you, then the map, then a line with the button that opens the call request form. Requests arrive under Inquiries.")}</FormNote>
+          {contactCardFields(b, update, errorFor, t)}
+          <div className="space-y-3 sm:col-span-2">
+            <Toggle checked={b.showMap} onChange={(showMap) => update({ showMap })} label={t("Show the map")} description={t("Its place comes from the address or coordinates in Settings.")} />
+            <Toggle checked={b.showRequest} onChange={(showRequest) => update({ showRequest })} label={t("Show the request line")} description={t("The last box of the page, with the button that opens the call request form.")} />
+          </div>
           <BiField label={t("Line beside the request button")} required maxLength={150} {...bi("formTitle", b, update, errorFor)} />
           <BiField label={t("Name of the contact details")} maxLength={80} hint={t("Optional. Not shown: screen readers announce it.")} {...bi("detailsLabel", b, update, errorFor)} />
         </>
       );
     }
   }
+}
+
+type ContactSection = Extract<Section, { type: "contact" }>;
+
+const CARD_SOURCE_LABEL: Record<ContactCardSource, string> = {
+  phone: msg("Phone"),
+  email: msg("Email"),
+  address: msg("Address"),
+  hours: msg("Working hours"),
+  social: msg("Social links"),
+  custom: msg("Your own card"),
+};
+const CARD_ICON_LABEL: Record<ContactCardIcon, string> = {
+  phone: msg("Phone"),
+  email: msg("Envelope"),
+  address: msg("Map pin"),
+  hours: msg("Clock"),
+  social: msg("Share"),
+  message: msg("Chat bubble"),
+  person: msg("Person"),
+  building: msg("Building"),
+  calendar: msg("Calendar"),
+  globe: msg("Globe"),
+  info: msg("Info"),
+};
+
+/** The Contact page's cards: add, edit, reorder, remove. A plain function. */
+function contactCardFields(b: ContactSection, update: (patch: Partial<ContactSection>) => void, errorFor: (field: string) => string | undefined, t: Translate): ReactNode {
+  const setCard = (key: string, patch: Partial<ContactCardItem>) => update({ cards: b.cards.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
+  return (
+    <div className="space-y-3 sm:col-span-2">
+      <p className="text-[0.82rem] font-medium text-ink-soft">{t("Cards · {count} (0–{max})", { count: b.cards.length, max: CONTACT_CARDS_MAX })}</p>
+      <p className="text-[0.8rem] text-muted">{t("A card from Settings shows what Settings has wherever you leave a box empty; what you write here is shown instead, on this page only.")}</p>
+      <Reorderable items={b.cards} onChange={(cards) => update({ cards })} render={(card, j, grip) => (
+        <div key={card.key} role="group" aria-label={t("Card {value}: {name}", { value: j + 1, name: t(CARD_SOURCE_LABEL[card.source]) })} className="border border-line p-3">
+          <ItemBar grip={grip} name={t("Card {value}: {name}", { value: j + 1, name: t(CARD_SOURCE_LABEL[card.source]) })} index={j} count={b.cards.length} min={0} onMove={(dir) => update({ cards: move(b.cards, j, dir) })} onRemove={() => update({ cards: b.cards.filter((x) => x.key !== card.key) })} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("What it shows")} error={errorFor(`cards.${j}.source`)}>
+              {(a) => (
+                <Select
+                  {...a}
+                  value={card.source}
+                  onChange={(e) => {
+                    const source = e.target.value as ContactCardSource;
+                    // The icon follows, unless another one was picked for this card.
+                    setCard(card.key, { source, ...(card.icon === defaultCardIcon(card.source) ? { icon: defaultCardIcon(source) } : {}) });
+                  }}
+                >
+                  {CONTACT_CARD_SOURCES.map((source) => (
+                    <option key={source} value={source}>{t(CARD_SOURCE_LABEL[source])}</option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label={t("Icon")} error={errorFor(`cards.${j}.icon`)}>
+              {(a) => (
+                <Select {...a} value={card.icon} onChange={(e) => setCard(card.key, { icon: e.target.value as ContactCardIcon })}>
+                  {CONTACT_CARD_ICONS.map((icon) => (
+                    <option key={icon} value={icon}>{t(CARD_ICON_LABEL[icon])}</option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            {card.source !== "custom" && <ContactSettingsValue source={card.source} />}
+            <BiField label={t("Card title")} required={card.source === "custom"} maxLength={80} hint={card.source === "custom" ? undefined : t("Optional. Empty = the usual title, in each language.")} {...bi("title", card, (p) => setCard(card.key, p), errorFor, `cards.${j}.`)} />
+            <BiField label={t("Card text")} multiline rows={2} maxLength={300} hint={card.source === "custom" ? t("Optional") : card.source === "social" ? t("Optional. Shown above the profile buttons.") : t("Optional. Empty = the text from Settings.")} {...bi("text", card, (p) => setCard(card.key, p), errorFor, `cards.${j}.`)} />
+            {card.source !== "social" && (
+              <div className="sm:col-span-2">
+                <Field label={t("Card link")} error={errorFor(`cards.${j}.linkHref`)} hint={card.source === "custom" ? t("Optional. Where a click on the card leads: https://…, tel:+995…, mailto:… or a site page like /about.") : t("Optional. Empty = the usual one: calls the number, writes to the email or opens the map.")}>
+                  {(a) => <Input {...a} value={card.linkHref} onChange={(e) => setCard(card.key, { linkHref: e.target.value })} />}
+                </Field>
+              </div>
+            )}
+          </div>
+        </div>
+      )} />
+      <Button type="button" variant="ghost" size="sm" disabled={b.cards.length >= CONTACT_CARDS_MAX} onClick={() => update({ cards: [...b.cards, blankContactCard("custom")] })}>
+        <Plus aria-hidden className="size-4" />{" "}{t("Add card ({count}/12)", { count: b.cards.length })}</Button>
+      {errorFor("cards") && <FieldError>{errorFor("cards")}</FieldError>}
+    </div>
+  );
 }
 
 type FeatureSection = Extract<Section, { type: "feature" }>;
@@ -1773,7 +1892,7 @@ function teaserFields(b: FeatureSection, update: (patch: Partial<FeatureSection>
 type HeroSection = Extract<Section, { type: "hero" }>;
 
 /**
- * The home page opening, as the website draws it: the brand line BUILT TO LAST (fixed, like the
+ * The home page opening, as the website draws it: the big gold line (BUILT TO LAST until changed, like the
  * logo), the title (the page's main heading), a gold rule, the intro, the gold main button and the
  * outlined second one, over photos that crossfade on the right; the facts sit at the bottom right on
  * wide screens. A plain function.
@@ -1783,7 +1902,7 @@ function heroFields(b: HeroSection, update: (patch: Partial<HeroSection>) => voi
   return (
     <>
       <FormNote>
-        {t(FIXED_SECTION_NOTE)} {t("The gold line BUILT TO LAST above the title is part of the brand and stays the same in every language.")}</FormNote>
+        {t(FIXED_SECTION_NOTE)}</FormNote>
       <PhotoList
         label={t("Photos · {count} (0–{HERO_PHOTOS_MAX})", { count: b.images.length, HERO_PHOTOS_MAX })}
         hint={t("Shown full height on the right, one after another (every 5.5 s). “Change” swaps one photo for another, the arrows move it, × removes it. Wide landscape photos work best, at least 1600 px wide. With none, the website's own three photos are used.")}
@@ -1796,7 +1915,8 @@ function heroFields(b: HeroSection, update: (patch: Partial<HeroSection>) => voi
         error={errorFor("mediaIds") ?? errorFor("photos")}
         empty={t("None chosen: the website's built-in photos are shown.")}
       />
-      <BiField label={t("Title")} required maxLength={200} hint={t("The main heading of the home page, under the gold BUILT TO LAST.")} {...bi("title", b, update, errorFor)} />
+      <BiField label={t("Big gold line")} maxLength={60} hint={t("The largest text of the home page, above the title. Empty in every language = no line.")} {...bi("tagline", b, update, errorFor)} />
+      <BiField label={t("Title")} required maxLength={200} hint={t("The main heading of the home page, under the big gold line.")} {...bi("title", b, update, errorFor)} />
       <BiField label={t("Short intro")} multiline rows={3} maxLength={400} hint={t("Optional. One or two lines under the gold rule.")} {...bi("lead", b, update, errorFor)} />
       <BiField label={t("Main button label")} maxLength={40} hint={t("Optional. The gold button.")} {...bi("primaryLabel", b, update, errorFor)} />
       <div className="sm:col-span-2">
@@ -1806,8 +1926,8 @@ function heroFields(b: HeroSection, update: (patch: Partial<HeroSection>) => voi
       </div>
       <BiField label={t("Second button label")} maxLength={40} hint={t("Optional. The outlined button beside the main one.")} {...bi("secondaryLabel", b, update, errorFor)} />
       <div className="sm:col-span-2">
-        <Field label={t("Second button link")} error={errorFor("secondaryHref")} hint={t("A site page like /projects, {REQUEST_HREF} for the request form, or a full address like https://… (needs a button label).", { REQUEST_HREF })}>
-          {(a) => <Input {...a} value={b.secondaryHref} placeholder={t("/projects")} onChange={(e) => update({ secondaryHref: e.target.value })} />}
+        <Field label={t("Second button link")} error={errorFor("secondaryHref")} hint={t("A site page like /services, {REQUEST_HREF} for the request form, or a full address like https://… (needs a button label).", { REQUEST_HREF })}>
+          {(a) => <Input {...a} value={b.secondaryHref} placeholder={t("/services")} onChange={(e) => update({ secondaryHref: e.target.value })} />}
         </Field>
       </div>
       <div className="space-y-3 sm:col-span-2">

@@ -11,6 +11,9 @@ export const HERO_BUILT_IN = {
 export type HeroPhotoKey = keyof typeof HERO_BUILT_IN;
 export const HERO_BUILT_IN_KEYS = Object.keys(HERO_BUILT_IN) as HeroPhotoKey[];
 
+/** The big gold line above the title until an admin writes another (the API has the same, HERO_TAGLINE). */
+export const HERO_TAGLINE = "BUILT TO LAST";
+
 /** How many photos the opening can crossfade (the server allows the same). */
 export const HERO_PHOTOS_MAX = 10;
 

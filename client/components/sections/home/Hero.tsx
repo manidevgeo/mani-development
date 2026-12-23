@@ -9,10 +9,12 @@ import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/i18n/client";
 import { cx } from "@/lib/format";
-import { HERO_BUILT_IN } from "@/lib/hero-photos";
+import { HERO_BUILT_IN, HERO_TAGLINE } from "@/lib/hero-photos";
 
 /** The hero's editable texts (Home's hero section in the database). */
 export type HeroContent = {
+  /** The big gold line; empty = no line. */
+  tagline: string;
   title: string;
   lead: string;
   primary: { label: string; href: string } | null;
@@ -40,12 +42,9 @@ const PRELOAD_DELAY_MS = 2500;
 const FEATHER = "linear-gradient(var(--to-end), transparent 0%, rgba(0,0,0,0.35) 15%, #000 min(40%, 30rem))";
 const SLIDE_FEATHER: CSSProperties = { maskImage: FEATHER, WebkitMaskImage: FEATHER };
 
-/** The brand's tagline (brand book p.11): Latin in every language, like the logo. */
-const TAGLINE = "BUILT TO LAST";
-
 /**
  * Homepage opening (the design's hero, `#home`): a dark stage with a photograph anchored to the right
- * under a left-to-right shade, the brand tagline in gold, the slogan (the page's h1), a gold rule, the
+ * under a left-to-right shade, the big gold line (the brand's tagline until an admin changes it), the slogan (the page's h1), a gold rule, the
  * short intro and the button (by default it opens the request form, see RequestDialog). The photos
  * crossfade every 5.5 s; their numbers sit at the bottom left with a small pause button, and they stay
  * still for reduced motion. Key facts, when the admin adds some, stand at the bottom right on wide
@@ -62,7 +61,12 @@ export function Hero({ content, ed }: { content?: HeroContent; ed?: TextEditing 
   const facts = content ? content.facts : tc("heroFacts", { returnObjects: true });
   const lead = content ? content.lead : t("hero.lead");
   const primary = content ? content.primary : { label: t("hero.primaryCta"), href: "/contact" };
-  const secondary = content ? content.secondary : { label: t("hero.secondaryCta"), href: "/projects" };
+  const secondary = content ? content.secondary : null;
+  const tagline = content ? content.tagline : HERO_TAGLINE;
+  // The brand's own line is English in every language.
+  const taglineLang = tagline === HERO_TAGLINE ? "en" : undefined;
+  // Often the title says the same in other capitals: then it is read out once.
+  const taglineRepeats = !!content && tagline.trim().toLowerCase() === content.title.trim().toLowerCase();
   const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
   const arrow = <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>;
 
@@ -76,9 +80,11 @@ export function Hero({ content, ed }: { content?: HeroContent; ed?: TextEditing 
           <>
             <div className="flex flex-1 items-center px-[5vw] pt-[calc(var(--header-h)+env(safe-area-inset-top)+2rem)] pb-[5.625rem]">
               <div className="max-w-[35rem]">
-                <p lang="en" aria-hidden className="rise-in text-gold-gradient font-[Arial,var(--font-arimo),sans-serif] text-[clamp(2.5rem,7vw,4.75rem)] leading-[1.05] font-light tracking-[0.01em]">
-                  {TAGLINE}
-                </p>
+                {(tagline || ed) && (
+                  <p lang={ed ? undefined : taglineLang} aria-hidden={(!ed && taglineRepeats) || undefined} className="rise-in text-gold-gradient font-[Arial,var(--font-arimo),var(--font-ka-sans),sans-serif] text-[clamp(2.5rem,7vw,4.75rem)] leading-[1.05] font-light tracking-[0.01em]">
+                    {ed ? ed.text("tagline", { label: "Big gold line", placeholder: "Big gold line (optional)", maxLength: 60 }) : tagline}
+                  </p>
+                )}
                 <h1
                   id="hero-title"
                   className="rise-in mt-1.5 font-sans text-[clamp(1.25rem,3vw,1.875rem)] leading-[1.15] font-normal text-balance text-white"

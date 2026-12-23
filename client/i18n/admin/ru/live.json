@@ -107,5 +107,10 @@
   "Title": "Заголовок",
   "Who said it": "Кто сказал",
   "Couldn't load the translations": "Не удалось загрузить переводы",
-  "Not translated: visitors see the original text": "Не переведено: посетители видят исходный текст"
+  "Not translated: visitors see the original text": "Не переведено: посетители видят исходный текст",
+  "Big gold line (optional)": "Большая золотая строка (необязательно)",
+  "Studio": "Студия",
+  "Hours": "Часы работы",
+  "Follow": "Мы в соцсетях",
+  "From Settings; type to replace it": "Из настроек; введите текст, чтобы заменить"
 }

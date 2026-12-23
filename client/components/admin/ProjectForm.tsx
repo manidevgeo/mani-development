@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { ReadOnlyFieldset } from "@/components/admin/access";
 import { BiField } from "@/components/admin/BiField";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { SeoPanel, blankSeo, seoDraftFrom, seoInputFrom, validateSeo, type SeoDraft } from "@/components/admin/SeoPanel";
 import { IconButton, PageHeader } from "@/components/admin/ui";
-import { Button, buttonClass } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
@@ -336,12 +336,6 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
             {!isNew && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDelete(true)} className="text-danger">
                 <Trash2 aria-hidden className="size-4" />{" "}{t("Delete")}</Button>
-            )}
-            {!isNew && loaded?.isPublished && (
-              // The saved address, not the one being typed: the page only exists there once saved.
-              <a href={`/projects/${loaded.slug}`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")}>
-                <ExternalLink aria-hidden className="size-4" />{" "}{t("View on website")}<span className="sr-only">{" "}{t("(new tab)")}</span>
-              </a>
             )}
             <Button type="button" variant="outline" size="sm" onClick={cancel}>
               {dirty || isNew ? t("Cancel") : t("Back to projects")}

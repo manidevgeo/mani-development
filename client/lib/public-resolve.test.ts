@@ -14,8 +14,8 @@ function setup(answers: object[]) {
 
 describe("isDynamicPath", () => {
   it("looks up custom pages, projects and services, and never the fixed pages", () => {
-    for (const path of ["/warranty", "/projects/vake", "/services/permits", "/services/permits/"]) assert.equal(isDynamicPath(path), true, path);
-    for (const path of ["/", "/services", "/services/", "/projects", "/about", "/services/a/b"]) assert.equal(isDynamicPath(path), false, path);
+    for (const path of ["/warranty", "/projects", "/projects/vake", "/services/permits", "/services/permits/"]) assert.equal(isDynamicPath(path), true, path);
+    for (const path of ["/", "/services", "/services/", "/about", "/services/a/b"]) assert.equal(isDynamicPath(path), false, path);
   });
 });
 

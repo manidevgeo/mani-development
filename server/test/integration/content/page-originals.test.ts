@@ -41,7 +41,7 @@ const send = (method: Method, path: string, body?: object) => {
   return body === undefined ? req : req.send(body);
 };
 
-const KEYS = ["home", "about", "services", "projects", "contact"] as const;
+const KEYS = ["home", "about", "services", "contact"] as const;
 const systemPage = async (key: string) => prisma.page.findFirstOrThrow({ where: { systemKey: key as never } });
 const entries = (pageId: string) => prisma.pageVersion.findMany({ where: { pageId }, orderBy: { seq: "asc" } });
 const canonical = async (pageId: string) => snapshotOf(await prisma.page.findUniqueOrThrow({ where: { id: pageId }, include: withBlocks }));
@@ -149,7 +149,7 @@ describe("loading an original", () => {
       const current = (await send("get", `/api/admin/pages/${p.id}`)).body;
       const loaded = await loadOriginal(p.id);
       expect({ key, source: loaded.source, notice: loaded.notice }).toEqual({ key, source: { kind: "original" }, notice: { missingMedia: [], omitted: [], trimmed: [] } });
-      expect(loaded.content.blocks).toHaveLength(PAGE_ORIGINALS[key].blocks.length);
+      expect(loaded.content.blocks).toHaveLength(PAGE_ORIGINALS[key]!.blocks.length);
 
       const res = await send("put", `/api/admin/pages/${p.id}`, resetBody(current, loaded));
 
@@ -175,7 +175,7 @@ describe("loading an original", () => {
   it("I-15: 55 saves of About leave its original as the file has it, and no original is stored in the database", async () => {
     const about = await systemPage("about");
     const fileBefore = readFileSync(ORIGINALS_FILE, "utf8");
-    const dataBefore = structuredClone(PAGE_ORIGINALS.about);
+    const dataBefore = structuredClone(PAGE_ORIGINALS.about!);
     const first = await loadOriginal(about.id);
     const body = formBody((await send("get", `/api/admin/pages/${about.id}`)).body);
 
@@ -185,7 +185,7 @@ describe("loading an original", () => {
     }
 
     expect(withoutIds(await loadOriginal(about.id))).toEqual(withoutIds(first));
-    expect(PAGE_ORIGINALS.about).toEqual(dataBefore);
+    expect(PAGE_ORIGINALS.about!).toEqual(dataBefore);
     expect(readFileSync(ORIGINALS_FILE, "utf8")).toBe(fileBefore);
     expect(await entries(about.id)).toHaveLength(20);
     expect(await sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename ILIKE '%original%'")).toEqual([]);
@@ -214,7 +214,7 @@ describe("resetting a page", () => {
 
     expect(res.status).toBe(200);
     expect(sameSnapshot(await canonical(about.id), fresh)).toBe(true);
-    expect(sameSnapshot(await canonical(about.id), PAGE_ORIGINALS.about)).toBe(true);
+    expect(sameSnapshot(await canonical(about.id), PAGE_ORIGINALS.about!)).toBe(true);
     expect(await navigation()).toEqual(nav);
     expect(res.body).toMatchObject({ slug: current.slug, isPublished: current.isPublished });
     expect((await entries(about.id)).at(-1)).toMatchObject({ kind: "save", restoredFrom: "original", restoredFromAt: null });
@@ -222,7 +222,7 @@ describe("resetting a page", () => {
     expect(list.body.hasOriginal).toBe(true);
     expect(list.body.items[0].restoredFrom).toEqual({ kind: "original" });
     const [line] = await prisma.activityLog.findMany({ where: { kind: "page" }, orderBy: { createdAt: "desc" }, take: 1 });
-    expect(line!.message).toBe(`Page restored: ${PAGE_ORIGINALS.about.page.titleKa} (from the original launch version)`);
+    expect(line!.message).toBe(`Page restored: ${PAGE_ORIGINALS.about!.page.titleKa} (from the original launch version)`);
   });
 
   it("I-16 from the admin form: with its menu in the body, the menu stays as it was", async () => {
@@ -235,7 +235,7 @@ describe("resetting a page", () => {
     const res = await send("put", `/api/admin/pages/${about.id}`, { ...resetBody(current, await loadOriginal(about.id)), menu: current.menu });
 
     expect(res.status).toBe(200);
-    expect(sameSnapshot(await canonical(about.id), PAGE_ORIGINALS.about)).toBe(true);
+    expect(sameSnapshot(await canonical(about.id), PAGE_ORIGINALS.about!)).toBe(true);
     expect(await navigation()).toEqual(nav);
   });
 

@@ -292,7 +292,7 @@ describe("every save keeps an entry", () => {
   });
 
   it("I-09: a built-in page as the migrations made it and the same page saved from the admin form are the same snapshot", async () => {
-    for (const key of ["home", "about", "services", "projects", "contact"]) {
+    for (const key of ["home", "about", "services", "contact"]) {
       const p = await systemPage(key);
       const migrated = await canonical(p.id);
       const current = (await send("get", `/api/admin/pages/${p.id}`)).body;

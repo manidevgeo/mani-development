@@ -124,5 +124,8 @@
   "UPPERCASE": "ᲛᲗᲐᲕᲠᲣᲚᲘ (UPPERCASE)",
   "lowercase": "პატარა ასოები (lowercase)",
   "Capitalize Each Word": "ყოველი სიტყვა დიდი ასოთი (Capitalize)",
-  "As it was before": "როგორც მანამდე იყო"
+  "As it was before": "როგორც მანამდე იყო",
+  "From Settings: {value}": "პარამეტრებიდან: {value}",
+  "Settings has nothing for this card yet, so it is hidden until you write a text here or fill in Settings.": "პარამეტრებში ამ ბარათისთვის ჯერ არაფერია, ამიტომ ის დამალულია, სანამ აქ ტექსტს არ დაწერთ ან პარამეტრებს არ შეავსებთ.",
+  "Open Settings": "პარამეტრების გახსნა"
 }

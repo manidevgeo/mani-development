@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SectionHead } from "@/components/sections/SectionHead";
-import { TextLink } from "@/components/ui/Button";
 import { useTranslation } from "@/i18n/client";
 import { cx } from "@/lib/format";
 import type { PublicTestimonial } from "@/lib/public-types";
@@ -44,12 +43,6 @@ export function Testimonials({ items, eyebrow }: { items: PublicTestimonial[]; e
               {t.role && <span className="text-[0.85rem] text-muted">{t.role}</span>}
               {t.project?.title && <span className="text-[0.85rem] text-muted">{t.project.title}</span>}
             </figcaption>
-            {/* The house the quote is about, where the admin linked one. */}
-            {t.project?.slug && (
-              <TextLink href={`/projects/${t.project.slug}`} className="mt-5">
-                {tr("testimonials.project")}
-              </TextLink>
-            )}
           </figure>
 
           {items.length > 1 && (

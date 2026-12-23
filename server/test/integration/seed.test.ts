@@ -53,12 +53,12 @@ describe("runSeed", () => {
       notifications: 2,
       activity: 7,
       slides: 3,
-      pages: 6, // five built-in pages from the migration + one sample page
-      navigation: 8, // the migrations' menus, untouched
+      pages: 5, // four built-in pages from the migration + one sample page
+      navigation: 6, // the migrations' menus, untouched
     });
     expect(first.specs).toBeGreaterThan(0);
     expect(first.gallery).toBeGreaterThan(0);
-    expect(first.blocks).toBe(3 + 6); // the sample page + About (1), Services (1), Home (2), Projects (1) and Contact (1) from the migrations
+    expect(first.blocks).toBe(3 + 5); // the sample page + About (1), Services (1), Home (2) and Contact (1) from the migrations
   });
 
   it("can run again without errors or duplicates", async () => {
