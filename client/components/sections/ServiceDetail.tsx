@@ -79,7 +79,10 @@ export async function ServiceDetail({ service: s, services, settings }: { servic
 
       {others.length > 0 && (
         <section className="mt-[4.375rem]" aria-labelledby="others-title">
-          <SectionHead titleId="others-title" title={t("detail.others")} link={{ label: t("detail.back"), href: "/services" }} />
+          {/* The same dark, blurred panel as the head of Home's services (ServicesOverview). */}
+          <div className="services-head on-dark mb-[1.125rem] rounded-[12px] border border-[rgb(181_151_91/0.3)] bg-[rgb(40_40_38/0.62)] px-[1.375rem] pt-1 pb-[1.125rem] text-white backdrop-blur-[8px]">
+            <SectionHead titleId="others-title" title={t("detail.others")} link={{ label: t("detail.back"), href: "/services" }} rule={false} linkSize="lg" />
+          </div>
           <ul className="grid gap-[1.125rem] min-[641px]:grid-cols-2 min-[1001px]:grid-cols-3">
             {others.map((o, i) => (
               // Three in a row on wide screens; on tablets the third takes the whole second row.

@@ -10,7 +10,7 @@ const bare = (label: string) => label.replace(/\s*[→›»]\s*$/u, "");
  * in one row the title, a short line and a "see all" link, spread apart; they wrap on narrow
  * screens. `titleId`: for the section's aria-labelledby. `as`: the heading level (h2 by default).
  * `rule={false}`: no gold rule, for a head that sits in its own panel. `linkSize="lg"`: a subtitle-sized
- * link, clearly smaller than the title (Home's services head).
+ * link, clearly smaller than the title (Home's services head, a service's "other services").
  */
 export function SectionHead({
   titleId,

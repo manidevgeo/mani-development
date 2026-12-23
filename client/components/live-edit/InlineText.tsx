@@ -1,14 +1,19 @@
 "use client";
 
-import { useEffect, useRef, type ElementType, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ElementType, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
+import { TextCaseButtons } from "@/components/admin/TextCase";
 import { dirOf } from "@/i18n/config";
 import { cx } from "@/lib/format";
+import { CHROME_STYLE } from "@/lib/style";
+import { hasCase, toCase, type TextCase } from "@/lib/text-case";
 import { useAddedLanguage } from "./AddedLanguage";
 
 /**
  * Plain text edited in place (contentEditable, text only). Uncontrolled while typing so the caret
  * never jumps; it re-reads `value` only when `resetKey` changes (e.g. switching language).
- * Single-line fields commit on Enter; multi-line fields allow line breaks.
+ * Single-line fields commit on Enter; multi-line fields allow line breaks. While it has focus, the
+ * text style buttons float above it.
  */
 export function InlineText({
   as: Tag = "span",
@@ -36,6 +41,8 @@ export function InlineText({
   lang?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
+  // Where the text style buttons are drawn on the page; null = not shown.
+  const [bar, setBar] = useState<{ top: number; left: number } | null>(null);
   const shownLang = useAddedLanguage()?.code ?? lang;
 
   // Write the value into the element only when (re)starting, not on every keystroke.
@@ -56,6 +63,21 @@ export function InlineText({
     if (onChange(text) === false) el.textContent = value;
   };
 
+  const showBar = () => {
+    const box = ref.current?.getBoundingClientRect();
+    if (box) setBar({ top: box.top + window.scrollY - 44, left: Math.max(8, Math.min(box.left, window.innerWidth - 120)) + window.scrollX });
+  };
+
+  const restyle = (style: TextCase) => {
+    const el = ref.current;
+    if (!el) return;
+    const text = (el.innerText ?? "").replace(/\n$/, "");
+    if (!hasCase(text)) return;
+    // Typed in like the admin's own keys, so Ctrl+Z brings the text back.
+    window.getSelection()?.selectAllChildren(el);
+    document.execCommand("insertText", false, toCase(text, style, shownLang));
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === "Enter" && !multiline) {
       e.preventDefault();
@@ -65,6 +87,7 @@ export function InlineText({
   };
 
   return (
+    <>
     <Tag
       ref={ref}
       contentEditable="plaintext-only"
@@ -78,7 +101,11 @@ export function InlineText({
       tabIndex={0}
       spellCheck
       onInput={read}
-      onBlur={read}
+      onFocus={showBar}
+      onBlur={() => {
+        setBar(null);
+        read();
+      }}
       onKeyDown={onKeyDown}
       onPaste={(e: React.ClipboardEvent<HTMLElement>) => {
         // Text only: strip any formatting from the clipboard.
@@ -93,5 +120,13 @@ export function InlineText({
         className,
       )}
     />
+    {bar &&
+      createPortal(
+        <div role="toolbar" aria-label={label} style={{ ...CHROME_STYLE, ...bar }} className="absolute z-30 flex rounded-md border border-line bg-card p-0.5 shadow-card">
+          <TextCaseButtons onPick={restyle} />
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }

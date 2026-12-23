@@ -118,5 +118,11 @@
   "Optional · empty shows the Russian (or English)": "არასავალდებულო · თუ ცარიელია, ჩანს რუსული (ან ინგლისური)",
   "Empty: the website's standard text": "ცარიელი: საიტის სტანდარტული ტექსტი",
   "Write the text in Georgian or English first": "ჯერ ტექსტი ქართულად ან ინგლისურად დაწერეთ",
-  "The same in every language": "ყველა ენაზე ერთნაირია"
+  "The same in every language": "ყველა ენაზე ერთნაირია",
+  "Text style": "ტექსტის სტილი",
+  "Text style: {label}": "ტექსტის სტილი: {label}",
+  "UPPERCASE": "ᲛᲗᲐᲕᲠᲣᲚᲘ (UPPERCASE)",
+  "lowercase": "პატარა ასოები (lowercase)",
+  "Capitalize Each Word": "ყოველი სიტყვა დიდი ასოთი (Capitalize)",
+  "As it was before": "როგორც მანამდე იყო"
 }

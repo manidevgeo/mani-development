@@ -4,6 +4,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "rea
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Bold, Italic, Link2, List, ListOrdered, Quote, Redo2, RemoveFormatting, Underline, Undo2 } from "lucide-react";
+import { TextCaseButtons } from "@/components/admin/TextCase";
 import { useTranslationRows } from "@/components/admin/Translations";
 import { dirOf } from "@/i18n/config";
 import { EN_FALLBACK_HINT, RU_FALLBACK_HINT } from "@/components/admin/BiField";
@@ -11,6 +12,7 @@ import type { RichTextDoc } from "@/lib/api";
 import { cx } from "@/lib/format";
 import { isEmptyDoc, isSafeHref } from "@/lib/richtext";
 import { CHROME_STYLE } from "@/lib/style";
+import { isAllCaps, toCase, type TextCase } from "@/lib/text-case";
 import { useT } from "@/components/admin/i18n";
 
 /**
@@ -196,6 +198,34 @@ export function RichTextEditor({ value, onChange, label, required, lang, error, 
   );
 }
 
+/** Rewrites the selected text (nothing selected: all of it) in `style`, keeping bold, links and the selection. */
+function applyCase(editor: Editor, style: TextCase) {
+  editor
+    .chain()
+    .focus()
+    .command(({ tr, state }) => {
+      const { from, to, empty } = state.selection;
+      const [start, end] = empty ? [0, state.doc.content.size] : [from, to];
+      const allCaps = isAllCaps(state.doc.textBetween(start, end, " "));
+      const lang = editor.view.dom.lang || undefined;
+      const parts: { at: number; old: string; text: string; marks: typeof state.doc.marks }[] = [];
+      state.doc.nodesBetween(start, end, (node, pos, parent) => {
+        if (!node.isText || !node.text) return;
+        const a = Math.max(start, pos);
+        const b = Math.min(end, pos + node.nodeSize);
+        const old = node.text.slice(a - pos, b - pos);
+        const line = state.doc.resolve(a);
+        const before = parent && line.parentOffset > 0 ? parent.textBetween(line.parentOffset - 1, line.parentOffset, "", " ") : "";
+        parts.push({ at: a, old, text: toCase(old, style, lang, { before, allCaps }), marks: node.marks });
+      });
+      // From the end, so the earlier positions stay right.
+      for (const p of parts.reverse()) if (p.text !== p.old) tr.replaceWith(p.at, p.at + p.old.length, state.schema.text(p.text, p.marks));
+      return true;
+    })
+    .setTextSelection({ from: editor.state.selection.from, to: editor.state.selection.to })
+    .run();
+}
+
 function Toolbar({ editor, linkOpen, setLinkOpen }: { editor: Editor; linkOpen: boolean; setLinkOpen: (open: boolean) => void }) {
   const t = useT();
   const state = useEditorState({
@@ -227,6 +257,8 @@ function Toolbar({ editor, linkOpen, setLinkOpen }: { editor: Editor; linkOpen: 
         <Tool label={t("Bulleted list")} shortcut="Ctrl+Shift+8" icon={List} active={state.bulletList} onClick={() => run((c) => c.toggleBulletList())} />
         <Tool label={t("Numbered list")} shortcut="Ctrl+Shift+7" icon={ListOrdered} active={state.orderedList} onClick={() => run((c) => c.toggleOrderedList())} />
         <Tool label={t("Quote")} shortcut="Ctrl+Shift+B" icon={Quote} active={state.blockquote} onClick={() => run((c) => c.toggleBlockquote())} />
+        <Divider />
+        <TextCaseButtons onPick={(style) => applyCase(editor, style)} />
         <Divider />
         <Tool label={t("Undo")} shortcut="Ctrl+Z" icon={Undo2} disabled={!state.canUndo} onClick={() => run((c) => c.undo())} />
         <Tool label={t("Redo")} shortcut="Ctrl+Shift+Z" icon={Redo2} disabled={!state.canRedo} onClick={() => run((c) => c.redo())} />

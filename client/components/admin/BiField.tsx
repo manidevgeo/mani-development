@@ -4,6 +4,7 @@ import { useId } from "react";
 import { cx } from "@/lib/format";
 import { msg } from "@/i18n/admin";
 import { useT } from "@/components/admin/i18n";
+import { TextCaseMenu } from "@/components/admin/TextCase";
 import { useTranslationRows } from "@/components/admin/Translations";
 import { dirOf } from "@/i18n/config";
 
@@ -26,7 +27,7 @@ const LANGS: { lang: Lang; code: string; name: string; placeholder: string }[] =
  * The name is kept from when there were two languages.
  *
  * Drawn as one labelled group with a full-width row per language (KA / EN / RU badge, the box,
- * a character count), so each box gets the whole width, the label and hint are said once, and
+ * a character count, an "Aa" menu for its text style), so each box gets the whole width, the label and hint are said once, and
  * every language stays in view. Each box is still labelled "<label> · <language>" for screen
  * readers (and the e2e tests); a language's error is shown under the group, named by language.
  */
@@ -141,7 +142,7 @@ export function BiField({
             "aria-invalid": error ? true : undefined,
             "aria-describedby": error ? `${id}-errors` : hint ? `${id}-hint` : undefined,
             className:
-              "min-w-0 flex-1 bg-transparent px-3 text-[0.95rem] text-ink placeholder:text-muted/80 focus:outline-none disabled:opacity-60",
+              "w-0 min-w-0 flex-1 bg-transparent px-3 text-[0.95rem] text-ink placeholder:text-muted/80 focus:outline-none disabled:opacity-60",
           } as const;
           return (
             <div key={lang} className={cx("flex", multiline ? "items-stretch" : "items-center", error && "bg-danger/[0.04]")}>
@@ -181,6 +182,7 @@ export function BiField({
                   {value.length}/{maxLength}
                 </span>
               )}
+              <TextCaseMenu value={value} lang={lang} onChange={onChange} label={`${label} (${name})`} className={multiline ? "h-10" : "h-11"} />
             </div>
           );
         })}
