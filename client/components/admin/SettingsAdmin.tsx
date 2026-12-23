@@ -15,6 +15,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, describeIssue, errorMessage, fieldErrorsFrom, orNull, type AdminSettings, type ApiImage, type SettingsInput } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { useT } from "@/components/admin/i18n";
 import { type Translate } from "@/i18n/admin";
 
@@ -188,6 +189,7 @@ export function SettingsAdmin() {
 
 function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: AdminSettings) => void }) {
   const t = useT();
+  const drafts = useTranslationDrafts();
   const toast = useToast();
   const [base] = useState(() => toDraft(saved));
   const [d, setD] = useState<Draft>(base);
@@ -201,7 +203,7 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
   const local = validate(d, t);
   const err = (k: string) => (show ? local[k] : undefined) ?? server[k] ?? (k === "defaultOgImage" || k === "logoOnLight" || k === "logoOnDark" ? server[`${k}Id`] : undefined);
   const logos: CustomLogo = { onLight: d.logoOnLight, onDark: d.logoOnDark };
-  const dirty = JSON.stringify(d) !== JSON.stringify(base);
+  const dirty = JSON.stringify(d) !== JSON.stringify(base) || drafts.dirty;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setD((x) => ({ ...x, [k]: v }));
     setServer((s) => without(s, k));
@@ -217,7 +219,9 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
     setSaving(true);
     setGeneral(null);
     try {
-      const next = await api<AdminSettings>("/api/admin/settings", { method: "PUT", body: toInput(d) });
+      const body = toInput(d);
+      await drafts.save(body);
+      const next = await api<AdminSettings>("/api/admin/settings", { method: "PUT", body });
       toast({ tone: "success", title: t("Settings saved"), body: t("The website now uses these details.") });
       onSaved(next);
     } catch (e) {
@@ -235,6 +239,7 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
   );
 
   return (
+    <Translations drafts={drafts}>
     <form onSubmit={save} noValidate>
       <ReadOnlyFieldset>
       <PageHeader
@@ -242,7 +247,7 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
         description={t("Company details shown across the public website.")}
         actions={
           <>
-            <Button type="button" variant="outline" size="sm" disabled={!dirty || saving} onClick={() => setD(base)}>{t("Discard")}</Button>
+            <Button type="button" variant="outline" size="sm" disabled={!dirty || saving} onClick={() => { setD(base); drafts.discard(); }}>{t("Discard")}</Button>
             <Button type="submit" size="sm" loading={saving} disabled={!dirty}>{t("Save changes")}</Button>
           </>
         }
@@ -419,5 +424,6 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
       />
       </ReadOnlyFieldset>
     </form>
+    </Translations>
   );
 }

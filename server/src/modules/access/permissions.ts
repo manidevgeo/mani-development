@@ -112,6 +112,23 @@ export function requireMediaAccess() {
   };
 }
 
+/** Areas with texts of the website, each shown in every language in its editors. */
+const TEXT_AREAS: Area[] = ["projects", "pages", "slider", "navigation", "services", "inquiries", "testimonials", "reviews", "team", "media", "settings"];
+
+/**
+ * The added languages' texts beside the others in the editors: whoever sees any of them may read the
+ * translations, and whoever edits any may write them. Looking up is a POST (the texts are long).
+ */
+export function requireTranslationAccess() {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const level = req.method === "POST" && req.path === "/lookup" ? "view" : levelFor(req.method);
+    if (!TEXT_AREAS.some((a) => can(roleOf(req), a, level))) {
+      throw forbidden(level === "view" ? "Your role has no access to the website's texts." : "Your role can't change the website's texts.");
+    }
+    next();
+  };
+}
+
 /** People and roles: Owners only. */
 export function requireOwner() {
   return (req: Request, _res: Response, next: NextFunction) => {

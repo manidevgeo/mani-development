@@ -5,6 +5,9 @@ import type { EmailEvent } from "./email-routing.js";
 /**
  * Emails to the addresses chosen in Admin › Email notifications, in English like the admin panel:
  * a new review, alerts about admin accounts, and a test. Visitor text is escaped in the HTML.
+ *
+ * `adminLinks`: whether the email leads to the admin panel (buttons, links and mentions). Only the
+ * company inbox gets those (jobs/email-outbox.ts); the other addresses get the news alone.
  */
 
 export const EMAIL_TEST = "email-test";
@@ -38,7 +41,7 @@ const WHY: Record<EmailEvent | "test", string> = {
   test: "test emails",
 };
 
-function frame(input: { to: string; site: string; title: string; preheader: string; body: string; at: Date; why: EmailEvent | "test" }): string {
+function frame(input: { to: string; site: string; title: string; preheader: string; body: string; at: Date; why: EmailEvent | "test"; adminLinks: boolean }): string {
   return layout({
     lang,
     title: input.title,
@@ -49,33 +52,33 @@ function frame(input: { to: string; site: string; title: string; preheader: stri
     footer: footerBand({
       lang,
       slogan: "Website notification",
-      about: "Sent automatically by the website. Choose who receives which emails in Admin › Email notifications.",
+      about: `Sent automatically by the website.${input.adminLinks ? " Choose who receives which emails in Admin › Email notifications." : ""}`,
       lines: [],
       links: [
-        { label: "Email notifications", href: `${input.site}/admin/email-notifications` },
+        ...(input.adminLinks ? [{ label: "Email notifications", href: `${input.site}/admin/email-notifications` }] : []),
         { label: "Website", href: input.site },
       ],
       legal: `© ${input.at.getUTCFullYear()} ${COMPANY}`,
     }),
-    note: `You receive these emails because ${input.to} is chosen to hear about ${WHY[input.why]} (Admin › Email notifications).`,
+    note: `You receive these emails because ${input.to} is chosen to hear about ${WHY[input.why]}${input.adminLinks ? " (Admin › Email notifications)" : " from the website"}.`,
   });
 }
 
 // ── Test ─────────────────────────────────────────────────────────────────────────────────────
 
-export function testEmail({ to, site, requestedBy, now = new Date() }: { to: string; site: string; requestedBy: string; now?: Date }): EmailMessage {
+export function testEmail({ to, site, requestedBy, now = new Date(), adminLinks = false }: { to: string; site: string; requestedBy: string; now?: Date; adminLinks?: boolean }): EmailMessage {
   const who = oneLine(requestedBy) || "An admin";
   const body = [
     eyebrow("Email notifications · Test", lang),
     heading("This address works", lang),
     paragraph(`${esc(who)} sent this test from the admin panel. If you are reading it, emails from the website reach <strong class="ink" style="color:#010101;font-weight:700;">${esc(to)}</strong>.`, lang, { lead: true, top: 28 }),
     ruledList([{ label: "Sent", html: esc(tbilisiTime(now)) }], lang, 32),
-    buttons([{ label: "Open email notifications", href: `${site}/admin/email-notifications`, variant: "primary" }], lang),
+    ...(adminLinks ? [buttons([{ label: "Open email notifications", href: `${site}/admin/email-notifications`, variant: "primary" }], lang)] : []),
   ].join("\n");
   return {
     to,
     subject: "Test email from the MANI DEVELOPMENT website",
-    html: frame({ to, site, title: "Test email", preheader: `Emails from the website reach ${to}.`, body, at: now, why: "test" }),
+    html: frame({ to, site, title: "Test email", preheader: `Emails from the website reach ${to}.`, body, at: now, why: "test", adminLinks }),
     images: brandImages(),
     text: [`${who} sent this test from the admin panel.`, `If you are reading it, emails from the website reach ${to}.`, ``, `Sent: ${tbilisiTime(now)}`].join("\n"),
   };
@@ -89,9 +92,11 @@ export function reviewNotification({
   to,
   site,
   review,
+  adminLinks = false,
 }: {
   to: string;
   site: string;
+  adminLinks?: boolean;
   review: { id: string; fullName: string; text: string; rating: number; locale: string; createdAt: Date };
 }): EmailMessage {
   const name = oneLine(review.fullName);
@@ -100,7 +105,7 @@ export function reviewNotification({
   const body = [
     eyebrow("New review · Waiting for approval", lang),
     heading(`${esc(name)} left a review`, lang),
-    paragraph("It is not on the website yet: approve or reject it in the admin panel.", lang, { lead: true, top: 28 }),
+    paragraph(adminLinks ? "It is not on the website yet: approve or reject it in the admin panel." : "It is not on the website yet: it is waiting for approval.", lang, { lead: true, top: 28 }),
     ruledList(
       [
         { label: "Name", html: esc(name) },
@@ -113,15 +118,15 @@ export function reviewNotification({
     ),
     subheading("Review", lang, 40),
     quote(escLines(review.text), lang),
-    buttons([{ label: "Review it in the admin panel", href: adminUrl, variant: "primary" }], lang),
+    ...(adminLinks ? [buttons([{ label: "Review it in the admin panel", href: adminUrl, variant: "primary" }], lang)] : []),
   ].join("\n");
   return {
     to,
     subject: `New review (${review.rating}/5) — ${name}`.slice(0, 200),
-    html: frame({ to, site, title: "New review", preheader: `${name} · ${review.rating} of 5 · waiting for approval`, body, at: review.createdAt, why: "review_submitted" }),
+    html: frame({ to, site, title: "New review", preheader: `${name} · ${review.rating} of 5 · waiting for approval`, body, at: review.createdAt, why: "review_submitted", adminLinks }),
     images: brandImages(),
     text: [
-      `A visitor left a review. It is not on the website until you approve it.`,
+      `A visitor left a review. It is not on the website until it is approved.`,
       ``,
       `Name:     ${review.fullName}`,
       `Rating:   ${review.rating} of 5`,
@@ -129,8 +134,7 @@ export function reviewNotification({
       `Received: ${tbilisiTime(review.createdAt)}`,
       ``,
       review.text,
-      ``,
-      `Approve or reject it: ${adminUrl}`,
+      ...(adminLinks ? [``, `Approve or reject it: ${adminUrl}`] : []),
     ].join("\n"),
   };
 }
@@ -158,7 +162,7 @@ export function readAccountAlert(payload: unknown): AccountAlert | null {
  * Tells a chosen address about something that happened to an admin account. It carries no link
  * that acts on the account (those go only to the account's own email): just what, who and when.
  */
-export function accountAlertEmail({ to, site, alert }: { to: string; site: string; alert: AccountAlert }): EmailMessage {
+export function accountAlertEmail({ to, site, alert, adminLinks = false }: { to: string; site: string; alert: AccountAlert; adminLinks?: boolean }): EmailMessage {
   const at = new Date(alert.at);
   const when = tbilisiTime(at);
   const account = oneLine(alert.account);
@@ -204,15 +208,15 @@ export function accountAlertEmail({ to, site, alert }: { to: string; site: strin
     paragraph(copy.lead, lang, { lead: true, top: 28 }),
     ruledList([{ label: "Account", html: esc(account) }, ...copy.rows.map((r) => ({ label: r.label, html: esc(r.value) })), { label: "When", html: esc(when) }], lang, 32),
     panel(paragraph(esc(copy.advice), lang, { top: 0 })),
-    buttons([{ label: "Open users & roles", href: usersUrl, variant: "outline" }], lang),
+    ...(adminLinks ? [buttons([{ label: "Open users & roles", href: usersUrl, variant: "outline" }], lang)] : []),
   ].join("\n");
 
   return {
     to,
     subject: copy.subject.slice(0, 200),
-    html: frame({ to, site, title: copy.title, preheader: `${account} · ${when}`, body, at, why: alert.kind }),
+    html: frame({ to, site, title: copy.title, preheader: `${account} · ${when}`, body, at, why: alert.kind, adminLinks }),
     images: brandImages(),
-    text: [copy.plain, ``, `Account: ${account}`, ...copy.rows.map((r) => `${r.label}: ${r.value}`), `When:    ${when}`, ``, copy.advice, ``, `Users & roles: ${usersUrl}`].join(
+    text: [copy.plain, ``, `Account: ${account}`, ...copy.rows.map((r) => `${r.label}: ${r.value}`), `When:    ${when}`, ``, copy.advice, ...(adminLinks ? [``, `Users & roles: ${usersUrl}`] : [])].join(
       "\n",
     ),
   };

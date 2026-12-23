@@ -1,12 +1,9 @@
 // Live sections: their items come from the admin's own lists (team members, services, slides,
-// projects, testimonials, reviews, the project list, and the contact details and form). Server components that read the API, so only the website
+// projects, testimonials, reviews, the project list, and the contact details). Server components that read the API, so only the website
 // renders them (never the live editor, which shows a placeholder card instead). Passed to
 // <PageBlocks live={renderLive}>.
 import type { ReactNode } from "react";
-import { ContactChannels } from "@/components/contact/ContactChannels";
-import { SocialLinks } from "@/components/contact/SocialLinks";
-import { ContactDetails } from "@/components/sections/ContactDetails";
-import { ContactForm } from "@/components/sections/ContactForm";
+import { ContactCards } from "@/components/sections/ContactCards";
 import { OfficeMap } from "@/components/sections/OfficeMap";
 import { ProjectsExplorer } from "@/components/sections/ProjectsExplorer";
 import { ServicesList } from "@/components/sections/ServicesList";
@@ -18,10 +15,12 @@ import { Reviews } from "@/components/sections/home/Reviews";
 import { ServicesOverview } from "@/components/sections/home/ServicesOverview";
 import { Slider } from "@/components/sections/home/Slider";
 import { Testimonials } from "@/components/sections/home/Testimonials";
-import { getLocale } from "@/i18n/server";
+import { ButtonLink } from "@/components/ui/Button";
+import { getLocale, getT } from "@/i18n/server";
 import type { SectionBand } from "@/components/sections/PageBlocks";
 import type { PublicBlock } from "@/lib/api";
-import { getContactForm, getProjects, getReviews, getServices, getSlides, getTeam, getTestimonials } from "@/lib/public-api";
+import { getProjects, getReviews, getServices, getSlides, getTeam, getTestimonials } from "@/lib/public-api";
+import { REQUEST_HREF } from "@/lib/request";
 
 type Of<T extends PublicBlock["type"]> = Extract<PublicBlock, { type: T }>;
 
@@ -132,24 +131,24 @@ async function ProjectsExplorerSection({ band }: { band: SectionBand }) {
   );
 }
 
-/** The contact details, channels and map beside the form. The form is the saved contact form, or the original one (it has no admin page: the website takes requests through the Request form). */
+/**
+ * The Contact page, as plain as About and Services: the ways to reach the company as cards, the office
+ * on the map, and one line with the button that opens the request form (as on About).
+ */
 async function ContactSection({ block, band }: { block: Of<"contact">; band: SectionBand }) {
-  const form = await getContactForm(await getLocale());
+  const { t } = await getT("common");
   return (
     <section className={band.className} style={band.style}>
-      <section className="shell grid max-w-[77.5rem] gap-[1.125rem] pt-2 pb-[clamp(3rem,7vw,5rem)] lg:grid-cols-12">
-        {/* Direct details come first on small screens, where calling is often quicker than a form. */}
-        <aside className="glass space-y-7 p-6 sm:p-7 lg:order-last lg:col-span-5" aria-label={block.detailsLabel || undefined}>
-          <ContactDetails />
-          <ContactChannels />
-          <SocialLinks />
-          <OfficeMap />
-        </aside>
-        <div className="glass p-6 sm:p-8 lg:col-span-7 lg:row-start-1">
-          <h2 className="mb-6 inline-block border-b border-gold pb-2.5 text-[1.3rem] font-semibold [&:lang(ka)]:font-normal">{block.formTitle}</h2>
-          <ContactForm fields={form?.fields} settings={form?.settings ?? undefined} />
+      <div className="mx-auto grid max-w-[77.5rem] gap-[1.125rem] px-[5vw] pb-[4.375rem]">
+        <ContactCards label={block.detailsLabel} />
+        <OfficeMap />
+        <div className="glass flex flex-wrap items-center justify-between gap-5 p-8 max-[520px]:p-6">
+          <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">{block.formTitle}</p>
+          <ButtonLink href={REQUEST_HREF} variant="accent" size="lg" className="gap-3.5 max-sm:w-full">
+            {t("request.open")} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
+          </ButtonLink>
         </div>
-      </section>
+      </div>
     </section>
   );
 }

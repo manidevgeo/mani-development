@@ -49,18 +49,6 @@
   "Move image {value} later": "სურათის {value} უკან გადატანა",
   "Specifications": "მახასიათებლები",
   "Shown as a key facts list on the project page. Georgian label and value are required; English and Russian are optional.": "ჩანს პროექტის გვერდზე ძირითადი ფაქტების სიის სახით. ქართული დასახელება და მნიშვნელობა სავალდებულოა; ინგლისური და რუსული — არა.",
-  "Specification {value} label (Georgian)": "მახასიათებელი {value} — დასახელება (ქართული)",
-  "Label · ქართ.": "დასახელება · ქართ.",
-  "Specification {value} value (Georgian)": "მახასიათებელი {value} — მნიშვნელობა (ქართული)",
-  "Value · ქართ.": "მნიშვნელობა · ქართ.",
-  "Specification {value} label (English)": "მახასიათებელი {value} — დასახელება (ინგლისური)",
-  "Label · English (optional)": "დასახელება · ინგლისური (არასავალდებულო)",
-  "Specification {value} value (English)": "მახასიათებელი {value} — მნიშვნელობა (ინგლისური)",
-  "Value · English (optional)": "მნიშვნელობა · ინგლისური (არასავალდებულო)",
-  "Specification {value} label (Russian)": "მახასიათებელი {value} — დასახელება (რუსული)",
-  "Label · рус.": "დასახელება · рус.",
-  "Specification {value} value (Russian)": "მახასიათებელი {value} — მნიშვნელობა (რუსული)",
-  "Value · рус.": "მნიშვნელობა · рус.",
   "Remove specification {value}": "მახასიათებლის {value} წაშლა",
   "Add specification": "მახასიათებლის დამატება",
   "Show this project on the website.": "ამ პროექტის ჩვენება საიტზე.",
@@ -100,5 +88,7 @@
   "Draft (click to publish)": "მონახაზი (დააჭირეთ გამოსაქვეყნებლად)",
   "Unfeature {titleKa}": "„{titleKa}“ აღარ იყოს გამორჩეული",
   "Feature {titleKa}": "„{titleKa}“-ის გამორჩეულად მონიშვნა",
-  "Feature": "გამორჩევა"
+  "Feature": "გამორჩევა",
+  "Specification {value}: label": "მახასიათებელი {value}: დასახელება",
+  "Specification {value}: value": "მახასიათებელი {value}: მნიშვნელობა"
 }

@@ -49,22 +49,22 @@ export function OfficeMap() {
 
   return (
     <>
-      <figure className="overflow-hidden rounded-[8px] border border-line bg-paper-2">
+      <figure className="glass overflow-hidden">
         <iframe
           src={embed}
           title={iframeTitle}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen
-          className="block aspect-[4/3] w-full border-0 sm:aspect-video lg:aspect-[4/3]"
+          className="block h-[17.5rem] w-full border-0 sm:h-[22.5rem]"
         />
-        <figcaption className="border-t border-line">
+        <figcaption className="border-t border-gold/25">
           <button
             ref={opener}
             type="button"
             onClick={() => setOpen(true)}
             aria-haspopup="dialog"
-            className="flex h-11 w-full items-center gap-2 px-4 text-[0.88rem] font-medium transition-colors hover:bg-paper hover:text-accent-fg"
+            className="flex h-11 w-full items-center gap-2 px-4 text-[0.88rem] font-medium text-[#e6e2d8] transition-colors hover:text-[var(--gold-light)]"
           >
             <Maximize2 aria-hidden strokeWidth={1.75} className="size-4" />
             {t("map.expand")}

@@ -17,6 +17,8 @@ describe("tagsForAdminWrite", () => {
 
   it("refreshes everything when an added language changes (its texts show anywhere)", () => {
     expect(tagsForAdminWrite("PATCH", "/languages/de/texts")).toEqual([...PUBLIC_TAGS]);
+    expect(tagsForAdminWrite("PUT", "/translations")).toEqual([...PUBLIC_TAGS]);
+    expect(tagsForAdminWrite("POST", "/translations/lookup")).toEqual([]);
   });
 
   it("refreshes nothing for uploads, reads, or admin-only data", () => {

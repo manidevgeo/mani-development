@@ -25,10 +25,7 @@
   "Size": "Размер",
   "Pixels": "Пиксели",
   "Added": "Добавлено",
-  "Alt text · Georgian": "Альт-текст · грузинский",
   "Describes the photo for screen readers and Google.": "Описывает фото для экранных дикторов и Google.",
-  "Alt text · English": "Альт-текст · английский",
-  "Alt text · Russian": "Альт-текст · русский",
   "Save details": "Сохранить данные",
   "Copy address": "Копировать адрес",
   "Used in": "Используется в",
@@ -38,5 +35,6 @@
   "Delete image": "Удалить изображение",
   "Remove it from the places above before deleting.": "Перед удалением уберите его из мест, перечисленных выше.",
   "Delete \"{filename}\"?": "Удалить «{filename}»?",
-  "The image file is removed for good. This can't be undone.": "Файл изображения будет удалён навсегда. Это нельзя отменить."
+  "The image file is removed for good. This can't be undone.": "Файл изображения будет удалён навсегда. Это нельзя отменить.",
+  "Alt text": "Альтернативный текст"
 }

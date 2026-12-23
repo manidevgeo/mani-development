@@ -54,7 +54,7 @@ describe("runSeed", () => {
       activity: 7,
       slides: 3,
       pages: 6, // five built-in pages from the migration + one sample page
-      navigation: 9, // the migrations' menus (the design's Services link included), untouched
+      navigation: 8, // the migrations' menus, untouched
     });
     expect(first.specs).toBeGreaterThan(0);
     expect(first.gallery).toBeGreaterThan(0);

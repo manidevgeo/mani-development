@@ -114,5 +114,9 @@
   "Text on dark glass": "ტექსტი მუქ მინაზე",
   "Soft text on dark glass": "მკრთალი ტექსტი მუქ მინაზე",
   "Muted gold": "მქრქალი ოქროსფერი",
-  "Soft gold": "რბილი ოქროსფერი"
+  "Soft gold": "რბილი ოქროსფერი",
+  "Optional · empty shows the Russian (or English)": "არასავალდებულო · თუ ცარიელია, ჩანს რუსული (ან ინგლისური)",
+  "Empty: the website's standard text": "ცარიელი: საიტის სტანდარტული ტექსტი",
+  "Write the text in Georgian or English first": "ჯერ ტექსტი ქართულად ან ინგლისურად დაწერეთ",
+  "The same in every language": "ყველა ენაზე ერთნაირია"
 }

@@ -65,12 +65,12 @@ describe("baseline rows created by the migration", () => {
     // The design's top menu (the website adds Home before it and Contacts after it); the earlier
     // links are kept, hidden.
     expect(menu("HEADER")).toEqual([
-      ["/#services", "სერვისები", "Services"],
+      ["services", "სერვისები", "Services"],
       ["about", "ჩვენს შესახებ", "About"],
     ]);
     expect(menu("FOOTER")).toEqual([
       ["home", "მთავარი", "Home"],
-      ["services", "მომსახურება", "Services"],
+      ["services", "სერვისები", "Services"],
       ["projects", "პროექტები", "Projects"],
       ["about", "ჩვენს შესახებ", "About"],
       ["contact", "კონტაქტი", "Contact"],

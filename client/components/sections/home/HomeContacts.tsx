@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, PenLine } from "lucide-react";
-import { SocialIcon } from "@/components/brand/SocialIcons";
 import { ContactLink } from "@/components/contact/ContactLink";
+import { SocialButtons } from "@/components/contact/SocialButtons";
 import { useSiteSettings } from "@/components/layout/SiteSettings";
 import { Dialog } from "@/components/ui/Dialog";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/i18n/client";
 import { mapsHref } from "@/lib/contact";
 import { cx } from "@/lib/format";
-import { contactHref, socialLinks } from "@/lib/public-types";
+import { contactHref } from "@/lib/public-types";
 import { EMPTY_REVIEW, ReviewForm, type ReviewDraft } from "./ReviewForm";
 
 const REVIEW_MS = 7000;
@@ -64,8 +64,6 @@ function ContactCard() {
   const s = useSiteSettings();
   const tel = contactHref("phone", s);
   const mail = contactHref("email", s);
-  // Only the profiles that have a link; while developing, the empty ones show dimmed so the place can be judged.
-  const socials = socialLinks(s).filter((x) => x.href || process.env.NODE_ENV === "development");
   return (
     <div className="glass on-dark flex min-h-[16.25rem] flex-col gap-6 p-[1.875rem] text-white">
       <div className="min-w-0">
@@ -104,23 +102,7 @@ function ContactCard() {
           )}
         </ul>
       </div>
-      {socials.length > 0 && (
-        <ul aria-label={t("footer.follow")} className="flex flex-wrap gap-2.5">
-          {socials.map((x) => (
-            <li key={x.network}>
-              {x.href ? (
-                <a href={x.href} target="_blank" rel="noopener noreferrer" title={x.name} aria-label={`${x.name} ${t("a11y.opensInNewTab")}`} className="fab">
-                  <SocialIcon network={x.network} className="size-[1.3rem]" strokeWidth={1.75} />
-                </a>
-              ) : (
-                <span title={`Not configured: set ${x.name} in Admin → Settings → Social links (hidden in production builds).`} className="fab opacity-40">
-                  <SocialIcon network={x.network} className="size-[1.3rem]" strokeWidth={1.75} />
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <SocialButtons />
     </div>
   );
 }

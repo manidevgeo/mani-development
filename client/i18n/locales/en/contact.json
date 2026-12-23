@@ -1,10 +1,9 @@
 {
   "page": {
-    "eyebrow": "Contact",
-    "title": "Tell us what <em>you’re planning</em>",
-    "lead": "A house on your own plot, an apartment in one of our buildings, a building for your business, or just a question. We read every message and usually reply within two working days.",
+    "title": "Contact",
+    "lead": "Call us, write to us or visit us. We are happy to answer any question.",
     "detailsLabel": "Contact information",
-    "formTitle": "Send us a message"
+    "formTitle": "Leave your number and we will call you back."
   },
   "map": {
     "title": "Our office on the map",

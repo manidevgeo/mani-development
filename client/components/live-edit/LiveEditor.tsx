@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
 import { ArrowDown, ArrowUp, Copy, EyeOff, ExternalLink, GripVertical, History, ImagePlus, Palette, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { ImagePicker } from "@/components/admin/ImagePicker";
@@ -35,11 +35,14 @@ import { Img } from "@/components/ui/Img";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, ApiError, errorsFrom, type AdminPage, type ApiImage, type LoadedVersion, type PageInput, type RestoreNotice, type SeoFields } from "@/lib/api";
-import type { Locale } from "@/i18n/config";
+import { DISPLAY_ORDER, LOCALE_LABELS, type Locale } from "@/i18n/config";
 import { cx } from "@/lib/format";
 import { applyLoaded, isEmptyNotice, loadedSaveFields } from "@/lib/page-history";
 import { toPreviewBlock } from "@/lib/section-preview";
 import { ALIGN_CLASS, CHROME_STYLE, PADDING_CLASS, SURFACE_CLASS, cleanPageStyle, pageColorStyle, sectionColorStyle, type PageStyle, type SectionStyle } from "@/lib/style";
+import { languageName, Translations, useTranslationDrafts } from "@/components/admin/Translations";
+import { reworded, standIn, takeApart } from "@/lib/added-language";
+import { AddedLanguageProvider, useAddedLanguage } from "./AddedLanguage";
 import { InlineText } from "./InlineText";
 import { LANG_NAME, RichField, makeTextEditing } from "./TextEditing";
 import { useT } from "@/components/admin/i18n";
@@ -140,6 +143,7 @@ type Panel = { kind: "section"; key: string } | { kind: "page" } | null;
 export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (saved: boolean) => void }) {
   const t = useT();
   const toast = useToast();
+  const drafts = useTranslationDrafts();
   const { data: loaded, error: loadError } = useApiData<AdminPage>(`/api/admin/pages/${pageId}`);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [baseline, setBaseline] = useState("");
@@ -151,7 +155,12 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
     setBaseline(JSON.stringify(d));
   }
 
-  const [lang, setLang] = useState<Lang>("ka");
+  /** The language on the page: a built-in one, or the code of one added to the website. */
+  const [shownLang, setShownLang] = useState<string>("ka");
+  const language = drafts.languages.find((l) => l.code === shownLang);
+  const added = useMemo(() => (language ? { code: language.code, name: languageName(language, t) } : null), [language, t]);
+  // An added language is drawn from the page's stand-in, as its English (lib/added-language.ts).
+  const lang: Lang = language ? "en" : (shownLang as Lang);
   const [panel, setPanel] = useState<Panel>(null);
   const [chooserAt, setChooserAt] = useState<number | null>(null);
   const [picking, setPicking] = useState<PickTarget | null>(null);
@@ -167,7 +176,13 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
   // Counts loaded versions, so the page's own in-place texts show the loaded text (they re-read only on a new key).
   const [loads, setLoads] = useState(0);
 
-  const dirty = draft !== null && JSON.stringify(draft) !== baseline;
+  const dirty = draft !== null && (JSON.stringify(draft) !== baseline || drafts.dirty);
+
+  // The page's translations, known before anything is reworded so that they can follow the text.
+  const languageCount = drafts.languages.length;
+  useEffect(() => {
+    if (adopted && languageCount) drafts.loadAll(toInput(fromPage(adopted))).catch(() => {});
+  }, [adopted, drafts, languageCount]);
 
   // Warn before leaving the page with unsaved changes.
   useEffect(() => {
@@ -202,7 +217,53 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
     );
   }
 
-  const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
+  /** Texts in an added language can't be kept without the text they translate: says so, and answers false. */
+  const translate = (source: Parameters<typeof drafts.set>[1] | null, value: Parameters<typeof drafts.set>[2]) => {
+    if (source !== null) drafts.set(shownLang, source, value);
+    else toast({ tone: "info", title: t("Write the text in Georgian or English first") });
+    return source !== null;
+  };
+  /**
+   * What changed on the page itself, as a patch of the real page or section: in an added language the
+   * texts go to its translations; in a built-in one, a reworded text keeps its translations.
+   */
+  const fromShown = <T extends object>(real: T, shown: T, patch: Partial<T>): { patch: Partial<T>; kept: boolean } => {
+    let kept = true;
+    if (!language) {
+      for (const l of drafts.languages) reworded(real, { ...real, ...patch }, l.baseLocale, (from, to) => drafts.rename(l.code, from, to));
+      return { patch, kept };
+    }
+    const next = takeApart({ ...shown, ...patch }, shown, real, (source, value) => {
+      if (!translate(source, value)) kept = false;
+    });
+    return { patch: Object.fromEntries(Object.keys(patch).map((k) => [k, next[k as keyof T]])) as Partial<T>, kept };
+  };
+  const shown = language ? standIn(draft, language.baseLocale, (source) => drafts.get(language.code, source)) : draft;
+  /** A text of the page's opening, edited in place. */
+  const set = (patch: Partial<Draft>) => {
+    const change = fromShown(draft, shown, patch);
+    setDraft((d) => (d ? { ...d, ...change.patch } : d));
+    return change.kept;
+  };
+  /** A section edited in place. */
+  const updateShown = (index: number, patch: Partial<Section>) => {
+    const real = draft.sections[index]!;
+    const change = fromShown<Section>(real, shown.sections[index]!, patch);
+    update(real.key, change.patch);
+    return change.kept;
+  };
+  const showLanguage = async (code: string) => {
+    // Its translations first, so no text shows as missing for a moment.
+    if (drafts.languages.some((l) => l.code === code)) {
+      try {
+        await drafts.loadAll(toInput(draft));
+      } catch (error) {
+        toast({ tone: "error", title: t("Couldn't load the translations"), body: errorsFrom(error).message });
+        return;
+      }
+    }
+    setShownLang(code);
+  };
   const setSections = (fn: (list: Section[]) => Section[]) => {
     setDraft((d) => (d ? { ...d, sections: fn(d.sections) } : d));
     setErrors({});
@@ -241,6 +302,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
   // A loaded version replaces the content and SEO; address, publish state and menu stay as they are.
   const applyVersion = (loadedVersion: LoadedVersion) => {
     const fields = applyLoaded(loadedVersion, fromBlock);
+    drafts.loadAll(toInput({ ...draft, ...fields })).catch(() => {});
     setDraft((d) => (d ? { ...d, ...fields } : d));
     setNotice(loadedVersion.notice);
     setLoads((n) => n + 1);
@@ -260,7 +322,9 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
     }
     setSaving(true);
     try {
-      await api<AdminPage>(`/api/admin/pages/${pageId}`, { method: "PUT", body: toInput(draft) });
+      const body = toInput(draft);
+      await drafts.save(body);
+      await api<AdminPage>(`/api/admin/pages/${pageId}`, { method: "PUT", body });
       // Stay in the editor. The saved draft is the new starting point; a version loaded from
       // History is now simply the saved page. Edits made while saving stay unsaved.
       const saved = { ...draft, restoredFrom: null };
@@ -289,26 +353,28 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
   const sectionErrors = (i: number) => Object.entries(errors).filter(([k]) => k.startsWith(`blocks.${i}.`) || k === `blocks.${i}`).map(([, v]) => v);
 
   const byLang = (ka: string, en: string, ru: string) => inLang(lang, ka, en, ru);
-  const langProps = { lang, resetKey: `${lang}-${loads}` };
+  const who = added?.name ?? t(LANG_NAME[lang]);
+  const langProps = { lang, resetKey: `${shownLang}-${loads}` };
   // Built-in pages, and pages given their own heading, show the headline (not the title) and the
   // small line above it; decided once from the saved page, so clearing the field doesn't switch modes.
   const editsHeadline = draft.kind === "system" || !!(adopted && [adopted.headlineKa, adopted.headlineEn, adopted.headlineRu].some((v) => v?.trim()));
-  const titleIn = (fallback: string) => byLang(draft.titleKa || fallback, draft.titleEn || draft.titleKa || fallback, draft.titleRu || draft.titleEn || draft.titleKa || fallback);
+  const titleIn = (fallback: string) => byLang(shown.titleKa || fallback, shown.titleEn || shown.titleKa || fallback, shown.titleRu || shown.titleEn || shown.titleKa || fallback);
   const eyebrowHint = msg("Small line above the heading (optional)");
   // Home: the opening section holds the page heading, so the website shows no page intro (BuiltInPage).
   const top = lockedTop(draft.sections);
 
   return (
-    <>
+    <Translations drafts={drafts}>
+      <AddedLanguageProvider value={added}>
       <div style={colors} className={cx("pb-28", colors && "page-has-colors")}>
         {top === 0 && (
           <PageIntro
             eyebrow={
               editsHeadline ? (
                 <InlineText
-                  value={byLang(draft.eyebrowKa, draft.eyebrowEn, draft.eyebrowRu)}
-                  placeholder={byLang(t(eyebrowHint), draft.eyebrowKa || t(eyebrowHint), draft.eyebrowEn || draft.eyebrowKa || t(eyebrowHint))}
-                  label={t("Small line above the heading ({value})", { value: t(LANG_NAME[lang]) })}
+                  value={byLang(shown.eyebrowKa, shown.eyebrowEn, shown.eyebrowRu)}
+                  placeholder={byLang(t(eyebrowHint), shown.eyebrowKa || t(eyebrowHint), shown.eyebrowEn || shown.eyebrowKa || t(eyebrowHint))}
+                  label={t("Small line above the heading ({value})", { value: who })}
                   maxLength={80}
                   onChange={(v) => set(lang === "ka" ? { eyebrowKa: v } : lang === "en" ? { eyebrowEn: v } : { eyebrowRu: v })}
                   {...langProps}
@@ -320,18 +386,18 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
             title={
               editsHeadline ? (
                 <InlineText
-                  value={byLang(draft.headlineKa, draft.headlineEn, draft.headlineRu)}
-                  placeholder={byLang(titleIn(t("Page heading")), draft.headlineKa || titleIn(t("Page heading")), draft.headlineEn || draft.headlineKa || titleIn(t("Page heading")))}
-                  label={t("Page heading ({value}). Empty = the page title.", { value: t(LANG_NAME[lang]) })}
+                  value={byLang(shown.headlineKa, shown.headlineEn, shown.headlineRu)}
+                  placeholder={byLang(titleIn(t("Page heading")), shown.headlineKa || titleIn(t("Page heading")), shown.headlineEn || shown.headlineKa || titleIn(t("Page heading")))}
+                  label={t("Page heading ({value}). Empty = the page title.", { value: who })}
                   maxLength={200}
                   onChange={(v) => set(lang === "ka" ? { headlineKa: v } : lang === "en" ? { headlineEn: v } : { headlineRu: v })}
                   {...langProps}
                 />
               ) : (
                 <InlineText
-                  value={byLang(draft.titleKa, draft.titleEn, draft.titleRu)}
-                  placeholder={byLang(t("Page title"), draft.titleKa || t("Page title"), draft.titleEn || draft.titleKa || t("Page title"))}
-                  label={t("Page title ({value})", { value: t(LANG_NAME[lang]) })}
+                  value={byLang(shown.titleKa, shown.titleEn, shown.titleRu)}
+                  placeholder={byLang(t("Page title"), shown.titleKa || t("Page title"), shown.titleEn || shown.titleKa || t("Page title"))}
+                  label={t("Page title ({value})", { value: who })}
                   maxLength={120}
                   onChange={(v) => set(lang === "ka" ? { titleKa: v } : lang === "en" ? { titleEn: v } : { titleRu: v })}
                   {...langProps}
@@ -340,9 +406,9 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
             }
             lead={
               <InlineText
-                value={byLang(draft.introKa, draft.introEn, draft.introRu)}
-                placeholder={byLang(t("Short intro (optional)"), draft.introKa || t("Short intro (optional)"), draft.introEn || draft.introKa || t("Short intro (optional)"))}
-                label={t("Page intro ({value})", { value: t(LANG_NAME[lang]) })}
+                value={byLang(shown.introKa, shown.introEn, shown.introRu)}
+                placeholder={byLang(t("Short intro (optional)"), shown.introKa || t("Short intro (optional)"), shown.introEn || shown.introKa || t("Short intro (optional)"))}
+                label={t("Page intro ({value})", { value: who })}
                 maxLength={400}
                 multiline
                 onChange={(v) => set(lang === "ka" ? { introKa: v } : lang === "en" ? { introEn: v } : { introRu: v })}
@@ -370,7 +436,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
                 {(handle) => (
                   <>
                     <LiveSection
-                      section={s}
+                      section={shown.sections[i]!}
                       index={i}
                       count={draft.sections.length}
                       top={top}
@@ -392,7 +458,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
                       }
                       selected={panel?.kind === "section" && panel.key === s.key}
                       problems={sectionErrors(i)}
-                      update={(patch) => update(s.key, patch)}
+                      update={(patch) => updateShown(i, patch)}
                       pick={setPicking}
                       onMove={(dir) => move(i, i + dir)}
                       onStyle={() => setPanel({ kind: "section", key: s.key })}
@@ -410,21 +476,23 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
           )}
         </article>
       </div>
+      </AddedLanguageProvider>
 
       {/* Editing bar */}
       <div style={CHROME_STYLE} role="toolbar" aria-label={t("Page editing")} className="fixed inset-x-0 bottom-0 z-[60] border-t border-line bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-[88rem] flex-wrap items-center gap-2 px-4 py-2.5">
           <p className="mr-1 text-[0.85rem] font-semibold">{t("Editing page")}</p>
           <div role="group" aria-label={t("Language being edited")} className="inline-flex rounded-full bg-paper-2 p-1">
-            {(["ka", "en", "ru"] as const).map((l) => (
+            {[...DISPLAY_ORDER.map((l) => ({ code: l as string, name: LOCALE_LABELS[l].native })), ...drafts.languages.map((l) => ({ code: l.code, name: l.nativeName }))].map((l) => (
               <button
-                key={l}
+                key={l.code}
                 type="button"
-                aria-pressed={lang === l}
-                onClick={() => setLang(l)}
-                className={cx("h-8 rounded-full px-3 text-[0.8rem]", lang === l ? "bg-ink text-paper" : "text-muted hover:text-ink")}
+                lang={l.code}
+                aria-pressed={shownLang === l.code}
+                onClick={() => void showLanguage(l.code)}
+                className={cx("h-8 rounded-full px-3 text-[0.8rem]", shownLang === l.code ? "bg-ink text-paper" : "text-muted hover:text-ink")}
               >
-                {l === "ka" ? "ქართული" : l === "en" ? "English" : "Русский"}
+                {l.name}
               </button>
             ))}
           </div>
@@ -524,7 +592,7 @@ export function LiveEditor({ pageId, onClose }: { pageId: string; onClose: (save
           }}
         />
       </div>
-    </>
+    </Translations>
   );
 }
 
@@ -639,7 +707,8 @@ type LiveSectionProps = {
   dragHandle: ReactNode;
   selected: boolean;
   problems: string[];
-  update: (patch: Partial<Section>) => void;
+  /** `false`: a text that can't be kept (in an added language, with nothing to translate). */
+  update: (patch: Partial<Section>) => unknown;
   pick: (t: PickTarget) => void;
   onMove: (dir: -1 | 1) => void;
   onStyle: () => void;
@@ -749,11 +818,13 @@ function PhotoButton({ onClick, label, hasPhoto }: { onClick: () => void; label:
 function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSectionProps) {
   const t = useT();
   const ka = lang === "ka";
-  const who = t(LANG_NAME[lang]);
+  const added = useAddedLanguage();
+  const who = added?.name ?? t(LANG_NAME[lang]);
+  const code = added?.code ?? lang;
   // For English, an empty field shows the Georgian text as a hint (that's what visitors would see);
   // for Russian, the English text (or the Georgian one).
   const ph = (kaValue: string, enValue: string, fallback: string) => inLang(lang, fallback, kaValue || fallback, enValue || kaValue || fallback);
-  const common = { lang, resetKey: `${s.key}-${lang}` };
+  const common = { lang, resetKey: `${s.key}-${code}` };
   const align = blockAlign(s.style.align);
 
   switch (s.type) {
@@ -775,7 +846,7 @@ function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSection
     case "text":
       return (
         <RichField
-          key={`${s.key}-${lang}`}
+          key={`${s.key}-${code}`}
           lang={lang}
           value={inLang(lang, s.docKa, s.docEn, s.docRu)}
           kaEmpty={!s.docKa}
@@ -887,7 +958,7 @@ function SectionContent({ section: s, lang, update, pick, onStyle }: LiveSection
             />
             <div className="mt-6">
               <RichField
-                key={`${s.key}-${lang}`}
+                key={`${s.key}-${code}`}
                 lang={lang}
                 value={inLang(lang, s.docKa, s.docEn, s.docRu)}
                 kaEmpty={!s.docKa}
@@ -992,12 +1063,13 @@ const EDITED_IN_PLACE = new Set<SectionType>(["hero", "feature", "points", "stat
  * A section type edited in the side panel: its real look (or a placeholder for frames) and an edit
  * button. The built-in types' texts are edited right in that look.
  */
-function PreviewSection({ section: s, lang, update, onEdit }: { section: Section; lang: Lang; update: (patch: Partial<Section>) => void; onEdit: () => void }) {
+function PreviewSection({ section: s, lang, update, onEdit }: { section: Section; lang: Lang; update: (patch: Partial<Section>) => unknown; onEdit: () => void }) {
   const t = useT();
+  const added = useAddedLanguage();
   const inPlace = EDITED_IN_PLACE.has(s.type);
   const preview = toPreviewBlock(s, lang, { editing: inPlace });
   const frame = s.type === "video" ? t("Video: {link}", { link: s.url.trim() || t("no link yet") }) : s.type === "embed" ? t("Map: {title}", { title: inLang(lang, s.titleKa, s.titleEn || s.titleKa, s.titleRu || s.titleEn || s.titleKa) || t("no map yet") }) : null;
-  const ed = inPlace ? makeTextEditing(s, lang, update, t) : undefined;
+  const ed = inPlace ? makeTextEditing(s, lang, update, t, added) : undefined;
   const body = preview ? BlockBody({ block: preview, pageTitle: "", align: s.style.align, night: s.style.surface === "night", ed }) : null;
   return (
     <div>

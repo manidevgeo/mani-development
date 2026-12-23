@@ -114,5 +114,9 @@
   "Text on dark glass": "Текст на тёмном стекле",
   "Soft text on dark glass": "Мягкий текст на тёмном стекле",
   "Muted gold": "Приглушённое золото",
-  "Soft gold": "Мягкое золото"
+  "Soft gold": "Мягкое золото",
+  "Optional · empty shows the Russian (or English)": "Необязательно · если пусто, показывается русский (или английский)",
+  "Empty: the website's standard text": "Пусто: стандартный текст сайта",
+  "Write the text in Georgian or English first": "Сначала напишите текст на грузинском или английском",
+  "The same in every language": "Одинаково на всех языках"
 }

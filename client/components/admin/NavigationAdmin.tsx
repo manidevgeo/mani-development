@@ -26,6 +26,7 @@ import {
   type NavItemInput,
 } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { TextWith, useT } from "@/components/admin/i18n";
 import { msg, type Translate } from "@/i18n/admin";
 
@@ -234,6 +235,7 @@ function ItemEditor({
   onSaved: (i: AdminNavItem, isNew: boolean) => void;
 }) {
   const t = useT();
+  const drafts = useTranslationDrafts();
   const [d, setD] = useState<Draft>(() => ({
     location: item?.location ?? location,
     labelKa: item?.labelKa ?? "",
@@ -273,6 +275,7 @@ function ItemEditor({
       visible: d.visible,
     };
     try {
+      await drafts.save(body);
       const saved = item
         ? await api<AdminNavItem>(`/api/admin/navigation/${item.id}`, { method: "PUT", body })
         : await api<AdminNavItem>("/api/admin/navigation", { method: "POST", body });
@@ -286,6 +289,7 @@ function ItemEditor({
   }
 
   return (
+    <Translations drafts={drafts}>
     <Dialog
       open
       onClose={onClose}
@@ -337,5 +341,6 @@ function ItemEditor({
         <Toggle checked={d.visible} onChange={(v) => set("visible", v)} label={t("Visible in the menu")} />
       </div>
     </Dialog>
+    </Translations>
   );
 }

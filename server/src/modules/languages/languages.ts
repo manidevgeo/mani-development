@@ -9,7 +9,7 @@ import { parse } from "../../lib/validate.js";
 import { isUniqueViolation } from "../content/fields.js";
 import { LOCALES, type Locale } from "../media/media.serialize.js";
 import { bundledText, bundleFor } from "./bundled/index.js";
-import { applyTranslations, collectTexts, hashSource } from "./translate.js";
+import { applyTranslations, collectDocs, collectTexts, DOC_PREFIX, hashSource, readDoc } from "./translate.js";
 
 /**
  * Languages the admin adds (Admin › Languages), on top of the built-in Georgian, English and
@@ -21,7 +21,7 @@ import { applyTranslations, collectTexts, hashSource } from "./translate.js";
 const MEMORY_MS = 10_000;
 let remembered: { at: number; languages: SiteLanguage[] } | null = null;
 
-async function allLanguages(prisma: PrismaClient): Promise<SiteLanguage[]> {
+export async function allLanguages(prisma: PrismaClient): Promise<SiteLanguage[]> {
   if (remembered && Date.now() - remembered.at < MEMORY_MS) return remembered.languages;
   const languages = await prisma.siteLanguage.findMany({ orderBy: [{ position: "asc" }, { createdAt: "asc" }] });
   remembered = { at: Date.now(), languages };
@@ -33,7 +33,7 @@ const forget = () => {
   remembered = null;
 };
 
-const baseOf = (language: SiteLanguage): Locale =>
+export const baseOf = (language: SiteLanguage): Locale =>
   (LOCALES as readonly string[]).includes(language.baseLocale) ? (language.baseLocale as Locale) : "en";
 
 // ─── The public API in an added language ───
@@ -91,8 +91,9 @@ function translateAnswer(res: Response, prisma: PrismaClient, code: string) {
 
 /** Translates one answer and records its untranslated texts. */
 async function translateBody(prisma: PrismaClient, code: string, body: unknown): Promise<unknown> {
-  const texts = collectTexts(body);
-  if (texts.length === 0) return body;
+  const docs = await translatedDocs(prisma, code, collectDocs(body));
+  const texts = collectTexts(body, docs);
+  if (texts.length === 0) return applyTranslations(body, new Map(), docs);
   const entries = texts.map((source) => ({ source, hash: hashSource(source) }));
   const hashes = entries.map((e) => e.hash);
   const rows = await prisma.contentTranslation.findMany({
@@ -113,8 +114,21 @@ async function translateBody(prisma: PrismaClient, code: string, body: unknown):
     ...rows.filter((r) => r.text).map((r) => [r.source, r.text as string] as const),
     ...missing.filter((e) => e.text).map((e) => [e.source, e.text as string] as const),
   ]);
-  return applyTranslations(body, translations);
+  return applyTranslations(body, translations, docs);
 }
+
+/** The formatted documents among `sources` that have a translation of their own (written in the page editors). */
+export async function translatedDocs(prisma: PrismaClient, code: string, sources: string[]): Promise<Map<string, unknown>> {
+  if (sources.length === 0) return new Map();
+  const rows = await prisma.contentTranslation.findMany({
+    where: { languageCode: code, sourceHash: { in: sources.map(hashSource) }, text: { not: null } },
+    select: { source: true, text: true },
+  });
+  return new Map(rows.map((r) => [r.source, readDoc(r.text!)] as const).filter((e) => e[1] !== null));
+}
+
+/** Whole translated documents are edited beside their original, not in the list of texts. */
+const LISTED = { NOT: { source: { startsWith: DOC_PREFIX } } } satisfies Prisma.ContentTranslationWhereInput;
 
 // ─── Public: which languages the website offers ───
 
@@ -190,7 +204,7 @@ function uiStringsOf(l: SiteLanguage): Record<string, string> {
 }
 
 async function counts(prisma: PrismaClient) {
-  const rows = await prisma.contentTranslation.groupBy({ by: ["languageCode"], _count: { _all: true, text: true } });
+  const rows = await prisma.contentTranslation.groupBy({ by: ["languageCode"], where: LISTED, _count: { _all: true, text: true } });
   return new Map(rows.map((r) => [r.languageCode, { total: r._count._all, translated: r._count.text }]));
 }
 
@@ -271,6 +285,7 @@ export function adminLanguageRoutes({ prisma, getApp }: { prisma: PrismaClient; 
     const { q, state, page } = parse(textsQuery, req.query);
     const where: Prisma.ContentTranslationWhereInput = {
       languageCode: language.code,
+      ...LISTED,
       ...(state === "missing" ? { text: null } : state === "done" ? { text: { not: null } } : {}),
       ...(q ? { OR: [{ source: { contains: q, mode: "insensitive" } }, { text: { contains: q, mode: "insensitive" } }] } : {}),
     };
@@ -303,10 +318,10 @@ export function adminLanguageRoutes({ prisma, getApp }: { prisma: PrismaClient; 
 
   router.post("/:code/scan", async (req, res) => {
     const language = await load(req.params.code);
-    const before = await prisma.contentTranslation.count({ where: { languageCode: language.code } });
+    const before = await prisma.contentTranslation.count({ where: { languageCode: language.code, ...LISTED } });
     await scanWebsite(prisma, getApp(), language.code);
     await fillFromBundle(prisma, language.code);
-    const after = await prisma.contentTranslation.count({ where: { languageCode: language.code } });
+    const after = await prisma.contentTranslation.count({ where: { languageCode: language.code, ...LISTED } });
     res.json({ added: after - before, total: after });
   });
 

@@ -16,6 +16,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, errorMessage, fieldErrorsFrom, MAX_SLIDES, orNull, saveOrder, type AdminSlide, type ApiImage, type PageSummary, type SlideInput } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { useT } from "@/components/admin/i18n";
 import { type Translate } from "@/i18n/admin";
 
@@ -226,6 +227,7 @@ export function SlidesAdmin() {
 
 function SlideEditor({ item, onClose, onSaved }: { item: AdminSlide | null; onClose: () => void; onSaved: (s: AdminSlide, isNew: boolean) => void }) {
   const t = useT();
+  const drafts = useTranslationDrafts();
   const [d, setD] = useState<Draft>(() => (item ? toDraft(item) : blank()));
   const [show, setShow] = useState(false);
   const [server, setServer] = useState<Record<string, string>>({});
@@ -247,6 +249,7 @@ function SlideEditor({ item, onClose, onSaved }: { item: AdminSlide | null; onCl
     setGeneral(null);
     try {
       const body = toInput(d);
+      await drafts.save(body);
       const saved = item
         ? await api<AdminSlide>(`/api/admin/slides/${item.id}`, { method: "PUT", body })
         : await api<AdminSlide>("/api/admin/slides", { method: "POST", body });
@@ -260,6 +263,7 @@ function SlideEditor({ item, onClose, onSaved }: { item: AdminSlide | null; onCl
   }
 
   return (
+    <Translations drafts={drafts}>
     <>
       <Dialog
         open={!picker}
@@ -306,6 +310,7 @@ function SlideEditor({ item, onClose, onSaved }: { item: AdminSlide | null; onCl
       </Dialog>
       <ImagePicker open={picker} onClose={() => setPicker(false)} initial={d.image ? [d.image] : []} onSelect={([img]) => img && set("image", img)} title={t("Choose a slide image")} />
     </>
+    </Translations>
   );
 }
 

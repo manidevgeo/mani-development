@@ -212,7 +212,7 @@ describe("page menu settings", () => {
     });
     const menus = await nav("en");
     expect(menus.header).toEqual([
-      { label: "Services", href: "/#services", newTab: false },
+      { label: "Services", href: "/services", newTab: false },
       { label: "Warranty", href: "/warranty", newTab: false },
       { label: "About", href: "/about", newTab: false },
     ]);
@@ -229,7 +229,7 @@ describe("page menu settings", () => {
     expect((await nav()).header[0].href).toBe("/warranty");
 
     await send("put", `/api/admin/pages/${created.body.id}`, page({ menu: { header: { show: false }, footer: { show: false } } }));
-    expect((await nav()).header.map((l: { href: string }) => l.href)).toEqual(["/#services", "/about"]);
+    expect((await nav()).header.map((l: { href: string }) => l.href)).toEqual(["/services", "/about"]);
   });
 
   it("hides menu entries of unpublished pages, and lists menu flags in the admin", async () => {
@@ -246,7 +246,7 @@ describe("page menu settings", () => {
 
     await send("put", `/api/admin/pages/${about.id}`, page({ slug: "about", titleKa: "ჩვენ შესახებ", menu: { header: { show: false }, footer: { show: true } } }));
 
-    expect((await nav()).header.map((l: { href: string }) => l.href)).toEqual(["/#services"]);
+    expect((await nav()).header.map((l: { href: string }) => l.href)).toEqual(["/services"]);
   });
 });
 

@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Languages, Save, ScanSearch, Search, Trash2 } from "lucide-react";
 import { ReadOnlyFieldset, useReadOnly } from "@/components/admin/access";
 import { LoadError, without } from "@/components/admin/parts";
+import { forgetEditorLanguages } from "@/components/admin/Translations";
 import { EmptyState, FilterTabs, IconButton, PageHeader, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
@@ -126,6 +127,7 @@ function AddLanguage({ existing, onAdded }: { existing: string[]; onAdded: (code
       });
       const ready = READY_MADE.some((r) => r.code === code) && form.baseLocale === "en";
       // Its ready-made translations are matched to the website's texts as they are found.
+      forgetEditorLanguages();
       if (ready) await api(`/api/admin/languages/${code}/scan`, { method: "POST" });
       toast({
         tone: "success",
@@ -206,6 +208,7 @@ function LanguageRow({ language: l, active, onOpen, onChanged }: { language: Adm
     setBusy(true);
     try {
       await api(`/api/admin/languages/${l.code}`, { method: "PATCH", body: { enabled } });
+      forgetEditorLanguages();
       toast({ tone: "success", title: enabled ? t("Language switched on") : t("Language switched off"), body: enabled ? t("{nativeName} is now in the website's language menu.", { nativeName: l.nativeName }) : t("{nativeName} is hidden from visitors.", { nativeName: l.nativeName }) });
       onChanged();
     } catch (err) {
@@ -219,6 +222,7 @@ function LanguageRow({ language: l, active, onOpen, onChanged }: { language: Adm
     setBusy(true);
     try {
       await api(`/api/admin/languages/${l.code}`, { method: "DELETE" });
+      forgetEditorLanguages();
       toast({ tone: "success", title: t("Language removed"), body: l.nativeName });
       setConfirm(false);
       onChanged();
@@ -510,6 +514,7 @@ function Details({ language, onChanged }: { language: AdminLanguage; onChanged: 
         method: "PATCH",
         body: { nativeName: form.nativeName.trim(), shortLabel: form.shortLabel.trim().toUpperCase(), baseLocale: form.baseLocale },
       });
+      forgetEditorLanguages();
       toast({ tone: "success", title: t("Language saved"), body: form.nativeName.trim() });
       onChanged();
     } catch (err) {

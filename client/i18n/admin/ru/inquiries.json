@@ -242,5 +242,7 @@
   "Move choice {value} up": "Переместить вариант {value} выше",
   "Move choice {value} down": "Переместить вариант {value} ниже",
   "Remove choice {value}": "Удалить вариант {value}",
-  "Add choice": "Добавить вариант"
+  "Add choice": "Добавить вариант",
+  "This language translates your own wording: write it in English first.": "На этот язык переводится ваш собственный текст: сначала напишите его на английском.",
+  "Choice {value}, {language}": "Вариант {value}, {language}"
 }

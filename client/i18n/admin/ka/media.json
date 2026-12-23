@@ -25,10 +25,7 @@
   "Size": "ზომა",
   "Pixels": "პიქსელები",
   "Added": "დამატებულია",
-  "Alt text · Georgian": "ალტერნატიული ტექსტი · ქართული",
   "Describes the photo for screen readers and Google.": "აღწერს ფოტოს ეკრანის წამკითხველებისა და Google-ისთვის.",
-  "Alt text · English": "ალტერნატიული ტექსტი · ინგლისური",
-  "Alt text · Russian": "ალტერნატიული ტექსტი · რუსული",
   "Save details": "დეტალების შენახვა",
   "Copy address": "მისამართის კოპირება",
   "Used in": "გამოიყენება",
@@ -38,5 +35,6 @@
   "Delete image": "სურათის წაშლა",
   "Remove it from the places above before deleting.": "წაშლამდე მოაშორეთ იგი ზემოთ ჩამოთვლილი ადგილებიდან.",
   "Delete \"{filename}\"?": "წავშალოთ „{filename}“?",
-  "The image file is removed for good. This can't be undone.": "სურათის ფაილი სამუდამოდ წაიშლება. ამის გაუქმება შეუძლებელია."
+  "The image file is removed for good. This can't be undone.": "სურათის ფაილი სამუდამოდ წაიშლება. ამის გაუქმება შეუძლებელია.",
+  "Alt text": "ალტერნატიული ტექსტი"
 }

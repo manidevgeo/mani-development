@@ -20,7 +20,7 @@ import { requestContext } from "./middleware/request-context.js";
 import { requireAdmin } from "./middleware/require-admin.js";
 import { requireJsonBody } from "./middleware/require-json-body.js";
 import { revalidateAfterWrite } from "./middleware/revalidate-after-write.js";
-import { requireArea, requireMediaAccess, requireOwner } from "./modules/access/permissions.js";
+import { requireArea, requireMediaAccess, requireOwner, requireTranslationAccess } from "./modules/access/permissions.js";
 import { adminAccessRoutes } from "./modules/access/access.routes.js";
 import { adminRoutes } from "./modules/admin/admin.routes.js";
 import { activityRoutes, dashboardRoutes, notificationRoutes, searchRoutes } from "./modules/admin/overview.routes.js";
@@ -32,6 +32,7 @@ import { adminInquiryRoutes, publicInquiryRoutes } from "./modules/inquiries/inq
 import { adminContactFormRoutes, publicContactFormRoutes } from "./modules/inquiries/contact-form.routes.js";
 import { adminRequestFormRoutes, publicRequestFormRoutes } from "./modules/inquiries/request-form.routes.js";
 import { adminEmailRoutingRoutes } from "./modules/notifications/email-routing.routes.js";
+import { contentTranslationRoutes } from "./modules/languages/content-translations.js";
 import { addedLanguages, adminLanguageRoutes, publicLanguageRoutes } from "./modules/languages/languages.js";
 import { mediaRoutes } from "./modules/media/media.routes.js";
 import { publicNavigationRoutes } from "./modules/pages/menu.js";
@@ -201,14 +202,16 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
   app.use("/api/admin/settings", requireArea("settings"), adminSettingsRoutes({ config, prisma }));
   app.use("/api/admin/inquiries", requireArea("inquiries"), adminInquiryRoutes({ prisma }));
   // The forms belong to the inquiries area: whoever handles the messages shapes the forms. The
-  // contact form has no admin page any more (the website has no contact page); its API stays for
-  // the page builder's "Contact details and form" section, which shows its saved or default form.
+  // contact form has no admin page any more (the Contact page asks for calls through the request
+  // form); its API and saved messages stay.
   app.use("/api/admin/contact-form", requireArea("inquiries"), adminContactFormRoutes({ prisma }));
   app.use("/api/admin/request-form", requireArea("inquiries"), adminRequestFormRoutes({ prisma }));
   // Who is emailed about what belongs to settings; account alerts are routed by Owners only.
   app.use("/api/admin/email-notifications", requireArea("settings"), adminEmailRoutingRoutes({ prisma, clock }));
   // Added languages belong to the settings area: they change the whole website.
   app.use("/api/admin/languages", requireArea("settings"), adminLanguageRoutes({ prisma, getApp: () => app }));
+  // The same translations, beside the other languages in every editor.
+  app.use("/api/admin/translations", requireTranslationAccess(), contentTranslationRoutes({ prisma }));
   app.use("/api/admin/redirects", requireArea("redirects"), adminRedirectRoutes({ prisma }));
   app.use("/api/admin/access", requireOwner(), adminAccessRoutes({ config, prisma, clock, auth }));
   // Shown to everyone signed in, each limited to the areas the role may see.

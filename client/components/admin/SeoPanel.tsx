@@ -133,6 +133,7 @@ export function SeoPanel({
             label={t("Search title")}
             maxLength={70}
             hint={t("Empty = the page title")}
+            whenEmpty={t("Empty = the page title")}
             ka={value.titleKa}
             en={value.titleEn}
             ru={value.titleRu}
@@ -149,6 +150,7 @@ export function SeoPanel({
             rows={3}
             maxLength={200}
             hint={t("Empty = the summary")}
+            whenEmpty={t("Empty = the summary")}
             ka={value.descriptionKa}
             en={value.descriptionEn}
             ru={value.descriptionRu}

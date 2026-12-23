@@ -49,18 +49,6 @@
   "Move image {value} later": "Переместить изображение {value} ниже",
   "Specifications": "Характеристики",
   "Shown as a key facts list on the project page. Georgian label and value are required; English and Russian are optional.": "Показывается на странице проекта списком ключевых фактов. Название и значение на грузинском обязательны, на английском и русском — нет.",
-  "Specification {value} label (Georgian)": "Характеристика {value}: название (грузинский)",
-  "Label · ქართ.": "Название · ქართ.",
-  "Specification {value} value (Georgian)": "Характеристика {value}: значение (грузинский)",
-  "Value · ქართ.": "Значение · ქართ.",
-  "Specification {value} label (English)": "Характеристика {value}: название (английский)",
-  "Label · English (optional)": "Название · английский (необязательно)",
-  "Specification {value} value (English)": "Характеристика {value}: значение (английский)",
-  "Value · English (optional)": "Значение · английский (необязательно)",
-  "Specification {value} label (Russian)": "Характеристика {value}: название (русский)",
-  "Label · рус.": "Название · рус.",
-  "Specification {value} value (Russian)": "Характеристика {value}: значение (русский)",
-  "Value · рус.": "Значение · рус.",
   "Remove specification {value}": "Удалить характеристику {value}",
   "Add specification": "Добавить характеристику",
   "Show this project on the website.": "Показывать этот проект на сайте.",
@@ -100,5 +88,7 @@
   "Draft (click to publish)": "Черновик (нажмите, чтобы опубликовать)",
   "Unfeature {titleKa}": "Убрать «{titleKa}» из избранных",
   "Feature {titleKa}": "Сделать «{titleKa}» избранным",
-  "Feature": "В избранное"
+  "Feature": "В избранное",
+  "Specification {value}: label": "Характеристика {value}: название",
+  "Specification {value}: value": "Характеристика {value}: значение"
 }

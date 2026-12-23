@@ -4,6 +4,8 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "rea
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Bold, Italic, Link2, List, ListOrdered, Quote, Redo2, RemoveFormatting, Underline, Undo2 } from "lucide-react";
+import { useTranslationRows } from "@/components/admin/Translations";
+import { dirOf } from "@/i18n/config";
 import { EN_FALLBACK_HINT, RU_FALLBACK_HINT } from "@/components/admin/BiField";
 import type { RichTextDoc } from "@/lib/api";
 import { cx } from "@/lib/format";
@@ -41,9 +43,9 @@ const EXTENSIONS = [
 const EDITOR_CLASS = [
   "min-h-40 px-3.5 py-3 text-[0.95rem] leading-relaxed text-ink focus:outline-none",
   "[&>*+*]:mt-3 [&_li>*+*]:mt-1",
-  "[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:pl-1",
+  "[&_ul]:list-disc [&_ul]:ps-6 [&_ol]:list-decimal [&_ol]:ps-6 [&_li]:ps-1",
   "[&_ul_ul]:list-[circle] [&_ol_ol]:list-[lower-alpha]",
-  "[&_blockquote]:border-l-2 [&_blockquote]:border-accent [&_blockquote]:pl-4 [&_blockquote]:text-ink-soft [&_blockquote]:italic",
+  "[&_blockquote]:border-s-2 [&_blockquote]:border-accent [&_blockquote]:ps-4 [&_blockquote]:text-ink-soft [&_blockquote]:italic",
   "[&_a]:text-accent-fg [&_a]:underline [&_a]:underline-offset-2",
 ].join(" ");
 
@@ -85,11 +87,11 @@ export function InlineRichText({
         role: "textbox",
         "aria-multiline": "true",
         "aria-label": label,
-        ...(lang ? { lang } : {}),
+        ...(lang ? { lang, dir: dirOf(lang) } : {}),
         class: cx(
           "min-h-12 cursor-text outline-none focus:ring-2 focus:ring-focus/60 focus:ring-offset-4",
-          "[&>*+*]:mt-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul_ul]:list-[circle] [&_li>*+*]:mt-1",
-          "[&_blockquote]:border-l-2 [&_blockquote]:border-accent [&_blockquote]:pl-6 [&_blockquote]:font-display [&_blockquote]:text-[1.25rem] [&_blockquote]:leading-snug [&_blockquote]:text-ink",
+          "[&>*+*]:mt-4 [&_ul]:list-disc [&_ul]:ps-6 [&_ol]:list-decimal [&_ol]:ps-6 [&_ul_ul]:list-[circle] [&_li>*+*]:mt-1",
+          "[&_blockquote]:border-s-2 [&_blockquote]:border-accent [&_blockquote]:ps-6 [&_blockquote]:font-display [&_blockquote]:text-[1.25rem] [&_blockquote]:leading-snug [&_blockquote]:text-ink",
           "[&_a]:underline [&_a]:underline-offset-2",
           className,
         ),
@@ -142,7 +144,7 @@ export function RichTextEditor({ value, onChange, label, required, lang, error, 
         "aria-labelledby": labelId,
         ...(error || hint ? { "aria-describedby": msgId } : {}),
         ...(error ? { "aria-invalid": "true" } : {}),
-        ...(lang ? { lang } : {}),
+        ...(lang ? { lang, dir: dirOf(lang) } : {}),
         class: EDITOR_CLASS,
       },
       handleKeyDown: (_view, event) => {
@@ -396,11 +398,43 @@ export function BiRichField({
   hint?: string;
 }) {
   const t = useT();
+  const { rows, changing } = useTranslationRows<RichTextDoc>({ ka, en, ru });
+  const setter = (locale: "ka" | "en" | "ru", set: (doc: RichTextDoc | null) => void) => (doc: RichTextDoc | null) => {
+    changing(locale, doc);
+    set(doc);
+  };
   return (
-    <div className="grid gap-4 sm:col-span-2 2xl:grid-cols-3 [&>*]:min-w-0">
-      <RichTextEditor label={t("{label} · Georgian", { label })} required={required} lang="ka" value={ka} onChange={onKa} error={errorKa} hint={hint} />
-      <RichTextEditor label={t("{label} · English", { label })} lang="en" value={en} onChange={onEn} error={errorEn} hint={t(EN_FALLBACK_HINT)} />
-      <RichTextEditor label={t("{label} · Russian", { label })} lang="ru" value={ru} onChange={onRu} error={errorRu} hint={t(RU_FALLBACK_HINT)} />
+    <div className={cx("grid gap-4 sm:col-span-2 [&>*]:min-w-0", rows.length ? "2xl:grid-cols-2" : "2xl:grid-cols-3")}>
+      <RichTextEditor label={t("{label} · Georgian", { label })} required={required} lang="ka" value={ka} onChange={setter("ka", onKa)} error={errorKa} hint={hint} />
+      <RichTextEditor label={t("{label} · English", { label })} lang="en" value={en} onChange={setter("en", onEn)} error={errorEn} hint={t(EN_FALLBACK_HINT)} />
+      <RichTextEditor label={t("{label} · Russian", { label })} lang="ru" value={ru} onChange={setter("ru", onRu)} error={errorRu} hint={t(RU_FALLBACK_HINT)} />
+      {rows.map((r) =>
+        r.locked ? (
+          <div key={r.language.code} className="flex flex-col gap-1.5">
+            <p className="text-[0.82rem] font-medium text-ink-soft">{`${label} · ${r.name}`}</p>
+            <p className="border border-dashed border-line-strong px-3.5 py-3 text-[0.88rem] text-muted">{r.locked}</p>
+          </div>
+        ) : (
+          <TranslatedRichText key={r.language.code} label={`${label} · ${r.name}`} lang={r.language.code} value={r.value} onChange={r.onChange} hint={r.placeholder} />
+        ),
+      )}
     </div>
+  );
+}
+
+/** The editor reads its value once: it starts over when the shown translation changes from outside (it was loaded). */
+function TranslatedRichText({ value, onChange, ...props }: { label: string; lang: string; value: RichTextDoc | null; onChange: (doc: RichTextDoc | null) => void; hint: string }) {
+  const [own, setOwn] = useState({ value, version: 0 });
+  if (JSON.stringify(own.value) !== JSON.stringify(value)) setOwn({ value, version: own.version + 1 });
+  return (
+    <RichTextEditor
+      {...props}
+      key={own.version}
+      value={value}
+      onChange={(doc) => {
+        setOwn((o) => ({ ...o, value: doc }));
+        onChange(doc);
+      }}
+    />
   );
 }

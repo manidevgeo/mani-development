@@ -43,7 +43,7 @@ const inquiry = {
 };
 
 const emails = {
-  "inquiry-notification": inquiryNotification(inquiry, company.email, site, { locale: "ka", company }),
+  "inquiry-notification": inquiryNotification(inquiry, company.email, site, { locale: "ka", company, adminLinks: true }),
   "inquiry-acknowledgement-ka": inquiryAcknowledgement(inquiry.email, "ka", company, site),
   "inquiry-acknowledgement-en": inquiryAcknowledgement(inquiry.email, "en", company, site),
   "inquiry-acknowledgement-ru": inquiryAcknowledgement(inquiry.email, "ru", company, site),
@@ -59,11 +59,14 @@ const emails = {
     { ...inquiry, email: "", message: "", subject: "Private house", answers: [{ key: "best_time", type: "radio", label: "When should we call?", value: "Evening" }] },
     company.email,
     site,
-    { locale: "ka", company },
+    { locale: "ka", company, adminLinks: true },
   ),
+  // As an address added in Admin › Email notifications gets it: the call button, no admin panel.
+  "call-request-added-address": inquiryNotification({ ...inquiry, email: "", message: "", subject: "Private house" }, "sales@example.com", site, { locale: "ka", company }),
   "review-notification": reviewNotification({
     to: company.email,
     site,
+    adminLinks: true,
     review: { id: "r1", fullName: "Nino Beridze", text: "They built our house on time and kept us informed every week. Highly recommended.", rating: 5, locale: "en", createdAt: inquiry.createdAt },
   }),
   "alert-password-reset": accountAlertEmail({ to: "security@example.com", site, alert: { kind: "password_reset", account: "dev@manidevelopment.ge", at: inquiry.createdAt.toISOString() } }),

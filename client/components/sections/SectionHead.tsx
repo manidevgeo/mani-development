@@ -9,8 +9,8 @@ const bare = (label: string) => label.replace(/\s*[→›»]\s*$/u, "");
  * A section's opening (the design's `.head`): a 3px gold rule across the full width, and under it
  * in one row the title, a short line and a "see all" link, spread apart; they wrap on narrow
  * screens. `titleId`: for the section's aria-labelledby. `as`: the heading level (h2 by default).
- * `rule={false}`: no gold rule, for a head that sits in its own panel. `bigLink`: the link as large
- * as the title (Home's services head).
+ * `rule={false}`: no gold rule, for a head that sits in its own panel. `linkSize="lg"`: a subtitle-sized
+ * link, clearly smaller than the title (Home's services head).
  */
 export function SectionHead({
   titleId,
@@ -20,7 +20,7 @@ export function SectionHead({
   link,
   as: H = "h2",
   rule = true,
-  bigLink = false,
+  linkSize = "sm",
   className,
 }: {
   titleId?: string;
@@ -30,7 +30,7 @@ export function SectionHead({
   link?: { label: string; href: string } | null;
   as?: "h2" | "h3";
   rule?: boolean;
-  bigLink?: boolean;
+  linkSize?: "sm" | "lg";
   className?: string;
 }) {
   return (
@@ -47,7 +47,7 @@ export function SectionHead({
           href={link.href}
           className={cx(
             "mt-[1.125rem] border-b border-gold text-accent-fg transition-colors hover:border-current",
-            bigLink ? "t-h2 border-b-2 pb-1" : "pb-[3px] text-[0.8125rem]",
+            linkSize === "lg" ? "pb-1 text-[clamp(1rem,1.4vw,1.1875rem)] leading-[1.4] font-semibold" : "pb-[3px] text-[0.8125rem]",
           )}
         >
           {bare(link.label)} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>

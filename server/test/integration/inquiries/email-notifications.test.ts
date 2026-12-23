@@ -88,6 +88,29 @@ describe("call requests", () => {
     expect((await queued("inquiry-notification")).map((m) => m.recipient)).toEqual(["boss@example.com", "sales@example.com"]);
   });
 
+  it("lead to the admin panel only in the company inbox: added addresses get the call button alone", async () => {
+    await save({
+      companyEvents: ["call_request", "review_submitted"],
+      recipients: [{ email: "sales@example.com", events: ["call_request", "review_submitted"] }],
+    });
+    await callRequest();
+    await review();
+    await createEmailOutbox({ prisma, mailer, clock, logger: createLogger("silent"), config: testConfig() }).runOnce();
+
+    const to = (email: string) => mailer.sent.filter((m) => m.to === email).map((m) => ({ html: m.html!, text: m.text }));
+    expect(to(companyEmail)).toHaveLength(2);
+    expect(to("sales@example.com")).toHaveLength(2);
+    for (const m of to(companyEmail)) for (const body of [m.html, m.text]) expect(body).toContain("/admin/");
+    for (const m of to("sales@example.com")) {
+      for (const body of [m.html, m.text]) {
+        expect(body).not.toContain("/admin");
+        expect(body).not.toMatch(/admin panel|Admin ›/i);
+      }
+    }
+    // The call button and the number are in both.
+    for (const email of [companyEmail, "sales@example.com"]) expect(to(email).some((m) => m.html.includes('href="tel:+995568200900"'))).toBe(true);
+  });
+
   it("still reach the company inbox when nobody is chosen to get them", async () => {
     await save({ companyEvents: [], recipients: [{ email: "reviews@example.com", events: ["review_submitted"] }] });
 

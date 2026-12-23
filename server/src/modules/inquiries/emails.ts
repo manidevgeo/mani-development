@@ -111,16 +111,19 @@ const tbilisiTime = (date: Date) =>
  * `fields`: the form fields this recipient may see (older queued emails only; new ones show everything);
  * `null` or absent = everything. A hidden field is left out everywhere: the details, the subject
  * line, the preview text, the reply address and the buttons.
+ * `adminLinks`: whether the email leads to the admin panel (its button, links and mentions). Only the
+ * company inbox gets those; every other address gets the visitor's details and the call or reply button.
  */
 export function inquiryNotification(
   inquiry: { id: string; name: string; email: string; phone: string | null; subject: string; message: string; answers?: unknown; createdAt: Date },
   to: string,
   publicSiteUrl: string,
-  options: { locale?: string; company?: Pick<CompanyDetails, "companyName">; fields?: readonly string[] | null } = {},
+  options: { locale?: string; company?: Pick<CompanyDetails, "companyName">; fields?: readonly string[] | null; adminLinks?: boolean } = {},
 ): EmailMessage {
   const lang: Lang = "en";
   const visitorLang = asLang(options.locale ?? "ka");
   const companyName = options.company?.companyName ?? "MANI DEVELOPMENT";
+  const adminLinks = options.adminLinks ?? false;
   const allowed = options.fields ? new Set(options.fields) : null;
   const shows = (key: string) => !allowed || allowed.has(key);
   const showName = shows("name");
@@ -169,6 +172,10 @@ export function inquiryNotification(
     { label: "Received", html: esc(received) },
   ];
   const message = showMessage ? inquiry.message : "";
+  const actions = [
+    ...(answerButton ? [{ ...answerButton, variant: "primary" as const }] : []),
+    ...(adminLinks ? [{ label: "Open in admin panel", href: adminUrl, variant: answerButton ? ("outline" as const) : ("primary" as const) }] : []),
+  ];
 
   const body = [
     eyebrow(hasEmail ? "New inquiry · Website contact form" : "Call request · Website request form", lang),
@@ -190,13 +197,7 @@ export function inquiryNotification(
         ]
       : []),
     ...(message ? [subheading("Message", lang, 40), quote(escLines(message), lang)] : []),
-    buttons(
-      [
-        ...(answerButton ? [{ ...answerButton, variant: "primary" as const }] : []),
-        { label: "Open in admin panel", href: adminUrl, variant: answerButton ? ("outline" as const) : ("primary" as const) },
-      ],
-      lang,
-    ),
+    ...(actions.length ? [buttons(actions, lang)] : []),
   ].join("\n");
 
   const html = layout({
@@ -213,18 +214,20 @@ export function inquiryNotification(
         hasEmail && showEmail
           ? `Sent automatically when a visitor sends the contact form. Reply to this email to answer ${who === "A visitor" ? "the visitor" : name} directly at ${inquiry.email}.`
           : hasEmail
-            ? "Sent automatically when a visitor sends the contact form. Open it in the admin panel to see everything they wrote."
+            ? `Sent automatically when a visitor sends the contact form.${adminLinks ? " Open it in the admin panel to see everything they wrote." : ""}`
             : "Sent automatically when a visitor asks for a call back on the website.",
       lines: [],
       links: [
-        { label: "Inquiries", href: `${publicSiteUrl}/admin/inquiries` },
+        ...(adminLinks ? [{ label: "Inquiries", href: `${publicSiteUrl}/admin/inquiries` }] : []),
         { label: "Website", href: publicSiteUrl },
       ],
       legal: `© ${inquiry.createdAt.getUTCFullYear()} ${companyName}`,
     }),
-    note: allowed
-      ? `You receive these emails because ${to} is chosen in Admin › Email notifications, with only some of the message's details.`
-      : `You receive these emails because ${to} is chosen to hear about ${hasEmail ? "new messages" : "call requests"} (Admin › Email notifications).`,
+    note: !adminLinks
+      ? `You receive these emails because ${to} is chosen to hear about ${hasEmail ? "new messages" : "call requests"} from the website.`
+      : allowed
+        ? `You receive these emails because ${to} is chosen in Admin › Email notifications, with only some of the message's details.`
+        : `You receive these emails because ${to} is chosen to hear about ${hasEmail ? "new messages" : "call requests"} (Admin › Email notifications).`,
   });
 
   return {
@@ -245,7 +248,7 @@ export function inquiryNotification(
       ...answers.map((a) => `${a.label}: ${answerText(a.value)}`),
       ``,
       ...(message ? [message, ``] : []),
-      `Open it in the admin panel: ${adminUrl}`,
+      ...(adminLinks ? [`Open it in the admin panel: ${adminUrl}`] : []),
       ...(hasEmail && showEmail
         ? [`Reply to this email to answer ${showName ? inquiry.name : "the visitor"} directly.`]
         : !hasEmail && showPhone

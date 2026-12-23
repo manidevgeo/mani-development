@@ -56,7 +56,7 @@ export class LiveEditor {
     await this.toolbar.getByRole("button", { name: "History" }).click();
   }
 
-  async language(name: "ქართული" | "English" | "Русский") {
+  async language(name: "ქართული" | "English" | "Русский" | "עברית") {
     await this.toolbar.getByRole("button", { name }).click();
   }
 

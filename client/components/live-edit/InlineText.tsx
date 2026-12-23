@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, type ElementType, type KeyboardEvent } from "react";
+import { dirOf } from "@/i18n/config";
 import { cx } from "@/lib/format";
+import { useAddedLanguage } from "./AddedLanguage";
 
 /**
  * Plain text edited in place (contentEditable, text only). Uncontrolled while typing so the caret
@@ -22,7 +24,8 @@ export function InlineText({
 }: {
   as?: ElementType;
   value: string;
-  onChange: (text: string) => void;
+  /** `false`: the text can't be kept (nothing to translate yet), and the field shows its value again. */
+  onChange: (text: string) => unknown;
   placeholder?: string;
   /** Accessible name, e.g. "Heading (Georgian)". */
   label: string;
@@ -33,6 +36,7 @@ export function InlineText({
   lang?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
+  const shownLang = useAddedLanguage()?.code ?? lang;
 
   // Write the value into the element only when (re)starting, not on every keystroke.
   useEffect(() => {
@@ -49,7 +53,7 @@ export function InlineText({
       text = text.slice(0, maxLength);
       el.textContent = text;
     }
-    onChange(text);
+    if (onChange(text) === false) el.textContent = value;
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
@@ -69,7 +73,8 @@ export function InlineText({
       aria-label={label}
       aria-multiline={multiline || undefined}
       data-placeholder={placeholder}
-      lang={lang}
+      lang={shownLang}
+      dir={shownLang ? dirOf(shownLang) : undefined}
       tabIndex={0}
       spellCheck
       onInput={read}

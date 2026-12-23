@@ -84,7 +84,6 @@
   },
   "chat": {
     "region": "Напишите нам",
-    "phoneChoice": "Позвонить или WhatsApp",
     "whatsapp": "Написать в WhatsApp",
     "messenger": "Написать в Messenger"
   },

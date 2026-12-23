@@ -113,6 +113,14 @@ export class AdminApi {
     return { id: started.id, filename };
   }
 
+  /** Hebrew as the live website has it: added over English, with its ready-made texts, switched on. */
+  async addHebrew() {
+    const { items } = await this.json<{ items: { code: string }[] }>(await this.ctx.get("/api/admin/languages"), "list languages");
+    if (items.some((l) => l.code === "he")) return;
+    await this.json(await this.ctx.post("/api/admin/languages", { data: { code: "he", nativeName: "עברית", shortLabel: "HE", baseLocale: "en", enabled: true } }), "add Hebrew");
+    await this.json(await this.ctx.post("/api/admin/languages/he/scan"), "find Hebrew's texts");
+  }
+
   deleteMedia(id: string) {
     return this.ctx.delete(`/api/admin/media/${id}`).then((r) => this.json<void>(r, "delete photo"));
   }

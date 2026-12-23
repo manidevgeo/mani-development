@@ -87,12 +87,12 @@ export function LiveHeadings({ block, ed, placeholder }: { block: PublicBlock; e
     case "contact":
       // The details label is the details panel's accessible name, never shown: edited in the side panel.
       return (
-        <div className="shell grid max-w-[77.5rem] gap-[1.125rem] pt-2 pb-[clamp(3rem,7vw,5rem)] lg:grid-cols-12">
-          <div className="glass p-6 sm:p-7 lg:order-last lg:col-span-5">{placeholder}</div>
-          <div className="glass p-6 sm:p-8 lg:col-span-7 lg:row-start-1">
-            <h2 className="mb-6 inline-block border-b border-gold pb-2.5 text-[1.3rem] font-semibold [&:lang(ka)]:font-normal">
-              {ed.text("formTitle", { label: "Form title", maxLength: 150 })}
-            </h2>
+        <div className="mx-auto grid max-w-[77.5rem] gap-[1.125rem] px-[5vw] pb-[4.375rem]">
+          <div className="glass p-6 sm:p-7">{placeholder}</div>
+          <div className="glass p-8 max-[520px]:p-6">
+            <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">
+              {ed.text("formTitle", { label: "Line beside the request button", maxLength: 150 })}
+            </p>
           </div>
         </div>
       );

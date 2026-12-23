@@ -271,7 +271,7 @@ describe("menu items", () => {
   it("lists both menus with page and link items, adds an external link and reorders", async () => {
     const before = await api(app, "get", "/api/admin/navigation", cookie);
     // The design's two visible links first, then the earlier links, hidden.
-    expect(before.body.header.map((i: { labelEn: string }) => i.labelEn)).toEqual(["Services", "About", "Services", "Projects"]);
+    expect(before.body.header.map((i: { labelEn: string }) => i.labelEn)).toEqual(["Services", "About", "Projects"]);
 
     const link = await api(app, "post", "/api/admin/navigation", cookie, {
       location: "header", labelKa: "ინსტაგრამი", labelEn: "Instagram", url: "https://instagram.com/mani", newTab: true, visible: true,

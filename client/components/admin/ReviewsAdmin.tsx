@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { announceAdminChange, api, ApiError, errorMessage, REVIEWS_ON_HOME, type AdminReview, type ReviewList, type ReviewStatus } from "@/lib/api";
 import { cx, formatDate } from "@/lib/format";
+import { Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { useT } from "@/components/admin/i18n";
 import { msg } from "@/i18n/admin";
 import enHome from "@/i18n/locales/en/home.json";
@@ -204,6 +205,7 @@ const BUILT_IN = {
  */
 function ThanksMessage() {
   const t = useT();
+  const drafts = useTranslationDrafts();
   const toast = useToast();
   const canEdit = useCan("reviews", "edit");
   const loaded = useApiData<Thanks>("/api/admin/reviews/message");
@@ -212,7 +214,7 @@ function ThanksMessage() {
   const [saving, setSaving] = useState(false);
   const saved = loaded.data;
   const draft = edited ?? saved ?? NO_THANKS;
-  const dirty = !!saved && (Object.keys(NO_THANKS) as (keyof Thanks)[]).some((k) => draft[k] !== saved[k]);
+  const dirty = !!saved && ((Object.keys(NO_THANKS) as (keyof Thanks)[]).some((k) => draft[k] !== saved[k]) || drafts.dirty);
 
   const set = (key: keyof Thanks) => (value: string) => setEdited({ ...draft, [key]: value });
 
@@ -220,6 +222,7 @@ function ThanksMessage() {
     ev.preventDefault();
     setSaving(true);
     try {
+      await drafts.save(draft);
       const next = await api<Thanks>("/api/admin/reviews/message", { method: "PUT", body: draft });
       loaded.update(() => next);
       setEdited(null);
@@ -233,6 +236,7 @@ function ThanksMessage() {
   }
 
   return (
+    <Translations drafts={drafts}>
     <Panel title={t("Message after sending a review")} className="mt-6">
       {loaded.error && !saved ? (
         <LoadError message={loaded.error.message} onRetry={loaded.reload} />
@@ -241,7 +245,7 @@ function ThanksMessage() {
       ) : (
         <form onSubmit={(ev) => void save(ev)} className="grid gap-5 p-5">
           <p className="text-[0.85rem] text-muted">
-            {t("Visitors see this after they send a review. Leave a language empty to keep the website's own text (shown in grey). Added languages translate it in Languages.")}
+            {t("Visitors see this after they send a review. Leave a language empty to keep the website's own text (shown in grey).")}
           </p>
           <fieldset disabled={!canEdit} className="grid min-w-0 gap-5">
             <BiField
@@ -254,6 +258,7 @@ function ThanksMessage() {
               onEn={set("titleEn")}
               onRu={set("titleRu")}
               placeholders={BUILT_IN.title}
+              exact
             />
             <BiField
               label={t("Text")}
@@ -267,6 +272,7 @@ function ThanksMessage() {
               onEn={set("bodyEn")}
               onRu={set("bodyRu")}
               placeholders={BUILT_IN.body}
+              exact
             />
           </fieldset>
           {canEdit && (
@@ -284,5 +290,6 @@ function ThanksMessage() {
         </form>
       )}
     </Panel>
+    </Translations>
   );
 }

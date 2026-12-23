@@ -1,5 +1,6 @@
 import request from "supertest";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AREAS } from "../../../src/modules/access/permissions.js";
 import { ALLOWED_ORIGIN, buildTestApp } from "../../helpers/app.js";
 import { createTestAdmin, signIn } from "../../helpers/auth.js";
 import { api } from "../../helpers/content.js";
@@ -121,5 +122,89 @@ describe("added languages", () => {
     expect((await api(app, "delete", "/api/admin/languages/de", cookie)).status).toBe(204);
     expect(await prisma.contentTranslation.count()).toBe(0);
     expect((await request(app).get("/api/public/languages/de")).status).toBe(404);
+  });
+});
+
+describe("translations beside the other languages in the editors", () => {
+  const doc = (text: string, ...rest: object[]) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }, ...rest] }] });
+  const lookup = (sources: unknown[], as = cookie) => api(app, "post", "/api/admin/translations/lookup", as, { sources });
+  const save = (items: object[], as = cookie) => api(app, "put", "/api/admin/translations", as, { items });
+
+  it("lists the website's added languages", async () => {
+    await addGerman();
+    await api(app, "post", "/api/admin/languages", cookie, { code: "he", nativeName: "עברית", shortLabel: "HE", enabled: false });
+    expect((await api(app, "get", "/api/admin/translations", cookie)).body.items).toEqual([{ code: "de", nativeName: "Deutsch", shortLabel: "DE", baseLocale: "en" }]);
+  });
+
+  it("saves a text's translation before the website ever showed it, and takes it away again", async () => {
+    await addGerman();
+    expect((await save([{ code: "de", source: " Consultation ", text: " Beratung " }])).body).toEqual({ saved: 1 });
+    expect((await lookup(["Consultation", "Budget", "+995 555 12 34 56"])).body.items).toEqual([
+      { fixed: false, texts: { de: "Beratung" } },
+      { fixed: false, texts: { de: null } },
+      { fixed: true, texts: { de: null } },
+    ]);
+    expect(await services("de")).toMatchObject([{ title: "Beratung", features: ["Budget"] }]);
+
+    await save([{ code: "de", source: "Consultation", text: "" }]);
+    expect(await services("de")).toMatchObject([{ title: "Consultation" }]);
+  });
+
+  it("offers a ready-made translation, which an admin's empty one switches off", async () => {
+    await api(app, "post", "/api/admin/languages", cookie, { code: "he", nativeName: "עברית", shortLabel: "HE", enabled: true });
+    expect((await lookup(["Consultation"])).body.items[0].texts.he).toBe("ייעוץ");
+    await save([{ code: "he", source: "Consultation", text: null }]);
+    expect((await lookup(["Consultation"])).body.items[0].texts.he).toBeNull();
+  });
+
+  it("translates formatted text whole, with its own paragraphs and formatting", async () => {
+    await addGerman();
+    const english = doc("We build ", { type: "text", text: "Houses", marks: [{ type: "bold" }] });
+    const german = { type: "doc", content: [...doc("Wir bauen Häuser.").content, ...doc("Seit 2013.").content] };
+    const page = await api(app, "post", "/api/admin/pages", cookie, {
+      slug: "about-us", titleKa: "ჩვენ", titleEn: "Us", isPublished: true, blocks: [{ type: "text", docKa: doc("ვაშენებთ"), docEn: english }],
+    });
+    expect(page.status).toBe(201);
+    const shown = async () => (await request(app).get("/api/public/pages/about-us").query({ locale: "de" })).body.blocks[0].doc;
+
+    // Text by text first (Admin › Languages); the editor starts from that.
+    await save([{ code: "de", source: "Houses", text: "Häuser" }]);
+    const partly = doc("We build ", { type: "text", text: "Häuser", marks: [{ type: "bold" }] });
+    expect(await shown()).toEqual(partly);
+    expect((await lookup([english])).body.items).toEqual([{ fixed: false, texts: { de: partly } }]);
+
+    await save([{ code: "de", source: english, text: german }]);
+    expect(await shown()).toEqual(german);
+    expect((await lookup([english])).body.items[0].texts.de).toEqual(german);
+    // Whole documents are not texts to translate in Admin › Languages.
+    const listed = (await api(app, "get", "/api/admin/languages/de/texts", cookie)).body.items as { source: string }[];
+    expect(listed.some((i) => i.source.startsWith("richtext:"))).toBe(false);
+
+    await save([{ code: "de", source: english, text: null }]);
+    expect(await shown()).toEqual(partly);
+  });
+
+  it("refuses unknown languages and unsafe formatted text", async () => {
+    await addGerman();
+    expect((await save([{ code: "fr", source: "Consultation", text: "Conseil" }])).status).toBe(404);
+    const unsafe = doc("x", { type: "text", text: "y", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] });
+    expect((await save([{ code: "de", source: doc("x"), text: unsafe }])).status).toBe(400);
+    expect(await prisma.contentTranslation.count()).toBe(0);
+  });
+
+  it("follows the role: viewers read, editors of any texts write, others neither", async () => {
+    await addGerman();
+    const roleId = (await prisma.adminUser.findFirstOrThrow()).roleId;
+    const items = [{ code: "de", source: "Consultation", text: "Beratung" }];
+    const as = async (permissions: Record<string, string>) => {
+      const none = Object.fromEntries(AREAS.map((a) => [a, "none"]));
+      const role = await prisma.adminRole.create({ data: { name: `r${Object.keys(permissions).join()}${Object.values(permissions).join()}`, permissions: { ...none, ...permissions } } });
+      await prisma.adminUser.updateMany({ data: { roleId: role.id } });
+      return [(await lookup(["Consultation"])).status, (await save(items)).status];
+    };
+    expect(await as({ services: "view" })).toEqual([200, 403]);
+    expect(await as({ services: "edit" })).toEqual([200, 200]);
+    expect(await as({ redirects: "edit" })).toEqual([403, 403]);
+    await prisma.adminUser.updateMany({ data: { roleId } });
   });
 });

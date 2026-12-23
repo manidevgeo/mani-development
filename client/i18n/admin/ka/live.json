@@ -94,7 +94,6 @@
   "Main button label (optional)": "მთავარი ღილაკის წარწერა (არასავალდებულო)",
   "Second button label (optional)": "მეორე ღილაკის წარწერა (არასავალდებულო)",
   "Facebook": "Facebook",
-  "Form title": "ფორმის სათაური",
   "Instagram": "Instagram",
   "Link label": "ბმულის წარწერა",
   "LinkedIn": "LinkedIn",
@@ -106,5 +105,7 @@
   "Small line above the title": "პატარა ხაზი სათაურის ზემოთ",
   "Text": "ტექსტი",
   "Title": "სათაური",
-  "Who said it": "ვინ თქვა"
+  "Who said it": "ვინ თქვა",
+  "Couldn't load the translations": "თარგმანები ვერ ჩაიტვირთა",
+  "Not translated: visitors see the original text": "ნათარგმნი არ არის: ვიზიტორი ორიგინალ ტექსტს ხედავს"
 }

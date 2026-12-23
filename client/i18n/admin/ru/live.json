@@ -94,7 +94,6 @@
   "Main button label (optional)": "Надпись главной кнопки (необязательно)",
   "Second button label (optional)": "Надпись второй кнопки (необязательно)",
   "Facebook": "Facebook",
-  "Form title": "Заголовок формы",
   "Instagram": "Instagram",
   "Link label": "Текст ссылки",
   "LinkedIn": "LinkedIn",
@@ -106,5 +105,7 @@
   "Small line above the title": "Строка над заголовком",
   "Text": "Текст",
   "Title": "Заголовок",
-  "Who said it": "Кто сказал"
+  "Who said it": "Кто сказал",
+  "Couldn't load the translations": "Не удалось загрузить переводы",
+  "Not translated: visitors see the original text": "Не переведено: посетители видят исходный текст"
 }

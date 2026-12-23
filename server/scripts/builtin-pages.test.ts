@@ -142,7 +142,7 @@ describe("Projects and Contact sections from today's text", () => {
       expect(projects[`headline${suffix}`]).toBe(plain(locales[l].projects.page.title));
       expect(projects[`intro${suffix}`]).toBe(locales[l].projects.page.lead);
       const top = contactTop(locales) as Any;
-      expect(top[`eyebrow${suffix}`]).toBe(locales[l].contact.page.eyebrow);
+      expect(top[`eyebrow${suffix}`]).toBe(locales[l].contact.page.eyebrow ?? "");
       expect(top[`headline${suffix}`]).toBe(plain(locales[l].contact.page.title));
       expect(top[`intro${suffix}`]).toBe(locales[l].contact.page.lead);
       expect(contact![`detailsLabel${suffix}`]).toBe(locales[l].contact.page.detailsLabel);

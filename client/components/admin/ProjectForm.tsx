@@ -17,6 +17,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, errorsFrom, type AdminProject, type ApiImage, type ProjectCategory, type ProjectInput, type ProjectStatus } from "@/lib/api";
 import { CATEGORY_LABEL, STATUS_LABEL, slugify } from "@/lib/format";
+import { Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { useT } from "@/components/admin/i18n";
 import { type Translate } from "@/i18n/admin";
 
@@ -188,6 +189,7 @@ function validate(d: Draft, t: Translate): Errors {
 
 export function ProjectForm({ projectId }: { projectId?: string }) {
   const t = useT();
+  const drafts = useTranslationDrafts();
   const router = useRouter();
   const toast = useToast();
   const isNew = !projectId;
@@ -214,7 +216,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
 
   const clientErrors = validate(draft, t);
   const err = (k: string) => serverErrors[k] ?? (showErrors ? clientErrors[k] : undefined);
-  const dirty = JSON.stringify(draft) !== baseline;
+  const dirty = JSON.stringify(draft) !== baseline || drafts.dirty;
 
   useEffect(() => {
     if (!dirty) return;
@@ -282,6 +284,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
     setSaving(true);
     try {
       const body = toInput(draft);
+      await drafts.save(body);
       const saved = isNew
         ? await api<AdminProject>("/api/admin/projects", { method: "POST", body })
         : await api<AdminProject>(`/api/admin/projects/${projectId}`, { method: "PUT", body });
@@ -322,6 +325,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
   const otherServerErrors = Object.entries(serverErrors).filter(([k]) => !KNOWN_FIELDS.has(k) && !k.startsWith("specs.") && !k.startsWith("seo."));
 
   return (
+    <Translations drafts={drafts}>
     <form onSubmit={submit} noValidate>
       <ReadOnlyFieldset>
       <PageHeader
@@ -505,13 +509,27 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
                 const rowError = err(`specs.${i}.labelKa`) ?? err(`specs.${i}.valueKa`) ?? err(`specs.${i}.labelEn`) ?? err(`specs.${i}.valueEn`) ?? err(`specs.${i}.labelRu`) ?? err(`specs.${i}.valueRu`);
                 return (
                   <div key={s.key} className="border border-line p-3">
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <SpecInput label={t("Specification {value} label (Georgian)", { value: i + 1 })} placeholder={t("Label · ქართ.")} value={s.labelKa} onChange={(v) => update({ labelKa: v })} lang="ka" />
-                      <SpecInput label={t("Specification {value} value (Georgian)", { value: i + 1 })} placeholder={t("Value · ქართ.")} value={s.valueKa} onChange={(v) => update({ valueKa: v })} lang="ka" />
-                      <SpecInput label={t("Specification {value} label (English)", { value: i + 1 })} placeholder={t("Label · English (optional)")} value={s.labelEn} onChange={(v) => update({ labelEn: v })} lang="en" />
-                      <SpecInput label={t("Specification {value} value (English)", { value: i + 1 })} placeholder={t("Value · English (optional)")} value={s.valueEn} onChange={(v) => update({ valueEn: v })} lang="en" />
-                      <SpecInput label={t("Specification {value} label (Russian)", { value: i + 1 })} placeholder={t("Label · рус.")} value={s.labelRu} onChange={(v) => update({ labelRu: v })} lang="ru" />
-                      <SpecInput label={t("Specification {value} value (Russian)", { value: i + 1 })} placeholder={t("Value · рус.")} value={s.valueRu} onChange={(v) => update({ valueRu: v })} lang="ru" />
+                    <div className="grid gap-3 lg:grid-cols-2">
+                      <BiField
+                        className="sm:col-span-1"
+                        label={t("Specification {value}: label", { value: i + 1 })}
+                        ka={s.labelKa}
+                        en={s.labelEn}
+                        ru={s.labelRu}
+                        onKa={(labelKa) => update({ labelKa })}
+                        onEn={(labelEn) => update({ labelEn })}
+                        onRu={(labelRu) => update({ labelRu })}
+                      />
+                      <BiField
+                        className="sm:col-span-1"
+                        label={t("Specification {value}: value", { value: i + 1 })}
+                        ka={s.valueKa}
+                        en={s.valueEn}
+                        ru={s.valueRu}
+                        onKa={(valueKa) => update({ valueKa })}
+                        onEn={(valueEn) => update({ valueEn })}
+                        onRu={(valueRu) => update({ valueRu })}
+                      />
                     </div>
                     <div className="mt-2 flex items-center justify-between">
                       {rowError ? (
@@ -587,6 +605,7 @@ export function ProjectForm({ projectId }: { projectId?: string }) {
       />
       </ReadOnlyFieldset>
     </form>
+    </Translations>
   );
 }
 
@@ -595,19 +614,6 @@ const KNOWN_FIELDS = new Set([
   "cityKa", "cityEn", "cityRu", "category", "status", "progress", "startDate", "estimatedCompletion", "completionDate", "architect",
   "coverId", "galleryIds",
 ]);
-
-function SpecInput({ label, placeholder, value, onChange, lang }: { label: string; placeholder: string; value: string; onChange: (v: string) => void; lang: string }) {
-  return (
-    <input
-      aria-label={label}
-      lang={lang}
-      value={value}
-      placeholder={placeholder}
-      onChange={(e) => onChange(e.target.value)}
-      className="h-10 min-w-0 border border-line-strong bg-card px-3 text-[0.88rem] focus:border-ink focus:outline-none"
-    />
-  );
-}
 
 function move<T>(arr: T[], i: number, dir: -1 | 1) {
   const next = [...arr];

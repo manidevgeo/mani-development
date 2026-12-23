@@ -78,7 +78,7 @@ describe("built-in pages after the migration", () => {
 
       const contact = json(locale, "contact");
       const contactPage = (await request(app).get(`/api/public/pages/contact?locale=${locale}`)).body;
-      expect(contactPage.eyebrow).toBe(contact.page.eyebrow);
+      expect(contactPage.eyebrow).toBe(contact.page.eyebrow ?? "");
       expect(contactPage.headline).toBe(plain(contact.page.title));
       expect(contactPage.intro).toBe(contact.page.lead);
       expect(contactPage.blocks.map((b: { type: string }) => b.type)).toEqual(["contact"]);

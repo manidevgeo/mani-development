@@ -84,7 +84,6 @@
   },
   "chat": {
     "region": "Chat with us",
-    "phoneChoice": "Call or WhatsApp",
     "whatsapp": "Chat on WhatsApp",
     "messenger": "Message us on Messenger"
   },

@@ -4,6 +4,8 @@ import { useId } from "react";
 import { cx } from "@/lib/format";
 import { msg } from "@/i18n/admin";
 import { useT } from "@/components/admin/i18n";
+import { useTranslationRows } from "@/components/admin/Translations";
+import { dirOf } from "@/i18n/config";
 
 /** Shown under an empty English or Russian box: what the website shows instead. */
 export const EN_FALLBACK_HINT = msg("Optional. Empty = Georgian text is shown.");
@@ -18,9 +20,10 @@ const LANGS: { lang: Lang; code: string; name: string; placeholder: string }[] =
 ];
 
 /**
- * One text field in the three site languages: Georgian (main language, usually required),
- * English and Russian (both optional; when empty the website falls back Russian → English →
- * Georgian). The name is kept from when there were two languages.
+ * One text field in every site language: Georgian (main language, usually required), English and
+ * Russian (both optional; when empty the website falls back Russian → English → Georgian), and in a
+ * form with <Translations> the languages the admin added (Hebrew), which translate the English text.
+ * The name is kept from when there were two languages.
  *
  * Drawn as one labelled group with a full-width row per language (KA / EN / RU badge, the box,
  * a character count), so each box gets the whole width, the label and hint are said once, and
@@ -44,6 +47,9 @@ export function BiField({
   errorRu,
   hint,
   placeholders,
+  lines,
+  exact,
+  whenEmpty,
   className,
 }: {
   label: string;
@@ -63,16 +69,48 @@ export function BiField({
   hint?: string;
   /** Each language's placeholder, as shown (not translated); replaces the "empty shows…" ones. */
   placeholders?: Partial<Record<Lang, string>>;
+  /** One item per line (each is translated on its own in the added languages). */
+  lines?: boolean;
+  /** An empty language has no fallback: the website shows its own wording. */
+  exact?: boolean;
+  /** Said in the added languages while there is no text to translate, instead of "write the text first". */
+  whenEmpty?: string;
   className?: string;
 }) {
   const t = useT();
   const id = useId();
+  const { rows: added, changing } = useTranslationRows({ ka, en, ru }, { lines, exact, whenEmpty });
   const values: Record<Lang, string> = { ka, en, ru };
   const setters: Record<Lang, (v: string) => void> = { ka: onKa, en: onEn, ru: onRu };
   const errors: Record<Lang, string | undefined> = { ka: errorKa, en: errorEn, ru: errorRu };
   const failing = LANGS.filter((l) => errors[l.lang]);
+  const boxes = [
+    ...LANGS.map(({ lang, code, name, placeholder }) => ({
+      lang: lang as string,
+      code,
+      name: t(name),
+      value: values[lang],
+      onChange: (v: string) => {
+        changing(lang, v);
+        setters[lang](v);
+      },
+      placeholder: placeholders?.[lang] ?? (placeholder ? t(placeholder) : undefined),
+      error: errors[lang],
+      locked: false,
+    })),
+    ...added.map((r) => ({
+      lang: r.language.code,
+      code: r.language.shortLabel,
+      name: r.name,
+      value: r.value ?? "",
+      onChange: r.onChange,
+      placeholder: r.locked ?? r.placeholder,
+      error: undefined,
+      locked: r.locked !== null,
+    })),
+  ];
   // The translations are optional: rows after the first are a little shorter.
-  const rowsFor = (lang: Lang) => (lang === "ka" ? rows : Math.max(2, rows - 1));
+  const rowsFor = (lang: string) => (lang === "ka" ? rows : Math.max(2, rows - 1));
 
   return (
     <div role="group" aria-labelledby={`${id}-label`} className={cx("flex flex-col gap-1.5 sm:col-span-2", className)}>
@@ -90,16 +128,16 @@ export function BiField({
           failing.length > 0 && "border-danger focus-within:border-danger",
         )}
       >
-        {LANGS.map(({ lang, code, name, placeholder }) => {
-          const value = values[lang];
-          const error = errors[lang];
+        {boxes.map(({ lang, code, name, value, onChange, placeholder, error, locked }) => {
           const boxId = `${id}-${lang}`;
           const near = maxLength ? value.length > maxLength * 0.85 : false;
           const common = {
             id: boxId,
             lang,
+            dir: dirOf(lang),
             value,
-            placeholder: placeholders?.[lang] ?? (placeholder ? t(placeholder) : undefined),
+            placeholder,
+            disabled: locked,
             "aria-invalid": error ? true : undefined,
             "aria-describedby": error ? `${id}-errors` : hint ? `${id}-hint` : undefined,
             className:
@@ -117,18 +155,18 @@ export function BiField({
                 <span aria-hidden>{code}</span>
                 {/* The box's name is just "<label> · <language>"; the label covers the badge so a click focuses the box. */}
                 <label htmlFor={boxId} className="absolute inset-0 cursor-text">
-                  <span className="sr-only">{`${label} · ${t(name)}`}</span>
+                  <span className="sr-only">{`${label} · ${name}`}</span>
                 </label>
               </div>
               {multiline ? (
                 <textarea
                   {...common}
                   rows={rowsFor(lang)}
-                  onChange={(e) => setters[lang](e.target.value)}
+                  onChange={(e) => onChange(e.target.value)}
                   className={cx(common.className, "resize-y py-2.5 leading-relaxed")}
                 />
               ) : (
-                <input {...common} onChange={(e) => setters[lang](e.target.value)} className={cx(common.className, "h-11")} />
+                <input {...common} onChange={(e) => onChange(e.target.value)} className={cx(common.className, "h-11")} />
               )}
               {maxLength && (
                 <span

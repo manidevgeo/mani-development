@@ -41,6 +41,7 @@ const TAGS_BY_AREA: Record<string, readonly string[]> = {
   "request-form": ["request-form"],
   // An added language's name, interface texts or translations can show anywhere.
   languages: [...PUBLIC_TAGS],
+  translations: [...PUBLIC_TAGS],
 };
 
 const WRITES = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -52,6 +53,8 @@ export function tagsForAdminWrite(method: string, path: string): string[] {
   // A photo's description (PATCH) shows wherever the photo is used. Uploads and deletes of photos
   // change nothing visible: a photo in use can't be deleted.
   if (area === "media") return method === "PATCH" ? [...PUBLIC_TAGS] : [];
+  // Asking for translations is a POST that changes nothing.
+  if (path === "/translations/lookup") return [];
   return [...(TAGS_BY_AREA[area] ?? [])];
 }
 

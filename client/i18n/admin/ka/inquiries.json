@@ -242,5 +242,7 @@
   "Move choice {value} up": "ვარიანტის {value} ზემოთ გადატანა",
   "Move choice {value} down": "ვარიანტის {value} ქვემოთ გადატანა",
   "Remove choice {value}": "ვარიანტის {value} წაშლა",
-  "Add choice": "ვარიანტის დამატება"
+  "Add choice": "ვარიანტის დამატება",
+  "This language translates your own wording: write it in English first.": "ამ ენაზე თქვენი საკუთარი ტექსტი ითარგმნება: ჯერ ინგლისურად დაწერეთ.",
+  "Choice {value}, {language}": "ვარიანტი {value}, {language}"
 }

@@ -15,6 +15,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, errorMessage, fieldErrorsFrom, orNull, saveOrder, type AdminTeamMember, type ApiImage, type TeamMemberInput } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { useT } from "@/components/admin/i18n";
 import { type Translate } from "@/i18n/admin";
 
@@ -191,6 +192,7 @@ export function TeamAdmin() {
 
 function MemberEditor({ item, onClose, onSaved }: { item: AdminTeamMember | null; onClose: () => void; onSaved: (m: AdminTeamMember, isNew: boolean) => void }) {
   const t = useT();
+  const drafts = useTranslationDrafts();
   const [d, setD] = useState<Draft>(() => (item ? toDraft(item) : blank()));
   const [show, setShow] = useState(false);
   const [server, setServer] = useState<Record<string, string>>({});
@@ -212,6 +214,7 @@ function MemberEditor({ item, onClose, onSaved }: { item: AdminTeamMember | null
     setGeneral(null);
     try {
       const body = toInput(d);
+      await drafts.save(body);
       const saved = item
         ? await api<AdminTeamMember>(`/api/admin/team/${item.id}`, { method: "PUT", body })
         : await api<AdminTeamMember>("/api/admin/team", { method: "POST", body });
@@ -225,6 +228,7 @@ function MemberEditor({ item, onClose, onSaved }: { item: AdminTeamMember | null
   }
 
   return (
+    <Translations drafts={drafts}>
     <>
       <Dialog
         open={!picker}
@@ -263,5 +267,6 @@ function MemberEditor({ item, onClose, onSaved }: { item: AdminTeamMember | null
       </Dialog>
       <ImagePicker open={picker} onClose={() => setPicker(false)} initial={d.photo ? [d.photo] : []} onSelect={([img]) => img && set("photo", img)} title={t("Choose a portrait")} />
     </>
+    </Translations>
   );
 }

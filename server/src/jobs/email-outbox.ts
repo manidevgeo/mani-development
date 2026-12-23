@@ -62,6 +62,16 @@ const companyDetails = (prisma: PrismaClient): Promise<CompanyDetails> =>
     },
   });
 
+/**
+ * Whether an email may lead to the admin panel: only the company inbox (the email in Admin › Settings,
+ * info@manidevelopment.ge) manages the website. The addresses added in Admin › Email notifications get
+ * the details and the call button, nothing about the panel.
+ */
+async function isCompanyInbox(prisma: PrismaClient, recipient: string): Promise<boolean> {
+  const site = await prisma.siteSettings.findUnique({ where: { id: 1 }, select: { email: true } });
+  return site?.email.trim().toLowerCase() === recipient.trim().toLowerCase();
+}
+
 async function render(
   prisma: PrismaClient,
   config: Deps["config"],
@@ -74,7 +84,7 @@ async function render(
     const company = await companyDetails(prisma);
     // `fields`: what this recipient may see (emails queued before Admin › Email notifications); absent = everything.
     const shown = Array.isArray(fields) ? fields.filter((f): f is string => typeof f === "string") : null;
-    return inquiryNotification(inquiry, row.recipient, config.publicSiteUrl, { locale: row.locale, company, fields: shown });
+    return inquiryNotification(inquiry, row.recipient, config.publicSiteUrl, { locale: row.locale, company, fields: shown, adminLinks: await isCompanyInbox(prisma, row.recipient) });
   }
   if (row.template === INQUIRY_ACKNOWLEDGEMENT) {
     // The visitor is told about the message even if an admin has since deleted it.
@@ -84,16 +94,16 @@ async function render(
     const { reviewId } = row.payload as { reviewId: string };
     const review = await prisma.review.findUnique({ where: { id: reviewId } });
     if (!review) throw new PermanentFailure("review was deleted before the email was sent");
-    return reviewNotification({ to: row.recipient, site: config.publicSiteUrl, review });
+    return reviewNotification({ to: row.recipient, site: config.publicSiteUrl, review, adminLinks: await isCompanyInbox(prisma, row.recipient) });
   }
   if (row.template === ACCOUNT_ALERT) {
     const alert = readAccountAlert(row.payload);
     if (!alert) throw new PermanentFailure("malformed account alert");
-    return accountAlertEmail({ to: row.recipient, site: config.publicSiteUrl, alert });
+    return accountAlertEmail({ to: row.recipient, site: config.publicSiteUrl, alert, adminLinks: await isCompanyInbox(prisma, row.recipient) });
   }
   if (row.template === EMAIL_TEST) {
     const { requestedBy } = row.payload as { requestedBy?: unknown };
-    return testEmail({ to: row.recipient, site: config.publicSiteUrl, requestedBy: typeof requestedBy === "string" ? requestedBy : "" });
+    return testEmail({ to: row.recipient, site: config.publicSiteUrl, requestedBy: typeof requestedBy === "string" ? requestedBy : "", adminLinks: await isCompanyInbox(prisma, row.recipient) });
   }
   throw new PermanentFailure(`unknown email template: ${row.template}`);
 }

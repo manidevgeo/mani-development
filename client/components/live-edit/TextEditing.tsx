@@ -12,6 +12,7 @@ import type { RichTextDoc } from "@/lib/api";
 import { isEmptyDoc } from "@/lib/richtext";
 import { CHROME_STYLE } from "@/lib/style";
 import { fieldKey, getField, setField, type FieldPath } from "@/lib/text-editing";
+import { useAddedLanguage } from "./AddedLanguage";
 import { InlineText } from "./InlineText";
 import { useT } from "@/components/admin/i18n";
 import { msg, type Translate } from "@/i18n/admin";
@@ -39,13 +40,15 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 /**
  * In-place editing for one section in one language. `update` merges a patch into the section, as
- * the live editor's other fields do; only the top-level field that changed is sent.
+ * the live editor's other fields do; only the top-level field that changed is sent. `added`: the
+ * added language being edited, in place of English (AddedLanguage.tsx).
  */
-export function makeTextEditing(section: Section, lang: Locale, update: (patch: Partial<Section>) => void, t: Translate): TextEditing {
+export function makeTextEditing(section: Section, lang: Locale, update: (patch: Partial<Section>) => unknown, t: Translate, added: { code: string; name: string } | null = null): TextEditing {
+  const who = added?.name ?? t(LANG_NAME[lang]);
   const set = (path: FieldPath, value: unknown) => {
     const top = fieldKey(path, lang)[0]!;
     const next = setField(section, path, lang, value) as unknown as Record<string, unknown>;
-    update({ [top]: next[top] } as Partial<Section>);
+    return update({ [top]: next[top] } as Partial<Section>);
   };
   // Items are drawn by position: their keys go into the reset key, so an item moved or removed in
   // the side panel never keeps the text of the one that was there before.
@@ -60,7 +63,7 @@ export function makeTextEditing(section: Section, lang: Locale, update: (patch: 
     }
     return keys.join(".");
   };
-  const resetKey = (path: FieldPath) => `${section.key}-${lang}-${path}-${itemKeys(path)}`;
+  const resetKey = (path: FieldPath) => `${section.key}-${added?.code ?? lang}-${path}-${itemKeys(path)}`;
 
   return {
     text(path, { label, placeholder, multiline, maxLength, className }) {
@@ -76,7 +79,7 @@ export function makeTextEditing(section: Section, lang: Locale, update: (patch: 
           value={str(getField(section, path, lang))}
           onChange={(v) => set(path, v)}
           placeholder={ph}
-          label={`${t(label)} (${t(LANG_NAME[lang])})`}
+          label={`${t(label)} (${who})`}
           multiline={multiline}
           maxLength={maxLength}
           className={className}
@@ -124,8 +127,9 @@ function EditableText({ value, onChange, resetKey, ...rest }: Omit<Parameters<ty
       value={value}
       resetKey={`${resetKey}-${outside}`}
       onChange={(v) => {
-        typed(v);
-        onChange(v);
+        const kept = onChange(v);
+        if (kept !== false) typed(v);
+        return kept;
       }}
     />
   );
@@ -138,7 +142,7 @@ function EditableDoc({
   ...rest
 }: {
   value: RichTextDoc | null;
-  onChange: (d: RichTextDoc | null) => void;
+  onChange: (d: RichTextDoc | null) => unknown;
   resetKey: string;
   lang: Locale;
   kaEmpty: boolean;
@@ -169,22 +173,30 @@ export function RichField({
   className,
 }: {
   value: RichTextDoc | null;
-  onChange: (d: RichTextDoc | null) => void;
+  onChange: (d: RichTextDoc | null) => unknown;
   lang: Locale;
   kaEmpty: boolean;
   label?: string;
   className?: string;
 }) {
   const t = useT();
+  const added = useAddedLanguage();
   const empty = !value || isEmptyDoc(value);
+  if (added && kaEmpty) {
+    return (
+      <p style={CHROME_STYLE} className="inline-block rounded-full bg-paper-2 px-3 py-1 text-[0.75rem] text-muted">
+        {t("Write the text in Georgian or English first")}
+      </p>
+    );
+  }
   return (
     <div>
       {lang !== "ka" && empty && (
         <p style={CHROME_STYLE} className="mb-2 inline-block rounded-full bg-paper-2 px-3 py-1 text-[0.75rem] text-muted">
-          {lang === "ru" ? t("Empty = English text is shown (or Georgian).") : kaEmpty ? t("Empty in both languages") : t("English is empty: visitors see the Georgian text")}
+          {added ? t("Not translated: visitors see the original text") : lang === "ru" ? t("Empty = English text is shown (or Georgian).") : kaEmpty ? t("Empty in both languages") : t("English is empty: visitors see the Georgian text")}
         </p>
       )}
-      <InlineRichText value={value} onChange={onChange} lang={lang} label={`${t(label)} (${t(LANG_NAME[lang])})`} className={className} />
+      <InlineRichText value={value} onChange={onChange} lang={added?.code ?? lang} label={`${t(label)} (${added?.name ?? t(LANG_NAME[lang])})`} className={className} />
     </div>
   );
 }

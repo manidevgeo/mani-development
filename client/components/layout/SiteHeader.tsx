@@ -33,8 +33,11 @@ export function MenuLink({ link, className, onClick, current }: { link: NavLink;
   );
 }
 
-/** Where the menu's last link goes: the contacts row that closes Home (the design's `#contacts`). */
-const CONTACTS_HREF = "/#contacts";
+/** Where the menu's last link goes: the Contact page. */
+const CONTACTS_HREF = "/contact";
+const SERVICES_HREF = "/services";
+/** "Services" opens its page, also where the menu still holds the older link to Home's services section. */
+const toPage = (link: NavLink): NavLink => (link.href === "/#services" ? { ...link, href: SERVICES_HREF } : link);
 
 /**
  * The site's top bar (the design's header): fixed, dark and translucent over every page, with the
@@ -47,7 +50,9 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
   const { header } = useNavigation(menus);
   const links: NavLink[] = [
     { href: "/", label: t("nav.home"), newTab: false },
-    ...header.filter((l) => l.href !== "/" && l.href !== "/contact" && l.href !== CONTACTS_HREF),
+    ...header
+      .map(toPage)
+      .filter((l, i, all) => l.href !== "/" && l.href !== CONTACTS_HREF && all.findIndex((x) => x.href === l.href) === i),
     { href: CONTACTS_HREF, label: t("nav.contact"), newTab: false },
   ];
   const rawPathname = usePathname();
@@ -71,7 +76,7 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
     setMenuOpen(false);
   }
 
-  // Links into Home's sections (/#services) never mark a page as current.
+  // Links into a page's section (/#…) never mark a page as current.
   const isActive = (href: string) =>
     href.includes("#") ? false : href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 

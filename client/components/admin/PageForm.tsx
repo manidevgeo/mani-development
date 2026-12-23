@@ -41,6 +41,7 @@ import { api, ApiError, errorsFrom, type AdminPage, type ApiImage, type LoadedVe
 import { slugify } from "@/lib/format";
 import { applyLoaded, loadedSaveFields } from "@/lib/page-history";
 import { DEFAULT_PAGE_STYLE, cleanPageStyle, type PageStyle } from "@/lib/style";
+import { Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { useT } from "@/components/admin/i18n";
 import { type Translate } from "@/i18n/admin";
 
@@ -139,6 +140,7 @@ function validate(d: Draft, isSystem: boolean, t: Translate): Record<string, str
 
 export function PageForm({ pageId }: { pageId?: string }) {
   const t = useT();
+  const drafts = useTranslationDrafts();
   const router = useRouter();
   const toast = useToast();
   const isNew = !pageId;
@@ -171,7 +173,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
   const err = (k: string) => serverErrors[k] ?? (showErrors ? clientErrors[k] : undefined);
   const sectionErrors = (i: number) =>
     Object.entries({ ...(showErrors ? clientErrors : {}), ...serverErrors }).filter(([k]) => k.startsWith(`blocks.${i}.`) || k === `blocks.${i}`);
-  const dirty = JSON.stringify(draft) !== baseline;
+  const dirty = JSON.stringify(draft) !== baseline || drafts.dirty;
 
   useEffect(() => {
     if (!dirty) return;
@@ -248,6 +250,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
     setSaving(true);
     try {
       const body = toInput(draft);
+      await drafts.save(body);
       const saved = isNew
         ? await api<AdminPage>("/api/admin/pages", { method: "POST", body })
         : await api<AdminPage>(`/api/admin/pages/${pageId}`, { method: "PUT", body });
@@ -290,6 +293,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
   const generalErrors = Object.entries(serverErrors).filter(([k]) => !knownTop.has(k) && !k.startsWith("blocks.") && !k.startsWith("menu") && !k.startsWith("seo."));
 
   return (
+    <Translations drafts={drafts}>
     <form onSubmit={submit} noValidate>
       <ReadOnlyFieldset>
       <PageHeader
@@ -493,15 +497,26 @@ export function PageForm({ pageId }: { pageId?: string }) {
                 )}
               </div>
             ))}
-            <Field label={t("Menu label · Georgian")} error={err("menu.labelKa")} hint={t("Optional, up to 40 characters")}>
-              {(a) => <Input {...a} lang="ka" maxLength={40} placeholder={draft.titleKa || t("Page title")} value={draft.menu.labelKa} onChange={(e) => setMenu({ labelKa: e.target.value })} />}
-            </Field>
-            <Field label={t("Menu label · English")} error={err("menu.labelEn")} hint={t("Optional. Empty = page title")}>
-              {(a) => <Input {...a} lang="en" maxLength={40} placeholder={draft.titleEn || draft.titleKa || t("Page title")} value={draft.menu.labelEn} onChange={(e) => setMenu({ labelEn: e.target.value })} />}
-            </Field>
-            <Field label={t("Menu label · Russian")} error={err("menu.labelRu")} hint={t("Optional. Empty = page title")}>
-              {(a) => <Input {...a} lang="ru" maxLength={40} placeholder={draft.titleRu || draft.titleEn || draft.titleKa || t("Page title")} value={draft.menu.labelRu} onChange={(e) => setMenu({ labelRu: e.target.value })} />}
-            </Field>
+            <BiField
+              label={t("Menu label")}
+              hint={t("Optional, up to 40 characters. Empty = page title.")}
+              whenEmpty={t("Empty = the page title")}
+              maxLength={40}
+              ka={draft.menu.labelKa}
+              en={draft.menu.labelEn}
+              ru={draft.menu.labelRu}
+              onKa={(labelKa) => setMenu({ labelKa })}
+              onEn={(labelEn) => setMenu({ labelEn })}
+              onRu={(labelRu) => setMenu({ labelRu })}
+              errorKa={err("menu.labelKa")}
+              errorEn={err("menu.labelEn")}
+              errorRu={err("menu.labelRu")}
+              placeholders={{
+                ka: draft.titleKa || t("Page title"),
+                en: draft.titleEn || draft.titleKa || t("Page title"),
+                ru: draft.titleRu || draft.titleEn || draft.titleKa || t("Page title"),
+              }}
+            />
           </fieldset>
 
           <PageColorsPanel value={draft.style} onChange={(patch) => setDraft((d) => ({ ...d, style: { ...d.style, ...patch } }))} />
@@ -550,6 +565,7 @@ export function PageForm({ pageId }: { pageId?: string }) {
       />
       </ReadOnlyFieldset>
     </form>
+    </Translations>
   );
 }
 

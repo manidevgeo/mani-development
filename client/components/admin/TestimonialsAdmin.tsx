@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, errorMessage, fieldErrorsFrom, orNull, type AdminProject, type AdminTestimonial, type TestimonialInput, type TestimonialList } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { useT } from "@/components/admin/i18n";
 import { type Translate } from "@/i18n/admin";
 
@@ -192,6 +193,7 @@ export function TestimonialsAdmin() {
 
 function TestimonialEditor({ item, onClose, onSaved }: { item: AdminTestimonial | null; onClose: () => void; onSaved: (t: AdminTestimonial, isNew: boolean) => void }) {
   const t = useT();
+  const drafts = useTranslationDrafts();
   const projects = useApiData<{ items: AdminProject[] }>("/api/admin/projects");
   const [d, setD] = useState<Draft>(() => (item ? toDraft(item) : blank()));
   const [show, setShow] = useState(false);
@@ -213,6 +215,7 @@ function TestimonialEditor({ item, onClose, onSaved }: { item: AdminTestimonial 
     setGeneral(null);
     try {
       const body = toInput(d);
+      await drafts.save(body);
       const saved = item
         ? await api<AdminTestimonial>(`/api/admin/testimonials/${item.id}`, { method: "PUT", body })
         : await api<AdminTestimonial>("/api/admin/testimonials", { method: "POST", body });
@@ -230,6 +233,7 @@ function TestimonialEditor({ item, onClose, onSaved }: { item: AdminTestimonial 
   const current = item?.project && !options.some((p) => p.id === item.project?.id) ? item.project : null;
 
   return (
+    <Translations drafts={drafts}>
     <Dialog
       open
       onClose={onClose}
@@ -270,5 +274,6 @@ function TestimonialEditor({ item, onClose, onSaved }: { item: AdminTestimonial 
         <Toggle checked={d.published} onChange={(v) => set("published", v)} label={t("Published")} description={t("Show in the home page's reviews card and in Testimonials sections.")} />
       </div>
     </Dialog>
+    </Translations>
   );
 }

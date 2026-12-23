@@ -15,8 +15,10 @@ import { useApiData } from "@/hooks/useApiData";
 import { api, errorMessage, fieldErrorsFrom, orNull, saveOrder, type AdminService, type ServiceInput } from "@/lib/api";
 import { ServiceIcon } from "@/components/sections/ServiceIcon";
 import { cx, slugify } from "@/lib/format";
+import { languageName, Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { useT } from "@/components/admin/i18n";
 import { type Translate } from "@/i18n/admin";
+import { baseText, type TranslationDrafts } from "@/lib/translation-drafts";
 
 type Draft = {
   slug: string;
@@ -268,6 +270,7 @@ export function ServicesAdmin() {
 
 function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; onClose: () => void; onSaved: (s: AdminService, isNew: boolean) => void }) {
   const t = useT();
+  const drafts = useTranslationDrafts();
   const [d, setD] = useState<Draft>(() => (item ? toDraft(item) : blank()));
   const [show, setShow] = useState(false);
   const [server, setServer] = useState<Record<string, string>>({});
@@ -288,6 +291,7 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
     setGeneral(null);
     try {
       const body = toInput(d);
+      await drafts.save(body);
       const saved = item
         ? await api<AdminService>(`/api/admin/services/${item.id}`, { method: "PUT", body })
         : await api<AdminService>("/api/admin/services", { method: "POST", body });
@@ -301,12 +305,13 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
   }
 
   return (
+    <Translations drafts={drafts}>
     <>
       <Dialog
         open
         onClose={onClose}
         title={item ? t("Edit service") : t("New service")}
-        description={item ? undefined : t("Fill in the Georgian texts; English and Russian can follow later.")}
+        description={item ? undefined : t("Fill in the Georgian texts; the other languages can follow later.")}
         size="xl"
         footer={
           <>
@@ -330,7 +335,7 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
 
             <FormSection step={2} title={t("Details")} description={t("Shown when a visitor opens the card, and on the Services page.")}>
               <BiField label={t("Description")} required multiline rows={4} maxLength={2000} hint={t("A few sentences about the service, at least 20 characters.")} ka={d.descriptionKa} en={d.descriptionEn} ru={d.descriptionRu} onKa={(v) => set("descriptionKa", v)} onEn={(v) => set("descriptionEn", v)} onRu={(v) => set("descriptionRu", v)} errorKa={err("descriptionKa")} errorEn={err("descriptionEn")} errorRu={err("descriptionRu")} />
-              <BiField label={t("What's included")} multiline rows={4} hint={t("One item per line, up to 12. Each becomes a gold-bulleted point.")} ka={d.featuresKa} en={d.featuresEn} ru={d.featuresRu} onKa={(v) => set("featuresKa", v)} onEn={(v) => set("featuresEn", v)} onRu={(v) => set("featuresRu", v)} errorKa={err("featuresKa")} errorEn={err("featuresEn")} errorRu={err("featuresRu")} />
+              <BiField label={t("What's included")} lines multiline rows={4} hint={t("One item per line, up to 12. Each becomes a gold-bulleted point.")} ka={d.featuresKa} en={d.featuresEn} ru={d.featuresRu} onKa={(v) => set("featuresKa", v)} onEn={(v) => set("featuresEn", v)} onRu={(v) => set("featuresRu", v)} errorKa={err("featuresKa")} errorEn={err("featuresEn")} errorRu={err("featuresRu")} />
             </FormSection>
 
             <FormSection step={3} title={t("Address and icon")}>
@@ -350,7 +355,7 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
 
           <aside className="grid content-start gap-5 self-start border-line max-lg:border-t max-lg:pt-6 lg:sticky lg:top-0">
             <CardPreview d={d} />
-            <Languages d={d} />
+            <Languages d={d} drafts={drafts} />
             <div className="border border-line bg-paper/60 p-3.5">
               <Toggle checked={d.visible} onChange={(v) => set("visible", v)} label={t("Visible on website")} description={d.visible ? t("Shown on the home page and the Services page.") : t("Saved, but hidden from visitors.")} />
             </div>
@@ -358,6 +363,7 @@ function ServiceEditor({ item, onClose, onSaved }: { item: AdminService | null; 
         </div>
       </Dialog>
     </>
+    </Translations>
   );
 }
 
@@ -403,12 +409,20 @@ function CardPreview({ d }: { d: Draft }) {
 }
 
 /** Which languages have their texts: the website falls back to Georgian where one is missing. */
-function Languages({ d }: { d: Draft }) {
+function Languages({ d, drafts }: { d: Draft; drafts: TranslationDrafts }) {
   const t = useT();
   const rows = [
     { code: "KA", name: t("Georgian"), done: !!(d.titleKa.trim() && d.summaryKa.trim() && d.descriptionKa.trim()) },
     { code: "EN", name: t("English"), done: !!(d.titleEn.trim() && d.summaryEn.trim() && d.descriptionEn.trim()) },
     { code: "RU", name: t("Russian"), done: !!(d.titleRu.trim() && d.summaryRu.trim() && d.descriptionRu.trim()) },
+    ...drafts.languages.map((l) => ({
+      code: l.shortLabel,
+      name: languageName(l, t),
+      done: (["title", "summary", "description"] as const).every((k) => {
+        const base = baseText(l.baseLocale, { ka: d[`${k}Ka`], en: d[`${k}En`], ru: d[`${k}Ru`] });
+        return base !== null && !!drafts.get(l.code, base);
+      }),
+    })),
   ];
   return (
     <div>

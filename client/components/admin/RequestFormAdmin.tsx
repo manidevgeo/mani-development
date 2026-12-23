@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { arrayMove } from "@dnd-kit/sortable";
 import {
@@ -45,7 +45,11 @@ import { UI_RESOURCES } from "@/i18n/resources";
 import { api, errorMessage, type AdminFormField, type AdminRequestForm, type AdminRequestSettings, type ContactFieldOption, type ContactFieldType } from "@/lib/api";
 import { cx } from "@/lib/format";
 import type { PublicRequestField, PublicRequestSettings } from "@/lib/public-types";
+import { languageName, Translations, useDrafts, useTranslationDrafts, useTranslationRows } from "@/components/admin/Translations";
 import { TextWith, useT } from "@/components/admin/i18n";
+import { dirOf } from "@/i18n/config";
+import { withOverrides, withPluralForms, type UIResources } from "@/i18n/resources";
+import { baseText, type TranslationDrafts } from "@/lib/translation-drafts";
 import { msg, type Translate } from "@/i18n/admin";
 
 /**
@@ -57,6 +61,8 @@ import { msg, type Translate } from "@/i18n/admin";
  */
 
 type Lang = "ka" | "en" | "ru";
+/** A built-in language, or the code of one added to the website (Hebrew). */
+type AnyLang = Lang | (string & {});
 type AdminContactField = AdminFormField;
 
 const TYPES: Record<ContactFieldType, { label: string; hint: string; icon: LucideIcon }> = {
@@ -87,22 +93,36 @@ const LANGS: { value: Lang; label: string; long: string }[] = [
 ];
 
 const isBuiltIn = (key: string) => key in BUILT_IN;
-const pickText = (ka: string, en: string | null, ru: string | null, lang: Lang) => (lang === "ru" && ru ? ru : lang !== "ka" && en ? en : ka);
+const isBuiltInLang = (lang: AnyLang): lang is Lang => LANGS.some((l) => l.value === lang);
+/** The built-in language an added one starts from. */
+const baseLang = (lang: AnyLang, drafts: TranslationDrafts | null): Lang => (isBuiltInLang(lang) ? lang : (drafts?.languages.find((l) => l.code === lang)?.baseLocale ?? "en"));
+/** One text as the website shows it in `lang`: with the built-in languages' fallbacks, or translated. */
+function pickText(ka: string, en: string | null, ru: string | null, lang: AnyLang, drafts: TranslationDrafts): string {
+  if (isBuiltInLang(lang)) return lang === "ru" && ru ? ru : lang !== "ka" && en ? en : ka;
+  const base = baseText(baseLang(lang, drafts), { ka, en: en ?? "", ru: ru ?? "" });
+  return base === null ? "" : ((drafts.get(lang, base) as string | null) ?? base);
+}
+/** Every language's switch: the built-in three, then the added ones. */
+function useLangOptions(): { value: AnyLang; label: string; long: string }[] {
+  const t = useT();
+  const drafts = useDrafts();
+  return [...LANGS.map((l) => ({ ...l, long: t(l.long) })), ...(drafts?.languages ?? []).map((l) => ({ value: l.code, label: l.shortLabel, long: languageName(l, t) }))];
+}
 const randomId = (prefix: string) => `${prefix}${Math.random().toString(36).slice(2, 10)}`;
 
 /** The draft as the website would show it in one language (the API's toPublicRequestFields). */
-function toPublic(fields: AdminContactField[], lang: Lang): PublicRequestField[] {
+function toPublic(fields: AdminContactField[], lang: AnyLang, drafts: TranslationDrafts): PublicRequestField[] {
   return fields
     .filter((f) => f.visible)
     .map((f) => ({
       key: f.key,
       type: f.type,
-      label: pickText(f.labelKa, f.labelEn, f.labelRu, lang),
-      placeholder: pickText(f.placeholderKa, f.placeholderEn, f.placeholderRu, lang),
-      help: pickText(f.helpKa, f.helpEn, f.helpRu, lang),
+      label: pickText(f.labelKa, f.labelEn, f.labelRu, lang, drafts),
+      placeholder: pickText(f.placeholderKa, f.placeholderEn, f.placeholderRu, lang, drafts),
+      help: pickText(f.helpKa, f.helpEn, f.helpRu, lang, drafts),
       required: f.required,
       width: f.width,
-      options: f.options.map((o) => ({ id: o.id, label: pickText(o.labelKa, o.labelEn, o.labelRu, lang) })),
+      options: f.options.map((o) => ({ id: o.id, label: pickText(o.labelKa, o.labelEn, o.labelRu, lang, drafts) })),
     }));
 }
 
@@ -184,8 +204,8 @@ type Pane = "fields" | "settings";
 type Screen = "form" | "sent" | "paused";
 
 /** The wording the website shows in one language: exactly that language, or its own default (the API's toPublicRequestSettings). */
-function toPublicSettings(s: AdminRequestSettings, lang: Lang, screen: Screen): PublicRequestSettings {
-  const w = (k: WordingKey) => s[wkey(k, lang)] ?? "";
+function toPublicSettings(s: AdminRequestSettings, lang: AnyLang, screen: Screen, drafts: TranslationDrafts): PublicRequestSettings {
+  const w = (k: WordingKey) => wordingIn(s, k, lang, drafts) || s[wkey(k, baseLang(lang, drafts))] || "";
   return {
     accepting: screen !== "paused",
     closedMessage: w("closed"),
@@ -197,9 +217,27 @@ function toPublicSettings(s: AdminRequestSettings, lang: Lang, screen: Screen): 
   };
 }
 
+/** The website's own interface texts in the preview's language; an added language's are loaded. */
+function usePreviewResources(lang: AnyLang, base: Lang): UIResources {
+  const [added, setAdded] = useState<Record<string, UIResources>>({});
+  const missing = !isBuiltInLang(lang) && !added[lang];
+  useEffect(() => {
+    if (!missing) return;
+    let live = true;
+    api<{ uiStrings: Record<string, string> }>(`/api/public/languages/${lang}`).then(
+      (l) => live && setAdded((a) => ({ ...a, [lang]: withPluralForms(withOverrides(UI_RESOURCES[base], l.uiStrings), lang) })),
+      () => {}, // the base language's texts stay
+    );
+    return () => {
+      live = false;
+    };
+  }, [missing, lang, base]);
+  return added[lang] ?? UI_RESOURCES[base];
+}
+
 /** The visible services in one language: the service question's choices in the preview. */
-function usePreviewServices(lang: Lang): RequestService[] {
-  const [services, setServices] = useState<Partial<Record<Lang, RequestService[]>>>({});
+function usePreviewServices(lang: AnyLang): RequestService[] {
+  const [services, setServices] = useState<Partial<Record<string, RequestService[]>>>({});
   const loaded = services[lang];
   useEffect(() => {
     if (loaded) return;
@@ -216,6 +254,7 @@ function usePreviewServices(lang: Lang): RequestService[] {
 
 export function RequestFormAdmin() {
   const t = useT();
+  const drafts = useTranslationDrafts();
   const { data, error, reload, update } = useApiData<AdminRequestForm>("/api/admin/request-form");
   const readOnly = useReadOnly();
   const toast = useToast();
@@ -226,14 +265,14 @@ export function RequestFormAdmin() {
   const fields = current?.fields ?? null;
   const fieldsDirty = !!draft && !!saved && JSON.stringify(draft.fields) !== JSON.stringify(saved.fields);
   const settingsDirty = !!draft && !!saved && JSON.stringify(draft.settings) !== JSON.stringify(saved.settings);
-  const dirty = fieldsDirty || settingsDirty;
+  const dirty = fieldsDirty || settingsDirty || drafts.dirty;
   const [editing, setEditing] = useState<{ field: AdminContactField; index: number | null; key: number } | null>(null);
   const [picking, setPicking] = useState(false);
   const [toDelete, setToDelete] = useState<number | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [lang, setLang] = useState<Lang>("ka");
+  const [lang, setLang] = useState<AnyLang>("ka");
   const [pane, setPane] = useState<Pane>("fields");
   /** Small screens show the editor or the preview; large screens show both. */
   const [previewOnly, setPreviewOnly] = useState(false);
@@ -241,6 +280,12 @@ export function RequestFormAdmin() {
   const [screen, setScreen] = useState<Screen | null>(null);
   const shownScreen: Screen = screen ?? (current && !current.settings.accepting ? "paused" : "form");
   const services = usePreviewServices(lang);
+  const resources = usePreviewResources(lang, baseLang(lang, drafts));
+  // Every text's translations at once: the switches and the preview show them all.
+  const languageCount = drafts.languages.length;
+  useEffect(() => {
+    if (data && languageCount) drafts.loadAll({ fields: data.fields, settings: data.settings }).catch(() => {});
+  }, [data, drafts, languageCount]);
 
   // Leaving with unsaved changes asks first.
   useEffect(() => {
@@ -273,6 +318,7 @@ export function RequestFormAdmin() {
     setSaving(true);
     setSaveError(null);
     try {
+      await drafts.save(current);
       const result = await api<AdminRequestForm>("/api/admin/request-form", { method: "PUT", body: current });
       update(() => result);
       setDraft(null);
@@ -288,8 +334,8 @@ export function RequestFormAdmin() {
     }
   }
 
-  const preview = useMemo(() => (fields ? toPublic(fields, lang) : []), [fields, lang]);
-  const previewSettings = current ? toPublicSettings(current.settings, lang, shownScreen) : null;
+  const preview = fields ? toPublic(fields, lang, drafts) : [];
+  const previewSettings = current ? toPublicSettings(current.settings, lang, shownScreen, drafts) : null;
   const customCount = fields?.filter((f) => !isBuiltIn(f.key)).length ?? 0;
   const pausedLive = !!data && !data.settings.accepting;
 
@@ -301,7 +347,7 @@ export function RequestFormAdmin() {
   const activeTab = previewOnly ? "preview" : pane;
 
   return (
-    <>
+    <Translations drafts={drafts}>
       <PageHeader
         title={t("Request form")}
         description={t("Choose what the “Request a call” form on the website asks and what visitors read. Nothing changes on the website until you save.")}
@@ -467,8 +513,8 @@ export function RequestFormAdmin() {
                 </div>
                 {/* The dialog as visitors see it: the website's dark card on the dimmed page. */}
                 <div className="max-h-[calc(100dvh-14rem)] overflow-y-auto bg-[#0f0e0c] px-4 py-8 sm:px-8">
-                  <I18nProvider locale={lang} resources={UI_RESOURCES[lang]}>
-                    <div lang={lang} className="mx-auto w-full max-w-[30rem]">
+                  <I18nProvider locale={lang} resources={resources}>
+                    <div lang={lang} dir={dirOf(lang)} className="mx-auto w-full max-w-[30rem]">
                       <RequestCard settings={previewSettings} className="max-h-none">
                         <RequestForm
                           key={`${lang}-${services.length}`}
@@ -511,6 +557,7 @@ export function RequestFormAdmin() {
                   size="sm"
                   onClick={() => {
                     setDraft(null);
+                    drafts.discard();
                     setSaveError(null);
                     setScreen(null);
                   }}
@@ -565,7 +612,7 @@ export function RequestFormAdmin() {
           setConfirmReset(false);
         }}
       />
-    </>
+    </Translations>
   );
 }
 
@@ -575,6 +622,12 @@ type WordingKey = "closed" | "title" | "intro" | "submit" | "note" | "success";
 const SUFFIX = { ka: "Ka", en: "En", ru: "Ru" } as const satisfies Record<Lang, string>;
 /** The setting holding one wording in one language, e.g. submitEn. */
 const wkey = (k: WordingKey, l: Lang) => `${k}${SUFFIX[l]}` as const;
+/** One wording in one language: its own text, or "" (an added language translates its base's). */
+function wordingIn(s: AdminRequestSettings, k: WordingKey, lang: AnyLang, drafts: TranslationDrafts | null): string {
+  if (isBuiltInLang(lang)) return s[wkey(k, lang)] ?? "";
+  const base = s[wkey(k, baseLang(lang, drafts))];
+  return base?.trim() ? ((drafts?.get(lang, base) as string | null) ?? "") : "";
+}
 type RequestCopy = (typeof UI_RESOURCES)["en"]["common"]["request"];
 /** The form's own wording; `fallback` is what the website shows when it is left empty. */
 const WORDING: { key: Exclude<WordingKey, "closed">; label: string; hint?: string; max: number; rows?: number; screen: Screen; fallback: (r: RequestCopy) => string }[] = [
@@ -594,19 +647,30 @@ function SettingsPane({
   onDefaults,
 }: {
   settings: AdminRequestSettings;
-  lang: Lang;
-  onLang: (l: Lang) => void;
+  lang: AnyLang;
+  onLang: (l: AnyLang) => void;
   onChange: (changes: Partial<AdminRequestSettings>) => void;
   onScreen: (screen: Screen) => void;
   onDefaults: () => void;
 }) {
   const t = useT();
   const readOnly = useReadOnly();
-  const copy = UI_RESOURCES[lang].common.request;
-  const word = (k: WordingKey) => s[wkey(k, lang)];
-  const setWord = (k: WordingKey, v: string) => onChange({ [wkey(k, lang)]: v.trim() ? v : null } as Partial<AdminRequestSettings>);
+  const drafts = useDrafts();
+  const options = useLangOptions();
+  const base = baseLang(lang, drafts);
+  const copy = UI_RESOURCES[base].common.request;
+  const word = (k: WordingKey) => wordingIn(s, k, lang, drafts);
+  const setWord = (k: WordingKey, v: string) => {
+    const before = s[wkey(k, base)];
+    if (!isBuiltInLang(lang)) return before?.trim() ? drafts?.set(lang, before, v) : undefined;
+    // A reworded text keeps its translations.
+    if (before?.trim() && v.trim()) for (const l of drafts?.languages ?? []) if (l.baseLocale === lang) drafts?.rename(l.code, before, v);
+    onChange({ [wkey(k, lang)]: v.trim() ? v : null } as Partial<AdminRequestSettings>);
+  };
+  /** An added language translates its base language's wording: without one there is nothing to write. */
+  const locked = (k: WordingKey) => !isBuiltInLang(lang) && !s[wkey(k, base)]?.trim();
   /** Languages with any wording of their own (a dot on their switch). */
-  const customised = new Set(LANGS.filter((l) => WORDING.some(({ key }) => s[wkey(key, l.value)])).map((l) => l.value));
+  const customised = new Set(options.filter((l) => WORDING.some(({ key }) => wordingIn(s, key, l.value, drafts))).map((l) => l.value));
   const anyWording = customised.size > 0;
   const closedMax = 400;
 
@@ -624,20 +688,22 @@ function SettingsPane({
           description={t("Turn off to pause the form, e.g. over the holidays. Visitors then see a notice instead of the form, and nothing can be sent.")}
         />
         <div className={cx("grid gap-1.5 border-l-2 pl-4 transition-opacity", s.accepting ? "border-line opacity-70" : "border-warn")}>
-          <LangLabel label={t("Notice while paused")} lang={lang} onLang={onLang} customised={new Set(LANGS.filter((l) => s[wkey("closed", l.value)]).map((l) => l.value))} />
+          <LangLabel label={t("Notice while paused")} lang={lang} onLang={onLang} customised={new Set(options.filter((l) => wordingIn(s, "closed", l.value, drafts)).map((l) => l.value))} />
           <Textarea
-            aria-label={t("Notice while paused, {long}", { long: t(LANGS.find((l) => l.value === lang)!.long) })}
+            aria-label={t("Notice while paused, {long}", { long: options.find((l) => l.value === lang)?.long ?? lang })}
             lang={lang}
+            dir={dirOf(lang)}
+            disabled={locked("closed")}
             rows={3}
             maxLength={closedMax}
-            value={word("closed") ?? ""}
+            value={word("closed")}
             readOnly={readOnly}
             placeholder={copy.closed}
             onFocus={() => onScreen("paused")}
             onChange={(e) => setWord("closed", e.target.value)}
           />
           <p className="text-[0.8rem] text-muted">
-            {word("closed") ? `${word("closed")!.length}/${closedMax}` : t("Empty: the standard notice shown in grey is used.")}{" "}{t("Mention when you'll be back, or another way to reach you.")}</p>
+            {word("closed") ? `${word("closed").length}/${closedMax}` : t("Empty: the standard notice shown in grey is used.")}{" "}{t("Mention when you'll be back, or another way to reach you.")}</p>
         </div>
       </Panel>
 
@@ -666,13 +732,15 @@ function SettingsPane({
         bodyClassName="grid gap-5 p-5"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-xs text-[0.82rem] text-muted">{t("Leave a box empty to keep the standard text, shown in grey. Each language is set on its own.")}</p>
+          <p className="max-w-xs text-[0.82rem] text-muted">{t("Leave a box empty to keep the standard text, shown in grey. Each language is set on its own.")}{!isBuiltInLang(lang) && <>{" "}{t("This language translates your own wording: write it in English first.")}</>}</p>
           <LangSwitch value={lang} onChange={onLang} label={t("Wording language")} customised={customised} />
         </div>
         {WORDING.map(({ key, label, hint, max, rows, screen, fallback }) => {
-          const value = word(key) ?? "";
+          const value = word(key);
           const common = {
             lang,
+            dir: dirOf(lang),
+            disabled: locked(key),
             readOnly,
             maxLength: max,
             value,
@@ -692,18 +760,19 @@ function SettingsPane({
 }
 
 /** KA / EN / RU, as radio buttons; a dot marks languages with wording of their own. */
-function LangSwitch({ value, onChange, label, customised }: { value: Lang; onChange: (l: Lang) => void; label: string; customised?: Set<Lang> }) {
+function LangSwitch({ value, onChange, label, customised }: { value: AnyLang; onChange: (l: AnyLang) => void; label: string; customised?: Set<AnyLang> }) {
   const t = useT();
+  const options = useLangOptions();
   return (
-    <div role="radiogroup" aria-label={label} className="inline-grid shrink-0 grid-cols-3 gap-0.5 self-start bg-paper-2 p-0.5">
-      {LANGS.map((l) => (
+    <div role="radiogroup" aria-label={label} className="inline-grid shrink-0 grid-flow-col gap-0.5 self-start bg-paper-2 p-0.5">
+      {options.map((l) => (
         <button
           key={l.value}
           type="button"
           role="radio"
           aria-checked={value === l.value}
-          aria-label={customised?.has(l.value) ? t("{long}, has its own wording", { long: t(l.long) }) : t(l.long)}
-          title={t(l.long)}
+          aria-label={customised?.has(l.value) ? t("{long}, has its own wording", { long: l.long }) : l.long}
+          title={l.long}
           onClick={() => onChange(l.value)}
           className={cx("relative h-7 px-2.5 text-[0.75rem] tracking-[0.04em]", value === l.value ? "bg-card font-semibold shadow-sm" : "text-muted hover:text-ink")}
         >
@@ -716,7 +785,7 @@ function LangSwitch({ value, onChange, label, customised }: { value: Lang; onCha
 }
 
 /** A label with the language switch beside it, for a single text edited one language at a time. */
-function LangLabel({ label, lang, onLang, customised }: { label: string; lang: Lang; onLang: (l: Lang) => void; customised: Set<Lang> }) {
+function LangLabel({ label, lang, onLang, customised }: { label: string; lang: AnyLang; onLang: (l: AnyLang) => void; customised: Set<AnyLang> }) {
   const t = useT();
   return (
     <div className="flex items-center justify-between gap-3">
@@ -851,6 +920,13 @@ function FieldEditor({
   const t = useT();
   const readOnly = useReadOnly();
   const [f, setF] = useState(initial);
+  const drafts = useDrafts();
+  /** Cancelling also takes back the translations written here. */
+  const [undoTranslations] = useState(() => drafts?.snapshot());
+  const cancel = () => {
+    undoTranslations?.();
+    onClose();
+  };
   const [show, setShow] = useState(false);
   const builtIn = isBuiltIn(f.key);
   const locked = LOCKED.has(f.key);
@@ -887,7 +963,7 @@ function FieldEditor({
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={cancel}
       title={isNew ? t("New field: {label}", { label: t(TYPES[f.type].label) }) : builtIn ? t("Edit “{name}”", { name: t(BUILT_IN[f.key]!) }) : t("Edit field")}
       description={
         locked
@@ -899,7 +975,7 @@ function FieldEditor({
       size="lg"
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="ghost" size="sm" onClick={cancel}>
             {readOnly ? t("Close") : t("Cancel")}
           </Button>
           {!readOnly && (
@@ -1021,11 +1097,10 @@ function FieldEditor({
   );
 }
 
-/** The choices of a dropdown, single choice or checkboxes field, in three languages. */
+/** The choices of a dropdown, single choice or checkboxes field, in every language. */
 function OptionsEditor({ options, onChange, error }: { options: ContactFieldOption[]; onChange: (o: ContactFieldOption[]) => void; error?: string }) {
   const t = useT();
   const set = (i: number, changes: Partial<ContactFieldOption>) => onChange(options.map((o, j) => (j === i ? { ...o, ...changes } : o)));
-  const orNull = (v: string) => (v.trim() ? v : null);
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
@@ -1035,23 +1110,12 @@ function OptionsEditor({ options, onChange, error }: { options: ContactFieldOpti
           {options.length}/{MAX_OPTIONS}
         </span>
       </div>
-      <div className="mt-2 hidden grid-cols-[1.5rem_1fr_1fr_1fr_5.5rem] gap-2 px-3 text-[0.72rem] tracking-[0.04em] text-muted uppercase sm:grid">
-        <span />
-        <span>{t("Georgian *")}</span>
-        <span>{t("English")}</span>
-        <span>{t("Russian")}</span>
-        <span />
-      </div>
-      <ol className={cx("mt-1 divide-y divide-line border", error ? "border-danger" : "border-line")}>
+      <ol className={cx("mt-2 divide-y divide-line border", error ? "border-danger" : "border-line")}>
         {options.map((o, i) => (
-          <li key={o.id} className="grid grid-cols-[1.5rem_1fr_auto] items-center gap-2 p-2.5 sm:grid-cols-[1.5rem_1fr_1fr_1fr_5.5rem] sm:px-3">
+          <li key={o.id} className="grid grid-cols-[1.5rem_1fr_auto] items-center gap-2 p-2.5 sm:px-3">
             <span className="t-meta text-center text-muted tabular-nums">{i + 1}</span>
-            <div className="col-span-1 grid gap-2 max-sm:col-start-2 sm:contents">
-              <Input aria-label={t("Choice {value}, Georgian", { value: i + 1 })} placeholder={t("Georgian *")} value={o.labelKa} maxLength={100} onChange={(e) => set(i, { labelKa: e.target.value })} className="h-9 text-[0.88rem]" />
-              <Input aria-label={t("Choice {value}, English", { value: i + 1 })} placeholder={t("English")} value={o.labelEn ?? ""} maxLength={100} onChange={(e) => set(i, { labelEn: orNull(e.target.value) })} className="h-9 text-[0.88rem]" />
-              <Input aria-label={t("Choice {value}, Russian", { value: i + 1 })} placeholder={t("Russian")} value={o.labelRu ?? ""} maxLength={100} onChange={(e) => set(i, { labelRu: orNull(e.target.value) })} className="h-9 text-[0.88rem]" />
-            </div>
-            <div className="flex items-center justify-end self-start max-sm:flex-col sm:self-center">
+            <OptionTexts option={o} index={i} onChange={(changes) => set(i, changes)} />
+            <div className="flex flex-col items-center justify-end self-start sm:flex-row sm:self-center">
               <IconButton label={t("Move choice {value} up", { value: i + 1 })} icon={ArrowUp} disabled={i === 0} onClick={() => onChange(arrayMove(options, i, i - 1))} />
               <span className="max-sm:hidden">
                 <IconButton label={t("Move choice {value} down", { value: i + 1 })} icon={ArrowDown} disabled={i === options.length - 1} onClick={() => onChange(arrayMove(options, i, i + 1))} />
@@ -1068,6 +1132,35 @@ function OptionsEditor({ options, onChange, error }: { options: ContactFieldOpti
       )}
       <Button type="button" variant="outline" size="sm" className="mt-3" disabled={options.length >= MAX_OPTIONS} onClick={() => onChange([...options, blankOption()])}>
         <Plus aria-hidden className="size-4" />{" "}{t("Add choice")}</Button>
+    </div>
+  );
+}
+
+/** One choice's text in every language, two side by side where there is room. */
+function OptionTexts({ option: o, index, onChange }: { option: ContactFieldOption; index: number; onChange: (changes: Partial<ContactFieldOption>) => void }) {
+  const t = useT();
+  const { rows, changing } = useTranslationRows({ ka: o.labelKa, en: o.labelEn ?? "", ru: o.labelRu ?? "" });
+  const orNull = (v: string) => (v.trim() ? v : null);
+  const box = { maxLength: 100, className: "h-9 text-[0.88rem]" };
+  const value = index + 1;
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      <Input {...box} lang="ka" aria-label={t("Choice {value}, Georgian", { value })} placeholder={t("Georgian *")} value={o.labelKa} onChange={(e) => { changing("ka", e.target.value); onChange({ labelKa: e.target.value }); }} />
+      <Input {...box} lang="en" aria-label={t("Choice {value}, English", { value })} placeholder={t("English")} value={o.labelEn ?? ""} onChange={(e) => { changing("en", e.target.value); onChange({ labelEn: orNull(e.target.value) }); }} />
+      <Input {...box} lang="ru" aria-label={t("Choice {value}, Russian", { value })} placeholder={t("Russian")} value={o.labelRu ?? ""} onChange={(e) => { changing("ru", e.target.value); onChange({ labelRu: orNull(e.target.value) }); }} />
+      {rows.map((r) => (
+        <Input
+          key={r.language.code}
+          {...box}
+          lang={r.language.code}
+          dir={dirOf(r.language.code)}
+          aria-label={t("Choice {value}, {language}", { value, language: r.name })}
+          placeholder={r.locked ? `${r.name} · ${r.locked}` : r.name}
+          disabled={r.locked !== null}
+          value={r.value ?? ""}
+          onChange={(e) => r.onChange(e.target.value)}
+        />
+      ))}
     </div>
   );
 }

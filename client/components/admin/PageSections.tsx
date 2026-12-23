@@ -246,7 +246,7 @@ export const SECTION_TYPES: { type: SectionType; preset?: SectionPreset; group: 
   { type: "testimonials", group: msg("Live"), label: msg("Testimonials"), description: msg("The quotes from Testimonials, one at a time in a glass panel."), icon: MessageSquareQuote },
   { type: "reviews", group: msg("Live"), label: msg("Visitor reviews"), description: msg("The visitor reviews you approve, with a form to write one."), icon: Star },
   { type: "projectsExplorer", group: msg("Live"), label: msg("Project list"), description: msg("The published projects from Projects, with category filters and search."), icon: LayoutList },
-  { type: "contact", group: msg("Live"), label: msg("Contact details and form"), description: msg("The contact details, map and channels from Settings, beside the message form."), icon: Mail },
+  { type: "contact", group: msg("Live"), label: msg("Contact details and map"), description: msg("The phone, email, address, hours, channels and map from Settings, with a button to request a call."), icon: Mail },
 ];
 
 /** Section types that aren't offered in the chooser, by name. */
@@ -945,7 +945,7 @@ function validateBody(b: SectionBody, prefix: string, e: Record<string, string>,
       if (!b.titleKa.trim()) e[k("titleKa")] = t("Georgian title is required.");
       break;
     case "contact":
-      if (!b.formTitleKa.trim()) e[k("formTitleKa")] = t("Georgian form title is required.");
+      if (!b.formTitleKa.trim()) e[k("formTitleKa")] = t("The Georgian line beside the request button is required.");
       break;
     case "slider":
     case "testimonials":
@@ -1713,9 +1713,9 @@ export function sectionFields({ section, update, pick, errorFor, t }: EditorProp
       const b = section;
       return (
         <>
-          <FormNote>{t("Two dark glass panels: the form, and beside it the contact details, channels and map from Settings in the admin panel. Messages sent with the form arrive under Inquiries.")}</FormNote>
-          <BiField label={t("Form title")} required maxLength={150} {...bi("formTitle", b, update, errorFor)} />
-          <BiField label={t("Name of the details column")} maxLength={80} hint={t("Optional. Not shown: screen readers announce it.")} {...bi("detailsLabel", b, update, errorFor)} />
+          <FormNote>{t("Shows the phone, email, address, working hours, channels and map from Settings in the admin panel, and a button that opens the call request form. Requests arrive under Inquiries.")}</FormNote>
+          <BiField label={t("Line beside the request button")} required maxLength={150} {...bi("formTitle", b, update, errorFor)} />
+          <BiField label={t("Name of the contact details")} maxLength={80} hint={t("Optional. Not shown: screen readers announce it.")} {...bi("detailsLabel", b, update, errorFor)} />
         </>
       );
     }

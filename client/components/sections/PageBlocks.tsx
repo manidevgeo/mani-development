@@ -288,7 +288,7 @@ const LIVE_LABEL: Record<LiveType, string> = {
   testimonials: "Testimonials appear here. Edit them under Testimonials in the admin panel.",
   reviews: "Visitor reviews appear here, with the form to write one. Approve them under Reviews in the admin panel.",
   projectsExplorer: "The project list appears here, with its filters and search. Edit the projects under Projects in the admin panel.",
-  contact: "The contact details, map and form appear here. Edit the details under Settings in the admin panel.",
+  contact: "The contact details and map appear here. Edit the details under Settings in the admin panel.",
 };
 
 /** `bare`: inside a layout that has its own page margins. */

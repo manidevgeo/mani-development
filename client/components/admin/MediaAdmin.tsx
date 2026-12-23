@@ -7,13 +7,15 @@ import { LoadError } from "@/components/admin/parts";
 import { EmptyState, PageHeader } from "@/components/admin/ui";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
-import { Field, Input, Select } from "@/components/ui/Field";
+import { Field, Select } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, errorMessage, orNull, type MediaAsset, type MediaUsage } from "@/lib/api";
 import { IMAGE_TYPES, uploadImage } from "@/lib/media";
 import { MEDIA_CATEGORY_LABEL, cx, formatBytes, formatDate } from "@/lib/format";
+import { BiField } from "@/components/admin/BiField";
+import { Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { useT } from "@/components/admin/i18n";
 
 export function MediaAdmin() {
@@ -192,6 +194,7 @@ function MediaDetails({
   onDeleted: (id: string) => void;
 }) {
   const t = useT();
+  const drafts = useTranslationDrafts();
   const toast = useToast();
   const [altKa, setAltKa] = useState(asset.altKa);
   const [altEn, setAltEn] = useState(asset.altEn ?? "");
@@ -212,15 +215,14 @@ function MediaDetails({
     return () => ctrl.abort();
   }, [asset.id]);
 
-  const dirty = altKa.trim() !== asset.altKa || (altEn.trim() || null) !== asset.altEn || (altRu.trim() || null) !== asset.altRu || category !== asset.category;
+  const dirty = altKa.trim() !== asset.altKa || (altEn.trim() || null) !== asset.altEn || (altRu.trim() || null) !== asset.altRu || category !== asset.category || drafts.dirty;
 
   async function save() {
     setSaving(true);
     try {
-      const saved = await api<MediaAsset>(`/api/admin/media/${asset.id}`, {
-        method: "PATCH",
-        body: { altKa: altKa.trim(), altEn: orNull(altEn), altRu: orNull(altRu), category },
-      });
+      const body = { altKa: altKa.trim(), altEn: orNull(altEn), altRu: orNull(altRu), category };
+      await drafts.save(body);
+      const saved = await api<MediaAsset>(`/api/admin/media/${asset.id}`, { method: "PATCH", body });
       onSaved(saved);
       toast({ tone: "success", title: t("Image details saved"), body: saved.filename });
     } catch (err) {
@@ -248,6 +250,7 @@ function MediaDetails({
   }
 
   return (
+    <Translations drafts={drafts}>
     <div className="rounded-md border border-line bg-card">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
         <h2 className="truncate text-[0.92rem] font-semibold">{asset.filename}</h2>
@@ -275,15 +278,17 @@ function MediaDetails({
             <dd className="mt-0.5">{formatDate(asset.createdAt, t)}</dd>
           </div>
         </dl>
-        <Field label={t("Alt text · Georgian")} hint={t("Describes the photo for screen readers and Google.")}>
-          {(p) => <Input {...p} value={altKa} maxLength={300} onChange={(e) => setAltKa(e.target.value)} />}
-        </Field>
-        <Field label={t("Alt text · English")}>
-          {(p) => <Input {...p} value={altEn} maxLength={300} onChange={(e) => setAltEn(e.target.value)} />}
-        </Field>
-        <Field label={t("Alt text · Russian")}>
-          {(p) => <Input {...p} value={altRu} maxLength={300} onChange={(e) => setAltRu(e.target.value)} />}
-        </Field>
+        <BiField
+          label={t("Alt text")}
+          hint={t("Describes the photo for screen readers and Google.")}
+          maxLength={300}
+          ka={altKa}
+          en={altEn}
+          ru={altRu}
+          onKa={setAltKa}
+          onEn={setAltEn}
+          onRu={setAltRu}
+        />
         <Field label={t("Category")}>
           {(p) => (
             <Select {...p} value={category} onChange={(e) => setCategory(e.target.value as MediaAsset["category"])}>
@@ -342,5 +347,6 @@ function MediaDetails({
         onConfirm={() => void remove()}
       />
     </div>
+    </Translations>
   );
 }

@@ -46,7 +46,7 @@ export async function ServicesOverview({ texts }: { texts?: ServicesOverviewText
             title={title}
             link={linkLabel ? { label: linkLabel, href: "/services" } : null}
             rule={false}
-            bigLink
+            linkSize="lg"
           />
         </div>
         <ServiceGrid
