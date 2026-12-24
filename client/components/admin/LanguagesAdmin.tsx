@@ -46,6 +46,8 @@ export function LanguagesAdmin() {
   const t = useT();
   const { data, error, reload } = useApiData<{ items: AdminLanguage[] }>("/api/admin/languages");
   const [openCode, setOpenCode] = useState<string | null>(null);
+  /** A built-in language whose own wording is open for editing. */
+  const [wordingOf, setWordingOf] = useState<Locale | null>(null);
   const languages = data?.items ?? [];
   const open = languages.find((l) => l.code === openCode) ?? null;
 
@@ -73,6 +75,9 @@ export function LanguagesAdmin() {
                   <span className="w-10 font-semibold tracking-[0.06em]">{LOCALE_LABELS[l].short}</span>
                   <span className="flex-1">{LOCALE_LABELS[l].native}</span>
                   <span className="text-[0.8rem] text-muted">{t("Built in")}</span>
+                  <Button variant={wordingOf === l ? "primary" : "outline"} size="sm" aria-expanded={wordingOf === l} onClick={() => setWordingOf(wordingOf === l ? null : l)}>
+                    {wordingOf === l ? t("Close") : t("Interface texts")}
+                  </Button>
                 </li>
               ))}
               {!data && <li className="px-5 py-4 text-muted">{t("Loading…")}</li>}
@@ -81,6 +86,7 @@ export function LanguagesAdmin() {
               ))}
             </ul>
           </Panel>
+          {wordingOf && <BuiltInTexts key={wordingOf} locale={wordingOf} />}
           {data && languages.length === 0 && (
             <EmptyState icon={Languages} title={t("No added languages yet")} body={t("Add one above, for example German (de) or Turkish (tr).")} />
           )}
@@ -417,10 +423,50 @@ function ContentTexts({ language, onChanged }: { language: AdminLanguage; onChan
   );
 }
 
+type SiteLook = { texts: Record<Locale, Record<string, string>> };
+
+/** A built-in language's buttons, labels and fixed lines in the admin's own words (also edited on the page itself). */
+function BuiltInTexts({ locale }: { locale: Locale }) {
+  const t = useT();
+  const { data, error, reload } = useApiData<SiteLook>("/api/admin/site-look");
+  const own = data?.texts[locale];
+  return (
+    <Panel title={t("Interface texts: {language}", { language: LOCALE_LABELS[locale].native })} bodyClassName="p-5">
+      {error ? (
+        <LoadError message={error.message} onRetry={reload} />
+      ) : !own ? (
+        <p className="text-muted">{t("Loading…")}</p>
+      ) : (
+        <InterfaceTexts
+          builtIn
+          language={{ code: locale, baseLocale: locale, uiStrings: own }}
+          onChanged={reload}
+          send={(strings) => {
+            // Only what changed: another admin may be rewording other texts on the page.
+            const changes = Object.fromEntries([...new Set([...Object.keys(own), ...Object.keys(strings)])].filter((k) => (strings[k] ?? "") !== (own[k] ?? "")).map((k) => [k, strings[k] ?? null]));
+            return api("/api/admin/site-look", { method: "PATCH", body: { texts: { [locale]: changes } } });
+          }}
+        />
+      )}
+    </Panel>
+  );
+}
+
 const INTERFACE_PAGE = 60;
 
 /** The website's own texts (menus, buttons, form labels, headings): the base language's, overridden. */
-function InterfaceTexts({ language, onChanged }: { language: AdminLanguage; onChanged: () => void }) {
+function InterfaceTexts({
+  language,
+  onChanged,
+  builtIn = false,
+  send = (uiStrings) => api(`/api/admin/languages/${language.code}`, { method: "PATCH", body: { uiStrings } }),
+}: {
+  language: Pick<AdminLanguage, "code" | "baseLocale" | "uiStrings">;
+  onChanged: () => void;
+  /** The website's own language: an empty box keeps its ready wording, so nothing counts as missing. */
+  builtIn?: boolean;
+  send?: (strings: Record<string, string>) => Promise<unknown>;
+}) {
   const t = useT();
   const toast = useToast();
   const base = useMemo(() => Object.entries(flattenResources(UI_RESOURCES[language.baseLocale])), [language.baseLocale]);
@@ -443,7 +489,7 @@ function InterfaceTexts({ language, onChanged }: { language: AdminLanguage; onCh
     setSaving(true);
     try {
       const cleaned = Object.fromEntries(Object.entries(strings).filter(([, v]) => v.trim()));
-      await api(`/api/admin/languages/${language.code}`, { method: "PATCH", body: { uiStrings: cleaned } });
+      await send(cleaned);
       toast({ tone: "success", title: t("Interface texts saved"), body: t("The website shows them within seconds.") });
       onChanged();
     } catch (err) {
@@ -456,9 +502,15 @@ function InterfaceTexts({ language, onChanged }: { language: AdminLanguage; onCh
   return (
     <ReadOnlyFieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-[0.85rem] text-muted">
-          {t("{done} of {count} translated", { done, count: base.length })}</span>
-        <Toggle checked={onlyMissing} onChange={(v) => (setOnlyMissing(v), setPage(1))} label={t("Only not translated")} />
+        {builtIn ? (
+          <span className="text-[0.85rem] text-muted">{t("Leave a box empty to keep the website's own wording.")}</span>
+        ) : (
+          <>
+            <span className="text-[0.85rem] text-muted">
+              {t("{done} of {count} translated", { done, count: base.length })}</span>
+            <Toggle checked={onlyMissing} onChange={(v) => (setOnlyMissing(v), setPage(1))} label={t("Only not translated")} />
+          </>
+        )}
         <label className="relative ml-auto min-w-[14rem]">
           <span className="sr-only">{t("Search interface texts")}</span>
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />

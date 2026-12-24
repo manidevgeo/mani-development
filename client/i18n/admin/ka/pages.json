@@ -476,5 +476,7 @@
   "The largest text of the home page, above the title. Empty in every language = no line.": "მთავარი გვერდის ყველაზე დიდი ტექსტი, სათაურის ზემოთ. ყველა ენაზე ცარიელი = ხაზი არ ჩანს.",
   "The main heading of the home page, under the big gold line.": "მთავარი გვერდის მთავარი სათაური, დიდი ოქროსფერი ხაზის ქვემოთ.",
   "A site page like /services, {REQUEST_HREF} for the request form, or a full address like https://… (needs a button label).": "საიტის გვერდი, მაგ. /services, {REQUEST_HREF} მოთხოვნის ფორმისთვის, ან სრული მისამართი https://… (საჭიროა ღილაკის წარწერა).",
-  "/services": "/services"
+  "/services": "/services",
+  "Save your changes first": "ჯერ შეინახეთ ცვლილებები",
+  "Photo and settings": "ფოტო და პარამეტრები"
 }

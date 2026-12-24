@@ -11,7 +11,7 @@ export function RichText({ doc, className }: { doc: RichTextDoc; className?: str
   // The editor keeps an empty paragraph at the end so there's always room to type; don't draw it.
   const nodes = [...doc.content];
   while (nodes.length && nodes[nodes.length - 1]!.type === "paragraph" && !(nodes[nodes.length - 1] as { content?: unknown[] }).content?.length) nodes.pop();
-  return <div className={className}>{nodes.map((node, i) => block(node, i))}</div>;
+  return <div className={className ? `rich-doc ${className}` : "rich-doc"}>{nodes.map((node, i) => block(node, i))}</div>;
 }
 
 function block(node: BlockNode, key: number): ReactNode {

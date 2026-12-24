@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { EditablePage } from "@/components/live-edit/EditablePage";
 import { PageBlocks } from "@/components/sections/PageBlocks";
 import { PageIntro } from "@/components/sections/PageIntro";
+import { sectionTexts } from "@/components/sections/texts";
 import { renderLive } from "@/components/sections/builtin/live";
 import { getLocale } from "@/i18n/server";
 import { fetchPage } from "@/lib/public-api";
@@ -32,13 +33,15 @@ async function BuiltInContent({ slug }: { slug: string }) {
   const page = await fetchPage(slug, locale);
   if (page === null) notFound();
   if (page === undefined) throw new Error("The content server can't be reached.");
-  const colors = pageColorStyle(cleanPageStyle(page.style));
+  const style = cleanPageStyle(page.style);
+  const colors = pageColorStyle(style);
+  const x = sectionTexts(style.elements);
   return (
     <EditablePage pageId={page.id}>
       <div style={colors} className={colors ? "page-has-colors" : undefined}>
         {/* Home opens with its hero, which holds the page's h1. `||`/`??`: an older API (mid-deploy) has no headline or eyebrow yet. */}
         {page.blocks[0]?.type !== "hero" && (
-          <PageIntro eyebrow={page.eyebrow ?? ""} title={page.headline || page.title} lead={page.intro || undefined} />
+          <PageIntro eyebrow={page.eyebrow && x.text("eyebrow", page.eyebrow, { label: "" })} title={x.text("headline", page.headline || page.title, { label: "" })} lead={page.intro && x.text("intro", page.intro, { label: "" })} panel={x.box("panel", { label: "" })} />
         )}
         <PageBlocks blocks={page.blocks} pageTitle={page.title} flush live={renderLive} />
       </div>

@@ -1,7 +1,7 @@
 // Run with `npm test`.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { BAND_BACKGROUND, BAND_TEXT, DEFAULT_PAGE_STYLE, DEFAULT_SECTION_STYLE, SITE_BACKGROUND, SITE_TEXT, cleanSectionStyle, contrastRatio, isCustomStyle, pageColorStyle, sectionColors } from "./style.ts";
+import { BAND_BACKGROUND, BAND_TEXT, DEFAULT_PAGE_STYLE, DEFAULT_SECTION_STYLE, SITE_BACKGROUND, SITE_TEXT, cleanSectionStyle, contrastRatio, isCustomStyle, cleanElements, docStyle, pageColorStyle, patchElement, sectionColors, textStyle } from "./style.ts";
 
 describe("isCustomStyle", () => {
   it("is false for a section nobody styled (the Style panel stays closed)", () => {
@@ -36,5 +36,27 @@ describe("sectionColors (the contrast check)", () => {
 describe("pageColorStyle", () => {
   it("makes the accent the link text color too", () => {
     assert.deepEqual(pageColorStyle({ ...DEFAULT_PAGE_STYLE, accent: "#3a2d10" }), { "--accent": "#3a2d10", "--accent-hover": "#3a2d10", "--accent-fg": "#3a2d10" });
+  });
+});
+
+describe("element looks", () => {
+  it("keeps only valid parts that differ from the design", () => {
+    assert.deepEqual(cleanElements({ title: { color: "#ABCDEF", size: 100, italic: false, junk: 1 }, lead: { size: 999 }, note: null }), { title: { color: "#abcdef" } });
+    assert.deepEqual(cleanSectionStyle({}), DEFAULT_SECTION_STYLE);
+    assert.equal(isCustomStyle(cleanSectionStyle({ elements: { title: { size: 120 } } } as never)), true);
+  });
+
+  it("an element's entry goes away with its last own part", () => {
+    const one = patchElement(undefined, "title", { color: "#111111", size: 120 });
+    assert.deepEqual(one, { title: { color: "#111111", size: 120 } });
+    assert.deepEqual(patchElement(one, "title", { color: null }), { title: { size: 120 } });
+    assert.equal(patchElement(one, "title", { color: null, size: 100 }), undefined);
+  });
+
+  it("sizes are relative to the design's, and nothing is written for a text without a look", () => {
+    assert.equal(textStyle(undefined), undefined);
+    assert.equal(textStyle({ background: "#111111" }), undefined);
+    assert.deepEqual(textStyle({ size: 150, align: "right" }), { fontSize: "1.5em", display: "block", textAlign: "end" });
+    assert.deepEqual(docStyle({ size: 80 }), { "--doc-size": "0.8em" });
   });
 });

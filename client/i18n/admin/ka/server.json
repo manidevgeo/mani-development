@@ -110,5 +110,6 @@
   "Approve the review before showing it on the home page.": "მთავარ გვერდზე ჩვენებამდე შეფასება დაამტკიცეთ.",
   "The home page shows at most 5 reviews. Take one off first.": "მთავარ გვერდზე მაქსიმუმ 5 შეფასება ჩანს. ჯერ ერთი მოხსენით.",
   "Your role has no access to the website's texts.": "თქვენს როლს საიტის ტექსტებზე წვდომა არ აქვს.",
-  "Your role can't change the website's texts.": "თქვენს როლს საიტის ტექსტების შეცვლა არ შეუძლია."
+  "Your role can't change the website's texts.": "თქვენს როლს საიტის ტექსტების შეცვლა არ შეუძლია.",
+  "Too many texts or styles.": "ძალიან ბევრი ტექსტი ან სტილია."
 }

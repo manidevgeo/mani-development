@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand/Logo";
+import { SiteText, useSiteBox } from "@/components/site-edit/SiteEdit";
 import { useLocalePath, useTranslation } from "@/i18n/client";
 import { LanguageSwitcher } from "@/i18n/LanguageSwitcher";
 import { LocaleLink as Link } from "@/i18n/LocaleLink";
@@ -11,12 +12,18 @@ import { cx } from "@/lib/format";
 import { isExternal, useNavigation, type Menus, type NavLink } from "@/lib/navigation";
 import { useSiteSettings } from "./SiteSettings";
 
+/** A menu label: an admin menu entry's own text, or one of the website's fixed ones (Home, Contact). */
+function NavLabel({ link }: { link: NavLink }) {
+  const k = link.ui ? `ui.${link.ui}` : link.id ? `nav.${link.id}.label` : null;
+  return k ? <SiteText k={k}>{link.label}</SiteText> : link.label;
+}
+
 /** A menu link: site paths keep the visitor's language; outside addresses open as plain links. */
 export function MenuLink({ link, className, onClick, current }: { link: NavLink; className?: string; onClick?: () => void; current?: boolean }) {
   if (isExternal(link.href)) {
     return (
       <a href={link.href} className={className} onClick={onClick} {...(link.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-        {link.label}
+        <NavLabel link={link} />
       </a>
     );
   }
@@ -28,7 +35,7 @@ export function MenuLink({ link, className, onClick, current }: { link: NavLink;
       aria-current={current ? "page" : undefined}
       {...(link.newTab ? { target: "_blank", rel: "noopener" } : {})}
     >
-      {link.label}
+      <NavLabel link={link} />
     </Link>
   );
 }
@@ -49,16 +56,17 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
   // The top menu is edited in the admin (Pages → Menu); Home opens it and Contacts closes it.
   const { header } = useNavigation(menus);
   const links: NavLink[] = [
-    { href: "/", label: t("nav.home"), newTab: false },
+    { href: "/", label: t("nav.home"), newTab: false, ui: "common:nav.home" },
     ...header
       .map(toPage)
       .filter((l, i, all) => l.href !== "/" && l.href !== CONTACTS_HREF && all.findIndex((x) => x.href === l.href) === i),
-    { href: CONTACTS_HREF, label: t("nav.contact"), newTab: false },
+    { href: CONTACTS_HREF, label: t("nav.contact"), newTab: false, ui: "common:nav.contact" },
   ];
   const rawPathname = usePathname();
   const pathname = useLocalePath(rawPathname);
   const [menuOpen, setMenuOpen] = useState(false);
   const settings = useSiteSettings();
+  const box = useSiteBox();
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -88,7 +96,7 @@ export function SiteHeader({ menus }: { menus?: Menus | null }) {
       >
         {t("a11y.skipToContent")}
       </a>
-      <header className="on-dark fixed inset-x-0 top-0 z-50 bg-[rgb(40_40_38/0.62)] pt-[env(safe-area-inset-top)] text-white backdrop-blur-[8px] max-[860px]:bg-[rgb(20_19_15/0.94)] max-[860px]:backdrop-blur-none">
+      <header {...box("box.header")} className="on-dark fixed inset-x-0 top-0 z-50 bg-[rgb(40_40_38/0.62)] pt-[env(safe-area-inset-top)] text-white backdrop-blur-[8px] max-[860px]:bg-[rgb(20_19_15/0.94)] max-[860px]:backdrop-blur-none">
         <div className="flex h-(--header-h) items-center justify-between gap-4 px-[5vw]">
           <Link href="/" className="shrink-0" aria-label={t("brand.home", { name: settings.companyName })}>
             {/* The logo and its size come from Admin › Settings › Logo; gold on the dark bar. */}

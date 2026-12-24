@@ -1,7 +1,7 @@
 import { lang } from "next/root-params";
 import { cache } from "react";
 import type { i18n as I18n, TFunction } from "i18next";
-import { getAddedLanguage } from "@/lib/public-api";
+import { getAddedLanguage, getSiteLook } from "@/lib/public-api";
 import { DEFAULT_LOCALE, hasLocale, type Locale, type SiteLocale } from "./config";
 import { createFormatters } from "./format";
 import { createI18n } from "./instance";
@@ -25,16 +25,27 @@ function instanceFor(locale: SiteLocale, version: string, resources: UIResources
   return instance;
 }
 
+/** A built-in language's texts with the ones the admin reworded; `version` changes with them. */
+async function ownTexts(locale: Locale): Promise<{ resources: UIResources; version: string }> {
+  const { texts } = await getSiteLook(locale);
+  if (!Object.keys(texts).length) return { resources: UI_RESOURCES[locale], version: "" };
+  return { resources: withOverrides(UI_RESOURCES[locale], texts), version: JSON.stringify(texts) };
+}
+
 /**
- * The interface texts of any language: the translation files for a built-in one; for an added one,
+ * The interface texts of any language: the translation files for a built-in one, with the admin's rewordings; for an added one,
  * its base language's with the admin's texts over them. `null`: no such switched-on language.
  */
 export const getUIResources = cache(async (locale: string): Promise<{ resources: UIResources; version: string; base: Locale } | null> => {
-  if (hasLocale(locale)) return { resources: UI_RESOURCES[locale], version: "", base: locale };
+  if (hasLocale(locale)) {
+    const own = await ownTexts(locale);
+    return { resources: own.resources, version: own.version, base: locale };
+  }
   const added = await getAddedLanguage(locale);
   if (!added) return null;
-  const resources = withPluralForms(withOverrides(UI_RESOURCES[added.baseLocale], added.uiStrings), locale);
-  return { resources, version: added.updatedAt, base: added.baseLocale };
+  const own = await ownTexts(added.baseLocale);
+  const resources = withPluralForms(withOverrides(own.resources, added.uiStrings), locale);
+  return { resources, version: `${added.updatedAt}${own.version}`, base: added.baseLocale };
 });
 
 export const getLocale = cache(async (): Promise<SiteLocale> => {

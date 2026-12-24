@@ -19,6 +19,14 @@ test("an admin edits a service from its own page", async ({ page, playwright, vi
 
     await page.goto(`/services/${slug}`);
     await page.getByRole("button", { name: "Edit page" }).click();
+    const bar = page.getByRole("toolbar", { name: "Page editing" });
+    // The page's own texts are fields.
+    const line = page.getByRole("article").getByRole("textbox", { name: "Short text (English)" }).first();
+    await line.fill("A better line about it");
+    await bar.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Page saved")).toBeVisible();
+    // The photo, address and visibility stay in the service's form.
+    await bar.getByRole("button", { name: "Photo and settings" }).click();
     const dialog = page.getByRole("dialog", { name: "Edit service" });
     const title = dialog.getByRole("textbox", { name: "Title · English", exact: true });
     await expect(title).toHaveValue("Test service");
@@ -28,6 +36,7 @@ test("an admin edits a service from its own page", async ({ page, playwright, vi
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Service saved")).toBeVisible();
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await bar.getByRole("button", { name: "Close editor" }).click();
 
     // The page follows the service to its new address and shows the saved text.
     await expect(page).toHaveURL(new RegExp(`/services/${slug}-new$`));
@@ -36,10 +45,12 @@ test("an admin edits a service from its own page", async ({ page, playwright, vi
 
     // Same address: the page refreshes in place.
     await page.getByRole("button", { name: "Edit page" }).click();
+    await bar.getByRole("button", { name: "Photo and settings" }).click();
     await title.fill("Renamed again");
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Service saved").last()).toBeVisible();
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await bar.getByRole("button", { name: "Close editor" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Renamed again" })).toBeVisible();
   } finally {
     await api.delete(`/api/admin/services/${id}`);

@@ -80,5 +80,7 @@
   "Language saved": "Язык сохранён",
   "Changing it keeps the interface translations, but content translations were matched to the old language's texts: press “Find texts on the website” again and translate the new ones.": "Переводы интерфейса сохранятся, но переводы содержимого были привязаны к текстам прежнего языка: снова нажмите «Найти тексты на сайте» и переведите новые.",
   "The code (/{code}) can’t change: remove the language and add it again instead.": "Код (/{code}) изменить нельзя: удалите язык и добавьте его заново.",
-  "Save": "Сохранить"
+  "Save": "Сохранить",
+  "Interface texts: {language}": "Тексты интерфейса: {language}",
+  "Leave a box empty to keep the website's own wording.": "Оставьте поле пустым, чтобы сохранить исходный текст сайта."
 }

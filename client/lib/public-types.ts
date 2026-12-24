@@ -2,6 +2,7 @@
 // plus small pure helpers. No server-only or client-only imports: used on both sides.
 import type { ContactChannel } from "./analytics";
 import type { ApiImage, ProjectCard, ProjectDetail } from "./api";
+import type { ElementStyles } from "./style";
 import type { Project } from "./types";
 
 export const COMPANY_NAME = "MANI DEVELOPMENT";
@@ -144,7 +145,10 @@ export type PublicSeo = { title: string; description: string; image: ApiImage | 
 
 export type SitemapEntry = { path: string; lastModified: string; locales: string[] };
 
-export type NavLink = { label: string; href: string; newTab: boolean };
+/** `id`: the menu entry's (an older API sends none); `ui`: the fixed text its label is, for the website's own links. */
+export type NavLink = { id?: string; ui?: string; label: string; href: string; newTab: boolean };
+/** The admin's fixed texts in one language and the look of single texts and containers (GET /api/public/site-look). */
+export type PublicSiteLook = { texts: Record<string, string>; styles: ElementStyles };
 export type Menus = { header: NavLink[]; footer: NavLink[] };
 
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

@@ -22,12 +22,14 @@ import {
   type PublicReview,
   type PublicService,
   type PublicSettings,
+  type PublicSiteLook,
   type PublicSeo,
   type PublicSlide,
   type PublicTeamMember,
   type PublicTestimonial,
   type SitemapEntry,
 } from "./public-types";
+import { cleanElements } from "./style";
 import { LOCALE_CODE, hasLocale, type AddedLanguage, type SiteLocale as Locale } from "@/i18n/config";
 
 /** Server-to-API address. API_INTERNAL_URL lets a deployment use a private network address. */
@@ -132,6 +134,20 @@ async function cachedSettings(locale: Locale): Promise<PublicSettings> {
   }
   if (!merged.companyName) merged.companyName = EMPTY_SETTINGS.companyName;
   return merged;
+}
+
+/** The admin's fixed texts and single looks; nothing changed when there are none (or an older API has no such list). */
+export const getSiteLook = (locale: Locale) => orFallback(cachedSiteLook(locale), EMPTY_LOOK);
+const EMPTY_LOOK: PublicSiteLook = { texts: {}, styles: {} };
+
+async function cachedSiteLook(locale: Locale): Promise<PublicSiteLook> {
+  "use cache";
+  cacheLife(LIFE);
+  // Saved from the same place as the settings, which every page shows too.
+  cacheTag("settings");
+  const data = await orBuildFallback(getJsonOrThrow<Partial<PublicSiteLook>>(`/api/public/site-look?locale=${locale}`), null);
+  if (!data) return EMPTY_LOOK;
+  return { texts: data.texts && typeof data.texts === "object" ? data.texts : {}, styles: cleanElements(data.styles) };
 }
 
 async function cachedContactForm(locale: Locale): Promise<PublicContactForm | null> {

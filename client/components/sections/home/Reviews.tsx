@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { ArrowLeft, ArrowRight, Pause, Play, Quote } from "lucide-react";
+import { SectionText, UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Stars } from "@/components/ui/Stars";
@@ -11,6 +12,7 @@ import { useIsRtl, useLocale, useTranslation } from "@/i18n/client";
 import type { SiteLocale as Locale } from "@/i18n/config";
 import { cx } from "@/lib/format";
 import type { PublicReview } from "@/lib/public-types";
+import type { ElementStyles } from "@/lib/style";
 import { EMPTY_REVIEW, ReviewForm, type ReviewDraft } from "./ReviewForm";
 
 /** A review with its month already written out by the server (see the homepage). */
@@ -51,10 +53,11 @@ function initials(name: string) {
  * (which can't know the screen) already lays out correctly; only the offset uses `visible`.
  * `title`: the heading from the database; without it, the built-in text.
  */
-export function Reviews({ items, title: titleText }: { items: ReviewItem[]; title?: string }) {
+export function Reviews({ items, title: titleText, elements }: { items: ReviewItem[]; title?: string; elements?: ElementStyles }) {
   const { t } = useTranslation("home");
   const title = titleText ?? t("reviews.title");
   const locale = useLocale();
+  const box = useSiteBox();
   const [open, setOpen] = useState(false);
   /** Kept while the dialog is closed, so an accidental Escape or outside click doesn't lose the text. */
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_REVIEW);
@@ -117,21 +120,23 @@ export function Reviews({ items, title: titleText }: { items: ReviewItem[]; titl
       <div className="shell sec-rule grid max-w-[77.5rem] gap-10 pt-[1.125rem] lg:grid-cols-12 lg:gap-x-10">
         <div className="flex flex-col items-start lg:col-span-4">
           <h2 id="reviews-title" className="t-h2">
-            {title}
+            <SectionText path="title" elements={elements} opts={{ label: "Title", maxLength: 150 }}>
+              {title}
+            </SectionText>
           </h2>
           {count > 0 ? (
             <div className="mt-6 flex items-center gap-4">
               <span className="font-[Arial,var(--font-arimo),sans-serif] text-[3.25rem] leading-none font-light tracking-[-0.02em] tabular-nums">{averageText}</span>
               <span className="flex flex-col gap-1.5">
                 <Stars value={Math.round(average)} />
-                <span className="t-meta text-muted">{t("reviews.average")}</span>
+                <span className="t-meta text-muted"><UiText id="home:reviews.average" /></span>
               </span>
             </div>
           ) : (
-            <p className="mt-4 max-w-sm leading-relaxed text-ink-soft">{t("reviews.empty")}</p>
+            <p className="mt-4 max-w-sm leading-relaxed text-ink-soft"><UiText id="home:reviews.empty" /></p>
           )}
-          <Button variant="outline" className="mt-8" onClick={() => setOpen(true)}>
-            {t("reviews.write")}
+          <Button variant="outline" className="mt-8" onClick={() => setOpen(true)} {...box("box.review-button")}>
+            <UiText id="home:reviews.write" />
           </Button>
         </div>
 
@@ -172,7 +177,7 @@ export function Reviews({ items, title: titleText }: { items: ReviewItem[]; titl
                       {/* Content box sizing: the measured height is the contents only, padding comes on top. */}
                       <figure
                         className="glass box-content flex flex-col p-7 sm:p-8"
-                        style={cardHeight !== null ? { minHeight: cardHeight } : undefined}
+                        {...box("box.review-card", cardHeight !== null ? { minHeight: cardHeight } : undefined)}
                       >
                         <div>
                           <div className="flex items-start justify-between gap-4">

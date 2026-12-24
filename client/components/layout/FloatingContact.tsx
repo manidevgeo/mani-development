@@ -1,9 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Phone } from "lucide-react";
-import { MessengerIcon, WhatsAppIcon } from "@/components/brand/ChannelIcons";
 import { ContactLink } from "@/components/contact/ContactLink";
+import { SiteIcon, useSiteBox } from "@/components/site-edit/SiteEdit";
 import { useTranslation } from "@/i18n/client";
 import { formatPhone } from "@/lib/contact";
 import { cx } from "@/lib/format";
@@ -24,6 +23,7 @@ export function FloatingContact() {
   const { t } = useTranslation("common");
   const { t: tc } = useTranslation("contact");
   const settings = useSiteSettings();
+  const box = useSiteBox();
   const whatsapp = contactHref("whatsapp", settings);
   const whatsappText = `?text=${encodeURIComponent(tc("actions.whatsappMessage", { company: settings.companyName }))}`;
 
@@ -32,7 +32,7 @@ export function FloatingContact() {
       key: "phone" as const,
       name: "Phone",
       label: t("header.call", { phone: formatPhone(settings.phone) }),
-      icon: <Phone aria-hidden className="size-[1.35rem]" strokeWidth={1.75} />,
+      icon: <SiteIcon k="icon.floating-phone" name="phone" className="size-[1.35rem]" strokeWidth={1.75} />,
       href: contactHref("phone", settings),
       external: false,
     },
@@ -40,7 +40,7 @@ export function FloatingContact() {
       key: "whatsapp" as const,
       name: "WhatsApp",
       label: t("chat.whatsapp"),
-      icon: <WhatsAppIcon className="size-[1.4rem]" strokeWidth={1.75} />,
+      icon: <SiteIcon k="icon.floating-whatsapp" name="whatsapp" className="shrink-0 size-[1.4rem]" strokeWidth={1.75} />,
       href: whatsapp && `${whatsapp}${whatsappText}`,
       external: true,
     },
@@ -48,7 +48,7 @@ export function FloatingContact() {
       key: "messenger" as const,
       name: "Messenger",
       label: t("chat.messenger"),
-      icon: <MessengerIcon className="size-[1.4rem]" strokeWidth={1.75} />,
+      icon: <SiteIcon k="icon.floating-messenger" name="messenger" className="shrink-0 size-[1.4rem]" strokeWidth={1.75} />,
       href: contactHref("messenger", settings),
       external: true,
     },
@@ -64,7 +64,7 @@ export function FloatingContact() {
       {channels.map((c) => (
         <Item key={c.key} tooltip={c.label}>
           {c.href ? (
-            <ContactLink channel={c.key} href={c.href} aria-label={c.external ? `${c.label} ${t("a11y.opensInNewTab")}` : c.label} className={circle}>
+            <ContactLink channel={c.key} href={c.href} aria-label={c.external ? `${c.label} ${t("a11y.opensInNewTab")}` : c.label} className={circle} {...box("box.floating")}>
               {c.icon}
             </ContactLink>
           ) : process.env.NODE_ENV === "development" ? (

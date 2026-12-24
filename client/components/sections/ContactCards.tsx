@@ -1,8 +1,8 @@
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
-import { CONTACT_CARD_ICON } from "@/components/contact/cardIcons";
 import { ContactLink } from "@/components/contact/ContactLink";
 import { SocialButtons } from "@/components/contact/SocialButtons";
+import { sectionTexts } from "@/components/sections/texts";
 import { LocaleLink as Link } from "@/i18n/LocaleLink";
 import { getT } from "@/i18n/server";
 import { formatPhone, mapsHref } from "@/lib/contact";
@@ -11,6 +11,7 @@ import { cx } from "@/lib/format";
 import { getSettings } from "@/lib/public-api";
 import { contactHref, socialLinks, type ContactChannel } from "@/lib/public-types";
 import { isSafeHref } from "@/lib/richtext";
+import type { ElementStyles } from "@/lib/style";
 
 const CARD = "glass on-dark flex h-full flex-col p-[1.625rem]";
 
@@ -27,10 +28,11 @@ function channelOf(href: string, source: PublicContactCard["source"]): ContactCh
  * one per detail in Admin › Settings. A card from Settings shows its own title, text or link where the
  * admin wrote one, and what Settings has otherwise; with neither, it is left out.
  */
-export async function ContactCards({ label, cards: chosen }: { label?: string; cards?: PublicContactCard[] | null }) {
+export async function ContactCards({ label, cards: chosen, elements }: { label?: string; cards?: PublicContactCard[] | null; elements?: ElementStyles }) {
   const { t, locale } = await getT("contact");
   const { t: tc } = await getT("common");
   const s = await getSettings(locale);
+  const x = sectionTexts(elements);
   const hasSocial = socialLinks(s).some((x) => x.href);
 
   // What Settings has for a card: its usual title, the detail, and where it leads.
@@ -52,14 +54,16 @@ export async function ContactCards({ label, cards: chosen }: { label?: string; c
     }
   };
 
-  const cards = (chosen ?? defaultContactCards()).flatMap((c) => {
+  const cards = (chosen ?? defaultContactCards()).flatMap((c, i) => {
     const usual = fromSettings(c.source);
     if (c.source !== "custom" && !c.text && !usual.value) return [];
     const own = c.href && isSafeHref(c.href) ? c.href : null;
     return [
       {
         source: c.source,
-        Icon: CONTACT_CARD_ICON[c.icon] ?? CONTACT_CARD_ICON.info,
+        icon: c.icon,
+        // The card's place in the saved list, which its look is known by.
+        at: `cards.${i}`,
         title: c.title || usual.title,
         // Typed texts keep their line breaks; numbers in them still read left to right.
         text: c.text ? <bdi className="whitespace-pre-line wrap-anywhere">{c.text}</bdi> : c.source === "social" ? null : usual.value,
@@ -77,14 +81,15 @@ export async function ContactCards({ label, cards: chosen }: { label?: string; c
         const outside = !!c.href && /^https?:/i.test(c.href);
         const channel = c.href ? channelOf(c.href, c.source) : null;
         const className = cx(CARD, "glass-hover");
+        const box = x.box(c.at, { label: "Card" });
         const body = (
           <>
             <span className="flex items-start justify-between">
-              <c.Icon aria-hidden strokeWidth={1.4} className="size-9 text-gold" />
+              {x.icon(`${c.at}.icon`, c.icon, { fallback: "info", strokeWidth: 1.4, className: "size-9 text-gold" })}
               {outside && <ArrowUpRight aria-hidden className="size-4 text-gold rtl:-scale-x-100" />}
             </span>
-            <h2 className="mt-4 text-[1.125rem] leading-[1.15] font-bold text-white">{c.title}</h2>
-            {c.text && <p className="mt-2 text-[#e6e2d8]">{c.text}</p>}
+            <h2 className="mt-4 text-[1.125rem] leading-[1.15] font-bold text-white">{x.text(`${c.at}.title`, c.title, { label: "Card title" })}</h2>
+            {c.text && <p className="mt-2 text-[#e6e2d8]">{x.text(`${c.at}.text`, c.text, { label: "Card text" })}</p>}
             {c.social && <div className="mt-3">{c.social}</div>}
             {outside && <span className="sr-only"> {tc("a11y.opensInNewTab")}</span>}
           </>
@@ -92,17 +97,17 @@ export async function ContactCards({ label, cards: chosen }: { label?: string; c
         return (
           <li key={i}>
             {!c.href ? (
-              <div className={CARD}>{body}</div>
+              <div className={CARD} {...box}>{body}</div>
             ) : channel ? (
-              <ContactLink channel={channel} href={c.href} className={className}>
+              <ContactLink channel={channel} href={c.href} className={className} {...box}>
                 {body}
               </ContactLink>
             ) : outside ? (
-              <a href={c.href} target="_blank" rel="noopener noreferrer" className={className}>
+              <a href={c.href} target="_blank" rel="noopener noreferrer" className={className} {...box}>
                 {body}
               </a>
             ) : (
-              <Link href={c.href} className={className}>
+              <Link href={c.href} className={className} {...box}>
                 {body}
               </Link>
             )}

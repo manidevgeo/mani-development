@@ -12,11 +12,14 @@ export function PageIntro({
   title,
   lead,
   aside,
+  panel,
 }: {
   eyebrow: ReactNode;
   title: ReactNode;
   lead?: ReactNode;
   aside?: ReactNode;
+  /** The lead panel's own background (and, in the live editor, its marks). */
+  panel?: { style?: CSSProperties };
 }) {
   return (
     <section className="relative isolate pt-[calc(var(--header-h)+env(safe-area-inset-top)+3.875rem)] pb-[1.125rem]">
@@ -35,7 +38,7 @@ export function PageIntro({
           )}
         </div>
         {lead && (
-          <div className="glass rise-in mt-[1.625rem] p-8 max-[520px]:p-6" style={delay(160)}>
+          <div className="glass rise-in mt-[1.625rem] p-8 max-[520px]:p-6" {...panel} style={{ ...delay(160), ...panel?.style }}>
             <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">{lead}</p>
           </div>
         )}

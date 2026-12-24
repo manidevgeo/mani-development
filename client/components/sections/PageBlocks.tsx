@@ -1,9 +1,10 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { RichText } from "@/components/RichText";
 import type { TextEditing } from "@/components/live-edit/TextEditing";
 import { Gallery } from "@/components/sections/Gallery";
+import { sectionTexts, type SectionTexts } from "@/components/sections/texts";
+import { LiveSlot } from "@/components/site-edit/SiteEdit";
 import { VideoEmbed } from "@/components/sections/VideoEmbed";
 import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { Img } from "@/components/ui/Img";
@@ -13,7 +14,7 @@ import { cx } from "@/lib/format";
 import { isSafeHref } from "@/lib/richtext";
 import { FaqSection, FeatureSection, HeroSection, PointsSection, StatsSection, StepsSection } from "@/components/sections/builtin/content";
 import { LiveHeadings } from "@/components/sections/builtin/live-headings";
-import { ALIGN_CLASS, LINES_CLASS, PADDING_CLASS, SURFACE_CLASS, cleanSectionStyle, sectionColorStyle, type Align, type Width } from "@/lib/style";
+import { ALIGN_CLASS, LINES_CLASS, PADDING_CLASS, SURFACE_CLASS, cleanSectionStyle, sectionColorStyle, textStyle, type Align, type Width } from "@/lib/style";
 
 /**
  * The sections of an admin-built page, in the site's editorial style. Each section sits in its own
@@ -105,7 +106,16 @@ function StyledSection({ block, pageTitle, live }: { block: PublicBlock; pageTit
   if (content === null) return null;
   return (
     <section style={band.style} className={band.className}>
-      <div className={containerClass(style.width, KIND[block.type])}>{content}</div>
+      <div className={containerClass(style.width, KIND[block.type])}>
+        {/* The live editor has only a map's address: it shows the map drawn here. */}
+        {block.type === "embed" ? (
+          <LiveSlot id={block.id} type={block.type}>
+            {content}
+          </LiveSlot>
+        ) : (
+          content
+        )}
+      </div>
     </section>
   );
 }
@@ -121,13 +131,16 @@ type BodyProps = {
   night?: boolean;
   /** The live editor only: the built-in section types' texts are edited in place. */
   ed?: TextEditing;
+  /** The live editor only: what the website shows for a live section (the services, the people…). */
+  live?: ReactNode;
 };
 
 /**
  * A section's content, or null when it has nothing to show. A plain function (no hooks), so the
  * live editor can render the same thing for its previews.
  */
-export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyProps): ReactNode {
+export function BlockBody({ block, pageTitle, align, night = false, ed, live }: BodyProps): ReactNode {
+  const x = sectionTexts(block.style?.elements, ed);
   switch (block.type) {
     case "feature":
       return FeatureSection({ block, night, ed });
@@ -151,15 +164,15 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
     case "projectsExplorer":
     case "contact":
       // On the website, StyledSection hands live sections to the page's live renderer instead.
-      // While editing, the section's own texts show around the placeholder.
-      return ed ? LiveHeadings({ block, ed, placeholder: <LivePlaceholder type={block.type} bare /> }) : <LivePlaceholder type={block.type} />;
+      // While editing, the section's own texts show around the same items (or a note, when there are none).
+      return ed ? <LiveHeadings block={block} ed={ed} items={live ?? <LivePlaceholder type={block.type} bare />} /> : <LivePlaceholder type={block.type} />;
     case "heading":
-      if (!block.text) return null;
-      return block.level === 2 ? <h2 className="t-h2">{block.text}</h2> : <h3 className="t-h3">{block.text}</h3>;
+    case "button":
+    case "list":
+      return ElementView({ element: block, align, night, x });
 
     case "text":
-      if (!block.doc?.content) return null;
-      return <RichText doc={block.doc} className="space-y-4 text-[1.05rem] leading-[1.75] text-ink-soft" />;
+      return x.doc("doc", block.doc, { label: "Text", className: "space-y-4 text-[1.05rem] leading-[1.75] text-ink-soft" });
 
     case "image":
       return (
@@ -167,7 +180,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
           <div className="relative overflow-hidden rounded-[12px]" style={{ aspectRatio: `${block.image.width} / ${block.image.height}` }}>
             <Img src={block.image.src} alt={block.image.alt} sizes="(min-width: 768px) 48rem, 100vw" />
           </div>
-          {block.caption && <figcaption className="mt-2 text-[0.85rem] text-muted">{block.caption}</figcaption>}
+          {block.caption && <figcaption className="mt-2 text-[0.85rem] text-muted">{x.text("caption", block.caption, { label: "Photo caption" })}</figcaption>}
         </figure>
       );
 
@@ -184,8 +197,8 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
             <Img src={block.image.src} alt={block.image.alt} sizes="(min-width: 1024px) 48vw, 100vw" />
           </div>
           <div className={cx("lg:col-span-6", block.imageSide === "left" ? "lg:order-2 lg:ps-4" : "lg:order-1 lg:pe-4")}>
-            {block.title && <h2 className="t-h2">{block.title}</h2>}
-            {block.doc?.content && <RichText doc={block.doc} className={cx("space-y-4 leading-[1.75] text-ink-soft", block.title && "mt-6")} />}
+            {block.title && <h2 className="t-h2">{x.text("title", block.title, { label: "Title" })}</h2>}
+            {block.doc?.content && <div className={block.title ? "mt-6" : undefined}>{x.doc("doc", block.doc, { label: "Text", className: "space-y-4 leading-[1.75] text-ink-soft" })}</div>}
           </div>
         </div>
       );
@@ -193,7 +206,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
     case "cards":
       return (
         <>
-          {block.title && <h2 className={cx("t-h2 max-w-[20ch]", blockAlign(align))}>{block.title}</h2>}
+          {block.title && <h2 className={cx("t-h2 max-w-[20ch]", blockAlign(align))}>{x.text("title", block.title, { label: "Title" })}</h2>}
           {/* Two or four cards pair up (the design's About cards); otherwise rows of three. Cards
               without a photo are the design's text panels: a bullet before their line. */}
           <ul
@@ -204,18 +217,18 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
             )}
           >
             {block.items.map((item, i) => (
-              <li key={i} className="glass overflow-hidden">
+              <li key={i} {...x.box(`items.${i}`, { label: "Card" })} className="glass overflow-hidden">
                 {item.image && (
                   <div className="relative aspect-[4/3] overflow-hidden">
                     <Img src={item.image.src} alt={item.image.alt} sizes="(min-width: 1024px) 31vw, (min-width: 640px) 48vw, 100vw" />
                   </div>
                 )}
                 <div className={item.image ? "p-6" : "p-8 max-[520px]:p-6"}>
-                  <h3 className="text-[1.25rem] leading-[1.15] font-bold">{item.title}</h3>
+                  <h3 className="text-[1.25rem] leading-[1.15] font-bold">{x.text(`items.${i}.title`, item.title, { label: "Card title" })}</h3>
                   {item.text && (
                     <p className="mt-3 text-[1rem] leading-[1.55] text-[#e6e2d8]">
                       {!item.image && <span aria-hidden className="text-[#d4ba84]">• </span>}
-                      {item.text}
+                      {x.text(`items.${i}.text`, item.text, { label: "Card text" })}
                     </p>
                   )}
                 </div>
@@ -225,16 +238,12 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
         </>
       );
 
-    case "button":
-    case "list":
-      return ElementView({ element: block, align, night });
-
     case "quote":
-      if (!block.text) return null;
+      if (!block.text && !ed) return null;
       return (
         <blockquote className={cx("max-w-2xl border-s border-gold ps-6 text-start", blockAlign(align))}>
-          <p className="text-[1.3rem] leading-snug [&:lang(ka)]:text-[1.15rem] [&:lang(ka)]:leading-relaxed">{block.text}</p>
-          {block.source && <footer className="t-meta mt-3 text-muted">{block.source}</footer>}
+          <p className="text-[1.3rem] leading-snug [&:lang(ka)]:text-[1.15rem] [&:lang(ka)]:leading-relaxed">{x.text("text", block.text, { label: "Quote", maxLength: 500, multiline: true })}</p>
+          {(block.source || ed) && <footer className="t-meta mt-3 text-muted">{x.text("source", block.source, { label: "Who said it", placeholder: "Who said it (optional)", maxLength: 120 })}</footer>}
         </blockquote>
       );
 
@@ -243,7 +252,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
 
     case "video":
       // Click to load: a poster first, the player only when the visitor presses play.
-      return isAllowedFrameSrc(block.src) ? <VideoEmbed src={block.src} caption={block.caption} /> : null;
+      return isAllowedFrameSrc(block.src) ? <VideoEmbed src={block.src} caption={block.caption} captionStyle={textStyle(block.style?.elements?.caption)} /> : null;
 
     case "embed":
       if (!isAllowedFrameSrc(block.src)) return null;
@@ -259,14 +268,14 @@ export function BlockBody({ block, pageTitle, align, night = false, ed }: BodyPr
       );
 
     case "columns": {
-      if (!block.columns.some((c) => c.items.length)) return null;
+      if (!ed && !block.columns.some((c) => c.items.length)) return null;
       return (
         // One column is the Free section: its pieces stack across the section's width.
         <div className={cx("grid gap-[clamp(1.5rem,4vw,3rem)]", block.columns.length > 1 && "md:grid-cols-2", block.columns.length === 3 && "lg:grid-cols-3")}>
           {block.columns.map((column, c) => (
             <div key={c} className="space-y-5">
               {column.items.map((element, i) => (
-                <div key={i}>{ElementView({ element, align, night })}</div>
+                <div key={i}>{ElementView({ element, align, night, x, at: `columns.${c}.items.${element.at ?? i}.` })}</div>
               ))}
             </div>
           ))}
@@ -288,7 +297,7 @@ const LIVE_LABEL: Record<LiveType, string> = {
   testimonials: "Testimonials appear here. Edit them under Testimonials in the admin panel.",
   reviews: "Visitor reviews appear here, with the form to write one. Approve them under Reviews in the admin panel.",
   projectsExplorer: "The website no longer shows projects: this section is empty. You can delete it.",
-  contact: "The map appears here. Add, remove or reorder the cards, or hide the map, with “Edit this section”.",
+  contact: "The contact cards and the map appear here.",
 };
 
 /** `bare`: inside a layout that has its own page margins. */
@@ -302,41 +311,47 @@ const FRAME_HEIGHT: Record<Size3, string> = { small: "h-[18rem]", medium: "h-[26
 const JUSTIFY: Record<Align, string> = { left: "justify-start", center: "justify-center", right: "justify-end" };
 
 /** One simple element: a whole button or list section, or one item inside columns. A plain function. */
-export function ElementView({ element, align, night = false }: { element: PublicElement; align: Align; night?: boolean }): ReactNode {
+export function ElementView({ element, align, night = false, x, at = "" }: { element: PublicElement; align: Align; night?: boolean; x: SectionTexts; /** Where the element is in its section: "columns.0.items.2." */ at?: string }): ReactNode {
   switch (element.type) {
-    case "heading":
-      if (!element.text) return null;
-      return element.level === 2 ? <h2 className="t-h2">{element.text}</h2> : <h3 className="t-h3">{element.text}</h3>;
+    case "heading": {
+      if (!element.text && !x.ed) return null;
+      const text = x.text(`${at}text`, element.text, { label: "Heading", maxLength: 150 });
+      return element.level === 2 ? <h2 className="t-h2">{text}</h2> : <h3 className="t-h3">{text}</h3>;
+    }
     case "text":
-      return element.doc?.content ? <RichText doc={element.doc} className="space-y-4 leading-[1.75] text-ink-soft" /> : null;
+      return x.doc(`${at}doc`, element.doc, { label: "Text", className: "space-y-4 leading-[1.75] text-ink-soft" });
     case "image":
       return (
         <figure>
-          <div className="relative overflow-hidden rounded-[12px]" style={{ aspectRatio: `${element.image.width} / ${element.image.height}` }}>
-            <Img src={element.image.src} alt={element.image.alt} sizes="(min-width: 1024px) 31vw, (min-width: 768px) 48vw, 100vw" />
+          {/* No photo yet: only in the live editor. */}
+          <div className="relative overflow-hidden rounded-[12px] bg-paper-2" style={{ aspectRatio: element.image ? `${element.image.width} / ${element.image.height}` : "16 / 9" }}>
+            {element.image && <Img marks={x.photo(`${at}image`)} src={element.image.src} alt={element.image.alt} sizes="(min-width: 1024px) 31vw, (min-width: 768px) 48vw, 100vw" />}
           </div>
-          {element.caption && <figcaption className="mt-2 text-[0.85rem] text-muted">{element.caption}</figcaption>}
+          {(element.caption || x.ed) && (
+            <figcaption className="mt-2 text-[0.85rem] text-muted">{x.text(`${at}caption`, element.caption, { label: "Photo caption", placeholder: "Caption (optional)", maxLength: 200 })}</figcaption>
+          )}
         </figure>
       );
     case "button": {
-      const items = element.items.filter((b) => b.label && isSafeHref(b.href));
+      // Each keeps its place in the saved list, which its look is known by.
+      const items = element.items.map((b, i) => ({ ...b, path: `${at}items.${i}` })).filter((b) => x.ed || (b.label && isSafeHref(b.href)));
       if (!items.length) return null;
       return (
         <div className={cx("flex flex-wrap items-center gap-x-6 gap-y-3", JUSTIFY[align])}>
-          {items.map((b, i) => (
-            <ActionLink key={i} {...b} night={night} />
+          {items.map((b) => (
+            <ActionLink key={b.path} {...b} night={night} x={x} />
           ))}
         </div>
       );
     }
     case "list": {
-      const items = element.items.filter(Boolean);
+      const items = element.items.map((text, i) => ({ text, path: `${at}items.${i}.text` })).filter((i) => i.text || x.ed);
       if (!items.length) return null;
       const List = element.ordered ? "ol" : "ul";
       return (
         <List className={cx("inline-block max-w-2xl space-y-2 ps-5 text-start text-[1.05rem] leading-[1.75] text-ink-soft", element.ordered ? "list-decimal" : "list-disc")}>
-          {items.map((text, i) => (
-            <li key={i}>{text}</li>
+          {items.map(({ text, path }) => (
+            <li key={path}>{x.text(path, text, { label: "List point", maxLength: 300 })}</li>
           ))}
         </List>
       );
@@ -347,24 +362,27 @@ export function ElementView({ element, align, night = false }: { element: Public
 }
 
 /** One button or text link. Site paths use client navigation; outside links open a new tab only when asked. */
-function ActionLink({ label, href, look, newTab, night }: { label: string; href: string; look: ButtonLook; newTab: boolean; night: boolean }) {
+function ActionLink({ label, href, look, newTab, night, path, x }: { label: string; href: string; look: ButtonLook; newTab: boolean; night: boolean; path: string; x: SectionTexts }) {
   const variant = look === "primary" ? (night ? "light" : "primary") : "outline";
   const className = look === "link" ? "font-medium text-ink underline decoration-1 underline-offset-4 hover:decoration-2" : buttonClass(variant, "lg");
-  const internal = href.startsWith("/");
-  if (internal && !newTab) {
+  const text = x.text(`${path}.label`, label, { label: "Button label", maxLength: 40, className: "select-text" });
+  const box = look === "link" ? {} : x.box(path, { label: "Button" });
+  // In the live editor the label is edited in place, so nothing here may leave the page.
+  if (x.ed) return <span className={className} {...box}>{text}</span>;
+  if (href.startsWith("/") && !newTab) {
     return look === "link" ? (
       <Link href={href} className={className}>
-        {label}
+        {text}
       </Link>
     ) : (
-      <ButtonLink href={href} variant={variant} size="lg">
-        {label}
+      <ButtonLink href={href} variant={variant} size="lg" {...box}>
+        {text}
       </ButtonLink>
     );
   }
   return (
-    <a href={href} className={className} {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-      {label}
+    <a href={href} className={className} {...box} {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+      {text}
       {/^https?:/i.test(href) && <ArrowUpRight aria-hidden className="size-4" />}
     </a>
   );
@@ -372,27 +390,31 @@ function ActionLink({ label, href, look, newTab, night }: { label: string; href:
 
 function Banner({ block, align }: { block: Extract<PublicBlock, { type: "banner" }>; align: Align }) {
   const button = block.button && isSafeHref(block.button.href) ? block.button : null;
+  const x = sectionTexts(block.style?.elements);
+  const label = button && x.text("button.label", button.label, { label: "Button label" });
+  const box = x.box("button", { label: "Button" });
   const external = button ? /^(https?:|mailto:|tel:)/i.test(button.href) : false;
   return (
     <div className="relative isolate flex min-h-[clamp(22rem,50vw,34rem)] flex-col justify-end overflow-hidden bg-night text-white">
       <Img src={block.image.src} alt={block.image.alt} sizes="100vw" className="-z-10" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/30 to-black/5" />
       <div className="shell py-[clamp(2rem,6vw,4rem)]">
-        <h2 className={cx("t-h2 max-w-[18ch] text-white", blockAlign(align))}>{block.title}</h2>
-        {block.text && <p className={cx("t-lead mt-4 max-w-2xl text-white/85", blockAlign(align))}>{block.text}</p>}
+        <h2 className={cx("t-h2 max-w-[18ch] text-white", blockAlign(align))}>{x.text("title", block.title, { label: "Banner title" })}</h2>
+        {block.text && <p className={cx("t-lead mt-4 max-w-2xl text-white/85", blockAlign(align))}>{x.text("text", block.text, { label: "Banner text" })}</p>}
         {button &&
           (external ? (
             <a
               href={button.href}
               className={buttonClass("light", "lg", "mt-8")}
+              {...box}
               {...(/^https?:/i.test(button.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
             >
-              {button.label}
+              {label}
               <ArrowUpRight aria-hidden className="size-4" />
             </a>
           ) : (
-            <ButtonLink href={button.href} variant="light" size="lg" className="mt-8">
-              {button.label}
+            <ButtonLink href={button.href} variant="light" size="lg" className="mt-8" {...box}>
+              {label}
             </ButtonLink>
           ))}
       </div>

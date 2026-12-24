@@ -5,10 +5,13 @@ import { preload } from "react-dom";
 import { Pause, Play } from "lucide-react";
 import { Trans } from "react-i18next";
 import type { TextEditing } from "@/components/live-edit/TextEditing";
+import { sectionTexts } from "@/components/sections/texts";
+import { ButtonArrow } from "@/components/site-edit/SiteEdit";
 import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/i18n/client";
 import { cx } from "@/lib/format";
+import type { ElementStyles } from "@/lib/style";
 import { HERO_BUILT_IN, HERO_TAGLINE } from "@/lib/hero-photos";
 
 /** The hero's editable texts (Home's hero section in the database). */
@@ -32,6 +35,10 @@ export type HeroContent = {
 const BUILT_IN_SLIDES = Object.values(HERO_BUILT_IN);
 const INTERVAL_MS = 5500;
 
+/** The stage and the shade over the photo in the section's own background color; none = the dark stage. */
+const stageColors = (hex: string | null | undefined) =>
+  hex ? ({ "--stage": hex, "--stage-93": `${hex}ee`, "--stage-60": `${hex}99`, "--stage-0": `${hex}00` } as CSSProperties) : undefined;
+
 /** The other photos start loading this long after the page is ready, so they never compete with it. */
 const PRELOAD_DELAY_MS = 2500;
 
@@ -53,9 +60,11 @@ const SLIDE_FEATHER: CSSProperties = { maskImage: FEATHER, WebkitMaskImage: FEAT
  * A client component so its text always follows the active language (it reads the same translation
  * provider as the header when the language is switched in place).
  * `content`: the texts from the database; without it, the built-in texts.
+ * `elements`: the look of single texts and buttons; `stage`: the section's background color.
  * `ed`: in the live editor, the texts are edited in place (the buttons are drawn without their links).
  */
-export function Hero({ content, ed }: { content?: HeroContent; ed?: TextEditing } = {}) {
+export function Hero({ content, elements, stage, ed }: { content?: HeroContent; elements?: ElementStyles; stage?: string | null; ed?: TextEditing } = {}) {
+  const x = sectionTexts(elements, ed);
   const { t } = useTranslation("home");
   const { t: tc } = useTranslation("company");
   const facts = content ? content.facts : tc("heroFacts", { returnObjects: true });
@@ -68,21 +77,22 @@ export function Hero({ content, ed }: { content?: HeroContent; ed?: TextEditing 
   // Often the title says the same in other capitals: then it is read out once.
   const taglineRepeats = !!content && tagline.trim().toLowerCase() === content.title.trim().toLowerCase();
   const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
-  const arrow = <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>;
+  const arrow = <ButtonArrow />;
 
   return (
     <section
       aria-labelledby="hero-title"
-      className="on-dark relative isolate flex min-h-[min(100svh,45rem)] flex-col overflow-hidden bg-[#14130f] text-white"
+      className="on-dark relative isolate flex min-h-[min(100svh,45rem)] flex-col overflow-hidden bg-[var(--stage,#14130f)] text-white"
+      style={stageColors(stage)}
     >
-      <HeroPhotos still={!!ed} slides={content?.photos?.length ? content.photos.map((p) => p.src) : BUILT_IN_SLIDES}>
+      <HeroPhotos still={!!ed} marks={(i) => x.photo(`images.${i}`)} slides={content?.photos?.length ? content.photos.map((p) => p.src) : BUILT_IN_SLIDES}>
         {(stages) => (
           <>
             <div className="flex flex-1 items-center px-[5vw] pt-[calc(var(--header-h)+env(safe-area-inset-top)+2rem)] pb-[5.625rem]">
               <div className="max-w-[35rem]">
                 {(tagline || ed) && (
                   <p lang={ed ? undefined : taglineLang} aria-hidden={(!ed && taglineRepeats) || undefined} className="rise-in text-gold-gradient font-[Arial,var(--font-arimo),var(--font-ka-sans),sans-serif] text-[clamp(2.5rem,7vw,4.75rem)] leading-[1.05] font-light tracking-[0.01em]">
-                    {ed ? ed.text("tagline", { label: "Big gold line", placeholder: "Big gold line (optional)", maxLength: 60 }) : tagline}
+                    {x.text("tagline", tagline, { label: "Big gold line", placeholder: "Big gold line (optional)", maxLength: 60 })}
                   </p>
                 )}
                 <h1
@@ -90,37 +100,37 @@ export function Hero({ content, ed }: { content?: HeroContent; ed?: TextEditing 
                   className="rise-in mt-1.5 font-sans text-[clamp(1.25rem,3vw,1.875rem)] leading-[1.15] font-normal text-balance text-white"
                   style={delay(60)}
                 >
-                  {ed ? ed.text("title", { label: "Title", maxLength: 200 }) : content ? content.title : <Trans t={t} i18nKey="hero.title" components={{ em: <span /> }} />}
+                  {x.text("title", content ? content.title : <Trans t={t} i18nKey="hero.title" components={{ em: <span /> }} />, { label: "Title", maxLength: 200 })}
                 </h1>
                 <hr className="rule-gold rise-in mt-[1.125rem] w-[min(22.5rem,70%)]" style={delay(100)} />
                 {(lead || ed) && (
                   <p className="rise-in mt-[1.125rem] max-w-[21.25rem] text-[1.0625rem] leading-[1.55] text-white" style={delay(140)}>
-                    {ed ? ed.text("lead", { label: "Short intro", placeholder: "Short intro (optional)", maxLength: 400, multiline: true }) : lead}
+                    {x.text("lead", lead, { label: "Short intro", placeholder: "Short intro (optional)", maxLength: 400, multiline: true })}
                   </p>
                 )}
                 {(primary || secondary || ed) && (
                   <div className="rise-in mt-7 flex flex-wrap gap-3" style={delay(200)}>
                     {ed ? (
                       <>
-                        <span className={buttonClass("accent", "lg")}>
+                        <span {...x.box("primary", { label: "Main button" })} className={buttonClass("accent", "lg")}>
                           {ed.text("primary.label", { label: "Main button label", placeholder: "Main button label (optional)", maxLength: 40, className: "select-text" })}
                           {arrow}
                         </span>
-                        <span className={buttonClass("onPhoto", "lg")}>
+                        <span {...x.box("secondary", { label: "Second button" })} className={buttonClass("onPhoto", "lg")}>
                           {ed.text("secondary.label", { label: "Second button label", placeholder: "Second button label (optional)", maxLength: 40, className: "select-text" })}
                         </span>
                       </>
                     ) : (
                       <>
                         {primary && (
-                          <ButtonLink href={primary.href} size="lg" variant="accent" className="gap-3.5">
-                            {primary.label}
+                          <ButtonLink href={primary.href} size="lg" variant="accent" className="gap-3.5" {...x.box("primary", { label: "Main button" })}>
+                            {x.text("primary.label", primary.label, { label: "Main button label" })}
                             {arrow}
                           </ButtonLink>
                         )}
                         {secondary && (
-                          <ButtonLink href={secondary.href} size="lg" variant="onPhoto">
-                            {secondary.label}
+                          <ButtonLink href={secondary.href} size="lg" variant="onPhoto" {...x.box("secondary", { label: "Second button" })}>
+                            {x.text("secondary.label", secondary.label, { label: "Second button label" })}
                           </ButtonLink>
                         )}
                       </>
@@ -137,9 +147,9 @@ export function Hero({ content, ed }: { content?: HeroContent; ed?: TextEditing 
                 <dl className={cx("hidden gap-x-8 lg:flex", ed && "flex")}>
                   {facts.map(({ label, value }, i) => (
                     <div key={i} className="max-w-[12rem] border-s border-gold ps-4">
-                      <dt className="text-[0.78rem] text-white/65">{ed ? ed.text(`facts.${i}.label`, { label: `Fact ${i + 1} label`, maxLength: 60 }) : label}</dt>
+                      <dt className="text-[0.78rem] text-white/65">{x.text(`facts.${i}.label`, label, { label: `Fact ${i + 1} label`, maxLength: 60 })}</dt>
                       <dd className="mt-1 text-[0.95rem] leading-snug text-white">
-                        {ed ? ed.text(`facts.${i}.value`, { label: `Fact ${i + 1} value`, maxLength: 40 }) : value}
+                        {x.text(`facts.${i}.value`, value, { label: `Fact ${i + 1} value`, maxLength: 40 })}
                       </dd>
                     </div>
                   ))}
@@ -155,9 +165,10 @@ export function Hero({ content, ed }: { content?: HeroContent; ed?: TextEditing 
 
 /**
  * The crossfading photos and their controls. The controls are handed to the hero's text column
- * (`children`) so they sit on its ruled line. `still`: one photo, no controls (the live editor).
+ * (`children`) so they sit on its ruled line. `still`: the photos change only when one is picked by
+ * its number (the live editor); `marks`: what makes the photo on screen selectable there.
  */
-function HeroPhotos({ still, slides, children }: { still: boolean; slides: string[]; children: (stages: React.ReactNode) => React.ReactNode }) {
+function HeroPhotos({ still, slides, marks, children }: { still: boolean; slides: string[]; marks: (i: number) => Record<string, string> | undefined; children: (stages: React.ReactNode) => React.ReactNode }) {
   const { t } = useTranslation("home");
   const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
@@ -193,7 +204,7 @@ function HeroPhotos({ still, slides, children }: { still: boolean; slides: strin
   preload(slides[0], { as: "image", fetchPriority: "high" });
 
   // One photo: nothing to step through.
-  const stages = still || count < 2 ? null : (
+  const stages = count < 2 ? null : (
     // The design's numbered marks: a short line under each number, gold under the photo on screen.
     <div className="flex items-end gap-4" role="group" aria-label={t("hero.photos")}>
       <ol className="flex gap-[1.625rem]">
@@ -214,7 +225,7 @@ function HeroPhotos({ still, slides, children }: { still: boolean; slides: strin
           </li>
         ))}
       </ol>
-      {!reduced && (
+      {!reduced && !still && (
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}
@@ -234,12 +245,13 @@ function HeroPhotos({ still, slides, children }: { still: boolean; slides: strin
             own left edge is feathered into the dark (SLIDE_FEATHER), so a narrow photo blends in as
             softly as a wide one instead of ending in a hard line mid-screen. */}
         {slides.map((src, i) =>
-          i === 0 || (ready && !still) ? (
+          i === 0 || ready ? (
             // eslint-disable-next-line @next/next/no-img-element -- a decorative backdrop sized to the hero's height; preloaded above
             <img
               key={`${i}-${src}`}
               src={src}
               alt=""
+              {...(i === current ? marks(i) : {})}
               draggable={false}
               decoding="async"
               fetchPriority={i === 0 ? "high" : "low"}
@@ -250,7 +262,7 @@ function HeroPhotos({ still, slides, children }: { still: boolean; slides: strin
           ) : null,
         )}
         {/* The shade (the design's gradient): solid behind the text, clearing towards the photo. */}
-        <div className="absolute inset-0 bg-[linear-gradient(var(--to-end),#14130fee_0%,#14130f99_100%)] min-[861px]:bg-[linear-gradient(var(--to-end),#14130f_0%,#14130f_34%,#14130f99_48%,#14130f00_72%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(var(--to-end),var(--stage-93,#14130fee)_0%,var(--stage-60,#14130f99)_100%)] min-[861px]:bg-[linear-gradient(var(--to-end),var(--stage,#14130f)_0%,var(--stage,#14130f)_34%,var(--stage-60,#14130f99)_48%,var(--stage-0,#14130f00)_72%)]" />
       </div>
       {children(stages)}
     </>

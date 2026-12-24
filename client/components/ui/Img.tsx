@@ -6,7 +6,7 @@ import { cx } from "@/lib/format";
 
 const TONES = new Map<string, string>(Object.values(IMAGES).map((m) => [m.src, m.tone]));
 
-type Props = {
+export type ImgProps = {
   src: string;
   alt: string;
   sizes: string;
@@ -17,6 +17,8 @@ type Props = {
   quality?: 70 | 80;
   /** Skip the tone placeholder (e.g. letterboxed lightbox images). */
   noTone?: boolean;
+  /** The live editor's marks, by which the photo can be chosen and changed. */
+  marks?: Record<string, string>;
 };
 
 /**
@@ -26,11 +28,11 @@ type Props = {
  * photos while resizing is off) render as a plain, lazy <img>.
  * The dominant tone is painted underneath so nothing pops while loading.
  */
-export function Img({ src, alt, sizes, className, imgClassName, preload, quality = 70, noTone }: Props) {
+export function Img({ src, alt, sizes, className, imgClassName, preload, quality = 70, noTone, marks }: ImgProps) {
   const tone = TONES.get(src) ?? "var(--paper-2)";
   const local = src.startsWith("/");
   return (
-    <div className={cx("absolute inset-0 overflow-hidden", className)} style={noTone ? undefined : { backgroundColor: tone }}>
+    <div {...marks} className={cx("absolute inset-0 overflow-hidden", className)} style={noTone ? undefined : { backgroundColor: tone }}>
       {isResizableMedia(src) ? (
         <MediaImage
           src={src}

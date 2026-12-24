@@ -21,15 +21,36 @@ export type SectionStyle = {
   /** Kept in the editor, never shown to visitors (the API leaves it out of the website's answer). */
   hidden: boolean;
   lines: Lines;
+  /** The look of single texts and containers in the section, by their place ("title", "items.2"). */
+  elements?: ElementStyles;
 };
-export type PageStyle = { background: string | null; textColor: string | null; accent: string | null };
+export type PageStyle = { background: string | null; textColor: string | null; accent: string | null; elements?: ElementStyles };
+
+/** The look of one text (color, size, weight…), icon (color, size, drawing) or container (background), chosen by the admin. */
+export type ElementStyle = {
+  color?: string;
+  background?: string;
+  /** Percent of the text's normal size, 50–300. */
+  size?: number;
+  weight?: "normal" | "semibold" | "bold";
+  italic?: true;
+  underline?: true;
+  align?: Align;
+  /** An icon: another one of the library (lib/icons.ts) in place of the design's. */
+  icon?: string;
+};
+export type ElementStyles = Record<string, ElementStyle>;
+/** A change to an element's look; null takes that part back to the design. */
+export type ElementStylePatch = { [K in keyof ElementStyle]?: ElementStyle[K] | null };
+
+export const TEXT_SIZE = { min: 50, max: 300, step: 10 } as const;
 
 export const DEFAULT_SECTION_STYLE: SectionStyle = { background: null, textColor: null, align: "left", padding: "medium", width: "normal", surface: "default", hidden: false, lines: "none" };
 export const DEFAULT_PAGE_STYLE: PageStyle = { background: null, textColor: null, accent: null };
 
 /** True once anything differs from the site default (the editor then shows the Style panel open). */
 export function isCustomStyle(s: SectionStyle): boolean {
-  return (Object.keys(DEFAULT_SECTION_STYLE) as (keyof SectionStyle)[]).some((k) => s[k] !== DEFAULT_SECTION_STYLE[k]);
+  return !!s.elements || (Object.keys(DEFAULT_SECTION_STYLE) as (keyof SectionStyle)[]).some((k) => s[k] !== DEFAULT_SECTION_STYLE[k]);
 }
 
 export const isHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
@@ -46,12 +67,88 @@ export function cleanSectionStyle(s: Partial<SectionStyle> | null | undefined): 
     surface: oneOf(s?.surface, ["default", "night"] as const, "default"),
     hidden: s?.hidden === true,
     lines: oneOf(s?.lines, ["none", "top", "bottom"] as const, "none"),
+    ...withElements(s?.elements),
   };
 }
 
 export function cleanPageStyle(s: Partial<PageStyle> | null | undefined): PageStyle {
-  return { background: hexOrNull(s?.background), textColor: hexOrNull(s?.textColor), accent: hexOrNull(s?.accent) };
+  return { background: hexOrNull(s?.background), textColor: hexOrNull(s?.textColor), accent: hexOrNull(s?.accent), ...withElements(s?.elements) };
 }
+
+/** Only known, valid parts that differ from the design; undefined when nothing does. */
+export function cleanElementStyle(s: ElementStylePatch | null | undefined): ElementStyle | undefined {
+  if (!s || typeof s !== "object") return undefined;
+  const out: ElementStyle = {};
+  if (isHex(s.color)) out.color = s.color.toLowerCase();
+  if (isHex(s.background)) out.background = s.background.toLowerCase();
+  if (typeof s.size === "number" && Number.isInteger(s.size) && s.size >= TEXT_SIZE.min && s.size <= TEXT_SIZE.max && s.size !== 100) out.size = s.size;
+  if (s.weight === "normal" || s.weight === "semibold" || s.weight === "bold") out.weight = s.weight;
+  if (s.italic === true) out.italic = true;
+  if (s.underline === true) out.underline = true;
+  if (s.align === "left" || s.align === "center" || s.align === "right") out.align = s.align;
+  if (typeof s.icon === "string" && /^[a-z][a-z0-9-]{0,39}$/.test(s.icon)) out.icon = s.icon;
+  return Object.keys(out).length ? out : undefined;
+}
+
+export function cleanElements(map: unknown): ElementStyles {
+  const out: ElementStyles = {};
+  if (!map || typeof map !== "object" || Array.isArray(map)) return out;
+  for (const [path, value] of Object.entries(map)) {
+    const own = cleanElementStyle(value as ElementStylePatch);
+    if (own) out[path] = own;
+  }
+  return out;
+}
+
+/** `{ elements }` only when some element has a look of its own, so an unstyled page saves as before. */
+export function withElements(map: unknown): { elements?: ElementStyles } {
+  const elements = cleanElements(map);
+  return Object.keys(elements).length ? { elements } : {};
+}
+
+/** The elements after one of them changed; its entry goes away with its last own part. */
+export function patchElement(elements: ElementStyles | undefined, path: string, patch: ElementStylePatch): ElementStyles | undefined {
+  const { [path]: before, ...rest } = elements ?? {};
+  return withElements({ ...rest, [path]: { ...before, ...patch } }).elements;
+}
+
+const WEIGHT = { normal: 400, semibold: 600, bold: 700 } as const;
+const TEXT_ALIGN = { left: "start", center: "center", right: "end" } as const;
+
+/** Inline style of a text drawn in an element inside its normal one (sizes are relative to that). */
+export function textStyle(s: ElementStyle | undefined): CSSProperties | undefined {
+  if (!s) return undefined;
+  const style: CSSProperties = {};
+  if (s.color) style.color = s.color;
+  if (s.size) style.fontSize = `${s.size / 100}em`;
+  if (s.weight) style.fontWeight = WEIGHT[s.weight];
+  if (s.italic) style.fontStyle = "italic";
+  if (s.underline) style.textDecoration = "underline";
+  if (s.align) Object.assign(style, { display: "block", textAlign: TEXT_ALIGN[s.align] });
+  return Object.keys(style).length ? style : undefined;
+}
+
+/** An icon's color and size. `zoom` scales the size its own classes give, and the space it takes. */
+export function iconStyle(s: ElementStyle | undefined): CSSProperties | undefined {
+  if (!s?.color && !s?.size) return undefined;
+  return { ...(s.color ? { color: s.color } : {}), ...(s.size ? { zoom: s.size / 100 } : {}) };
+}
+
+/** The same for formatted text, as variables its paragraphs and lists read (globals.css, .doc-style). */
+export function docStyle(s: ElementStyle | undefined): CSSProperties | undefined {
+  if (!s) return undefined;
+  const style: CssVars = {};
+  if (s.color) style["--doc-color"] = s.color;
+  if (s.size) style["--doc-size"] = `${s.size / 100}em`;
+  if (s.weight) style["--doc-weight"] = String(WEIGHT[s.weight]);
+  if (s.italic) style["--doc-style"] = "italic";
+  if (s.underline) style["--doc-line"] = "underline";
+  if (s.align) style["--doc-align"] = TEXT_ALIGN[s.align];
+  return Object.keys(style).length ? style : undefined;
+}
+
+/** A container's own background. The shorthand also replaces a button's gradient and a card's glass. */
+export const boxStyle = (s: ElementStyle | undefined): CSSProperties | undefined => (s?.background ? { background: s.background } : undefined);
 
 /**
  * The website's own colors (the concrete and dark glass design, globals.css › Website skin), offered

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageIntro } from "@/components/sections/PageIntro";
+import { sectionTexts } from "@/components/sections/texts";
 import { EditablePage } from "@/components/live-edit/EditablePage";
 import { PageBlocks } from "@/components/sections/PageBlocks";
 import { renderLive } from "@/components/sections/builtin/live";
@@ -51,7 +52,9 @@ async function PageContent({ slug }: { slug: string }) {
   // The content server can't be reached: the site's error boundary offers a retry.
   if (page === undefined) throw new Error("The content server can't be reached.");
   const [settings, { t }] = await Promise.all([getSettings(locale), getT("common")]);
-  const colors = pageColorStyle(cleanPageStyle(page.style));
+  const style = cleanPageStyle(page.style);
+  const colors = pageColorStyle(style);
+  const x = sectionTexts(style.elements);
   return (
     <>
       <JsonLd
@@ -70,7 +73,7 @@ async function PageContent({ slug }: { slug: string }) {
         {/* Page colors (validated hex values only) apply to the page body; header and footer keep the site's. */}
         <div style={colors} className={colors ? "page-has-colors" : undefined}>
           {/* The admin may write the line above the heading and the heading itself; else the company name and the title. */}
-          <PageIntro eyebrow={page.eyebrow || settings.companyName} title={page.headline || page.title} lead={page.intro || undefined} />
+          <PageIntro eyebrow={x.text("eyebrow", page.eyebrow || settings.companyName, { label: "" })} title={x.text("headline", page.headline || page.title, { label: "" })} lead={page.intro && x.text("intro", page.intro, { label: "" })} panel={x.box("panel", { label: "" })} />
           <article>
             <PageBlocks blocks={page.blocks} pageTitle={page.title} live={renderLive} />
           </article>

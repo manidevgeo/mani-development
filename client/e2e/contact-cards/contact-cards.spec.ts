@@ -70,4 +70,30 @@ test.describe("contact cards", () => {
     await visitor.goto("/en/contact");
     await expect(visitor.getByRole("main").getByRole("heading", { name: "Call our office" })).toBeVisible();
   });
+
+  test("live editor: the cards' usual texts follow the language chosen in the bar", async ({ page, adminApi, visitor }) => {
+    await adminApi.addHebrew();
+    // The admin panel's own language must not matter either.
+    await page.addInitScript(() => localStorage.setItem("mani:admin-locale", "ka"));
+    const visitorsSee = async (path: string) => {
+      await visitor.goto(path);
+      const cards = visitor.getByRole("main").locator("ul").first().locator(":scope > li");
+      await expect(cards).toHaveCount(4);
+      return cards.evaluateAll((all) => all.map((li) => [li.querySelector("h2")!.textContent!.trim(), li.querySelector("p")?.textContent?.trim() ?? ""]));
+    };
+    const expected = { ქართული: await visitorsSee("/ka/contact"), English: await visitorsSee("/en/contact"), Русский: await visitorsSee("/ru/contact"), עברית: await visitorsSee("/he/contact") };
+    expect(new Set(Object.values(expected).map((cards) => cards[0]![0])).size).toBe(4);
+
+    await page.goto("/ka/contact");
+    await page.getByRole("button", { name: "გვერდის რედაქტირება" }).click();
+    // Working hours aren't set, so visitors have no card for them; the editor shows it, to be filled in.
+    const cards = page.getByRole("main").locator("ul:has([data-ed-text^='cards.']) > li:not(:nth-child(4))");
+    for (const name of ["English", "Русский", "עברית", "ქართული"] as const) {
+      await page.locator("[role=toolbar]").getByRole("button", { name, exact: true }).click();
+      await expect
+        .poll(() => cards.evaluateAll((all) => all.map((li) => [...li.querySelectorAll<HTMLElement>("[data-ed-text]")].map((el) => (el.textContent || (el.matches(".empty\\:before\\:opacity-45") ? "" : el.dataset.placeholder) || "").trim()))), { message: name })
+        .toEqual(expected[name]);
+      await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
+    }
+  });
 });

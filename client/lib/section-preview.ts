@@ -5,6 +5,7 @@ import type { Element, Section } from "@/components/admin/PageSections";
 import type { Locale } from "@/i18n/config";
 import type { PublicBlock, PublicElement, RichTextDoc } from "./api.ts";
 import { isEmptyDoc } from "./richtext.ts";
+import { elementsByIndex } from "./section-elements.ts";
 
 function pickText(lang: Locale, ka: string, en: string, ru: string): string {
   const k = ka.trim();
@@ -25,27 +26,30 @@ function labelledLink(label: string, href: string): { label: string; href: strin
   return label && h ? { label, href: h } : null;
 }
 
-/** One simple element (also a whole heading, text, image, button or list section); null when empty. */
-function previewElement(e: Element, lang: Locale): PublicElement | null {
+const NO_DOC: RichTextDoc = { type: "doc", content: [] };
+
+/** One simple element (also a whole heading, text, image, button or list section); null when empty (never while editing). */
+function previewElement(e: Element, lang: Locale, editing: boolean): PublicElement | null {
   switch (e.type) {
     case "heading": {
       const text = pickText(lang, e.textKa, e.textEn, e.textRu);
-      return text ? { type: "heading", level: e.level, text } : null;
+      return text || editing ? { type: "heading", level: e.level, text } : null;
     }
     case "text": {
       const doc = pickDoc(lang, e.docKa, e.docEn, e.docRu);
-      return doc ? { type: "text", doc } : null;
+      return doc || editing ? { type: "text", doc: doc ?? NO_DOC } : null;
     }
     case "image":
-      return e.image ? { type: "image", image: e.image, caption: pickText(lang, e.captionKa, e.captionEn, e.captionRu) } : null;
+      // While editing, a missing photo shows as an empty frame (PageBlocks ElementView).
+      return e.image || editing ? { type: "image", image: e.image as NonNullable<typeof e.image>, caption: pickText(lang, e.captionKa, e.captionEn, e.captionRu) } : null;
     case "button": {
       const items = e.items
         .map((i) => ({ label: pickText(lang, i.labelKa, i.labelEn, i.labelRu), href: i.href.trim(), look: i.look, newTab: i.newTab }))
-        .filter((i) => i.label && i.href);
+        .filter((i) => editing || (i.label && i.href));
       return items.length ? { type: "button", items } : null;
     }
     case "list": {
-      const items = e.items.map((i) => pickText(lang, i.textKa, i.textEn, i.textRu)).filter(Boolean);
+      const items = e.items.map((i) => pickText(lang, i.textKa, i.textEn, i.textRu)).filter((text) => editing || text);
       return items.length ? { type: "list", ordered: e.ordered, items } : null;
     }
   }
@@ -53,12 +57,14 @@ function previewElement(e: Element, lang: Locale): PublicElement | null {
 
 /**
  * What a visitor would see for this section in `lang`, or null (nothing to show, or a video/map frame).
- * `editing`: for the live editor's in-place editing of the built-in section types. Nothing is left
+ * `editing`: for the live editor's in-place editing. Nothing is left
  * out (empty texts, items, links and buttons stay, so they show as placeholders and the items line
- * up with the editor's), and these types are never null.
+ * up with the editor's).
  */
 export function toPreviewBlock(section: Section, lang: Locale, { editing = false }: { editing?: boolean } = {}): PublicBlock | null {
-  const base = { id: section.key, style: section.style };
+  // The looks of single texts and cards are kept by item key in the editors, drawn by place.
+  const { elements, ...look } = section.style;
+  const base = { id: section.key, style: { ...look, ...elementsByIndex(section, elements) } };
   const t = (ka: string, en: string, ru: string) => pickText(lang, ka, en, ru);
   const link = (label: string, href: string) => (editing ? { label, href: href.trim() } : labelledLink(label, href));
   switch (section.type) {
@@ -67,7 +73,7 @@ export function toPreviewBlock(section: Section, lang: Locale, { editing = false
     case "image":
     case "button":
     case "list": {
-      const element = previewElement(section, lang);
+      const element = previewElement(section, lang, editing);
       return element ? ({ ...base, ...element } as PublicBlock) : null;
     }
     case "banner":
@@ -96,7 +102,7 @@ export function toPreviewBlock(section: Section, lang: Locale, { editing = false
       };
     case "quote": {
       const text = t(section.textKa, section.textEn, section.textRu);
-      return text ? { ...base, type: "quote", text, source: t(section.sourceKa, section.sourceEn, section.sourceRu) } : null;
+      return text || editing ? { ...base, type: "quote", text, source: t(section.sourceKa, section.sourceEn, section.sourceRu) } : null;
     }
     case "divider":
       return { ...base, type: "divider", variant: section.variant, size: section.size };
@@ -108,7 +114,7 @@ export function toPreviewBlock(section: Section, lang: Locale, { editing = false
       return {
         ...base,
         type: "columns",
-        columns: section.columns.map((c) => ({ items: c.items.map((e) => previewElement(e, lang)).filter((e): e is PublicElement => e !== null) })),
+        columns: section.columns.map((c) => ({ items: c.items.map((e) => previewElement(e, lang, editing)).filter((e): e is PublicElement => e !== null) })),
       };
     case "feature": {
       const doc = pickDoc(lang, section.docKa, section.docEn, section.docRu);

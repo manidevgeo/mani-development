@@ -476,5 +476,7 @@
   "The largest text of the home page, above the title. Empty in every language = no line.": "Самый крупный текст главной страницы, над заголовком. Пусто на всех языках = строки нет.",
   "The main heading of the home page, under the big gold line.": "Главный заголовок главной страницы, под большой золотой строкой.",
   "A site page like /services, {REQUEST_HREF} for the request form, or a full address like https://… (needs a button label).": "Страница сайта, например /services, {REQUEST_HREF} для формы запроса или полный адрес https://… (нужна надпись на кнопке).",
-  "/services": "/services"
+  "/services": "/services",
+  "Save your changes first": "Сначала сохраните изменения",
+  "Photo and settings": "Фото и настройки"
 }

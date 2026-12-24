@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
+import { SiteImg, SiteText, UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
 import { ButtonLink } from "@/components/ui/Button";
-import { Img } from "@/components/ui/Img";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useIsRtl, useTranslation } from "@/i18n/client";
 import { cx } from "@/lib/format";
@@ -23,6 +23,7 @@ const controlClass =
  */
 export function Slider({ slides, priority = false }: { slides: PublicSlide[]; priority?: boolean }) {
   const { t } = useTranslation("home");
+  const box = useSiteBox();
   const track = useRef<HTMLUListElement>(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -104,7 +105,7 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
       <div className="shell max-w-[77.5rem]">
         <h2 id="slider-title" className="t-eyebrow mb-5 flex items-center gap-4 text-ink-soft">
           <span aria-hidden className="h-px w-10 bg-gold" />
-          {t("slider.title")}
+          <UiText id="home:slider.title" />
         </h2>
         <ul
           ref={track}
@@ -120,7 +121,8 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
               inert={i !== index}
             >
               {seen.has(i) || seen.has(i - 1) ? (
-                <Img
+                <SiteImg
+                  k={`slide.${s.id}.image`}
                   src={s.image.src}
                   alt={s.image.alt}
                   sizes="(min-width: 1440px) 1360px, 100vw"
@@ -135,12 +137,12 @@ export function Slider({ slides, priority = false }: { slides: PublicSlide[]; pr
               <div aria-hidden className="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-black/45 via-black/10 to-transparent max-sm:hidden" />
               <div className="absolute inset-x-0 bottom-0 p-[clamp(1.25rem,4vw,3rem)] text-white">
                 <h3 className="max-w-[22ch] font-display text-[clamp(1.6rem,1.1rem+2.2vw,3rem)] leading-[1.1] tracking-[-0.02em] text-balance">
-                  {s.heading}
+                  <SiteText k={`slide.${s.id}.heading`}>{s.heading}</SiteText>
                 </h3>
-                {s.text && <p className="mt-3 max-w-xl text-[0.98rem] leading-relaxed text-white/85 max-sm:line-clamp-3">{s.text}</p>}
+                {s.text && <p className="mt-3 max-w-xl text-[0.98rem] leading-relaxed text-white/85 max-sm:line-clamp-3"><SiteText k={`slide.${s.id}.text`} multiline>{s.text}</SiteText></p>}
                 {s.cta && (
-                  <ButtonLink href={s.cta.href} variant="light" className="mt-6">
-                    {s.cta.label}
+                  <ButtonLink href={s.cta.href} variant="light" className="mt-6" {...box(`slide.${s.id}.button`)}>
+                    <SiteText k={`slide.${s.id}.ctaLabel`}>{s.cta.label}</SiteText>
                   </ButtonLink>
                 )}
               </div>

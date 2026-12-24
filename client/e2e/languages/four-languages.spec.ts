@@ -59,7 +59,7 @@ test.describe("texts in four languages", () => {
 
   test("live editor: the page heading and intro are shown in Hebrew too", async ({ page, liveEditor }) => {
     await liveEditor.open("/en/contact");
-    await expect(page.getByRole("textbox", { name: /^Page heading \(Georgian\)/  })).toHaveText("კონტაქტი");
+    await expect(page.getByRole("textbox", { name: /^Page heading \(English\)/ })).toHaveText("Contact");
     await liveEditor.language("עברית");
     await expect(page.getByRole("textbox", { name: /^Page heading \(Hebrew\)/  })).toHaveText("צור קשר");
     await expect(page.getByRole("textbox", { name: "Page intro (Hebrew)" })).toHaveText(/^התקשרו/);

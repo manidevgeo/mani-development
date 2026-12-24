@@ -38,6 +38,8 @@ const TAGS_BY_AREA: Record<string, readonly string[]> = {
   slides: ["slides"],
   navigation: ["navigation"],
   settings: ["settings"],
+  // Fixed texts and single colors are cached with the settings.
+  "site-look": ["settings"],
   "contact-form": ["contact-form"],
   "request-form": ["request-form"],
   // An added language's name, interface texts or translations can show anywhere.

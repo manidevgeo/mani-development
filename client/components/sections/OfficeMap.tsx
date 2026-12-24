@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Maximize2, X } from "lucide-react";
 import { ContactLink } from "@/components/contact/ContactLink";
 import { useSiteSettings } from "@/components/layout/SiteSettings";
+import { UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
 import { buttonClass } from "@/components/ui/Button";
 import { useTranslation } from "@/i18n/client";
 import { mapsEmbedSrc, mapsHref } from "@/lib/contact";
@@ -17,6 +18,7 @@ export function OfficeMap() {
   const { t, i18n } = useTranslation("contact");
   const { t: tc } = useTranslation("common");
   const s = useSiteSettings();
+  const box = useSiteBox();
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -49,7 +51,7 @@ export function OfficeMap() {
 
   return (
     <>
-      <figure className="glass overflow-hidden">
+      <figure {...box("box.map")} className="glass overflow-hidden">
         <iframe
           src={embed}
           title={iframeTitle}
@@ -67,7 +69,7 @@ export function OfficeMap() {
             className="flex h-11 w-full items-center gap-2 px-4 text-[0.88rem] font-medium text-[#e6e2d8] transition-colors hover:text-[var(--gold-light)]"
           >
             <Maximize2 aria-hidden strokeWidth={1.75} className="size-4" />
-            {t("map.expand")}
+            <UiText id="contact:map.expand" />
           </button>
         </figcaption>
       </figure>

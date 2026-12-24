@@ -122,6 +122,8 @@
     }
   },
   "contacts": {
+    "pinName": "MANI",
+    "pinNote": "Development",
     "title": "Свяжитесь с нами",
     "reviews": "Отзывы клиентов",
     "client": "Клиент",

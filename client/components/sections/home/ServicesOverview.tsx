@@ -1,8 +1,12 @@
 import { SectionHead } from "@/components/sections/SectionHead";
 import { ServiceGrid } from "@/components/sections/home/ServiceGrid";
+import { SERVICES_CONTAINER, SERVICES_HEAD } from "@/components/sections/home/services-head";
+import { sectionTexts } from "@/components/sections/texts";
+import { LiveSlot } from "@/components/site-edit/SiteEdit";
 import { getT } from "@/i18n/server";
 import { getServices } from "@/lib/public-api";
 import { balancedRows } from "@/lib/service-rows";
+import type { ElementStyles } from "@/lib/style";
 
 /** The editable texts and photo (Home's services section in the database). */
 export type ServicesOverviewTexts = {
@@ -20,7 +24,7 @@ export type ServicesOverviewTexts = {
  * large screens the section grows with the screen. `texts`: the texts from the database;
  * without them, the built-in texts.
  */
-export async function ServicesOverview({ texts }: { texts?: ServicesOverviewTexts } = {}) {
+export async function ServicesOverview({ texts, elements, slot = "services" }: { texts?: ServicesOverviewTexts; elements?: ElementStyles; /** The section's id, for the live editor. */ slot?: string } = {}) {
   const { t, locale } = await getT("home");
   const services = await getServices(locale);
 
@@ -33,26 +37,29 @@ export async function ServicesOverview({ texts }: { texts?: ServicesOverviewText
     linkLabel: t("services.link"),
   };
 
+  const x = sectionTexts(elements);
   const rows = balancedRows(services.length);
 
   return (
     <section id="services" className="scroll-mt-[4.375rem]" aria-labelledby="services-title">
-      <div className="mx-auto max-w-[77.5rem] px-[5vw] py-[4.375rem] min-[1600px]:max-w-[92rem] min-[1600px]:py-[5.5rem] min-[2200px]:max-w-[118rem] min-[2200px]:py-[7rem]">
+      <div className={SERVICES_CONTAINER}>
         {/* Only the head has the header's background: the same dark tone and blur, framed like the cards. */}
-        <div className="services-head on-dark mb-[1.125rem] rounded-[12px] border border-[rgb(181_151_91/0.3)] bg-[rgb(40_40_38/0.62)] px-[1.375rem] pt-1 pb-[1.125rem] text-white backdrop-blur-[8px] min-[1600px]:mb-6 min-[1600px]:px-8 min-[1600px]:pb-7 min-[2200px]:mb-8">
+        <div {...x.box("panel", { label: "Panel" })} className={SERVICES_HEAD}>
           <SectionHead
             titleId="services-title"
-            eyebrow={eyebrow || undefined}
-            title={title}
-            link={linkLabel ? { label: linkLabel, href: "/services" } : null}
+            eyebrow={eyebrow && x.text("eyebrow", eyebrow, { label: "Small line above the title" })}
+            title={x.text("title", title, { label: "Title" })}
+            link={linkLabel ? { label: linkLabel, href: "/services", text: elements?.linkLabel && x.text("linkLabel", linkLabel, { label: "Link label" }) } : null}
             rule={false}
             linkSize="lg"
           />
         </div>
-        <ServiceGrid
-          rows={rows}
-          services={services.map((s) => ({ id: s.id, slug: s.slug, title: s.title, summary: s.summary }))}
-        />
+        <LiveSlot id={slot} type="servicesOverview">
+          <ServiceGrid
+            rows={rows}
+            services={services.map((s) => ({ id: s.id, slug: s.slug, title: s.title, summary: s.summary }))}
+          />
+        </LiveSlot>
       </div>
     </section>
   );

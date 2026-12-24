@@ -1,13 +1,14 @@
 "use client";
 
-import { RichText } from "@/components/RichText";
 import type { TextEditing } from "@/components/live-edit/TextEditing";
+import { sectionTexts } from "@/components/sections/texts";
 import { Img } from "@/components/ui/Img";
 import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { IMAGES } from "@/data/images";
 import { useTranslation } from "@/i18n/client";
 import type { RichTextDoc } from "@/lib/api";
 import { cx } from "@/lib/format";
+import type { ElementStyles } from "@/lib/style";
 
 /** The editable texts and photo (a feature section with the "teaser" look, in the database). */
 export type AboutContent = {
@@ -27,7 +28,8 @@ export type AboutContent = {
  * `content`: the texts from the database; without it, the built-in texts.
  * `ed`: in the live editor, the texts are edited in place (the link is drawn without its address).
  */
-export function AboutSection({ content, ed }: { content?: AboutContent; ed?: TextEditing } = {}) {
+export function AboutSection({ content, elements, ed }: { content?: AboutContent; elements?: ElementStyles; ed?: TextEditing } = {}) {
+  const x = sectionTexts(elements, ed);
   const { t } = useTranslation("home");
   const { t: tc } = useTranslation("company");
   const pillars = content ? content.points : tc("pillars", { returnObjects: true });
@@ -41,50 +43,48 @@ export function AboutSection({ content, ed }: { content?: AboutContent; ed?: Tex
       <div className="shell grid max-w-[77.5rem] grid-cols-[minmax(0,1fr)] gap-[1.125rem] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         {image && (
           <div className={cx("relative min-h-[17.5rem] overflow-hidden rounded-[12px] max-lg:aspect-[4/3]", right && "lg:order-2")}>
-            <Img src={image.src} alt={image.alt} sizes="(min-width: 1240px) 540px, (min-width: 1024px) 45vw, 100vw" />
+            <Img marks={x.photo("image")} src={image.src} alt={image.alt} sizes="(min-width: 1240px) 540px, (min-width: 1024px) 45vw, 100vw" />
           </div>
         )}
 
         <div className={cx("grid grid-cols-[minmax(0,1fr)] gap-[1.125rem] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]", !image && "lg:col-span-2")}>
-          <div className="glass flex flex-col items-start p-7">
+          <div {...x.box("panel", { label: "Panel" })} className="glass flex flex-col items-start p-7">
             {(eyebrow || ed) && (
               <p className="text-[0.7rem] font-semibold tracking-[0.2em] text-gold uppercase">
-                {ed ? ed.text("eyebrow", { label: "Small line above the title", placeholder: "Small line above the title (optional)", maxLength: 80 }) : eyebrow}
+                {x.text("eyebrow", eyebrow, { label: "Small line above the title", placeholder: "Small line above the title (optional)", maxLength: 80 })}
               </p>
             )}
             <h2 id="about-title" className={cx("font-display text-[1.875rem] leading-[1.15] text-balance wrap-anywhere [&:lang(ka)]:text-[1.65rem]", (eyebrow || ed) && "mt-2")}>
-              {ed ? ed.text("title", { label: "Title", maxLength: 150 }) : content ? content.title : t("about.title")}
+              {x.text("title", content ? content.title : t("about.title"), { label: "Title", maxLength: 150 })}
             </h2>
-            {ed ? (
-              <div className="mt-4">{ed.doc("doc", { label: "Text", className: "space-y-3.5 leading-relaxed text-ink-soft" })}</div>
-            ) : content ? (
-              content.doc?.content?.length ? <RichText doc={content.doc} className="mt-4 space-y-3.5 leading-relaxed text-ink-soft" /> : null
+            {ed || content ? (
+              (ed || !!content?.doc?.content?.length) && <div className="mt-4">{x.doc("doc", content?.doc, { label: "Text", className: "space-y-3.5 leading-relaxed text-ink-soft" })}</div>
             ) : (
               <p className="mt-4 leading-relaxed text-ink-soft">{t("about.body")}</p>
             )}
             {ed ? (
-              <span className={buttonClass("outline", "md", "mt-6")}>
+              <span {...x.box("link", { label: "Button" })} className={buttonClass("outline", "md", "mt-6")}>
                 {ed.text("link.label", { label: "Link label", placeholder: "Link label (optional)", maxLength: 60 })}
               </span>
             ) : (
               link && (
-                <ButtonLink href={link.href} variant="outline" className="mt-6">
-                  {link.label}
+                <ButtonLink href={link.href} variant="outline" className="mt-6" {...x.box("link", { label: "Button" })}>
+                  {x.text("link.label", link.label, { label: "Link label" })}
                 </ButtonLink>
               )
             )}
           </div>
 
           {stats.length > 0 && (
-            <dl className="glass flex flex-col justify-center gap-1 p-7">
+            <dl {...x.box("figures", { label: "Figures panel" })} className="glass flex flex-col justify-center gap-1 p-7">
               {stats.map((s, i) => (
                 // The figure reads first; the label (dt, first in the markup) sits under it.
                 <div key={i} className="my-2 flex flex-col border-s border-gold ps-[1.125rem]">
                   <dt className="order-2 text-[0.82rem] text-[#cfcac0]">
-                    {ed ? ed.text(`stats.${i}.label`, { label: `Figure ${i + 1}: what it counts`, maxLength: 80 }) : s.label}
+                    {x.text(`stats.${i}.label`, s.label, { label: `Figure ${i + 1}: what it counts`, maxLength: 80 })}
                   </dt>
                   <dd className="order-1 font-[Arial,var(--font-arimo),sans-serif] text-[2rem] leading-[1.1] text-white tabular-nums">
-                    {ed ? ed.text(`stats.${i}.value`, { label: `Figure ${i + 1}: number`, maxLength: 20 }) : s.value}
+                    {x.text(`stats.${i}.value`, s.value, { label: `Figure ${i + 1}: number`, maxLength: 20 })}
                   </dd>
                 </div>
               ))}
@@ -95,12 +95,12 @@ export function AboutSection({ content, ed }: { content?: AboutContent; ed?: Tex
         {pillars.length > 0 && (
           <ul className="grid gap-[1.125rem] sm:grid-cols-3 lg:col-span-2">
             {pillars.map(({ title, body }, i) => (
-              <li key={i} className="glass p-7">
+              <li key={i} {...x.box(`points.${i}`, { label: "Card" })} className="glass p-7">
                 <h3 className="text-[1.15rem] leading-snug font-semibold [&:lang(ka)]:font-normal">
-                  {ed ? ed.text(`points.${i}.title`, { label: `Point ${i + 1} title`, maxLength: 120 }) : title}
+                  {x.text(`points.${i}.title`, title, { label: `Point ${i + 1} title`, maxLength: 120 })}
                 </h3>
                 <p className="mt-3 text-[0.92rem] leading-relaxed text-ink-soft before:text-[var(--gold-soft)] before:content-['•_']">
-                  {ed ? ed.text(`points.${i}.body`, { label: `Point ${i + 1} text`, maxLength: 400, multiline: true }) : body}
+                  {x.text(`points.${i}.body`, body, { label: `Point ${i + 1} text`, maxLength: 400, multiline: true })}
                 </p>
               </li>
             ))}

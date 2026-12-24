@@ -641,6 +641,19 @@ body:has(.site-skin) {
   }
 }
 
+/* Formatted text whose look the admin changed (lib/style.ts docStyle): an unset variable leaves the
+   design's own value, and links and quotes inside keep theirs. */
+@layer base {
+  .doc-style :is(.rich-doc, .ProseMirror) > * {
+    color: var(--doc-color);
+    font-size: var(--doc-size);
+    font-weight: var(--doc-weight);
+    font-style: var(--doc-style);
+    text-align: var(--doc-align);
+    text-decoration-line: var(--doc-line);
+  }
+}
+
 /* A glass card that lifts on hover (links). */
 @utility glass-hover {
   transition:
@@ -783,4 +796,10 @@ body:has(.site-skin) {
   &:hover {
     transform: scale(1.07);
   }
+}
+
+/* The live editor: icons and photos that can be chosen (components/live-edit/SelectionBar.tsx). */
+[data-ed-icon],
+[data-ed-image] {
+  cursor: pointer;
 }

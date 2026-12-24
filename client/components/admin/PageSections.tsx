@@ -39,7 +39,7 @@ import {
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ComponentProps, type ReactNode } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { BiField } from "@/components/admin/BiField";
@@ -51,11 +51,13 @@ import { Img } from "@/components/ui/Img";
 import { BiRichField } from "@/components/admin/RichTextEditor";
 import type { AdminBlock, AdminElement, ApiImage, BlockInput, ButtonLook, DividerVariant, ElementInput, FeatureLook, PointsLayout, PointsLook, RichTextDoc, Size3, StepsMarker } from "@/lib/api";
 import { builtInImage } from "@/lib/builtin-images";
-import { CONTACT_CARDS_MAX, CONTACT_CARD_ICONS, CONTACT_CARD_SOURCES, DEFAULT_CARD_SOURCES, areDefaultCards, defaultCardIcon, type ContactCardIcon, type ContactCardSource } from "@/lib/contact-cards";
+import { ICONS } from "@/lib/icons";
+import { CONTACT_CARDS_MAX, CONTACT_CARD_SOURCES, DEFAULT_CARD_SOURCES, areDefaultCards, defaultCardIcon, type ContactCardIcon, type ContactCardSource } from "@/lib/contact-cards";
 import { HERO_BUILT_IN_KEYS, HERO_PHOTOS_MAX, HERO_TAGLINE, builtInHeroImage, heroKeyOf, isHeroKey } from "@/lib/hero-photos";
 import { extractIframeSrc, parseVideoUrl } from "@/lib/embeds";
 import { REQUEST_HREF } from "@/lib/request";
 import { isEmptyDoc, isSafeHref } from "@/lib/richtext";
+import { elementsByIndex, elementsByKey } from "@/lib/section-elements";
 import { DEFAULT_SECTION_STYLE, cleanSectionStyle, type SectionStyle } from "@/lib/style";
 import { useT } from "@/components/admin/i18n";
 import { msg, type Translate } from "@/i18n/admin";
@@ -455,7 +457,10 @@ function load3<K extends string>(name: K, from: Partial<Three<K, string | null>>
 }
 
 export function fromBlock(b: AdminBlock): Section {
-  return { ...bodyFromBlock(b), style: cleanSectionStyle(b.style) } as Section;
+  const body = bodyFromBlock(b);
+  const { elements, ...style } = cleanSectionStyle(b.style);
+  // Looks are kept by item key while editing, so they stay with their items (lib/section-elements.ts).
+  return { ...body, style: { ...style, ...elementsByKey(body, elements) } } as Section;
 }
 
 function bodyFromBlock(b: AdminBlock | AdminElement): SectionBody {
@@ -645,7 +650,8 @@ function req3<K extends string>(name: K, from: Three<K, string>): Record<`${K}Ka
 
 /** The save body for one section: input fields and style only, no previews. */
 export function toBlockInput(b: Section): BlockInput {
-  return { ...bodyInput(b), style: b.style } as BlockInput;
+  const { elements, ...style } = b.style;
+  return { ...bodyInput(b), style: { ...style, ...elementsByIndex(b, elements) } } as BlockInput;
 }
 
 function bodyInput(b: SectionBody): BlockInput {
@@ -1144,12 +1150,13 @@ function PhotoList({
   empty?: string;
 }) {
   const t = useT();
+  const editOnly = useContext(EditOnlyContext);
   return (
     <div className="sm:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[0.82rem] font-medium text-ink-soft">{label}</p>
-        <Button type="button" variant="outline" size="sm" onClick={onPick} disabled={!canAdd}>
-          <Plus aria-hidden className="size-4" />{" "}{t(addLabel)}</Button>
+        <AddButton type="button" variant="outline" size="sm" onClick={onPick} disabled={!canAdd}>
+          <Plus aria-hidden className="size-4" />{" "}{t(addLabel)}</AddButton>
       </div>
       {hint && <p className="mt-0.5 text-[0.8rem] text-muted">{hint}</p>}
       {images.length === 0 ? (
@@ -1174,9 +1181,11 @@ function PhotoList({
                 <button type="button" aria-label={t("Move photo {value} earlier", { value: i + 1 })} disabled={i === 0} onClick={() => onChange(move(images, i, -1))} className="grid size-7 place-items-center rounded disabled:opacity-30">
                   <ArrowUp aria-hidden className="size-3.5 -rotate-90" />
                 </button>
-                <button type="button" aria-label={t("Remove photo {value}", { value: i + 1 })} onClick={() => onChange(images.filter((_, j) => j !== i))} className="grid size-7 place-items-center rounded">
-                  <X aria-hidden className="size-3.5" />
-                </button>
+                {!editOnly && (
+                  <button type="button" aria-label={t("Remove photo {value}", { value: i + 1 })} onClick={() => onChange(images.filter((_, j) => j !== i))} className="grid size-7 place-items-center rounded">
+                    <X aria-hidden className="size-3.5" />
+                  </button>
+                )}
                 <button type="button" aria-label={t("Move photo {value} later", { value: i + 1 })} disabled={i === images.length - 1} onClick={() => onChange(move(images, i, 1))} className="grid size-7 place-items-center rounded disabled:opacity-30">
                   <ArrowDown aria-hidden className="size-3.5 -rotate-90" />
                 </button>
@@ -1234,6 +1243,7 @@ function Reorderable<T extends { key: string }>({ items, onChange, render }: { i
 
 function ItemBar({ name, index, count, min, onMove, onRemove, grip }: { name: string; index: number; count: number; min: number; onMove: (dir: -1 | 1) => void; onRemove: () => void; grip?: ReactNode }) {
   const t = useT();
+  const editOnly = useContext(EditOnlyContext);
   return (
     <div className="mb-2 flex items-center justify-between">
       <div className="flex items-center gap-1">
@@ -1243,7 +1253,7 @@ function ItemBar({ name, index, count, min, onMove, onRemove, grip }: { name: st
       <div className="flex">
         <IconButton label={t("Move {name} earlier", { name })} icon={ArrowUp} disabled={index === 0} onClick={() => onMove(-1)} />
         <IconButton label={t("Move {name} later", { name })} icon={ArrowDown} disabled={index === count - 1} onClick={() => onMove(1)} />
-        <IconButton label={t("Remove {name}", { name })} icon={Trash2} tone="danger" disabled={count <= min} onClick={onRemove} />
+        {!editOnly && <IconButton label={t("Remove {name}", { name })} icon={Trash2} tone="danger" disabled={count <= min} onClick={onRemove} />}
       </div>
     </div>
   );
@@ -1268,6 +1278,36 @@ function bi<K extends string>(name: K, from: Three<K, string>, set: (patch: neve
 /** A one-line explanation inside a section form. */
 function FormNote({ children }: { children: ReactNode }) {
   return <p className="text-[0.85rem] text-muted sm:col-span-2">{children}</p>;
+}
+
+/**
+ * The in-page editor changes what is on the page; adding and removing is done in the admin panel. Inside
+ * this provider the forms below leave out their add and remove buttons.
+ */
+const EditOnlyContext = createContext(false);
+export function EditOnly({ children }: { children: ReactNode }) {
+  return <EditOnlyContext.Provider value={true}>{children}</EditOnlyContext.Provider>;
+}
+
+/** "Add card", "Add point"…: only in the admin panel. */
+function AddButton(props: ComponentProps<typeof Button>) {
+  return useContext(EditOnlyContext) ? null : <Button {...props} />;
+}
+
+/** "Add:" and the kinds of piece a column can hold; only in the admin panel. */
+function AddPieces({ disabled, onAdd }: { disabled: boolean; onAdd: (type: ElementType) => void }) {
+  const t = useT();
+  if (useContext(EditOnlyContext)) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-[0.8rem] text-muted">{t("Add:")}</span>
+      {ELEMENT_TYPES.map((elementType) => (
+        <Button key={elementType.type} type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => onAdd(elementType.type)}>
+          <elementType.icon aria-hidden className="size-4" /> {t(elementType.label)}
+        </Button>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -1378,8 +1418,8 @@ export function sectionFields({ section, update, pick, errorFor, t }: EditorProp
                 </div>
               </div>
             )} />
-            <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 12} onClick={() => update({ items: [...b.items, blankCard()] })}>
-              <Plus aria-hidden className="size-4" />{" "}{t("Add card ({count}/12)", { count: b.items.length })}</Button>
+            <AddButton type="button" variant="ghost" size="sm" disabled={b.items.length >= 12} onClick={() => update({ items: [...b.items, blankCard()] })}>
+              <Plus aria-hidden className="size-4" />{" "}{t("Add card ({count}/12)", { count: b.items.length })}</AddButton>
             {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
           </div>
         </>
@@ -1415,8 +1455,8 @@ export function sectionFields({ section, update, pick, errorFor, t }: EditorProp
               </div>
             </div>
           )} />
-          <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 3} onClick={() => update({ items: [...b.items, blankButton()] })}>
-            <Plus aria-hidden className="size-4" />{" "}{t("Add button ({count}/3)", { count: b.items.length })}</Button>
+          <AddButton type="button" variant="ghost" size="sm" disabled={b.items.length >= 3} onClick={() => update({ items: [...b.items, blankButton()] })}>
+            <Plus aria-hidden className="size-4" />{" "}{t("Add button ({count}/3)", { count: b.items.length })}</AddButton>
           {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
         </div>
       );
@@ -1442,8 +1482,8 @@ export function sectionFields({ section, update, pick, errorFor, t }: EditorProp
                 <BiField label={t("Text")} required maxLength={300} ka={item.textKa} en={item.textEn} ru={item.textRu} onKa={(v) => setItem(item.key, { textKa: v })} onEn={(v) => setItem(item.key, { textEn: v })} onRu={(v) => setItem(item.key, { textRu: v })} errorKa={errorFor(`items.${j}.textKa`)} errorEn={errorFor(`items.${j}.textEn`)} errorRu={errorFor(`items.${j}.textRu`)} />
               </div>
             )} />
-            <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 30} onClick={() => update({ items: [...b.items, blankListItem()] })}>
-              <Plus aria-hidden className="size-4" />{" "}{t("Add point ({count}/30)", { count: b.items.length })}</Button>
+            <AddButton type="button" variant="ghost" size="sm" disabled={b.items.length >= 30} onClick={() => update({ items: [...b.items, blankListItem()] })}>
+              <Plus aria-hidden className="size-4" />{" "}{t("Add point ({count}/30)", { count: b.items.length })}</AddButton>
             {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
           </div>
         </>
@@ -1597,8 +1637,8 @@ export function sectionFields({ section, update, pick, errorFor, t }: EditorProp
                 </div>
               </div>
             )} />
-            <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 12} onClick={() => update({ items: [...b.items, blankPoint()] })}>
-              <Plus aria-hidden className="size-4" />{" "}{t("Add point ({count}/12)", { count: b.items.length })}</Button>
+            <AddButton type="button" variant="ghost" size="sm" disabled={b.items.length >= 12} onClick={() => update({ items: [...b.items, blankPoint()] })}>
+              <Plus aria-hidden className="size-4" />{" "}{t("Add point ({count}/12)", { count: b.items.length })}</AddButton>
             {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
           </div>
         </>
@@ -1621,8 +1661,8 @@ export function sectionFields({ section, update, pick, errorFor, t }: EditorProp
                 </div>
               </div>
             )} />
-            <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 8} onClick={() => update({ items: [...b.items, blankStat()] })}>
-              <Plus aria-hidden className="size-4" />{" "}{t("Add figure ({count}/8)", { count: b.items.length })}</Button>
+            <AddButton type="button" variant="ghost" size="sm" disabled={b.items.length >= 8} onClick={() => update({ items: [...b.items, blankStat()] })}>
+              <Plus aria-hidden className="size-4" />{" "}{t("Add figure ({count}/8)", { count: b.items.length })}</AddButton>
             {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
           </div>
         </>
@@ -1655,8 +1695,8 @@ export function sectionFields({ section, update, pick, errorFor, t }: EditorProp
                 </div>
               </div>
             )} />
-            <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 12} onClick={() => update({ items: [...b.items, blankStep()] })}>
-              <Plus aria-hidden className="size-4" />{" "}{t("Add step ({count}/12)", { count: b.items.length })}</Button>
+            <AddButton type="button" variant="ghost" size="sm" disabled={b.items.length >= 12} onClick={() => update({ items: [...b.items, blankStep()] })}>
+              <Plus aria-hidden className="size-4" />{" "}{t("Add step ({count}/12)", { count: b.items.length })}</AddButton>
             {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
           </div>
         </>
@@ -1678,8 +1718,8 @@ export function sectionFields({ section, update, pick, errorFor, t }: EditorProp
                 </div>
               </div>
             )} />
-            <Button type="button" variant="ghost" size="sm" disabled={b.items.length >= 30} onClick={() => update({ items: [...b.items, blankFaq()] })}>
-              <Plus aria-hidden className="size-4" />{" "}{t("Add question ({count}/30)", { count: b.items.length })}</Button>
+            <AddButton type="button" variant="ghost" size="sm" disabled={b.items.length >= 30} onClick={() => update({ items: [...b.items, blankFaq()] })}>
+              <Plus aria-hidden className="size-4" />{" "}{t("Add question ({count}/30)", { count: b.items.length })}</AddButton>
             {errorFor("items") && <FieldError>{errorFor("items")}</FieldError>}
           </div>
         </>
@@ -1770,19 +1810,6 @@ const CARD_SOURCE_LABEL: Record<ContactCardSource, string> = {
   social: msg("Social links"),
   custom: msg("Your own card"),
 };
-const CARD_ICON_LABEL: Record<ContactCardIcon, string> = {
-  phone: msg("Phone"),
-  email: msg("Envelope"),
-  address: msg("Map pin"),
-  hours: msg("Clock"),
-  social: msg("Share"),
-  message: msg("Chat bubble"),
-  person: msg("Person"),
-  building: msg("Building"),
-  calendar: msg("Calendar"),
-  globe: msg("Globe"),
-  info: msg("Info"),
-};
 
 /** The Contact page's cards: add, edit, reorder, remove. A plain function. */
 function contactCardFields(b: ContactSection, update: (patch: Partial<ContactSection>) => void, errorFor: (field: string) => string | undefined, t: Translate): ReactNode {
@@ -1815,8 +1842,8 @@ function contactCardFields(b: ContactSection, update: (patch: Partial<ContactSec
             <Field label={t("Icon")} error={errorFor(`cards.${j}.icon`)}>
               {(a) => (
                 <Select {...a} value={card.icon} onChange={(e) => setCard(card.key, { icon: e.target.value as ContactCardIcon })}>
-                  {CONTACT_CARD_ICONS.map((icon) => (
-                    <option key={icon} value={icon}>{t(CARD_ICON_LABEL[icon])}</option>
+                  {ICONS.map((icon) => (
+                    <option key={icon.name} value={icon.name}>{t(icon.label)}</option>
                   ))}
                 </Select>
               )}
@@ -1834,8 +1861,8 @@ function contactCardFields(b: ContactSection, update: (patch: Partial<ContactSec
           </div>
         </div>
       )} />
-      <Button type="button" variant="ghost" size="sm" disabled={b.cards.length >= CONTACT_CARDS_MAX} onClick={() => update({ cards: [...b.cards, blankContactCard("custom")] })}>
-        <Plus aria-hidden className="size-4" />{" "}{t("Add card ({count}/12)", { count: b.cards.length })}</Button>
+      <AddButton type="button" variant="ghost" size="sm" disabled={b.cards.length >= CONTACT_CARDS_MAX} onClick={() => update({ cards: [...b.cards, blankContactCard("custom")] })}>
+        <Plus aria-hidden className="size-4" />{" "}{t("Add card ({count}/12)", { count: b.cards.length })}</AddButton>
       {errorFor("cards") && <FieldError>{errorFor("cards")}</FieldError>}
     </div>
   );
@@ -1860,8 +1887,8 @@ function teaserFields(b: FeatureSection, update: (patch: Partial<FeatureSection>
             </div>
           </div>
         )} />
-        <Button type="button" variant="ghost" size="sm" disabled={b.points.length >= 6} onClick={() => update({ points: [...b.points, blankTeaserPoint()] })}>
-          <Plus aria-hidden className="size-4" />{" "}{t("Add point ({count}/6)", { count: b.points.length })}</Button>
+        <AddButton type="button" variant="ghost" size="sm" disabled={b.points.length >= 6} onClick={() => update({ points: [...b.points, blankTeaserPoint()] })}>
+          <Plus aria-hidden className="size-4" />{" "}{t("Add point ({count}/6)", { count: b.points.length })}</AddButton>
         {errorFor("points") && <FieldError>{errorFor("points")}</FieldError>}
       </div>
       <div className="space-y-3 sm:col-span-2">
@@ -1875,8 +1902,8 @@ function teaserFields(b: FeatureSection, update: (patch: Partial<FeatureSection>
             </div>
           </div>
         )} />
-        <Button type="button" variant="ghost" size="sm" disabled={b.stats.length >= 6} onClick={() => update({ stats: [...b.stats, blankTeaserStat()] })}>
-          <Plus aria-hidden className="size-4" />{" "}{t("Add figure ({count}/6)", { count: b.stats.length })}</Button>
+        <AddButton type="button" variant="ghost" size="sm" disabled={b.stats.length >= 6} onClick={() => update({ stats: [...b.stats, blankTeaserStat()] })}>
+          <Plus aria-hidden className="size-4" />{" "}{t("Add figure ({count}/6)", { count: b.stats.length })}</AddButton>
         {errorFor("stats") && <FieldError>{errorFor("stats")}</FieldError>}
       </div>
       <BiField label={t("Link label")} maxLength={60} hint={t("Optional, e.g. More about us")} {...bi("linkLabel", b, update, errorFor)} />
@@ -1942,8 +1969,8 @@ function heroFields(b: HeroSection, update: (patch: Partial<HeroSection>) => voi
             </div>
           </div>
         )} />
-        <Button type="button" variant="ghost" size="sm" disabled={b.facts.length >= 4} onClick={() => update({ facts: [...b.facts, blankFact()] })}>
-          <Plus aria-hidden className="size-4" />{" "}{t("Add fact ({count}/4)", { count: b.facts.length })}</Button>
+        <AddButton type="button" variant="ghost" size="sm" disabled={b.facts.length >= 4} onClick={() => update({ facts: [...b.facts, blankFact()] })}>
+          <Plus aria-hidden className="size-4" />{" "}{t("Add fact ({count}/4)", { count: b.facts.length })}</AddButton>
         {errorFor("facts") && <FieldError>{errorFor("facts")}</FieldError>}
       </div>
     </>
@@ -2004,14 +2031,7 @@ function columnsFields({ section: b, update, pick, errorFor, t }: EditorProps<Ex
             );
             }}
           />
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[0.8rem] text-muted">{t("Add:")}</span>
-            {ELEMENT_TYPES.map((elementType) => (
-              <Button key={elementType.type} type="button" variant="ghost" size="sm" disabled={column.items.length >= limit} onClick={() => setItems(c, [...column.items, newElement(elementType.type)])}>
-                <elementType.icon aria-hidden className="size-4" /> {t(elementType.label)}
-              </Button>
-            ))}
-          </div>
+          <AddPieces disabled={column.items.length >= limit} onAdd={(type) => setItems(c, [...column.items, newElement(type)])} />
           {errorFor(`columns.${c}.items`) && <FieldError>{errorFor(`columns.${c}.items`)}</FieldError>}
         </fieldset>
       ))}

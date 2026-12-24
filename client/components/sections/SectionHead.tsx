@@ -1,3 +1,4 @@
+import { ButtonArrow } from "@/components/site-edit/SiteEdit";
 import type { ReactNode } from "react";
 import { LocaleLink as Link } from "@/i18n/LocaleLink";
 import { cx } from "@/lib/format";
@@ -27,7 +28,8 @@ export function SectionHead({
   eyebrow?: ReactNode;
   title: ReactNode;
   lead?: ReactNode;
-  link?: { label: string; href: string } | null;
+  /** `text`: the label as drawn, when it is more than its words (its own look, an editable field). */
+  link?: { label: string; href: string; text?: ReactNode } | null;
   as?: "h2" | "h3";
   rule?: boolean;
   linkSize?: "sm" | "lg";
@@ -50,7 +52,7 @@ export function SectionHead({
             linkSize === "lg" ? "pb-1 text-[clamp(1rem,1.4vw,1.1875rem)] leading-[1.4] font-semibold" : "pb-[3px] text-[0.8125rem]",
           )}
         >
-          {bare(link.label)} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
+          {link.text ?? bare(link.label)} <ButtonArrow />
         </Link>
       )}
     </div>

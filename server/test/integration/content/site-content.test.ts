@@ -283,7 +283,7 @@ describe("menu items", () => {
     expect(reordered.status).toBe(200);
 
     const header = (await pub("/api/public/navigation?locale=en")).body.header;
-    expect(header[0]).toEqual({ label: "Instagram", href: "https://instagram.com/mani", newTab: true });
+    expect(header[0]).toEqual({ id: expect.any(String), label: "Instagram", href: "https://instagram.com/mani", newTab: true });
   });
 
   it("rejects unsafe links and edits and deletes link items", async () => {

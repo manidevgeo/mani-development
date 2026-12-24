@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
-import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, ExternalLink, GripVertical, Plus, Trash2 } from "lucide-react";
 import { ReadOnlyFieldset } from "@/components/admin/access";
 import { BiField } from "@/components/admin/BiField";
+import { ElementStylesPanel, pageParts, sectionParts } from "@/components/admin/ElementStylesPanel";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { publicPathOf } from "@/components/admin/PagesAdmin";
 import {
@@ -18,6 +19,7 @@ import {
   applyPicked,
   fromBlock,
   lockedTop,
+  newKey,
   newSection,
   pickerInitial as initialFor,
   sectionFields,
@@ -40,7 +42,7 @@ import { useApiData } from "@/hooks/useApiData";
 import { api, ApiError, errorsFrom, type AdminPage, type ApiImage, type LoadedVersion, type PageInput, type RestoreNotice } from "@/lib/api";
 import { slugify } from "@/lib/format";
 import { applyLoaded, loadedSaveFields } from "@/lib/page-history";
-import { DEFAULT_PAGE_STYLE, cleanPageStyle, type PageStyle } from "@/lib/style";
+import { DEFAULT_PAGE_STYLE, cleanPageStyle, patchElement, type PageStyle } from "@/lib/style";
 import { Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { useT } from "@/components/admin/i18n";
 import { type Translate } from "@/i18n/admin";
@@ -418,6 +420,11 @@ export function PageForm({ pageId }: { pageId?: string }) {
                       <div className="flex items-center">
                         <IconButton label={t("Move section {value} up", { value: i + 1 })} icon={ArrowUp} disabled={i - 1 < top} onClick={() => moveSection(i, i - 1)} />
                         <IconButton label={t("Move section {value} down", { value: i + 1 })} icon={ArrowDown} disabled={i === draft.sections.length - 1} onClick={() => moveSection(i, i + 1)} />
+                        <IconButton
+                          label={t("Duplicate section {value}", { value: i + 1 })}
+                          icon={Copy}
+                          onClick={() => setSections((list) => list.flatMap((x) => (x.key === b.key ? [x, { ...structuredClone(x), key: newKey() }] : [x])))}
+                        />
                         <IconButton label={t("Remove section {value}", { value: i + 1 })} icon={Trash2} tone="danger" onClick={() => setSections((list) => list.filter((x) => x.key !== b.key))} />
                       </div>
                     )}
@@ -425,6 +432,11 @@ export function PageForm({ pageId }: { pageId?: string }) {
                   <div className="grid gap-4 p-4 sm:grid-cols-2 [&>*]:min-w-0">
                     {editor}
                     <SectionStylePanel value={b.style} page={draft.style} onChange={(patch) => setSections((list) => list.map((x) => (x.key === b.key ? { ...x, style: { ...x.style, ...patch } } : x)))} />
+                    <ElementStylesPanel
+                      parts={sectionParts(b, t)}
+                      value={b.style.elements}
+                      onChange={(path, patch) => setSections((list) => list.map((x) => (x.key === b.key ? { ...x, style: { ...x.style, elements: patchElement(x.style.elements, path, patch) } } : x)))}
+                    />
                     {leftover.length > 0 && (
                       <div role="alert" className="text-[0.8rem] text-danger sm:col-span-2">
                         {leftover.map(([k, v]) => (
@@ -527,6 +539,14 @@ export function PageForm({ pageId }: { pageId?: string }) {
           </fieldset>
 
           <PageColorsPanel value={draft.style} onChange={(patch) => setDraft((d) => ({ ...d, style: { ...d.style, ...patch } }))} />
+          {/* Home opens with its own section, which holds the heading. */}
+          {top === 0 && (
+            <ElementStylesPanel
+              parts={pageParts(t)}
+              value={draft.style.elements}
+              onChange={(path, patch) => setDraft((d) => ({ ...d, style: { ...d.style, elements: patchElement(d.style.elements, path, patch) } }))}
+            />
+          )}
 
           {dirty && <p className="text-[0.8rem] text-warn">{t("You have unsaved changes.")}</p>}
         </aside>

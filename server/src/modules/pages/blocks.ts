@@ -4,7 +4,7 @@ import type { BlockType, Prisma } from "../../generated/prisma/client.js";
 import { optionalText, requiredText } from "../content/fields.js";
 import { embedSrc, parseVideoUrl, videoEmbedSrc } from "../content/embeds.js";
 import { richTextDoc, SAFE_HREF } from "../content/rich-text.js";
-import { blockStyle, blockStyleInput } from "../content/style.js";
+import { blockStyle, blockStyleInput, iconName } from "../content/style.js";
 import { pick, pickDoc, toImage, type Locale } from "../media/media.serialize.js";
 
 /**
@@ -255,12 +255,11 @@ const projectsExplorerBody = z.strictObject({ type: z.literal("projectsExplorer"
  * On a card from Settings, every empty field (title, text, link) shows what Settings has.
  */
 export const CONTACT_CARD_SOURCES = ["phone", "email", "address", "hours", "social", "custom"] as const;
-export const CONTACT_CARD_ICONS = ["phone", "email", "address", "hours", "social", "message", "person", "building", "calendar", "globe", "info"] as const;
 export const CONTACT_CARDS_MAX = 12;
 const contactCard = z
   .strictObject({
     source: z.enum(CONTACT_CARD_SOURCES),
-    icon: z.enum(CONTACT_CARD_ICONS),
+    icon: iconName,
     ...lang("title", 80),
     ...lang("text", 300),
     linkHref: optionalHref,
@@ -731,7 +730,8 @@ export function publicBody(
           // Elements are simple types only; a stored "columns" inside columns is never shown.
           if (type === "columns") return [];
           const body = publicBody(type, item, (p) => imageAt(elementPosition(c, i) + p), locale);
-          return body ? [{ type, ...body }] : [];
+          // `at`: its place in the saved column, which its look is known by (style.elements), as some are left out.
+          return body ? [{ type, at: i, ...body }] : [];
         }),
       }));
       return columns.some((column) => column.items.length) ? { columns } : null;

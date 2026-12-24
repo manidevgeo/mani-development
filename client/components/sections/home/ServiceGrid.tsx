@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { ServiceIcon } from "@/components/sections/ServiceIcon";
-import { LocaleLink as Link } from "@/i18n/LocaleLink";
+import { SiteBoxLink, SiteIcon, SiteText } from "@/components/site-edit/SiteEdit";
 import { cx } from "@/lib/format";
 
 export type GridService = { id: string; slug: string; title: string; summary: string };
@@ -32,7 +32,8 @@ export function ServiceGrid({ services, rows }: { services: GridService[]; rows:
     >
       {services.map((s, i) => (
         <li key={s.id} style={{ "--span": String(cols / rows[rowOf(i)]) } as CSSProperties} className="min-[1001px]:[grid-column:span_var(--span)/span_var(--span)]">
-          <Link
+          <SiteBoxLink
+            k={`service.${s.id}.card`}
             href={`/services/${s.slug}`}
             className={cx(
               "glass glass-hover group relative flex h-full w-full flex-col pb-5 min-[521px]:min-h-[12.5rem]",
@@ -40,20 +41,18 @@ export function ServiceGrid({ services, rows }: { services: GridService[]; rows:
               small(i) ? "px-3.5 pt-6 min-[1600px]:px-6 min-[1600px]:pt-8" : "px-[1.375rem] pt-[1.625rem] min-[1600px]:px-8 min-[1600px]:pt-9",
             )}
           >
-            <ServiceIcon slug={s.slug} index={i} className="min-[1600px]:size-12 min-[2200px]:size-14" />
+            <ServiceIcon id={s.id} slug={s.slug} index={i} className="min-[1600px]:size-12 min-[2200px]:size-14" />
             <h3
               className={cx(
                 "mt-4 mb-2 leading-[1.15] font-bold text-white min-[1600px]:mt-6 min-[1600px]:mb-3",
                 small(i) ? "text-[0.875rem] min-[1600px]:text-[1.125rem] min-[2200px]:text-[1.375rem]" : "text-[1rem] wrap-anywhere min-[1600px]:text-[1.3125rem] min-[2200px]:text-[1.625rem]",
               )}
             >
-              {s.title}
+              <SiteText k={`service.${s.id}.title`}>{s.title}</SiteText>
             </h3>
-            <p className="max-w-[85%] text-[0.78rem] leading-[1.55] text-[#cfcac0] min-[1600px]:text-[0.9375rem] min-[2200px]:text-[1.125rem]">{s.summary}</p>
-            <span aria-hidden className="absolute end-[1.125rem] bottom-3.5 text-gold transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1 min-[1600px]:end-6 min-[1600px]:bottom-5 min-[1600px]:text-[1.25rem]">
-              →
-            </span>
-          </Link>
+            <p className="max-w-[85%] text-[0.78rem] leading-[1.55] text-[#cfcac0] min-[1600px]:text-[0.9375rem] min-[2200px]:text-[1.125rem]"><SiteText k={`service.${s.id}.summary`} multiline>{s.summary}</SiteText></p>
+            <SiteIcon k="icon.card-arrow" glyph="→" className="absolute end-[1.125rem] bottom-3.5 text-gold transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1 min-[1600px]:end-6 min-[1600px]:bottom-5 min-[1600px]:text-[1.25rem]" />
+          </SiteBoxLink>
         </li>
       ))}
     </ul>

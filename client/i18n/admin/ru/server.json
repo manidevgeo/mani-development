@@ -110,5 +110,6 @@
   "Approve the review before showing it on the home page.": "Одобрите отзыв, прежде чем показывать его на главной странице.",
   "The home page shows at most 5 reviews. Take one off first.": "На главной странице показывается не более 5 отзывов. Сначала уберите один.",
   "Your role has no access to the website's texts.": "У вашей роли нет доступа к текстам сайта.",
-  "Your role can't change the website's texts.": "Ваша роль не может изменять тексты сайта."
+  "Your role can't change the website's texts.": "Ваша роль не может изменять тексты сайта.",
+  "Too many texts or styles.": "Слишком много текстов или стилей."
 }

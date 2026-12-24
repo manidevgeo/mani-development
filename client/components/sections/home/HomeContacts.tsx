@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, PenLine } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ContactLink } from "@/components/contact/ContactLink";
 import { SocialButtons } from "@/components/contact/SocialButtons";
 import { useSiteSettings } from "@/components/layout/SiteSettings";
+import { SiteIcon, SiteText, UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
 import { Dialog } from "@/components/ui/Dialog";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/i18n/client";
@@ -53,51 +54,42 @@ export function HomeContacts({ reviews }: { reviews: ContactReview[] }) {
   );
 }
 
-const ICON = { className: "size-5 shrink-0", fill: "none", stroke: "currentColor", strokeWidth: 1.5, viewBox: "0 0 24 24", "aria-hidden": true } as const;
-
 /**
  * The contact card: a dark glass panel like the service cards, the gold-ruled title and the details,
  * with the social profiles (Admin › Settings › Social links) as a row of round gold buttons under them.
  */
 function ContactCard() {
-  const { t } = useTranslation("common");
   const s = useSiteSettings();
+  const box = useSiteBox();
   const tel = contactHref("phone", s);
   const mail = contactHref("email", s);
   return (
-    <div className="glass on-dark flex min-h-[16.25rem] flex-col gap-6 p-[1.875rem] text-white">
+    <div {...box("box.contacts")} className="glass on-dark flex min-h-[16.25rem] flex-col gap-6 p-[1.875rem] text-white">
       <div className="min-w-0">
         <h2 id="contacts-title" className="mb-5 inline-block border-b border-gold pb-2.5 text-[1.25rem] leading-[1.15] font-bold">
-          {t("contacts.title")}
+          <UiText id="common:contacts.title" />
         </h2>
         <ul className="grid gap-4">
           {tel && (
             <li className="flex items-center gap-3.5">
-              <svg {...ICON}>
-                <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
-              </svg>
+              <SiteIcon k="icon.phone" name="contact-phone" className="size-5 shrink-0" />
               <ContactLink channel="phone" href={tel} className="tabular-nums hover:text-[var(--gold-light)]">
-                {s.phone}
+                <SiteText k="settings.phone">{s.phone}</SiteText>
               </ContactLink>
             </li>
           )}
           {mail && (
             <li className="flex items-center gap-3.5">
-              <svg {...ICON}>
-                <path d="M3 5h18v14H3zM3 6l9 7 9-7" />
-              </svg>
+              <SiteIcon k="icon.email" name="contact-email" className="size-5 shrink-0" />
               <ContactLink channel="email" href={mail} className="wrap-anywhere hover:text-[var(--gold-light)]">
-                {s.email}
+                <SiteText k="settings.email">{s.email}</SiteText>
               </ContactLink>
             </li>
           )}
           {s.address && (
             <li className="flex items-center gap-3.5">
-              <svg {...ICON}>
-                <path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z" />
-                <circle cx="12" cy="10" r="2.5" />
-              </svg>
-              <address className="not-italic">{s.address}</address>
+              <SiteIcon k="icon.address" name="contact-address" className="size-5 shrink-0" />
+              <address className="not-italic"><SiteText k="settings.address">{s.address}</SiteText></address>
             </li>
           )}
         </ul>
@@ -114,6 +106,7 @@ function ContactCard() {
 function ReviewsCard({ reviews }: { reviews: ContactReview[] }) {
   const { t } = useTranslation("common");
   const { t: th } = useTranslation("home");
+  const box = useSiteBox();
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
@@ -135,6 +128,7 @@ function ReviewsCard({ reviews }: { reviews: ContactReview[] }) {
 
   return (
     <div
+      {...box("box.reviews")}
       className="glass on-dark p-[1.875rem] text-white"
       onMouseEnter={() => setHeld(true)}
       onMouseLeave={() => setHeld(false)}
@@ -142,19 +136,20 @@ function ReviewsCard({ reviews }: { reviews: ContactReview[] }) {
       onBlur={() => setHeld(false)}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-        <h2 className="inline-block border-b border-gold pb-2.5 text-[1.25rem] leading-[1.15] font-bold">{t("contacts.reviews")}</h2>
+        <h2 className="inline-block border-b border-gold pb-2.5 text-[1.25rem] leading-[1.15] font-bold"><UiText id="common:contacts.reviews" /></h2>
         <button
           type="button"
           onClick={() => setWriting(true)}
           aria-haspopup="dialog"
+          {...box("box.review-button")}
           className="inline-flex min-h-10 items-center gap-2 rounded-full border-[1.5px] border-gold bg-white/[0.06] px-4 text-[0.8125rem] font-semibold text-white transition-colors hover:bg-gold hover:text-[#1c1a16] focus-visible:bg-gold focus-visible:text-[#1c1a16]"
         >
-          <PenLine aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
-          {th("reviews.write")}
+          <SiteIcon k="icon.write-review" name="pen" className="size-4 shrink-0" strokeWidth={1.75} />
+          <UiText id="home:reviews.write" />
         </button>
       </div>
       {r ? (
-        <figure className="relative min-h-[9.375rem] rounded-[10px] border border-gold/25 bg-white/[0.05] p-[1.375rem]">
+        <figure {...box("box.review")} className="relative min-h-[9.375rem] rounded-[10px] border border-gold/25 bg-white/[0.05] p-[1.375rem]">
           <RatingStars value={r.rating} />
           {/* Visitors' text as written: line breaks kept, long words wrap. */}
           <blockquote key={r.id} className="rise-in mt-2 mb-3.5 text-[0.875rem] break-words whitespace-pre-line">
@@ -163,13 +158,13 @@ function ReviewsCard({ reviews }: { reviews: ContactReview[] }) {
           <figcaption className="min-w-0">
             <b className="block truncate font-semibold">{r.author}</b>
             <span className="block text-[0.75rem] text-[#bdb8ad]">
-              {r.role ? r.role : r.date ? <time dateTime={r.date.iso}>{r.date.text}</time> : t("contacts.client")}
+              {r.role ? r.role : r.date ? <time dateTime={r.date.iso}>{r.date.text}</time> : <UiText id="common:contacts.client" />}
             </span>
           </figcaption>
         </figure>
       ) : (
-        <div className="grid min-h-[9.375rem] place-items-center rounded-[10px] border border-gold/25 bg-white/[0.05] p-[1.375rem] text-center">
-          <p className="max-w-[26ch] text-[0.875rem] leading-relaxed">{th("reviews.empty")}</p>
+        <div {...box("box.review")} className="grid min-h-[9.375rem] place-items-center rounded-[10px] border border-gold/25 bg-white/[0.05] p-[1.375rem] text-center">
+          <p className="max-w-[26ch] text-[0.875rem] leading-relaxed"><UiText id="home:reviews.empty" /></p>
         </div>
       )}
       {count > 1 && (
@@ -247,6 +242,7 @@ function RatingStars({ value }: { value: number }) {
 function MapCard() {
   const { t } = useTranslation("common");
   const s = useSiteSettings();
+  const siteBox = useSiteBox();
   const href = mapsHref(s);
   const body = (
     <>
@@ -255,23 +251,23 @@ function MapCard() {
         <path d="M0 200C120 170 220 240 400 180" stroke="#cfdbe0" strokeWidth={22} />
       </svg>
       <span className="absolute top-[30%] start-[42%] flex items-center gap-2 text-[0.8125rem] text-[#12110f]">
-        <svg aria-hidden viewBox="0 0 24 24" className="size-[1.875rem]">
-          <path d="M12 22s8-7 8-12a8 8 0 0 0-16 0c0 5 8 12 8 12z" fill="#B5975B" />
-          <circle cx="12" cy="10" r="3" fill="#fff" />
-        </svg>
-        <span lang="en">
-          <b className="block text-[0.9375rem]">MANI</b>Development
+        <SiteIcon k="icon.map-marker" name="map-marker" className="size-[1.875rem] text-[#B5975B]" />
+        <span>
+          <b className="block text-[0.9375rem]">
+            <UiText id="common:contacts.pinName" />
+          </b>
+          <UiText id="common:contacts.pinNote" />
         </span>
       </span>
     </>
   );
   const box = "relative block min-h-[13.75rem] overflow-hidden rounded-[12px] bg-[#e7e4dc]";
   return href ? (
-    <ContactLink channel="map" href={href} className={cx(box, "transition-shadow hover:shadow-[0_8px_28px_rgb(0_0_0/0.28)]")} aria-label={`${t("contacts.map")}: ${s.address} ${t("a11y.opensInNewTab")}`}>
+    <ContactLink channel="map" href={href} {...siteBox("box.map-card")} className={cx(box, "transition-shadow hover:shadow-[0_8px_28px_rgb(0_0_0/0.28)]")} aria-label={`${t("contacts.map")}: ${s.address} ${t("a11y.opensInNewTab")}`}>
       {body}
     </ContactLink>
   ) : (
-    <div role="img" aria-label={t("contacts.map")} className={box}>
+    <div role="img" aria-label={t("contacts.map")} {...siteBox("box.map-card")} className={box}>
       {body}
     </div>
   );

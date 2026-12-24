@@ -10,7 +10,7 @@ export type FieldPath = string;
 const SUFFIX: Record<Locale, string> = { ka: "Ka", en: "En", ru: "Ru" };
 
 /** Website names whose editor field is named differently. */
-const RENAMED: Record<string, string> = { "primary.label": "primaryLabel", "secondary.label": "secondaryLabel", "link.label": "linkLabel" };
+const RENAMED: Record<string, string> = { "primary.label": "primaryLabel", "secondary.label": "secondaryLabel", "link.label": "linkLabel", "button.label": "buttonLabel" };
 
 /** The editor field for a path in a language: ["items", "2", "bodyRu"]. */
 export function fieldKey(path: FieldPath, lang: Locale): string[] {

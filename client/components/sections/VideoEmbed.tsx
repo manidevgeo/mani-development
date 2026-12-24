@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Play } from "lucide-react";
 import { LogoMark } from "@/components/brand/Logo";
 import { useTranslation } from "@/i18n/client";
@@ -12,7 +12,7 @@ import { useTranslation } from "@/i18n/client";
  * reaches those services before the visitor asks. The address was checked by the caller
  * (isAllowedFrameSrc), so only the privacy-friendly player addresses ever get here.
  */
-export function VideoEmbed({ src, caption }: { src: string; caption: string }) {
+export function VideoEmbed({ src, caption, captionStyle }: { src: string; caption: string; captionStyle?: CSSProperties }) {
   const { t } = useTranslation("common");
   const [playing, setPlaying] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -49,7 +49,7 @@ export function VideoEmbed({ src, caption }: { src: string; caption: string }) {
             <LogoMark tone="gold" className="[--h:1.6rem] sm:[--h:2rem]" />
             <span className="flex w-full items-end justify-between gap-6">
               <span className="min-w-0">
-                {caption && <span className="block max-w-[32ch] text-[clamp(1.05rem,0.9rem+0.8vw,1.5rem)] leading-snug text-balance">{caption}</span>}
+                {caption && <span className="block max-w-[32ch] text-[clamp(1.05rem,0.9rem+0.8vw,1.5rem)] leading-snug text-balance"><span style={captionStyle}>{caption}</span></span>}
                 <span className="t-meta mt-2 block text-white/60">{t("video.notice", { provider })}</span>
               </span>
               <span className="grid size-[clamp(3.5rem,8vw,5rem)] shrink-0 place-items-center border border-gold text-gold transition-colors duration-300 group-hover:bg-gold group-hover:text-[var(--brand-black)]">
@@ -60,7 +60,7 @@ export function VideoEmbed({ src, caption }: { src: string; caption: string }) {
         )}
       </div>
       {/* The poster already shows the caption; under the player it stays as the video's title. */}
-      {caption && playing && <figcaption className="t-meta mt-3 text-muted">{caption}</figcaption>}
+      {caption && playing && <figcaption className="t-meta mt-3 text-muted"><span style={captionStyle}>{caption}</span></figcaption>}
     </figure>
   );
 }

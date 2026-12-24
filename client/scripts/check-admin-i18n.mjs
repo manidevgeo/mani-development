@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const ts = createRequire(import.meta.url)("typescript");
 
-const SOURCES = ["components/admin", "components/live-edit", "lib/api.ts", "lib/access.ts", "lib/format.ts", "lib/style.ts", "lib/page-history.ts"];
+const SOURCES = ["components/admin", "components/live-edit", "lib/api.ts", "lib/access.ts", "lib/format.ts", "lib/style.ts", "lib/page-history.ts", "lib/section-elements.ts", "lib/icons.ts"];
 const SECTIONS = "components/sections";
 const LOCALES = ["ka", "ru"];
 
@@ -30,7 +30,7 @@ const AREAS = [
   ["users", /UsersAdmin/],
   ["languages", /LanguagesAdmin/],
   ["media", /MediaAdmin/],
-  ["live", /live-edit|components\/sections/],
+  ["live", /live-edit|components\/sections|section-elements/],
   ["server", /lib\/api\.ts/],
 ];
 const areaOf = (file) => AREAS.find(([, re]) => re.test(file))?.[0] ?? "shared";

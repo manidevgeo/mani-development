@@ -1,4 +1,4 @@
-import { Img } from "@/components/ui/Img";
+import { SiteBox, SiteImg, SiteText } from "@/components/site-edit/SiteEdit";
 import { Reveal } from "@/components/ui/Reveal";
 import { getT } from "@/i18n/server";
 import { getTeam } from "@/lib/public-api";
@@ -10,9 +10,11 @@ export async function TeamGrid() {
   return (
     <ul className="grid grid-cols-2 gap-[1.125rem] md:grid-cols-3 lg:grid-cols-4">
       {team.map((m, i) => (
-        <Reveal as="li" key={m.id} delay={(i % 4) * 70} className="glass group overflow-hidden">
+        <Reveal as="li" key={m.id} delay={(i % 4) * 70}>
+          <SiteBox k={`team.${m.id}.card`} className="glass group h-full overflow-hidden">
           <div className="relative aspect-[4/5] overflow-hidden">
-            <Img
+            <SiteImg
+              k={`team.${m.id}.photo`}
               src={m.photo.src}
               alt={t("team.portraitAlt", { name: m.name })}
               sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 48vw"
@@ -20,10 +22,11 @@ export async function TeamGrid() {
             />
           </div>
           <div className="p-4 sm:p-5">
-            <h3 className="text-[1rem] font-semibold">{m.name}</h3>
-            <p className="t-meta mt-1 text-[var(--gold-soft)]">{m.role}</p>
-            {m.bio && <p className="mt-2 text-[0.88rem] leading-relaxed text-ink-soft">{m.bio}</p>}
+            <h3 className="text-[1rem] font-semibold"><SiteText k={`team.${m.id}.name`}>{m.name}</SiteText></h3>
+            <p className="t-meta mt-1 text-[var(--gold-soft)]"><SiteText k={`team.${m.id}.role`}>{m.role}</SiteText></p>
+            {m.bio && <p className="mt-2 text-[0.88rem] leading-relaxed text-ink-soft"><SiteText k={`team.${m.id}.bio`} multiline>{m.bio}</SiteText></p>}
           </div>
+          </SiteBox>
         </Reveal>
       ))}
     </ul>

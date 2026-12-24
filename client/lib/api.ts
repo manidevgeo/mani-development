@@ -679,12 +679,13 @@ type PublicButton = { type: "button"; items: { label: string; href: string; look
 type PublicList = { type: "list"; ordered: boolean; items: string[] };
 
 /** One element inside a columns section, as the website gets it. */
-export type PublicElement =
+export type PublicElement = { /** Its place in the saved column (older APIs send none). */ at?: number } & (
   | { type: "heading"; level: 2 | 3; text: string }
   | { type: "text"; doc: RichTextDoc }
   | { type: "image"; image: ApiImage; caption: string }
   | PublicButton
-  | PublicList;
+  | PublicList
+);
 
 export type PublicPage = {
   id: string;

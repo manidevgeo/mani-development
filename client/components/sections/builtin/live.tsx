@@ -1,6 +1,6 @@
 // Live sections: their items come from the admin's own lists (team members, services, slides,
 // testimonials, reviews, and the contact details). Server components that read the API, so only the website
-// renders them (never the live editor, which shows a placeholder card instead). Passed to
+// renders them. What it draws is kept by <LiveSlot>, so the live editor shows the very same items. Passed to
 // <PageBlocks live={renderLive}>.
 import type { ReactNode } from "react";
 import { ContactCards } from "@/components/sections/ContactCards";
@@ -8,13 +8,15 @@ import { OfficeMap } from "@/components/sections/OfficeMap";
 import { ServicesList } from "@/components/sections/ServicesList";
 import { TeamGrid } from "@/components/sections/TeamGrid";
 import { SectionHead } from "@/components/sections/SectionHead";
-import { sectionPhoto } from "@/components/sections/builtin/content";
+import { EYEBROW_FIELD, sectionPhoto } from "@/components/sections/builtin/content";
 import { Reviews } from "@/components/sections/home/Reviews";
 import { ServicesOverview } from "@/components/sections/home/ServicesOverview";
 import { Slider } from "@/components/sections/home/Slider";
 import { Testimonials } from "@/components/sections/home/Testimonials";
+import { sectionTexts } from "@/components/sections/texts";
+import { ButtonArrow, LiveSlot, UiText } from "@/components/site-edit/SiteEdit";
 import { ButtonLink } from "@/components/ui/Button";
-import { getLocale, getT } from "@/i18n/server";
+import { getLocale } from "@/i18n/server";
 import type { SectionBand } from "@/components/sections/PageBlocks";
 import type { PublicBlock } from "@/lib/api";
 import { getReviews, getServices, getSlides, getTeam, getTestimonials } from "@/lib/public-api";
@@ -27,17 +29,19 @@ export function renderLive(block: PublicBlock, band: SectionBand): ReactNode {
   switch (block.type) {
     case "team":
       return (
-        <TeamSection eyebrow={block.eyebrow} title={block.title} band={band} />
+        <TeamSection block={block} band={band} />
       );
     case "servicesList":
       // The list says so itself when there are no services yet.
       return (
         <section className={band.className} style={band.style}>
-          <ServicesList />
+          <LiveSlot id={block.id} type={block.type}>
+            <ServicesList />
+          </LiveSlot>
         </section>
       );
     case "slider":
-      return <SliderSection band={band} />;
+      return <SliderSection block={block} band={band} />;
     case "servicesOverview":
       return <ServicesOverviewSection block={block} band={band} />;
     case "testimonials":
@@ -60,12 +64,14 @@ export function renderLive(block: PublicBlock, band: SectionBand): ReactNode {
 // reading one here and again inside the section costs nothing.
 
 /** The admin's slides (Home › Slider). Below the hero, so its photos load lazily. */
-async function SliderSection({ band }: { band: SectionBand }) {
+async function SliderSection({ block, band }: { block: Of<"slider">; band: SectionBand }) {
   const slides = await getSlides(await getLocale());
   if (!slides.length) return null;
   return (
     <section className={band.className} style={band.style}>
-      <Slider slides={slides} />
+      <LiveSlot id={block.id} type={block.type}>
+        <Slider slides={slides} />
+      </LiveSlot>
     </section>
   );
 }
@@ -77,7 +83,11 @@ async function ServicesOverviewSection({ block, band }: { block: Of<"servicesOve
   const image = sectionPhoto(block.image, block.imageKey, block.imageAlt);
   return (
     <section className={band.className} style={band.style}>
-      <ServicesOverview texts={{ eyebrow: block.eyebrow, title: block.title, lead: block.lead, linkLabel: block.linkLabel, image }} />
+      <ServicesOverview
+        slot={block.id}
+        elements={block.style?.elements}
+        texts={{ eyebrow: block.eyebrow, title: block.title, lead: block.lead, linkLabel: block.linkLabel, image }}
+      />
     </section>
   );
 }
@@ -88,7 +98,9 @@ async function TestimonialsSection({ block, band }: { block: Of<"testimonials">;
   if (!items.length) return null;
   return (
     <section className={band.className} style={band.style}>
-      <Testimonials items={items} eyebrow={block.eyebrow} />
+      <LiveSlot id={block.id} type={block.type}>
+        <Testimonials items={items} eyebrow={block.eyebrow} elements={block.style?.elements} />
+      </LiveSlot>
     </section>
   );
 }
@@ -102,7 +114,9 @@ async function ReviewsSection({ block, band }: { block: Of<"reviews">; band: Sec
   const reviewDate = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "Asia/Tbilisi" });
   return (
     <section className={band.className} style={band.style}>
-      <Reviews title={block.title} items={reviews.map((r) => ({ ...r, dateText: reviewDate.format(new Date(r.createdAt)) }))} />
+      <LiveSlot id={block.id} type={block.type}>
+        <Reviews title={block.title} elements={block.style?.elements} items={reviews.map((r) => ({ ...r, dateText: reviewDate.format(new Date(r.createdAt)) }))} />
+      </LiveSlot>
     </section>
   );
 }
@@ -113,17 +127,17 @@ async function ReviewsSection({ block, band }: { block: Of<"reviews">; band: Sec
  * the map or the line.
  */
 async function ContactSection({ block, band }: { block: Of<"contact">; band: SectionBand }) {
-  const { t } = await getT("common");
+  const x = sectionTexts(block.style?.elements);
   return (
     <section className={band.className} style={band.style}>
       <div className="mx-auto grid max-w-[77.5rem] gap-[1.125rem] px-[5vw] pb-[4.375rem]">
-        <ContactCards label={block.detailsLabel} cards={block.cards} />
+        <ContactCards label={block.detailsLabel} cards={block.cards} elements={block.style?.elements} />
         {block.showMap !== false && <OfficeMap />}
         {block.showRequest !== false && (
-          <div className="glass flex flex-wrap items-center justify-between gap-5 p-8 max-[520px]:p-6">
-            <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">{block.formTitle}</p>
+          <div {...x.box("request", { label: "Request panel" })} className="glass flex flex-wrap items-center justify-between gap-5 p-8 max-[520px]:p-6">
+            <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">{x.text("formTitle", block.formTitle, { label: "Line beside the request button" })}</p>
             <ButtonLink href={REQUEST_HREF} variant="accent" size="lg" className="gap-3.5 max-sm:w-full">
-              {t("request.open")} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
+              <UiText id="common:request.open" /> <ButtonArrow />
             </ButtonLink>
           </div>
         )}
@@ -133,22 +147,17 @@ async function ContactSection({ block, band }: { block: Of<"contact">; band: Sec
 }
 
 /** The people (About › Team). Left out entirely, band and all, when nobody is listed. */
-async function TeamSection({
-  eyebrow,
-  title,
-  band,
-}: {
-  eyebrow: string;
-  title: string;
-  band: SectionBand;
-}) {
+async function TeamSection({ block, band }: { block: Of<"team">; band: SectionBand }) {
   const locale = await getLocale();
   if ((await getTeam(locale)).length === 0) return null;
+  const x = sectionTexts(block.style?.elements);
   return (
     <section className={band.className} style={band.style}>
       <div className="shell max-w-[77.5rem] py-[clamp(3rem,7vw,5rem)]">
-        <SectionHead eyebrow={eyebrow || undefined} title={title} />
-        <TeamGrid />
+        <SectionHead eyebrow={block.eyebrow && x.text("eyebrow", block.eyebrow, EYEBROW_FIELD)} title={x.text("title", block.title, { label: "Title" })} />
+        <LiveSlot id={block.id} type={block.type}>
+          <TeamGrid />
+        </LiveSlot>
       </div>
     </section>
   );

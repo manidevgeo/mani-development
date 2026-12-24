@@ -929,3 +929,16 @@ model ContentTranslation {
   @@unique([languageCode, sourceHash])
   @@map("content_translations")
 }
+
+/// The website's fixed texts as the admin reworded them, and the look of single texts and containers
+/// outside the pages' own sections (header, footer, service cards…). One row, id 1.
+model SiteLook {
+  id        Int      @id @default(1) @db.SmallInt
+  /** { ka, en, ru }: "namespace:key.path" → text, only what differs from the website's own wording. */
+  texts     Json     @default("{}")
+  /** "service.<id>.title", "ui.common:footer.credit", "box.header"… → style. */
+  styles    Json     @default("{}")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("site_look")
+}

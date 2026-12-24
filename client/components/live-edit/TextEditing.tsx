@@ -4,13 +4,14 @@
 // section; given a TextEditing (`ed`), they put an editable field where each text goes. A text is
 // named by its path in what the website draws ("title", "items.2.body", "primary.label"), and
 // lib/text-editing.ts turns that into the editor field for the language being edited.
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { Section } from "@/components/admin/PageSections";
 import { InlineRichText } from "@/components/admin/RichTextEditor";
 import type { Locale } from "@/i18n/config";
 import type { RichTextDoc } from "@/lib/api";
 import { isEmptyDoc } from "@/lib/richtext";
-import { CHROME_STYLE } from "@/lib/style";
+import { toKeyPath } from "@/lib/section-elements";
+import { CHROME_STYLE, boxStyle, docStyle, textStyle, type ElementStyle } from "@/lib/style";
 import { fieldKey, getField, setField, type FieldPath } from "@/lib/text-editing";
 import { useAddedLanguage } from "./AddedLanguage";
 import { InlineText } from "./InlineText";
@@ -27,6 +28,8 @@ export type TextOpts = {
   multiline?: boolean;
   maxLength?: number;
   className?: string;
+  /** The placeholder is the website's own wording, shown to visitors while the text is empty. */
+  solid?: boolean;
 };
 
 export type TextEditing = {
@@ -34,6 +37,13 @@ export type TextEditing = {
   text(path: FieldPath, opts: TextOpts): ReactNode;
   /** An editable rich text in place of the document at `path`. */
   doc(path: FieldPath, opts: { label: string; className?: string }): ReactNode;
+  /** Props that make the container at `path` selectable, with its own background. `label` is English. */
+  box(path: FieldPath, label: string, style?: CSSProperties): { style?: CSSProperties };
+  /** The look of the element at `path`. */
+  look(path: FieldPath): ElementStyle | undefined;
+  /** Marks that make the icon or photo at `path` selectable. `name`: the icon shown now. */
+  iconMarks(path: FieldPath, name: string): Record<string, string>;
+  photoMarks(path: FieldPath): Record<string, string>;
 };
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -63,12 +73,16 @@ export function makeTextEditing(section: Section, lang: Locale, update: (patch: 
     }
     return keys.join(".");
   };
+  // A look is kept by the item's key, so it stays with the item (lib/section-elements.ts).
+  const place = (path: FieldPath) => toKeyPath(section, path) ?? path;
+  const lookOf = (path: FieldPath): ElementStyle | undefined => section.style.elements?.[place(path)];
   const resetKey = (path: FieldPath) => `${section.key}-${added?.code ?? lang}-${path}-${itemKeys(path)}`;
 
   return {
-    text(path, { label, placeholder, multiline, maxLength, className }) {
+    text(path, { label, placeholder, multiline, maxLength, className, solid }) {
       // The sections name their fields in English (components/sections); shown in the admin's language.
-      const hint = t(placeholder ?? label);
+      // The website's own wording is already in the language being edited.
+      const hint = solid && placeholder ? placeholder : t(placeholder ?? label);
       const ka = str(getField(section, path, "ka"));
       const en = str(getField(section, path, "en"));
       // For English, an empty field shows the Georgian text as a hint (that's what visitors would
@@ -83,8 +97,12 @@ export function makeTextEditing(section: Section, lang: Locale, update: (patch: 
           multiline={multiline}
           maxLength={maxLength}
           className={className}
+          solid={solid && ph === hint}
           lang={lang}
           resetKey={resetKey(path)}
+          style={textStyle(lookOf(path))}
+          scope={section.key}
+          path={place(path)}
         />
       );
     },
@@ -99,9 +117,24 @@ export function makeTextEditing(section: Section, lang: Locale, update: (patch: 
           className={className}
           lang={lang}
           resetKey={resetKey(path)}
+          look={lookOf(path)}
+          scope={section.key}
+          path={place(path)}
         />
       );
     },
+    box(path, label, style) {
+      const own = boxStyle(lookOf(path));
+      return {
+        ...(own || style ? { style: { ...style, ...own } } : {}),
+        "data-ed-scope": section.key,
+        "data-ed-box": place(path),
+        "data-ed-label": label,
+      };
+    },
+    look: lookOf,
+    iconMarks: (path, name) => ({ "data-ed-scope": section.key, "data-ed-icon": place(path), "data-ed-shown": name }),
+    photoMarks: (path) => ({ "data-ed-scope": section.key, "data-ed-image": place(path) }),
   };
 }
 
@@ -119,7 +152,7 @@ function useOutsideChanges<T>(value: T) {
   return { outside, typed: setTyped };
 }
 
-function EditableText({ value, onChange, resetKey, ...rest }: Omit<Parameters<typeof InlineText>[0], "as"> & { resetKey: string }) {
+export function EditableText({ value, onChange, resetKey, ...rest }: Omit<Parameters<typeof InlineText>[0], "as"> & { resetKey: string }) {
   const { outside, typed } = useOutsideChanges(value);
   return (
     <InlineText
@@ -148,6 +181,9 @@ function EditableDoc({
   kaEmpty: boolean;
   label: string;
   className?: string;
+  look?: ElementStyle;
+  scope?: string;
+  path?: string;
 }) {
   const { outside, typed } = useOutsideChanges(value);
   return (
@@ -171,6 +207,9 @@ export function RichField({
   kaEmpty,
   label = msg("Text"),
   className,
+  look,
+  scope,
+  path,
 }: {
   value: RichTextDoc | null;
   onChange: (d: RichTextDoc | null) => unknown;
@@ -178,6 +217,10 @@ export function RichField({
   kaEmpty: boolean;
   label?: string;
   className?: string;
+  look?: ElementStyle;
+  /** Names the text for the selection bar. */
+  scope?: string;
+  path?: string;
 }) {
   const t = useT();
   const added = useAddedLanguage();
@@ -190,7 +233,7 @@ export function RichField({
     );
   }
   return (
-    <div>
+    <div data-ed-scope={scope} data-ed-doc={path} className="doc-style" style={docStyle(look)}>
       {lang !== "ka" && empty && (
         <p style={CHROME_STYLE} className="mb-2 inline-block rounded-full bg-paper-2 px-3 py-1 text-[0.75rem] text-muted">
           {added ? t("Not translated: visitors see the original text") : lang === "ru" ? t("Empty = English text is shown (or Georgian).") : kaEmpty ? t("Empty in both languages") : t("English is empty: visitors see the Georgian text")}

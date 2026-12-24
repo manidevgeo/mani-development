@@ -212,11 +212,11 @@ describe("page menu settings", () => {
     });
     const menus = await nav("en");
     expect(menus.header).toEqual([
-      { label: "Services", href: "/services", newTab: false },
-      { label: "Warranty", href: "/warranty", newTab: false },
-      { label: "About", href: "/about", newTab: false },
+      { id: expect.any(String), label: "Services", href: "/services", newTab: false },
+      { id: expect.any(String), label: "Warranty", href: "/warranty", newTab: false },
+      { id: expect.any(String), label: "About", href: "/about", newTab: false },
     ]);
-    expect(menus.footer.at(-1)).toEqual({ label: "Warranty", href: "/warranty", newTab: false });
+    expect(menus.footer.at(-1)).toEqual({ id: expect.any(String), label: "Warranty", href: "/warranty", newTab: false });
     expect(menus.footer[0].href).toBe("/");
   });
 

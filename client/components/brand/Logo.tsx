@@ -3,6 +3,7 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { useSiteSettings } from "@/components/layout/SiteSettings";
+import { useSiteImage } from "@/components/site-edit/SiteEdit";
 import type { ApiImage } from "@/lib/api";
 import { cx } from "@/lib/format";
 
@@ -91,9 +92,10 @@ export function LogoMark({ className, tone = "auto", title, style }: { className
  * Horizontal lockup (brand book p.16): the symbol on the left, the Latin name beside it, at the same
  * height. The same logo in every language. Set the height with `--h` in className.
  */
-export function Logo({ className, tone = "auto", title, style }: { className?: string; tone?: LogoTone; title?: string; style?: CSSProperties }) {
+export function Logo({ className, tone = "auto", title, style, marks }: { className?: string; tone?: LogoTone; title?: string; style?: CSSProperties; /** The live editor's. */ marks?: Record<string, string> }) {
   return (
     <span
+      {...marks}
       // The lockup is artwork: symbol first, then the name, in right-to-left languages too.
       dir="ltr"
       // Gap as in the design mockup: ~16px of clear space between symbol and name at 38px tall.
@@ -163,15 +165,18 @@ export function BrandLogo({
   logos?: CustomLogo;
 }) {
   const settings = useSiteSettings();
-  const files = logos ?? { onLight: settings.logoOnLight, onDark: settings.logoOnDark };
+  // On the website's dark bars the admin changes the file where it is shown (the edit page).
+  const site = useSiteImage("settings.logo");
+  const own = !logos && tone === "gold" ? site : {};
+  const files = logos ?? { onLight: settings.logoOnLight, onDark: own.image ?? settings.logoOnDark };
   // Inline, so it wins over the standard height the logo's own classes set.
   const style = { "--h": `calc(var(--logo-h, 2.25rem) * ${scale / 100})` } as CSSProperties;
   // With one file only, it serves both backgrounds.
   const light = files.onLight ?? files.onDark;
   const dark = files.onDark ?? files.onLight;
-  if (!light || !dark) return <Logo className={className} tone={tone} title={title} style={style} />;
+  if (!light || !dark) return <Logo className={className} tone={tone} title={title} style={style} marks={own.marks} />;
   return (
-    <span className={cx("inline-flex items-center", className)} style={style} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+    <span {...own.marks} className={cx("inline-flex items-center", className)} style={style} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
       {tone === "auto" ? (
         <>
           <Upload image={light} className="dark:hidden" />

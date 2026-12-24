@@ -70,7 +70,7 @@ export function ContrastWarning({ text, background }: { text: string; background
   );
 }
 
-function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string; icon?: typeof AlignLeft }[]; onChange: (v: T) => void }) {
+export function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T | null; options: { value: T; label: string; icon?: typeof AlignLeft }[]; onChange: (v: T) => void }) {
   const t = useT();
   return (
     <fieldset className="min-w-0">
@@ -94,7 +94,7 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
   );
 }
 
-const ALIGN_OPTIONS: { value: Align; label: string; icon: typeof AlignLeft }[] = [
+export const ALIGN_OPTIONS: { value: Align; label: string; icon: typeof AlignLeft }[] = [
   { value: "left", label: msg("Left"), icon: AlignLeft },
   { value: "center", label: msg("Center"), icon: AlignCenter },
   { value: "right", label: msg("Right"), icon: AlignRight },
@@ -153,7 +153,7 @@ export function PageColorsPanel({ value, onChange }: { value: PageStyle; onChang
       <legend className="sr-only">{t("Page colors")}</legend>
       <div>
         <h2 aria-hidden className="text-[0.95rem] font-semibold">{t("Page colors")}</h2>
-        <p className="mt-0.5 text-[0.8rem] text-muted">{t("For this page only. None = the site’s usual colors: the concrete background with near-black text. Cards and panels stay dark glass whatever you choose here.")}</p>
+        <p className="mt-0.5 text-[0.8rem] text-muted">{t("For this page only. None = the site’s usual colors: the concrete background with near-black text. Cards and panels keep their own background, which you set on each one.")}</p>
       </div>
       <ColorField label={t("Background")} value={value.background} onChange={(v) => onChange({ background: v })} />
       <ColorField label={t("Text")} value={value.textColor} onChange={(v) => onChange({ textColor: v })} />

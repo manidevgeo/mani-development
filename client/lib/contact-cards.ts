@@ -2,12 +2,13 @@
 // Admin › Settings, or the admin's own text. On a card from Settings, every text or link left empty
 // shows what Settings has. The API has the same lists (server/src/modules/pages/blocks.ts).
 // Pure, with only type imports, so `npm test` can load it.
+import type { IconName } from "./icons.ts";
 
 export const CONTACT_CARD_SOURCES = ["phone", "email", "address", "hours", "social", "custom"] as const;
 export type ContactCardSource = (typeof CONTACT_CARD_SOURCES)[number];
 
-export const CONTACT_CARD_ICONS = ["phone", "email", "address", "hours", "social", "message", "person", "building", "calendar", "globe", "info"] as const;
-export type ContactCardIcon = (typeof CONTACT_CARD_ICONS)[number];
+/** Any icon of the library (lib/icons.ts). */
+export type ContactCardIcon = IconName;
 
 export const CONTACT_CARDS_MAX = 12;
 

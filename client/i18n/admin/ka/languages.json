@@ -80,5 +80,7 @@
   "Language saved": "ენა შენახულია",
   "Changing it keeps the interface translations, but content translations were matched to the old language's texts: press “Find texts on the website” again and translate the new ones.": "შეცვლისას ინტერფეისის თარგმანები რჩება, მაგრამ კონტენტის თარგმანები ძველი ენის ტექსტებს შეესაბამებოდა: კვლავ დააჭირეთ „ტექსტების მოძებნა საიტზე“ და თარგმნეთ ახლები.",
   "The code (/{code}) can’t change: remove the language and add it again instead.": "კოდს (/{code}) ვერ შეცვლით: ამის ნაცვლად წაშალეთ ენა და თავიდან დაამატეთ.",
-  "Save": "შენახვა"
+  "Save": "შენახვა",
+  "Interface texts: {language}": "ინტერფეისის ტექსტები: {language}",
+  "Leave a box empty to keep the website's own wording.": "ცარიელი ველი საიტის საწყის ტექსტს ტოვებს."
 }
