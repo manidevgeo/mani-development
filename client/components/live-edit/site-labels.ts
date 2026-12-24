@@ -26,7 +26,12 @@ const FIELD: Record<string, string> = {
 const BOX: Record<string, string> = {
   header: msg("Header"),
   footer: msg("Footer"),
-  floating: msg("Contact buttons"),
+  "floating-phone": msg("Button"),
+  "floating-whatsapp": msg("Button"),
+  "floating-messenger": msg("Button"),
+  "floating-phone-label": msg("Label"),
+  "floating-whatsapp-label": msg("Label"),
+  "floating-messenger-label": msg("Label"),
   "social-button": msg("Button"),
   contacts: msg("Contacts panel"),
   reviews: msg("Reviews panel"),

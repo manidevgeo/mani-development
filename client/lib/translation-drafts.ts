@@ -16,7 +16,7 @@ export type BaseLocale = "ka" | "en" | "ru";
 export type EditorLanguage = { code: string; nativeName: string; shortLabel: string; baseLocale: BaseLocale };
 /** A plain or a formatted text. */
 export type TextValue = string | RichTextDoc;
-export type LookupItem = { fixed: boolean; texts: Record<string, TextValue | null> };
+export type LookupItem = { texts: Record<string, TextValue | null> };
 export type TranslationItem = { code: string; source: TextValue; text: TextValue | null };
 
 export type TranslationApi = {
@@ -155,8 +155,6 @@ export class TranslationDrafts {
   /** Loads the translations of every text in `body` at once (before a whole page switches to a language). */
   loadAll = (body: unknown) => this.load([...sourcesIn(body).values()]);
 
-  /** A number, a link or a code: the website shows it the same in every language. */
-  isFixed = (source: TextValue) => this.known.get(keyOf(source))?.fixed ?? false;
   isLoaded = (source: TextValue) => this.known.has(keyOf(source));
 
   get(code: string, source: TextValue): TextValue | null {
@@ -257,7 +255,7 @@ export class TranslationDrafts {
     for (let i = 0; i < items.length; i += CHUNK) await this.api.save(items.slice(i, i + CHUNK));
     for (const { code, source, text } of items) {
       const key = keyOf(source);
-      const item = this.known.get(key) ?? { fixed: false, texts: {} };
+      const item = this.known.get(key) ?? { texts: {} };
       this.known.set(key, { ...item, texts: { ...item.texts, [code]: text } });
     }
     // Something written while saving stays, unsaved.

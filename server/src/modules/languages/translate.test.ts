@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyTranslations, collectTexts, hashSource, isTranslatable } from "./translate.js";
+import { applyTranslations, collectPlain, collectTexts, hashSource, isTranslatable } from "./translate.js";
 
 describe("isTranslatable", () => {
   it("takes visitor-facing text", () => {
@@ -42,6 +42,28 @@ describe("collectTexts and applyTranslations", () => {
     expect(out.phone).toBe(body.phone);
     // The original answer is not changed.
     expect(body.items[0]!.title).toBe("Consultation");
+  });
+
+  it("shows a number, date, link or code translated only where the admin writes texts, and never lists it", () => {
+    const page = {
+      slug: "10+",
+      publishedAt: "2026",
+      stats: [{ value: "10+", label: "2026" }],
+      items: ["2026", "https://example.com"],
+      card: { source: "email", icon: "house", title: "email", href: "/services" },
+      style: { background: "#112233", surface: "night" },
+      doc: { type: "doc", content: [{ type: "text", text: "10+", marks: [{ type: "bold" }] }] },
+    };
+    expect(collectTexts(page)).toEqual([]);
+    expect(collectPlain(page).sort()).toEqual(["10+", "2026", "email", "https://example.com"]);
+    const all = new Map(["10+", "2026", "https://example.com", "email", "house", "/services", "#112233", "night", "text", "bold", "doc"].map((s) => [s, "X"]));
+    expect(applyTranslations(page, all)).toEqual({
+      ...page,
+      stats: [{ value: "X", label: "X" }],
+      items: ["X", "X"],
+      card: { ...page.card, title: "X" },
+      doc: { type: "doc", content: [{ type: "text", text: "X", marks: [{ type: "bold" }] }] },
+    });
   });
 
   it("hashes sources stably", () => {

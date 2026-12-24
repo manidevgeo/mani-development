@@ -6,7 +6,7 @@ import { parse } from "../../lib/validate.js";
 import { richTextDoc } from "../content/rich-text.js";
 import { bundledText, bundleFor } from "./bundled/index.js";
 import { allLanguages, baseOf, translatedDocs } from "./languages.js";
-import { applyTranslations, collectTexts, docSource, hashSource, isTranslatable } from "./translate.js";
+import { applyTranslations, collectPlain, collectTexts, docSource, hashSource } from "./translate.js";
 
 /**
  * The added languages' texts for the admin's editors: every form shows them beside Georgian, English
@@ -47,7 +47,6 @@ export function contentTranslationRoutes({ prisma }: { prisma: PrismaClient }) {
 
   /**
    * The translations of `sources`, in their order: `texts` by language code, null = not translated.
-   * `fixed`: a number, a link or a code, which the website shows the same in every language.
    */
   router.post("/lookup", async (req, res) => {
     const { sources } = parse(lookupInput, req.body);
@@ -55,7 +54,6 @@ export function contentTranslationRoutes({ prisma }: { prisma: PrismaClient }) {
     const found = await Promise.all(languages.map((l) => lookup(prisma, l, sources)));
     res.json({
       items: sources.map((s, i) => ({
-        fixed: typeof s === "string" && !isTranslatable(null, s),
         texts: Object.fromEntries(languages.map((l, n) => [l.code, found[n]![i]])),
       })),
     });
@@ -92,7 +90,7 @@ export function contentTranslationRoutes({ prisma }: { prisma: PrismaClient }) {
 async function lookup(prisma: PrismaClient, { code }: SiteLanguage, sources: Source[]): Promise<Value[]> {
   // A document's own texts too: one that isn't translated whole may have them translated one by one.
   const docs = await translatedDocs(prisma, code, sources.filter((s) => typeof s !== "string").map(docSource));
-  const texts = [...new Set([...sources.filter((s) => typeof s === "string"), ...collectTexts(sources, docs)])];
+  const texts = [...new Set([...sources.filter((s) => typeof s === "string"), ...collectTexts(sources, docs), ...collectPlain(sources, docs)])];
   const rows = await prisma.contentTranslation.findMany({
     where: { languageCode: code, sourceHash: { in: texts.map(hashSource) } },
     select: { source: true, text: true },
@@ -109,6 +107,6 @@ async function lookup(prisma: PrismaClient, { code }: SiteLanguage, sources: Sou
     if (typeof s === "string") return translations.get(s) ?? null;
     const whole = docs.get(docSource(s));
     if (whole) return whole as Source;
-    return collectTexts(s).some((text) => translations.has(text)) ? applyTranslations(s, translations) : null;
+    return [...collectTexts(s), ...collectPlain(s)].some((text) => translations.has(text)) ? applyTranslations(s, translations) : null;
   });
 }

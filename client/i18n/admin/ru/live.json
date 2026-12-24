@@ -136,7 +136,6 @@
   "Slide heading": "Заголовок слайда",
   "Slide text": "Текст слайда",
   "Header": "Шапка",
-  "Contact buttons": "Кнопки связи",
   "Contacts panel": "Панель контактов",
   "Reviews panel": "Панель отзывов",
   "Review": "Отзыв",
@@ -157,5 +156,8 @@
   "Smaller icon": "Уменьшить значок",
   "Icon size: {size}%": "Размер значка: {size}%",
   "Larger icon": "Увеличить значок",
-  "Choose the logo (light or gold, for the dark bar)": "Выберите логотип (светлый или золотой, для тёмной панели)"
+  "Choose the logo (light or gold, for the dark bar)": "Выберите логотип (светлый или золотой, для тёмной панели)",
+  "Button size": "Размер кнопки",
+  "Smaller button": "Уменьшить кнопку",
+  "Larger button": "Увеличить кнопку"
 }

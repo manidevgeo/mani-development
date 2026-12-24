@@ -68,7 +68,7 @@ export type TranslationRow<T> = {
   name: string;
   value: T | null;
   onChange: (value: T | null) => void;
-  /** Why nothing can be written: there is no text to translate yet, or it is the same in every language. */
+  /** Why nothing can be written: there is no text to translate yet. */
   locked: string | null;
   placeholder: string;
   /** Changes when the shown value was loaded, for editors that read their value once. */
@@ -101,11 +101,10 @@ export function useTranslationRows<T extends TextValue>(
 
   const rows = languageList.map((language, i): TranslationRow<T> => {
     const base = bases[i]!;
-    const fixed = base !== null && !lines && drafts!.isFixed(base);
     return {
       language,
       name: languageName(language, t),
-      value: base === null || fixed ? null : ((lines ? drafts!.getLines(language.code, base as string) : drafts!.get(language.code, base)) as T | null),
+      value: base === null ? null : ((lines ? drafts!.getLines(language.code, base as string) : drafts!.get(language.code, base)) as T | null),
       onChange: (value) => {
         if (base === null) return;
         if (lines) drafts!.setLines(language.code, base as string, (value as string | null) ?? "");
@@ -114,9 +113,7 @@ export function useTranslationRows<T extends TextValue>(
       locked:
         base === null
           ? (whenEmpty ?? (exact ? t("Empty: the website's standard text") : t("Write the text in Georgian or English first")))
-          : fixed
-            ? t("The same in every language")
-            : null,
+          : null,
       placeholder: t(EMPTY[language.baseLocale]),
       loaded: base !== null && !lines && drafts!.isLoaded(base),
     };

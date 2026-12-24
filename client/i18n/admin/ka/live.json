@@ -136,7 +136,6 @@
   "Slide heading": "სლაიდის სათაური",
   "Slide text": "სლაიდის ტექსტი",
   "Header": "ზედა ზოლი",
-  "Contact buttons": "საკონტაქტო ღილაკები",
   "Contacts panel": "კონტაქტების პანელი",
   "Reviews panel": "შეფასებების პანელი",
   "Review": "შეფასება",
@@ -157,5 +156,8 @@
   "Smaller icon": "ხატულის დაპატარავება",
   "Icon size: {size}%": "ხატულის ზომა: {size}%",
   "Larger icon": "ხატულის გადიდება",
-  "Choose the logo (light or gold, for the dark bar)": "აირჩიეთ ლოგო (ღია ან ოქროსფერი, მუქი ზოლისთვის)"
+  "Choose the logo (light or gold, for the dark bar)": "აირჩიეთ ლოგო (ღია ან ოქროსფერი, მუქი ზოლისთვის)",
+  "Button size": "ღილაკის ზომა",
+  "Smaller button": "ღილაკის დაპატარავება",
+  "Larger button": "ღილაკის გადიდება"
 }

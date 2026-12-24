@@ -96,6 +96,19 @@ export function useSiteBox(): (key: string, style?: CSSProperties) => { style?: 
   };
 }
 
+/** The same for a button whose size the admin may change too. */
+export function useSiteButton(): (key: string) => { style?: CSSProperties } {
+  const { styles, editing } = useEditing();
+  return (key) => {
+    const look = editing ? editing.styleOf(key) : styles[key];
+    const style = { ...boxStyle(look), ...(look?.size ? { zoom: look.size / 100 } : {}) };
+    return { ...(Object.keys(style).length ? { style } : {}), ...(editing ? { ...editing.boxAttributes(key), "data-ed-sizable": "" } : {}) };
+  };
+}
+
+/** Whether the page is being edited, for what visitors only see on hover. */
+export const useIsEditing = () => useContext(SiteEditContext).editing !== null;
+
 type SiteBoxProps = { k: string; as?: "div" | "li" | "aside" | "figure" | "ul"; children: ReactNode } & HTMLAttributes<HTMLElement>;
 
 /** A container whose background the admin may change, for server components. */

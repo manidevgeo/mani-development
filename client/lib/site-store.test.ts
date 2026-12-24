@@ -20,7 +20,7 @@ describe("SiteStore", () => {
   let level: "edit" | "view";
 
   const make = async (language = EN) => {
-    const drafts = new TranslationDrafts({ languages: async () => [{ code: "he", nativeName: "עברית", shortLabel: "HE", baseLocale: "en" }], lookup: async (s) => s.map(() => ({ fixed: false, texts: {} })), save: async () => {} });
+    const drafts = new TranslationDrafts({ languages: async () => [{ code: "he", nativeName: "עברית", shortLabel: "HE", baseLocale: "en" }], lookup: async (s) => s.map(() => ({ texts: {} })), save: async () => {} });
     await drafts.start();
     const store = new SiteStore({
       request: (async (path: string, options: { method?: string; body?: unknown } = {}) => {

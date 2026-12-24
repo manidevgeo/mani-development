@@ -783,5 +783,12 @@ export const content: Record<string, string> = {
   "Zoning plan": "תוכנית אזורים",
   "მაგალითი": "דוגמה",
   "მაგალითიმაგალითი": "דוגמהדוגמה",
-  "მაგალითი\nმაგალითი\nმაგალითი": "דוגמה\nדוגמה\nדוגמה"
+  "მაგალითი\nმაგალითი\nმაგალითი": "דוגמה\nדוגמה\nדוגמה",
+  // The "Plot of land" service (migration 20261224180000_land_plot_service).
+  "Plot of land": "מגרש",
+  "Choosing and assessing the right plot of land to build on": "בחירה והערכה של מגרש מתאים לבנייה",
+  "Finding a plot for your project": "איתור מגרש לפרויקט שלכם",
+  "Location, terrain and access assessment": "הערכת המיקום, פני השטח ודרכי הגישה",
+  "Cadastral and ownership document check": "בדיקת מסמכי קדסטר ובעלות",
+  "Utilities and building conditions check": "בדיקת תשתיות ותנאי בנייה",
 };

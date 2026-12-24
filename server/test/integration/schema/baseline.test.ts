@@ -1,3 +1,4 @@
+import { bundledText, bundleFor } from "../../../src/modules/languages/bundled/index.js";
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { createDatabase } from "../../../src/lib/db.js";
@@ -117,5 +118,26 @@ describe("the design's services for an empty database (20261215120000_mockup_ser
     await sql(migration);
 
     expect(await prisma.service.count()).toBe(1);
+  });
+});
+
+describe("the Plot of land service (20261224180000_land_plot_service)", () => {
+  const migration = readFileSync(new URL("../../../prisma/migrations/20261224180000_land_plot_service/migration.sql", import.meta.url), "utf8");
+  afterAll(() => resetDb());
+
+  it("comes after the services there are, once, and leaves them alone", async () => {
+    await resetDb();
+    const other = await seedService(prisma);
+    await sql(migration);
+    await sql(migration);
+
+    const services = await prisma.service.findMany({ orderBy: { position: "asc" } });
+    expect(services).toHaveLength(2);
+    expect(services[0]).toMatchObject({ id: other.id, titleKa: other.titleKa });
+    const plot = services[1]!;
+    expect(plot).toMatchObject({ slug: "land-plot", titleEn: "Plot of land", visible: true, position: services[0]!.position + 1 });
+    // Every text of it is translated into Hebrew from the start.
+    for (const text of [plot.titleEn!, plot.summaryEn!, plot.descriptionEn!, ...plot.featuresEn]) expect(bundledText(bundleFor("he"), text), text).toBeTruthy();
+    expect([plot.featuresKa.length, plot.featuresEn.length, plot.featuresRu.length]).toEqual([4, 4, 4]);
   });
 });

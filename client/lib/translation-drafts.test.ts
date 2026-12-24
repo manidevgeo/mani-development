@@ -14,7 +14,6 @@ async function setup(texts: Record<string, TextValue> = {}, docs: [RichTextDoc, 
     lookup: async (sources) => {
       asked.push(...sources);
       return sources.map((s) => ({
-        fixed: s === "42",
         texts: { he: typeof s === "string" ? (texts[s] ?? null) : (docs.find(([d]) => JSON.stringify(d) === JSON.stringify(s))?.[1] ?? null) },
       }));
     },
@@ -139,7 +138,6 @@ describe("translation drafts", () => {
     await new Promise((r) => setTimeout(r, 20));
     assert.deepEqual(asked, ["One"]);
     assert.equal(drafts.isLoaded("One"), true);
-    assert.equal(drafts.isFixed("One"), false);
   });
 
   it("works without the server's languages", async () => {

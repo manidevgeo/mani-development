@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { CONTACT_CARD_SOURCES } from "../pages/blocks.js";
 
 /**
  * Translation overlay for languages the admin adds (Admin › Languages).
@@ -77,7 +78,28 @@ const NOT_TEXT = [
   /^[\s\d.,:;%+\-–—/()×x*#№]*$/, // numbers, prices, phone numbers
 ];
 
-/** Whether a string under `key` is text a visitor reads (and so may be translated). */
+/** What the public API calls the texts an admin writes in every language (blocks.ts, modules/site, the forms). */
+const TEXT_KEYS = new Set([
+  "a", "address", "alt", "author", "bio", "body", "caption", "city", "closedMessage", "defaultSeoDescription", "description",
+  "detailsLabel", "extra", "eyebrow", "features", "formTitle", "heading", "headline", "help", "hours", "imageAlt", "intro", "items",
+  "label", "lead", "linkLabel", "location", "name", "note", "placeholder", "q", "quote", "quoteSource", "reviewThanksBody",
+  "reviewThanksTitle", "role", "seoDescription", "seoTitle", "source", "submit", "success", "successBody", "successTitle", "summary",
+  "tagline", "text", "title", "value", "ctaLabel",
+]);
+/** A contact card's `source` says which detail it shows; a quote's is a text. */
+const CARD_SOURCES = new Set<string>(CONTACT_CARD_SOURCES);
+
+/**
+ * A number, date, link or lower-case word where the admin writes a text ("10+", "2026", "+995 555…").
+ * It reads the same in most languages, so it isn't listed as missing a translation, but one the admin
+ * wrote beside it in an editor is shown.
+ */
+function mayBeTranslated(key: string | null, value: string): boolean {
+  if (key === null || !TEXT_KEYS.has(key) || !value.trim() || value.length > 20_000) return false;
+  return key !== "source" || !CARD_SOURCES.has(value);
+}
+
+/** Whether a string under `key` is text a visitor reads (and so needs a translation). */
 export function isTranslatable(key: string | null, value: string): boolean {
   if (key !== null && (SKIP_KEYS.has(key) || /(Url|Href|Id|Key|At)$/.test(key))) return false;
   const text = value.trim();
@@ -139,12 +161,22 @@ export function collectDocs(body: unknown): string[] {
  * (those translated whole) are left out.
  */
 export function collectTexts(body: unknown, skipDocs?: ReadonlyMap<string, unknown>): string[] {
+  return collect(body, true, skipDocs);
+}
+
+/** The numbers, links and codes written as texts: translated only when the admin did (mayBeTranslated). */
+export function collectPlain(body: unknown, skipDocs?: ReadonlyMap<string, unknown>): string[] {
+  const texts = new Set(collect(body, true, skipDocs));
+  return collect(body, false, skipDocs).filter((text) => !texts.has(text));
+}
+
+function collect(body: unknown, needed: boolean, skipDocs?: ReadonlyMap<string, unknown>): string[] {
   const found = new Set<string>();
   walk(
     body,
     null,
-    (value) => {
-      found.add(value);
+    (value, needs) => {
+      if (needs === needed) found.add(value);
       return value;
     },
     (doc) => (skipDocs?.has(docSource(doc)) ? doc : undefined),
@@ -159,8 +191,11 @@ export function applyTranslations<T>(body: T, translations: ReadonlyMap<string, 
 }
 
 /** `visitDoc` may answer with a whole document; without one, the document's own texts are visited. */
-function walk(value: unknown, key: string | null, visit: (text: string) => string, visitDoc?: (doc: Doc) => unknown): unknown {
-  if (typeof value === "string") return isTranslatable(key, value) ? visit(value) : value;
+function walk(value: unknown, key: string | null, visit: (text: string, needed: boolean) => string, visitDoc?: (doc: Doc) => unknown): unknown {
+  if (typeof value === "string") {
+    const needed = isTranslatable(key, value);
+    return needed || mayBeTranslated(key, value) ? visit(value, needed) : value;
+  }
   if (Array.isArray(value)) return value.map((item) => walk(item, key, visit, visitDoc));
   if (value && typeof value === "object") {
     if (visitDoc && isDoc(value)) {

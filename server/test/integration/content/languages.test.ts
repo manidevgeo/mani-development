@@ -140,14 +140,33 @@ describe("translations beside the other languages in the editors", () => {
     await addGerman();
     expect((await save([{ code: "de", source: " Consultation ", text: " Beratung " }])).body).toEqual({ saved: 1 });
     expect((await lookup(["Consultation", "Budget", "+995 555 12 34 56"])).body.items).toEqual([
-      { fixed: false, texts: { de: "Beratung" } },
-      { fixed: false, texts: { de: null } },
-      { fixed: true, texts: { de: null } },
+      { texts: { de: "Beratung" } },
+      { texts: { de: null } },
+      { texts: { de: null } },
     ]);
     expect(await services("de")).toMatchObject([{ title: "Beratung", features: ["Budget"] }]);
 
     await save([{ code: "de", source: "Consultation", text: "" }]);
     expect(await services("de")).toMatchObject([{ title: "Consultation" }]);
+  });
+
+  it("translates numbers and codes too, when the admin does", async () => {
+    await addGerman();
+    const page = await api(app, "post", "/api/admin/pages", cookie, {
+      slug: "numbers", titleKa: "რიცხვები", titleEn: "Numbers", isPublished: true, blocks: [{ type: "stats", items: [{ valueKa: "10+", labelKa: "წელი", labelEn: "years" }] }],
+    });
+    expect(page.status).toBe(201);
+    const shown = async () => (await request(app).get("/api/public/pages/numbers").query({ locale: "de" })).body.blocks[0].items[0];
+    expect(await shown()).toMatchObject({ value: "10+", label: "years" });
+    // Not waiting for a translation in Admin › Languages.
+    const listed = async () => ((await api(app, "get", "/api/admin/languages/de/texts", cookie)).body.items as { source: string }[]).map((i) => i.source);
+    expect(await listed()).not.toContain("10+");
+
+    await save([{ code: "de", source: "10+", text: "über 10" }, { code: "de", source: "years", text: "Jahre" }]);
+    expect((await lookup(["10+"])).body.items).toEqual([{ texts: { de: "über 10" } }]);
+    expect(await shown()).toMatchObject({ value: "über 10", label: "Jahre" });
+    await save([{ code: "de", source: "10+", text: null }]);
+    expect(await shown()).toMatchObject({ value: "10+" });
   });
 
   it("offers a ready-made translation, which an admin's empty one switches off", async () => {
@@ -171,7 +190,7 @@ describe("translations beside the other languages in the editors", () => {
     await save([{ code: "de", source: "Houses", text: "Häuser" }]);
     const partly = doc("We build ", { type: "text", text: "Häuser", marks: [{ type: "bold" }] });
     expect(await shown()).toEqual(partly);
-    expect((await lookup([english])).body.items).toEqual([{ fixed: false, texts: { de: partly } }]);
+    expect((await lookup([english])).body.items).toEqual([{ texts: { de: partly } }]);
 
     await save([{ code: "de", source: english, text: german }]);
     expect(await shown()).toEqual(german);

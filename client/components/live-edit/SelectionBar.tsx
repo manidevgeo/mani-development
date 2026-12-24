@@ -32,7 +32,7 @@ export type Looks = {
 
 type Kind = "text" | "doc" | "icon" | "image" | "box";
 type Target = { kind: Kind; scope: string; path: string; /** The icon it shows. */ shown?: string };
-type Box = { scope: string; path: string; label: string };
+type Box = { scope: string; path: string; label: string; /** A button that can be made smaller and larger. */ sizable: boolean };
 
 const ATTRIBUTE: Record<Kind, string> = { text: "data-ed-text", doc: "data-ed-doc", icon: "data-ed-icon", image: "data-ed-image", box: "data-ed-box" };
 const KINDS = Object.keys(ATTRIBUTE) as Kind[];
@@ -73,7 +73,7 @@ const same = (a: Target | null, b: Target | null) => a?.kind === b?.kind && a?.s
 function boxesAround(el: Marked): Box[] {
   const found: Box[] = [];
   for (let at = el.closest<HTMLElement>("[data-ed-box]"); at; at = at.parentElement?.closest<HTMLElement>("[data-ed-box]") ?? null) {
-    found.push({ scope: at.dataset.edScope ?? "", path: at.dataset.edBox ?? "", label: at.dataset.edLabel ?? "" });
+    found.push({ scope: at.dataset.edScope ?? "", path: at.dataset.edBox ?? "", label: at.dataset.edLabel ?? "", sizable: "edSizable" in at.dataset });
   }
   return found;
 }
@@ -200,9 +200,12 @@ function Bar({ target, boxes, element, looks, onClose }: { target: Target; boxes
 
   const change = (patch: ElementStylePatch) => looks.set(scope, path, patch);
   const size = look?.size ?? 100;
-  const resize = (by: number) => change({ size: Math.min(TEXT_SIZE.max, Math.max(TEXT_SIZE.min, size + by)) });
+  const clamp = (value: number) => Math.min(TEXT_SIZE.max, Math.max(TEXT_SIZE.min, value));
+  const resize = (by: number) => change({ size: clamp(size + by) });
   const bold = look?.weight === "bold";
   const colored = typeof open === "number" ? boxes[open] : null;
+  const boxSize = (colored && looks.get(colored.scope, colored.path)?.size) || 100;
+  const resizeBox = (by: number) => colored && looks.set(colored.scope, colored.path, { size: clamp(boxSize + by) });
   const colorLabel = isIcon ? t("Icon color") : t("Text color");
   if (!canLook && !changePhoto && !backgrounds.length && kind !== "text") return null;
 
@@ -315,6 +318,18 @@ function Bar({ target, boxes, element, looks, onClose }: { target: Target; boxes
               value={looks.get(colored.scope, colored.path)?.background ?? null}
               onChange={(background) => looks.set(colored.scope, colored.path, { background })}
             />
+            {colored.sizable && (
+              <div className="mt-3 flex items-center gap-0.5 text-[0.8rem]">
+                <span className="me-2 text-ink-soft">{t("Button size")}</span>
+                <BarTool label={t("Smaller button")} disabled={boxSize <= TEXT_SIZE.min} onClick={() => resizeBox(-TEXT_SIZE.step)}>
+                  <Minus aria-hidden className="size-4" />
+                </BarTool>
+                <span className="min-w-10 text-center tabular-nums" aria-live="polite">{boxSize}%</span>
+                <BarTool label={t("Larger button")} disabled={boxSize >= TEXT_SIZE.max} onClick={() => resizeBox(TEXT_SIZE.step)}>
+                  <Plus aria-hidden className="size-4" />
+                </BarTool>
+              </div>
+            )}
           </div>
         )}
       </div>

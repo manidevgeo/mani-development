@@ -8,6 +8,7 @@ import { cx } from "@/lib/format";
  * by its position.
  */
 const MATCH: [RegExp, IconName][] = [
+  [/(^|-)(land|plot)(-|$)/, "address"],
   [/permit|licen|approv/, "document"],
   [/consult/, "buildings"],
   [/manage|supervis/, "document"],

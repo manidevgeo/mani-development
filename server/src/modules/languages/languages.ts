@@ -9,7 +9,7 @@ import { parse } from "../../lib/validate.js";
 import { isUniqueViolation } from "../content/fields.js";
 import { LOCALES, type Locale } from "../media/media.serialize.js";
 import { bundledText, bundleFor } from "./bundled/index.js";
-import { applyTranslations, collectDocs, collectTexts, DOC_PREFIX, hashSource, readDoc } from "./translate.js";
+import { applyTranslations, collectDocs, collectPlain, collectTexts, DOC_PREFIX, hashSource, readDoc } from "./translate.js";
 
 /**
  * Languages the admin adds (Admin › Languages), on top of the built-in Georgian, English and
@@ -93,9 +93,11 @@ function translateAnswer(res: Response, prisma: PrismaClient, code: string) {
 async function translateBody(prisma: PrismaClient, code: string, body: unknown): Promise<unknown> {
   const docs = await translatedDocs(prisma, code, collectDocs(body));
   const texts = collectTexts(body, docs);
-  if (texts.length === 0) return applyTranslations(body, new Map(), docs);
+  // Numbers, links and codes: shown translated when the admin wrote a translation, never recorded as missing one.
+  const plain = collectPlain(body, docs);
+  if (texts.length + plain.length === 0) return applyTranslations(body, new Map(), docs);
   const entries = texts.map((source) => ({ source, hash: hashSource(source) }));
-  const hashes = entries.map((e) => e.hash);
+  const hashes = [...entries.map((e) => e.hash), ...plain.map(hashSource)];
   const rows = await prisma.contentTranslation.findMany({
     where: { languageCode: code, sourceHash: { in: hashes } },
     select: { source: true, sourceHash: true, text: true },
