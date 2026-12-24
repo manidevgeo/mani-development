@@ -15,6 +15,9 @@ describe("icon library", () => {
   it("an icon's look: its drawing, color and size", () => {
     assert.deepEqual(cleanElementStyle({ icon: "house", size: 150, color: "#ABCDEF" }), { icon: "house", size: 150, color: "#abcdef" });
     assert.equal(cleanElementStyle({ icon: "<svg>" }), undefined);
+    const photo = { id: "p1", src: "https://media.example.com/media/p1.png" };
+    assert.deepEqual(cleanElementStyle({ photo: { ...photo, alt: "x" } as never }), { photo });
+    for (const src of ["javascript:alert(1)", "//evil.example"]) assert.equal(cleanElementStyle({ photo: { id: "p1", src } }), undefined);
     assert.deepEqual(iconStyle({ icon: "house", size: 150 }), { zoom: 1.5 });
     assert.equal(iconStyle({ icon: "house" }), undefined);
     assert.equal(isIconName("house"), true);

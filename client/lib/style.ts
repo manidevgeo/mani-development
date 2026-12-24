@@ -38,6 +38,8 @@ export type ElementStyle = {
   align?: Align;
   /** An icon: another one of the library (lib/icons.ts) in place of the design's. */
   icon?: string;
+  /** An icon: the admin's own photo in its place. */
+  photo?: { id: string; src: string };
 };
 export type ElementStyles = Record<string, ElementStyle>;
 /** A change to an element's look; null takes that part back to the design. */
@@ -87,6 +89,7 @@ export function cleanElementStyle(s: ElementStylePatch | null | undefined): Elem
   if (s.underline === true) out.underline = true;
   if (s.align === "left" || s.align === "center" || s.align === "right") out.align = s.align;
   if (typeof s.icon === "string" && /^[a-z][a-z0-9-]{0,39}$/.test(s.icon)) out.icon = s.icon;
+  if (s.photo && typeof s.photo.id === "string" && typeof s.photo.src === "string" && /^(https?:\/\/|\/(?!\/))/.test(s.photo.src)) out.photo = { id: s.photo.id, src: s.photo.src };
   return Object.keys(out).length ? out : undefined;
 }
 

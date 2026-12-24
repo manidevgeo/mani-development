@@ -168,7 +168,7 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
   app.use("/api/public/testimonials", publicTestimonialRoutes({ prisma }));
   app.use("/api/public/slides", publicSlideRoutes({ config, prisma }));
   app.use("/api/public/settings", publicSettingsRoutes({ config, prisma }));
-  app.use("/api/public/site-look", publicSiteLookRoutes({ prisma }));
+  app.use("/api/public/site-look", publicSiteLookRoutes({ config, prisma }));
   app.use("/api/public/contact-form", publicContactFormRoutes({ prisma }));
   app.use("/api/public/request-form", publicRequestFormRoutes({ prisma }));
   // One spam check shared by the contact form and the review form.
@@ -203,7 +203,7 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
   app.use("/api/admin/navigation", requireArea("navigation"), adminNavigationRoutes({ prisma }));
   app.use("/api/admin/settings", requireArea("settings"), adminSettingsRoutes({ config, prisma }));
   // Fixed texts and single colors show on every page: changing them belongs to settings.
-  app.use("/api/admin/site-look", requireArea("settings", { alsoReadableWith: ["pages"] }), adminSiteLookRoutes({ prisma }));
+  app.use("/api/admin/site-look", requireArea("settings", { alsoReadableWith: ["pages"] }), adminSiteLookRoutes({ config, prisma }));
   app.use("/api/admin/inquiries", requireArea("inquiries"), adminInquiryRoutes({ prisma }));
   // The forms belong to the inquiries area: whoever handles the messages shapes the forms. The
   // contact form has no admin page any more (the Contact page asks for calls through the request

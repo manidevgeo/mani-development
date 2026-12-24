@@ -51,14 +51,14 @@ import { Img } from "@/components/ui/Img";
 import { BiRichField } from "@/components/admin/RichTextEditor";
 import type { AdminBlock, AdminElement, ApiImage, BlockInput, ButtonLook, DividerVariant, ElementInput, FeatureLook, PointsLayout, PointsLook, RichTextDoc, Size3, StepsMarker } from "@/lib/api";
 import { builtInImage } from "@/lib/builtin-images";
-import { ICONS } from "@/lib/icons";
+import { ICON_GROUPS } from "@/lib/icons";
 import { CONTACT_CARDS_MAX, CONTACT_CARD_SOURCES, DEFAULT_CARD_SOURCES, areDefaultCards, defaultCardIcon, type ContactCardIcon, type ContactCardSource } from "@/lib/contact-cards";
 import { HERO_BUILT_IN_KEYS, HERO_PHOTOS_MAX, HERO_TAGLINE, builtInHeroImage, heroKeyOf, isHeroKey } from "@/lib/hero-photos";
 import { extractIframeSrc, parseVideoUrl } from "@/lib/embeds";
 import { REQUEST_HREF } from "@/lib/request";
 import { isEmptyDoc, isSafeHref } from "@/lib/richtext";
 import { elementsByIndex, elementsByKey } from "@/lib/section-elements";
-import { DEFAULT_SECTION_STYLE, cleanSectionStyle, type SectionStyle } from "@/lib/style";
+import { DEFAULT_SECTION_STYLE, cleanSectionStyle, patchElement, type SectionStyle } from "@/lib/style";
 import { useT } from "@/components/admin/i18n";
 import { msg, type Translate } from "@/i18n/admin";
 
@@ -1814,6 +1814,9 @@ const CARD_SOURCE_LABEL: Record<ContactCardSource, string> = {
 /** The Contact page's cards: add, edit, reorder, remove. A plain function. */
 function contactCardFields(b: ContactSection, update: (patch: Partial<ContactSection>) => void, errorFor: (field: string) => string | undefined, t: Translate): ReactNode {
   const setCard = (key: string, patch: Partial<ContactCardItem>) => update({ cards: b.cards.map((x) => (x.key === key ? { ...x, ...patch } : x)) });
+  // Chosen on the page itself (Edit page).
+  const ownPhoto = (key: string) => b.style.elements?.[`cards.${key}.icon`]?.photo;
+  const removePhoto = (key: string) => update({ style: { ...b.style, elements: patchElement(b.style.elements, `cards.${key}.icon`, { photo: null }) } });
   return (
     <div className="space-y-3 sm:col-span-2">
       <p className="text-[0.82rem] font-medium text-ink-soft">{t("Cards · {count} (0–{max})", { count: b.cards.length, max: CONTACT_CARDS_MAX })}</p>
@@ -1842,12 +1845,22 @@ function contactCardFields(b: ContactSection, update: (patch: Partial<ContactSec
             <Field label={t("Icon")} error={errorFor(`cards.${j}.icon`)}>
               {(a) => (
                 <Select {...a} value={card.icon} onChange={(e) => setCard(card.key, { icon: e.target.value as ContactCardIcon })}>
-                  {ICONS.map((icon) => (
-                    <option key={icon.name} value={icon.name}>{t(icon.label)}</option>
+                  {ICON_GROUPS.map((group) => (
+                    <optgroup key={group.label} label={t(group.label)}>
+                      {group.icons.map((icon) => (
+                        <option key={icon.name} value={icon.name}>{t(icon.label)}</option>
+                      ))}
+                    </optgroup>
                   ))}
                 </Select>
               )}
             </Field>
+            {ownPhoto(card.key) && (
+              <div className="flex items-center gap-3 self-end pb-2 text-[0.82rem] text-ink-soft">
+                {t("Your own photo is shown instead of the icon.")}
+                <Button type="button" variant="ghost" size="sm" onClick={() => removePhoto(card.key)}>{t("Remove photo")}</Button>
+              </div>
+            )}
             {card.source !== "custom" && <ContactSettingsValue source={card.source} />}
             <BiField label={t("Card title")} required={card.source === "custom"} maxLength={80} hint={card.source === "custom" ? undefined : t("Optional. Empty = the usual title, in each language.")} {...bi("title", card, (p) => setCard(card.key, p), errorFor, `cards.${j}.`)} />
             <BiField label={t("Card text")} multiline rows={2} maxLength={300} hint={card.source === "custom" ? t("Optional") : card.source === "social" ? t("Optional. Shown above the profile buttons.") : t("Optional. Empty = the text from Settings.")} {...bi("text", card, (p) => setCard(card.key, p), errorFor, `cards.${j}.`)} />

@@ -57,6 +57,107 @@ test.describe("icons and photos", () => {
     }
   });
 
+  test("the icon library: groups, a search, and an icon the design doesn't use itself", async ({ page, liveEditor, visitor }) => {
+    await liveEditor.open("/en/services");
+    const icon = page.locator("main li svg[data-ed-icon$='.icon']").nth(1);
+    const at = (await icon.boundingBox())!;
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    await iconBar(page).getByRole("button", { name: "Change icon" }).click();
+    const list = iconBar(page).getByRole("group", { name: "Choose an icon" });
+    await expect(list.getByRole("region", { name: "Construction and tools" })).toBeVisible();
+    await expect(list.locator("button svg")).toHaveCount(252);
+    await page.screenshot({ path: test.info().outputPath("library.png") });
+    const search = iconBar(page).getByRole("searchbox", { name: "Search icons" });
+    await search.fill("zzz");
+    await expect(iconBar(page).getByText("No icon has that name.")).toBeVisible();
+    await search.fill("house");
+    await expect(list.getByRole("button", { name: "Warehouse" })).toBeVisible();
+    await expect(list.getByRole("button", { name: "Crane" })).toHaveCount(0);
+    await page.screenshot({ path: test.info().outputPath("search.png") });
+    await list.getByRole("button", { name: "House with a heart" }).click();
+    await expect(page.locator("main li svg.lucide-house-heart")).toHaveCount(1);
+    await liveEditor.save();
+
+    await visitor.goto("/en/services");
+    await expect(visitor.locator("main svg.lucide-house-heart")).toHaveCount(1);
+    // Drawn by the server already.
+    expect(await (await visitor.request.get("/en/services")).text()).toContain("lucide-house-heart");
+  });
+
+  test("the admin's own uploaded photo in place of an icon", async ({ page, liveEditor, visitor }) => {
+    // A real picture: the browser reads its size before the upload.
+    const png = await page.screenshot({ clip: { x: 0, y: 0, width: 200, height: 100 } });
+    const choose = async (selector: string) => {
+      const icon = page.locator(selector).first();
+      await icon.scrollIntoViewIfNeeded();
+      const at = (await icon.boundingBox())!;
+      await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+      await iconBar(page).getByRole("button", { name: "Change icon" }).click();
+      return at;
+    };
+    await liveEditor.open("/en/services");
+    const key = (await page.locator("main li svg[data-ed-icon$='.icon']").nth(2).getAttribute("data-ed-icon"))!;
+    const before = await choose(`main svg[data-ed-icon="${key}"]`);
+    await iconBar(page).getByRole("button", { name: "Upload your own photo" }).click();
+    const dialog = page.getByRole("dialog", { name: "Choose a photo for the icon" });
+    // A file that isn't a picture is refused where the admin sees it.
+    await dialog.locator("input[type=file]").setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("no picture") });
+    await expect(dialog.getByRole("alert")).toContainText("broken.png");
+    await dialog.locator("input[type=file]").setInputFiles({ name: "own-icon.png", mimeType: "image/png", buffer: png });
+    await expect(dialog.getByText("1 selected")).toBeVisible();
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Use image" }).click();
+    const photo = page.locator(`main img[data-ed-icon="${key}"]`).first();
+    await expect(photo).toBeVisible();
+    // In the icon's own place and size; a photo has no icon color.
+    const now = (await photo.boundingBox())!;
+    expect(now.width).toBeCloseTo(before.width, 0);
+    expect(now.height).toBeCloseTo(before.height, 0);
+    await expect(iconBar(page).getByRole("button", { name: "Icon color" })).toHaveCount(0);
+    await iconBar(page).getByRole("button", { name: "Larger icon" }).click();
+    // The open list never covers what is being changed.
+    const shownAt = (await photo.boundingBox())!;
+    await expect
+      .poll(async () => {
+        const bar = (await iconBar(page).boundingBox())!;
+        return bar.x >= shownAt.x + shownAt.width || bar.x + bar.width <= shownAt.x || bar.y >= shownAt.y + shownAt.height || bar.y + bar.height <= shownAt.y;
+      })
+      .toBe(true);
+    await page.screenshot({ path: test.info().outputPath("own-photo.png") });
+    const src = (await photo.getAttribute("src"))!;
+    await liveEditor.save();
+
+    for (const path of ["/en/services", "/en"]) {
+      await visitor.goto(path);
+      const shown = visitor.locator(`main img[src="${src}"]`);
+      await shown.first().scrollIntoViewIfNeeded();
+      await expect(shown).toHaveCount(1);
+      await expect.poll(() => shown.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    }
+
+    // Back to a drawing: the photo is free to be deleted.
+    await liveEditor.open("/en/services");
+    await choose(`main img[data-ed-icon="${key}"]`);
+    await iconBar(page).getByRole("button", { name: "House", exact: true }).click();
+    await expect(page.locator(`main svg[data-ed-icon="${key}"]`).first()).toBeVisible();
+    await liveEditor.save();
+
+    // A contact card, whose icon the section keeps itself.
+    await liveEditor.open("/en/contact");
+    const headline = page.getByRole("heading", { level: 1 }).getByRole("textbox");
+    await headline.fill("Not saved yet");
+    await choose("main li:nth-child(2) svg[data-ed-icon^='cards.']");
+    // The list's icons load now, for the first time on this page: what isn't saved stays.
+    await expect(iconBar(page).getByRole("button", { name: "Castle" }).locator("svg.lucide-castle")).toBeVisible();
+    await expect(headline).toHaveText("Not saved yet");
+    await iconBar(page).getByRole("button", { name: "Upload your own photo" }).click();
+    await pick(page, src.split("/").pop()!.split(".")[0]!);
+    await expect(page.locator("main img[data-ed-icon^='cards.']")).toHaveCount(1);
+
+    const id = src.split("/").pop()!.split(".")[0]!;
+    expect((await api.delete(`/api/admin/media/${id}`)).status()).toBe(204);
+  });
+
   test("the round contact buttons, contact details and the review button's pen are icons too", async ({ page, liveEditor }) => {
     await liveEditor.open("/en");
     for (const key of ["icon.floating-phone", "icon.email", "icon.write-review", "icon.map-marker"]) {

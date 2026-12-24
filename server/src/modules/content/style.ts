@@ -8,12 +8,29 @@ import { z } from "zod";
 
 /** The website's icon library, by name (the drawings: client/lib/icons.ts and components/ui/LibraryIcon.tsx). */
 export const ICON_NAMES = [
-  "buildings", "building", "office", "house", "crane", "digger", "helmet", "hammer", "wrench", "bricks",
-  "layers", "drafting", "ruler", "document", "paint", "sofa", "door", "fence", "key", "drop",
-  "pipes", "gear", "plug", "bulb", "flame", "sun", "tree", "leaf", "truck", "shield",
-  "lock", "camera", "chart", "money", "handshake", "team", "person", "award", "star", "heart",
-  "check", "plus", "arrow", "pen", "phone", "email", "message", "address", "globe", "hours",
-  "calendar", "social", "info", "whatsapp", "messenger", "facebook", "instagram", "linkedin", "behance",
+  "buildings", "building", "office", "house", "houseplus", "househeart", "housewifi", "houseplug", "warehouse", "factory",
+  "store", "hotel", "hospital", "school", "bank", "castle", "church", "tent", "crane", "digger", "helmet", "hardhat",
+  "hammer", "wrench", "toolbox", "drill", "shovel", "pickaxe", "axe", "anvil", "nut", "bolt", "bricks", "blocks", "barrier",
+  "cone", "forklift", "tractor", "truck", "container", "box", "boxes", "weight", "layers", "drafting", "compasses", "ruler",
+  "pencilruler", "pencil", "pen", "paint", "paintbrush", "brush", "bucket", "palette", "swatches", "plan", "grid", "frame",
+  "cube", "rotate", "area", "triangle", "plot", "map", "mappinned", "address", "pinhouse", "pincheck", "compass",
+  "navigation", "route", "signpost", "flag", "mountain", "snowmountain", "tree", "trees", "roundtree", "palm", "leaf",
+  "sprout", "flower", "clover", "wheat", "recycle", "earth", "fence", "door", "doorclosed", "sofa", "armchair", "bed",
+  "bath", "shower", "toilet", "lamp", "floorlamp", "ceilinglamp", "kitchen", "fridge", "washer", "tv", "pool", "gym",
+  "dining", "coffee", "drop", "droplets", "waves", "rain", "umbrella", "pipes", "plug", "charge", "lightning", "cable",
+  "battery", "bulb", "flame", "heater", "thermometer", "snowflake", "aircon", "fan", "wind", "sun", "sunrise", "moon",
+  "gear", "cog", "settings", "shield", "shieldcheck", "shieldhalf", "lock", "keyhole", "key", "keycard", "cctv", "eye",
+  "fingerprint", "siren", "smoke", "extinguisher", "wifi", "router", "smartphone", "laptop", "monitor", "chip", "robot",
+  "camera", "video", "picture", "document", "file", "filecheck", "files", "folder", "clipboard", "checklist", "contract",
+  "signature", "stamp", "law", "gavel", "book", "briefcase", "chart", "piechart", "growth", "target", "calculator",
+  "percent", "money", "coins", "wallet", "card", "savings", "receipt", "cart", "rocket", "person", "usercheck",
+  "usercircle", "team", "group", "handshake", "support", "idcard", "smile", "thumbsup", "star", "heart", "award", "medal",
+  "trophy", "badge", "crown", "diamond", "sparkles", "phone", "phonecall", "email", "mailopen", "at", "send", "message",
+  "messagesquare", "chat", "typing", "globe", "bell", "social", "link", "qr", "whatsapp", "messenger", "facebook",
+  "instagram", "linkedin", "behance", "hours", "alarmclock", "timer", "hourglass", "calendar", "calendarcheck", "check",
+  "checkcircle", "checksquare", "doublecheck", "plus", "pluscircle", "arrow", "arrowup", "arrowcircle", "arrowlong",
+  "chevron", "info", "question", "search", "play", "infinity", "car", "bus", "bike", "plane", "ship", "parking",
+  "accessible",
 ] as const;
 export const iconName = z.enum(ICON_NAMES);
 export type IconName = z.output<typeof iconName>;
@@ -27,7 +44,8 @@ const color = z
 /**
  * The look of one text or container, chosen in the edit page or the page form. `size` is a percentage of the text's
  * normal size. Containers (cards, panels, buttons) use the background; texts use the rest;
- * icons use the color, the size and `icon` (another drawing in place of the design's).
+ * icons use the color, the size and `icon` (another drawing in place of the design's)
+ * or `photo` (the admin's own photo; stored as its id, see icon-photos.ts).
  */
 export const elementStyleInput = z.strictObject({
   color: color.nullish(),
@@ -38,6 +56,8 @@ export const elementStyleInput = z.strictObject({
   underline: z.boolean().nullish(),
   align: z.enum(["left", "center", "right"]).nullish(),
   icon: iconName.nullish(),
+  // The editors send back the photo as they got it, with its address; only the id counts.
+  photo: z.union([z.uuid(), z.object({ id: z.uuid() }).transform((photo) => photo.id)]).nullish(),
 });
 
 export type ElementStyle = {
@@ -49,6 +69,7 @@ export type ElementStyle = {
   underline?: true;
   align?: "left" | "center" | "right";
   icon?: IconName;
+  photo?: string;
 };
 export type ElementStyles = Record<string, ElementStyle>;
 
@@ -63,6 +84,7 @@ export function elementStyle(s: z.output<typeof elementStyleInput>): ElementStyl
     ...(s.underline ? { underline: true as const } : {}),
     ...(s.align ? { align: s.align } : {}),
     ...(s.icon ? { icon: s.icon } : {}),
+    ...(s.photo ? { photo: s.photo } : {}),
   };
   return Object.keys(out).length ? out : null;
 }

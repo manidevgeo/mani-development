@@ -7,6 +7,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode, type RefObject } from "react";
 import type { TextEditing, TextOpts } from "@/components/live-edit/TextEditing";
 import { Img, type ImgProps } from "@/components/ui/Img";
+import { IconPhoto } from "@/components/ui/IconPhoto";
 import { LibraryIcon, type DrawnIcon } from "@/components/ui/LibraryIcon";
 import { LocaleLink } from "@/i18n/LocaleLink";
 import { useTranslation } from "@/i18n/client";
@@ -145,11 +146,14 @@ type SiteIconProps = { /** Whose icon it is: "service.<id>.icon", "icon.phone". 
   | { glyph: string; name?: undefined }
 );
 
-/** An icon the admin may change: another drawing, its color and its size. */
+/** An icon the admin may change: another drawing or their own photo, its color and its size. */
 export function SiteIcon({ k, name, glyph, className, strokeWidth }: SiteIconProps) {
   const { styles, editing } = useEditing();
   const look = editing ? editing.styleOf(k) : styles[k];
   const marks = editing?.iconAttributes(k, look?.icon ?? name ?? "arrow");
+  // In place of a written sign it is as large as the text.
+  const box = glyph === undefined ? className : `${className ?? ""} size-[1.1em] shrink-0`;
+  if (look?.photo) return <IconPhoto src={look.photo.src} className={box} style={iconStyle(look)} {...marks} />;
   if (glyph !== undefined && !look?.icon) {
     return (
       <span aria-hidden className={className} style={iconStyle(look)} {...marks}>
@@ -157,7 +161,7 @@ export function SiteIcon({ k, name, glyph, className, strokeWidth }: SiteIconPro
       </span>
     );
   }
-  return <LibraryIcon name={look?.icon ?? name!} fallback={name ?? "arrow"} className={glyph === undefined ? className : `${className ?? ""} size-[1.1em] shrink-0`} strokeWidth={strokeWidth} style={iconStyle(look)} {...marks} />;
+  return <LibraryIcon name={look?.icon ?? name!} fallback={name ?? "arrow"} className={box} strokeWidth={strokeWidth} style={iconStyle(look)} {...marks} />;
 }
 
 /** The arrow after a button's or link's label. */

@@ -1,5 +1,5 @@
 import { SiteIcon } from "@/components/site-edit/SiteEdit";
-import type { IconName } from "@/lib/icons";
+import type { DrawnIcon } from "@/components/ui/LibraryIcon";
 import { cx } from "@/lib/format";
 
 /**
@@ -7,8 +7,8 @@ import { cx } from "@/lib/format";
  * service's address (its slug, the same in every language); a service that matches none takes one
  * by its position.
  */
-const MATCH: [RegExp, IconName][] = [
-  [/(^|-)(land|plot)(-|$)/, "address"],
+const MATCH: [RegExp, DrawnIcon][] = [
+  [/(^|-)(land|plot)(-|$)/, "plot"],
   [/permit|licen|approv/, "document"],
   [/consult/, "buildings"],
   [/manage|supervis/, "document"],
@@ -24,9 +24,9 @@ const MATCH: [RegExp, IconName][] = [
   [/construct|build/, "crane"],
   [/house|home|villa/, "helmet"],
 ];
-const ORDER: IconName[] = ["helmet", "drafting", "gear", "document", "buildings", "drop", "pipes", "digger", "shield", "office"];
+const ORDER: DrawnIcon[] = ["helmet", "drafting", "gear", "document", "buildings", "drop", "pipes", "digger", "shield", "office"];
 
-export function serviceIconName(slug: string, index: number): IconName {
+export function serviceIconName(slug: string, index: number): DrawnIcon {
   return MATCH.find(([re]) => re.test(slug))?.[1] ?? ORDER[index % ORDER.length]!;
 }
 

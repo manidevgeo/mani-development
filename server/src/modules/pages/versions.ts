@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { fillIconPhotos, iconPhotoIds } from "../content/icon-photos.js";
 import { isDeepStrictEqual } from "node:util";
 import type { Logger } from "pino";
 import type { Config } from "../../config/env.js";
@@ -166,7 +167,8 @@ export async function loadSnapshot(content: unknown, findReadyImages: ReadyImage
   const seo: SeoInput = seoParsed.success ? seoParsed.data : seoInput.parse({});
 
   // 1. One lookup of every photo the version names.
-  const wanted = [...stored.filter(isObject).flatMap(photoIdsOf), ...(seo.ogImageId ? [seo.ogImageId] : [])];
+  const icons = iconPhotoIds([content.style, stored]);
+  const wanted = [...stored.filter(isObject).flatMap(photoIdsOf), ...(seo.ogImageId ? [seo.ogImageId] : []), ...icons];
   const ready = new Map((await findReadyImages([...new Set(wanted)])).map((row) => [row.id, row]));
   const present = (id: unknown) => isId(id) && ready.has(id);
 
@@ -267,6 +269,8 @@ export async function loadSnapshot(content: unknown, findReadyImages: ReadyImage
     noteMissing(seo.ogImageId);
     seo.ogImageId = null;
   }
+  // A missing photo used as an icon: the design's icon shows again.
+  icons.forEach(noteMissing);
   notice.missingMedia = [...missing].map(([id, filename]) => ({ id, filename }));
 
   // 6. The survivors as the admin page route shows sections (with previews and fresh ids).
@@ -287,7 +291,7 @@ export async function loadSnapshot(content: unknown, findReadyImages: ReadyImage
   const text = (key: TextField) => (typeof page[key] === "string" ? (page[key] as string) : null);
   const ogImage = seo.ogImageId ? ready.get(seo.ogImageId) : undefined;
   return {
-    content: {
+    content: fillIconPhotos({
       ...(Object.fromEntries(TEXT_FIELDS.map((key) => [key, text(key)])) as Record<TextField, string | null>),
       titleKa: text("titleKa") ?? "",
       introKa: text("introKa") ?? "",
@@ -295,7 +299,7 @@ export async function loadSnapshot(content: unknown, findReadyImages: ReadyImage
       seo,
       ogImage: ogImage ? toImage(ogImage, config) : null,
       blocks,
-    },
+    }, [...ready.values()], config),
     notice,
   };
 }

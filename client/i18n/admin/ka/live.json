@@ -159,5 +159,10 @@
   "Choose the logo (light or gold, for the dark bar)": "აირჩიეთ ლოგო (ღია ან ოქროსფერი, მუქი ზოლისთვის)",
   "Button size": "ღილაკის ზომა",
   "Smaller button": "ღილაკის დაპატარავება",
-  "Larger button": "ღილაკის გადიდება"
+  "Larger button": "ღილაკის გადიდება",
+  "Search icons": "ხატულების ძიება",
+  "No icon has that name.": "ასეთი სახელის ხატულა არ არის.",
+  "Another photo": "სხვა ფოტო",
+  "Upload your own photo": "ატვირთეთ თქვენი ფოტო",
+  "Choose a photo for the icon": "აირჩიეთ ფოტო ხატულისთვის"
 }

@@ -4,7 +4,9 @@ import type { Prisma, PrismaClient, SiteLook } from "../../generated/prisma/clie
 import { recordActivity } from "../../lib/activity.js";
 import { AppError } from "../../lib/errors.js";
 import { parse } from "../../lib/validate.js";
-import { localeQuery } from "../content/fields.js";
+import type { Config } from "../../config/env.js";
+import { assertReadyImages, localeQuery } from "../content/fields.js";
+import { iconPhotoIds, withIconPhotos } from "../content/icon-photos.js";
 import { elementStyle, elementStyleInput, type ElementStyles } from "../content/style.js";
 import { LOCALES, type Locale } from "../media/media.serialize.js";
 
@@ -34,6 +36,9 @@ type Look = { texts: Texts; styles: ElementStyles };
 
 const bag = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
+/** Its styles with the addresses of the photos used as icons. */
+const shown = async (prisma: PrismaClient, config: Config, styles: ElementStyles) => (await withIconPhotos(prisma, config, { elements: styles })).elements;
+
 /** The stored row, checked again: nothing but texts and known styles ever reaches the website. */
 function read(row: Pick<SiteLook, "texts" | "styles"> | null): Look {
   const texts = Object.fromEntries(
@@ -50,16 +55,18 @@ function read(row: Pick<SiteLook, "texts" | "styles"> | null): Look {
 
 const load = async (prisma: PrismaClient) => read(await prisma.siteLook.findUnique({ where: { id: 1 } }));
 
-export function adminSiteLookRoutes({ prisma }: { prisma: PrismaClient }) {
+export function adminSiteLookRoutes({ config, prisma }: { config: Config; prisma: PrismaClient }) {
   const router = Router();
 
   router.get("/", async (_req, res) => {
-    res.json(await load(prisma));
+    const look = await load(prisma);
+    res.json({ ...look, styles: await shown(prisma, config, look.styles) });
   });
 
   // Only what changed is sent, so two people editing different texts never undo each other.
   router.patch("/", async (req, res) => {
     const input = parse(lookPatch, req.body);
+    await assertReadyImages(prisma, iconPhotoIds({ elements: input.styles ?? {} }));
     const look = await prisma.$transaction(async (tx) => {
       await tx.siteLook.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
       await tx.$queryRaw`SELECT "id" FROM "site_look" WHERE "id" = 1 FOR UPDATE`;
@@ -81,7 +88,7 @@ export function adminSiteLookRoutes({ prisma }: { prisma: PrismaClient }) {
       return next;
     });
     await recordActivity(prisma, { kind: "settings", message: "Website texts and colors updated", actorId: req.session!.user.id });
-    res.json(look);
+    res.json({ ...look, styles: await shown(prisma, config, look.styles) });
   });
 
   return router;
@@ -90,12 +97,12 @@ export function adminSiteLookRoutes({ prisma }: { prisma: PrismaClient }) {
 const tooMany = () => new AppError(409, "TOO_MANY", "Too many texts or styles.");
 
 /** The fixed texts in one language and every style. Not secret: the website draws them. */
-export function publicSiteLookRoutes({ prisma }: { prisma: PrismaClient }) {
+export function publicSiteLookRoutes({ config, prisma }: { config: Config; prisma: PrismaClient }) {
   const router = Router();
   router.get("/", async (req, res) => {
     const { locale } = parse(localeQuery, req.query);
     const { texts, styles } = await load(prisma);
-    res.json({ texts: texts[locale], styles });
+    res.json({ texts: texts[locale], styles: await shown(prisma, config, styles) });
   });
   return router;
 }

@@ -50,7 +50,7 @@ type Usage = { type: string; id: string; label: string; href: string };
 
 /** Every place a photo appears, so the admin knows what to change before deleting it. */
 async function usageOf(prisma: PrismaClient, mediaId: string): Promise<Usage[]> {
-  const [projects, services, team, slides, pages, blocks, settings] = await Promise.all([
+  const [projects, services, team, slides, pages, blocks, settings, iconPages, siteIcons] = await Promise.all([
     prisma.project.findMany({
       where: { OR: [{ coverId: mediaId }, { ogImageId: mediaId }, { gallery: { some: { mediaId } } }] },
       select: { id: true, titleKa: true },
@@ -64,6 +64,12 @@ async function usageOf(prisma: PrismaClient, mediaId: string): Promise<Usage[]> 
       select: { block: { select: { page: { select: { id: true, titleKa: true } }, project: { select: { id: true, titleKa: true } } } } },
     }),
     prisma.siteSettings.findUnique({ where: { id: 1 }, select: { defaultOgImageId: true, logoOnLightId: true, logoOnDarkId: true } }),
+    // In place of an icon (content/icon-photos.ts): a page's own look, its sections', or the website's.
+    prisma.$queryRaw<{ id: string; titleKa: string }[]>`
+      SELECT p."id", p."title_ka" AS "titleKa" FROM "pages" p
+      WHERE strpos(p."style"::text, ${mediaId}) > 0
+         OR EXISTS (SELECT 1 FROM "content_blocks" b WHERE b."page_id" = p."id" AND strpos((b."data"->'style')::text, ${mediaId}) > 0)`,
+    prisma.$queryRaw<unknown[]>`SELECT 1 FROM "site_look" WHERE strpos("styles"::text, ${mediaId}) > 0`,
   ]);
   const found = new Map<string, Usage>();
   const add = (u: Usage) => found.set(`${u.type}:${u.id}`, u);
@@ -71,7 +77,7 @@ async function usageOf(prisma: PrismaClient, mediaId: string): Promise<Usage[]> 
   for (const s of services) add({ type: "service", id: s.id, label: s.titleKa, href: "/admin/services" });
   for (const m of team) add({ type: "team", id: m.id, label: m.nameKa, href: "/admin/team" });
   for (const s of slides) add({ type: "slide", id: s.id, label: s.headingKa, href: "/admin/slider" });
-  for (const p of pages) add({ type: "page", id: p.id, label: p.titleKa, href: `/admin/pages/${p.id}/edit` });
+  for (const p of [...pages, ...iconPages]) add({ type: "page", id: p.id, label: p.titleKa, href: `/admin/pages/${p.id}/edit` });
   for (const { block } of blocks) {
     if (block.page) add({ type: "page", id: block.page.id, label: block.page.titleKa, href: `/admin/pages/${block.page.id}/edit` });
     if (block.project) add({ type: "project", id: block.project.id, label: block.project.titleKa, href: `/admin/projects/${block.project.id}/edit` });
@@ -80,6 +86,7 @@ async function usageOf(prisma: PrismaClient, mediaId: string): Promise<Usage[]> 
   if (settings?.logoOnLightId === mediaId || settings?.logoOnDarkId === mediaId) {
     add({ type: "settings", id: "settings-logo", label: "Site settings (logo)", href: "/admin/settings" });
   }
+  if (siteIcons.length) add({ type: "settings", id: "site-icons", label: "Website icons (Edit page)", href: "/admin/pages" });
   return [...found.values()];
 }
 

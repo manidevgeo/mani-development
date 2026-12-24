@@ -2,7 +2,7 @@ import request from "supertest";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildTestApp } from "../../helpers/app.js";
 import { createTestAdmin, signIn } from "../../helpers/auth.js";
-import { api } from "../../helpers/content.js";
+import { api, uploadImage } from "../../helpers/content.js";
 import { resetDb } from "../../helpers/db.js";
 
 /** The website's fixed texts and the look of single elements, changed in the edit page. */
@@ -57,5 +57,27 @@ describe("site look", () => {
     ]) {
       expect((await api(app, "patch", PATH, cookie, body)).status).toBe(400);
     }
+  });
+
+  it("shows the admin's own photo in place of an icon, and keeps it from being deleted meanwhile", async () => {
+    const image = await uploadImage(app, cookie);
+    const photo = { id: image.id, src: image.src };
+    // As chosen in the editor, then sent back as it was served.
+    for (const sent of [image.id, photo]) {
+      const saved = await api(app, "patch", PATH, cookie, { styles: { "service.a.icon": { photo: sent, size: 150 } } });
+      expect(saved.status).toBe(200);
+      expect(saved.body.styles).toEqual({ "service.a.icon": { size: 150, photo } });
+    }
+    expect((await pub("en")).body.styles["service.a.icon"].photo).toEqual(photo);
+    const usage = await api(app, "get", `/api/admin/media/${image.id}/usage`, cookie);
+    expect(usage.body.usedBy).toMatchObject([{ id: "site-icons" }]);
+    expect((await api(app, "delete", `/api/admin/media/${image.id}`, cookie)).status).toBe(409);
+
+    const unknown = "00000000-0000-4000-8000-000000000000";
+    expect((await api(app, "patch", PATH, cookie, { styles: { "service.a.icon": { photo: unknown } } })).status).toBe(422);
+    expect((await api(app, "patch", PATH, cookie, { styles: { "service.a.icon": { photo: "https://evil.example/x.png" } } })).status).toBe(400);
+
+    await api(app, "patch", PATH, cookie, { styles: { "service.a.icon": null } });
+    expect((await api(app, "delete", `/api/admin/media/${image.id}`, cookie)).status).toBe(204);
   });
 });

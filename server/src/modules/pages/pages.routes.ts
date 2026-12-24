@@ -23,6 +23,7 @@ import { pageStyle, pageStyleInput } from "../content/style.js";
 import { pick, toImage } from "../media/media.serialize.js";
 import { customPagePath, recordAddressChange } from "../content/redirects.js";
 import { adminSeo, publicSeo, seoColumns, seoInput } from "../content/seo.js";
+import { iconPhotoIds, withIconPhotos } from "../content/icon-photos.js";
 import { blockInput, imageIdsOf, toAdminBlock, toPublicBlock, writeBlocks, type BlockInput } from "./blocks.js";
 import { applyMenu, followTitle, menuInput, readMenu } from "./menu.js";
 import { PAGE_ORIGINALS } from "./page-originals.js";
@@ -96,6 +97,7 @@ function assertHeroRule(systemKey: string | null, blocks: BlockInput[]) {
 const imagesOf = (input: z.output<typeof pageInput>) => [
   ...imageIdsOf(input.blocks),
   ...(input.seo?.ogImageId ? [input.seo.ogImageId] : []),
+  ...iconPhotoIds([input.style, input.blocks]),
 ];
 
 const kindOf = (kind: string) => (kind === "SYSTEM" ? "system" : "custom");
@@ -176,7 +178,7 @@ export function adminPageRoutes({ config, prisma, clock = systemClock }: { confi
   router.get("/:id", async (req, res) => {
     const page = await prisma.page.findUnique({ where: { id: parse(idParam, req.params.id) }, include: withBlocks });
     if (!page) throw notFound();
-    res.json(toAdminPage(page, config, await readMenu(prisma, page.id)));
+    res.json(await withIconPhotos(prisma, config, toAdminPage(page, config, await readMenu(prisma, page.id))));
   });
 
   // History (docs/API_CONTRACTS.md §8.9). Reads only: nothing is written and the website isn't refreshed.
@@ -255,7 +257,7 @@ export function adminPageRoutes({ config, prisma, clock = systemClock }: { confi
     await recordActivity(prisma, { kind: "page", message: `Page created: ${page.titleKa}`, actorId: user.id }).catch((err: unknown) =>
       req.log.error({ err }, "activity line for a saved page failed"),
     );
-    res.status(201).json(toAdminPage(page, config, menu));
+    res.status(201).json(await withIconPhotos(prisma, config, toAdminPage(page, config, menu)));
   });
 
   router.put("/:id", async (req, res) => {
@@ -332,7 +334,7 @@ export function adminPageRoutes({ config, prisma, clock = systemClock }: { confi
     await recordActivity(prisma, { kind: "page", message: saveActivityMessage(page.titleKa, source), actorId: user.id }).catch(
       (err: unknown) => req.log.error({ err }, "activity line for a saved page failed"),
     );
-    res.json(toAdminPage(page, config, menu));
+    res.json(await withIconPhotos(prisma, config, toAdminPage(page, config, menu)));
   });
 
   router.delete("/:id", async (req, res) => {
@@ -382,8 +384,10 @@ export function publicPageRoutes({ config, prisma }: { config: Config; prisma: P
         },
         config,
       ),
-      style: pageStyle(page.style),
-      blocks: page.blocks.map((b) => toPublicBlock(b, config, locale)).filter((b) => b !== null),
+      ...(await withIconPhotos(prisma, config, {
+        style: pageStyle(page.style),
+        blocks: page.blocks.map((b) => toPublicBlock(b, config, locale)).filter((b) => b !== null),
+      })),
       updatedAt: page.updatedAt.toISOString(),
     });
   });

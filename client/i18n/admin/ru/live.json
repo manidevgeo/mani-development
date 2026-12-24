@@ -159,5 +159,10 @@
   "Choose the logo (light or gold, for the dark bar)": "Выберите логотип (светлый или золотой, для тёмной панели)",
   "Button size": "Размер кнопки",
   "Smaller button": "Уменьшить кнопку",
-  "Larger button": "Увеличить кнопку"
+  "Larger button": "Увеличить кнопку",
+  "Search icons": "Поиск значков",
+  "No icon has that name.": "Значка с таким названием нет.",
+  "Another photo": "Другое фото",
+  "Upload your own photo": "Загрузить своё фото",
+  "Choose a photo for the icon": "Выберите фото для значка"
 }

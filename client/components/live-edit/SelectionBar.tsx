@@ -1,15 +1,17 @@
 "use client";
 
 // The options of whatever the admin chose on the page: a text's color, size, weight and place, an
-// icon's drawing, color and size, a photo's change, and the background of the card, section or page it stands in. One bar for the whole editor. It finds
+// icon's drawing (or own photo), color and size, a photo's change, and the background of the card, section or page it stands in. One bar for the whole editor. It finds
 // its target by the marks the editable texts and containers carry (data-ed-scope with data-ed-text,
 // data-ed-doc, data-ed-icon, data-ed-image or data-ed-box), so the website's own components only have to be marked.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlignCenter, AlignLeft, AlignRight, Baseline, Bold, ImagePlus, Italic, Minus, PaintBucket, Plus, RotateCcw, Shapes, Underline, X } from "lucide-react";
+import { ImagePicker } from "@/components/admin/ImagePicker";
 import { ColorField } from "@/components/admin/StyleControls";
 import { TextCaseButtons } from "@/components/admin/TextCase";
 import { useT } from "@/components/admin/i18n";
+import { Button } from "@/components/ui/Button";
 import { msg } from "@/i18n/admin";
 import { cx } from "@/lib/format";
 import { CHROME_STYLE, TEXT_SIZE, type ElementStyle, type ElementStylePatch } from "@/lib/style";
@@ -151,6 +153,7 @@ function Bar({ target, boxes, element, looks, onClose }: { target: Target; boxes
   const outline = useRef<HTMLDivElement>(null);
   /** Which list is open: the icons, the text's or icon's colors, or a container's background (by its number in `boxes`). */
   const [open, setOpen] = useState<"icon" | "color" | number | null>(target.kind === "box" ? 0 : null);
+  const [picking, setPicking] = useState(false);
   const { kind, scope, path } = target;
   const isText = kind === "text" || kind === "doc";
   const isIcon = kind === "icon";
@@ -178,7 +181,14 @@ function Bar({ target, boxes, element, looks, onClose }: { target: Target; boxes
       // A formatted text has its own bar above it.
       const above = kind !== "doc" && r.top - b.offsetHeight - GAP >= GAP;
       const top = Math.max(GAP, Math.min(above ? r.top - b.offsetHeight - GAP : r.bottom + GAP, bottomBar - b.offsetHeight - GAP));
-      const left = Math.max(GAP, Math.min(r.left, width - b.offsetWidth - GAP));
+      let left = Math.max(GAP, Math.min(r.left, width - b.offsetWidth - GAP));
+      // The open list of icons has room neither above nor below: beside the icon, so it stays in view.
+      if (kind === "icon" && top < r.bottom && top + b.offsetHeight > r.top) {
+        const before = r.left - b.offsetWidth - GAP;
+        const after = r.right + GAP;
+        if (after + b.offsetWidth + GAP <= width) left = after;
+        else if (before >= GAP) left = before;
+      }
       b.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
       o.style.transform = `translate(${Math.round(r.left - 3)}px, ${Math.round(r.top - 3)}px)`;
       o.style.width = `${Math.round(r.width + 6)}px`;
@@ -238,12 +248,15 @@ function Bar({ target, boxes, element, looks, onClose }: { target: Target; boxes
           {canLook && (
             <>
               {kind !== "doc" && <Divider />}
+              {/* A photo has its own colors. */}
+              {!(isIcon && look?.photo) && (
               <BarTool label={colorLabel} pressed={open === "color"} onClick={() => setOpen(open === "color" ? null : "color")}>
                 <span className="grid justify-items-center">
                   <Baseline aria-hidden className="size-4" />
                   <span aria-hidden className="mt-px h-[3px] w-4 rounded-full border border-black/15" style={{ background: look?.color ?? "transparent" }} />
                 </span>
               </BarTool>
+              )}
               <BarTool label={isIcon ? t("Smaller icon") : t("Smaller text")} disabled={size <= TEXT_SIZE.min} onClick={() => resize(-TEXT_SIZE.step)}>
                 <Minus aria-hidden className="size-4" />
               </BarTool>
@@ -302,10 +315,13 @@ function Bar({ target, boxes, element, looks, onClose }: { target: Target; boxes
         </div>
         {open === "icon" && canLook && (
           <div className="border-t border-line p-3">
-            <IconGrid value={looks.icon?.(scope, path) ?? look?.icon ?? target.shown} onChange={(icon) => change({ icon })} />
+            <Button type="button" variant="outline" size="sm" className="mb-2 w-[25rem] max-w-full" onClick={() => setPicking(true)}>
+              <ImagePlus aria-hidden className="size-4" /> {look?.photo ? t("Another photo") : t("Upload your own photo")}
+            </Button>
+            <IconGrid value={look?.photo ? undefined : (looks.icon?.(scope, path) ?? look?.icon ?? target.shown)} onChange={(icon) => change({ icon, photo: null })} />
           </div>
         )}
-        {open === "color" && canLook && (
+        {open === "color" && canLook && !(isIcon && look?.photo) && (
           <div className="border-t border-line p-3">
             <ColorField label={colorLabel} value={look?.color ?? null} onChange={(color) => change({ color })} />
           </div>
@@ -333,12 +349,20 @@ function Bar({ target, boxes, element, looks, onClose }: { target: Target; boxes
           </div>
         )}
       </div>
+      {isIcon && canLook && (
+        <ImagePicker
+          open={picking}
+          onClose={() => setPicking(false)}
+          onSelect={([image]) => image && change({ photo: { id: image.id, src: image.src }, icon: null })}
+          title={t("Choose a photo for the icon")}
+        />
+      )}
     </>,
     document.body,
   );
 }
 
-const PLAIN: ElementStylePatch = { color: null, size: null, weight: null, italic: null, underline: null, align: null, icon: null };
+const PLAIN: ElementStylePatch = { color: null, size: null, weight: null, italic: null, underline: null, align: null, icon: null, photo: null };
 const ALIGN = [
   { value: "left", label: msg("Align left"), icon: AlignLeft },
   { value: "center", label: msg("Align center"), icon: AlignCenter },

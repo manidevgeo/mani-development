@@ -478,5 +478,6 @@
   "A site page like /services, {REQUEST_HREF} for the request form, or a full address like https://… (needs a button label).": "Страница сайта, например /services, {REQUEST_HREF} для формы запроса или полный адрес https://… (нужна надпись на кнопке).",
   "/services": "/services",
   "Save your changes first": "Сначала сохраните изменения",
-  "Photo and settings": "Фото и настройки"
+  "Photo and settings": "Фото и настройки",
+  "Your own photo is shown instead of the icon.": "Вместо значка показано ваше фото."
 }

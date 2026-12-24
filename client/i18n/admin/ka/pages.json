@@ -478,5 +478,6 @@
   "A site page like /services, {REQUEST_HREF} for the request form, or a full address like https://… (needs a button label).": "საიტის გვერდი, მაგ. /services, {REQUEST_HREF} მოთხოვნის ფორმისთვის, ან სრული მისამართი https://… (საჭიროა ღილაკის წარწერა).",
   "/services": "/services",
   "Save your changes first": "ჯერ შეინახეთ ცვლილებები",
-  "Photo and settings": "ფოტო და პარამეტრები"
+  "Photo and settings": "ფოტო და პარამეტრები",
+  "Your own photo is shown instead of the icon.": "ხატულის ნაცვლად ნაჩვენებია თქვენი ფოტო."
 }

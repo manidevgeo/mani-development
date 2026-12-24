@@ -4,10 +4,13 @@ import {
   KeyRound, Layers, Leaf, Lightbulb, Lock, Mail, MapPin, MessageCircle, PaintRoller, PenLine, Phone, Plug, Plus, Ruler, Share2, Sofa, Star, Sun, TreePine, Truck, User, Users, Wrench,
 } from "lucide-react";
 import type { IconName } from "@/lib/icons";
+import { LazyIcon } from "./LazyIcon";
+import type { MoreIconName } from "./more-icons";
 
 /**
  * Every icon the website draws beside its texts, by name: the ones the admin can choose
- * (lib/icons.ts), and a few that belong to one place of the design (PLACES).
+ * (lib/icons.ts; the ones the design itself doesn't use are in more-icons.tsx), and a few that belong
+ * to one place of the design (PLACES).
  */
 type LineProps = SVGProps<SVGSVGElement>;
 type Drawing = { box?: number; /** Its own line width, for drawings on another grid. */ stroke?: number; square?: boolean; body: ReactNode };
@@ -46,6 +49,8 @@ const DRAWN = {
       <path d="M26 13 L26 7 L38 7 L38 13 L41.192 14.322 L45.435 10.080 L53.920 18.565 L49.678 22.808 L51 26 L57 26 L57 38 L51 38 L49.678 41.192 L53.920 45.435 L45.435 53.920 L41.192 49.678 L38 51 L38 57 L26 57 L26 51 L22.808 49.678 L18.565 53.920 L10.080 45.435 L14.322 41.192 L13 38 L7 38 L7 26 L13 26 L14.322 22.808 L10.080 18.565 L18.565 10.080 L22.808 14.322 Z M41 32a9 9 0 1 1-18 0a9 9 0 1 1 18 0z" />
     ),
   },
+  // The company's own picture for the land service (2026-12-24): a pin standing in a ring.
+  plot: { box: 512, stroke: 37, body: <path d="M320 122.5a64 64 0 1 1-128 0a64 64 0 1 1 128 0zM256 186V357M176 288C102 305 53.5 335 53.5 368C53.5 412 144 448 256 448S458.5 412 458.5 368C458.5 335 410 305 336 288" /> },
   whatsapp: bubble("M9.2 8.2c-.4.3-.7.8-.6 1.4.4 2.6 2.4 4.7 5 5.3.6.1 1.2-.2 1.5-.7l.3-.6-1.9-1-.8.8a4.2 4.2 0 0 1-2.2-2.2l.8-.8-1-1.9Z"),
   messenger: bubble("m7.5 13.5 3-3.25 2.75 2 3.25-2.75-3 3.25-2.75-2Z"),
   facebook: line("M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"),
@@ -104,22 +109,24 @@ const LUCIDE = {
   message: MessageCircle, address: MapPin, globe: Globe, hours: Clock, calendar: CalendarDays, social: Share2, info: Info,
 } satisfies Record<string, ComponentType<LineProps>>;
 
-/** Every drawing: the library's, and the design's own for one place. */
+/** Every drawing here: the ones the design uses, and the design's own for one place. */
 export type DrawnIcon = keyof typeof DRAWN | keyof typeof LUCIDE;
 // Every icon offered to the admin has a drawing.
-const _all: IconName extends DrawnIcon ? true : never = true;
+const _all: IconName extends DrawnIcon | MoreIconName ? true : never = true;
 void _all;
 
 const has = <T extends object>(map: T, name: string): name is Extract<keyof T, string> => Object.hasOwn(map, name);
 
 /** The icon called `name`, else `fallback` (a name this version of the website doesn't know). */
 export function LibraryIcon({ name, fallback, strokeWidth = 1.5, ...props }: LineProps & { name: string; fallback: DrawnIcon }) {
-  const shown: DrawnIcon = has(DRAWN, name) || has(LUCIDE, name) ? name : fallback;
-  if (has(LUCIDE, shown)) {
-    const Icon: ComponentType<LineProps> = LUCIDE[shown];
+  if (!has(DRAWN, name) && !has(LUCIDE, name)) {
+    return <LazyIcon name={name} otherwise={<LibraryIcon name={fallback} fallback={fallback} strokeWidth={strokeWidth} {...props} />} strokeWidth={strokeWidth} {...props} />;
+  }
+  if (has(LUCIDE, name)) {
+    const Icon: ComponentType<LineProps> = LUCIDE[name];
     return <Icon aria-hidden strokeWidth={strokeWidth} {...props} />;
   }
-  const { box = 24, stroke, square, body }: Drawing = DRAWN[shown];
+  const { box = 24, stroke, square, body }: Drawing = DRAWN[name];
   return (
     <svg
       aria-hidden

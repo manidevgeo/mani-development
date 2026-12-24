@@ -5,7 +5,6 @@ import { Check, Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Img } from "@/components/ui/Img";
-import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import type { ApiImage, MediaAsset } from "@/lib/api";
 import { IMAGE_TYPES, uploadImage } from "@/lib/media";
@@ -33,17 +32,21 @@ export function ImagePicker({
   title?: string;
 }) {
   const t = useT();
-  const toast = useToast();
   const { data, error: loadError, reload, update } = useApiData<{ items: MediaAsset[] }>(open ? "/api/admin/media" : null);
   const items = data?.items ?? null;
   const [picked, setPicked] = useState<ApiImage[]>(initial);
   const [uploading, setUploading] = useState(0);
+  /** Said in the dialog: a toast would lie behind it. */
+  const [failed, setFailed] = useState<string[]>([]);
   const [lastOpen, setLastOpen] = useState(open);
   const fileInput = useRef<HTMLInputElement>(null);
 
   if (open !== lastOpen) {
     setLastOpen(open);
-    if (open) setPicked(initial);
+    if (open) {
+      setPicked(initial);
+      setFailed([]);
+    }
   }
 
   const toggle = (img: ApiImage) =>
@@ -53,13 +56,15 @@ export function ImagePicker({
     if (!files?.length) return;
     const list = multiple ? Array.from(files) : [files[0]!];
     setUploading((n) => n + list.length);
+    setFailed([]);
     for (const file of list) {
       try {
         const asset = await uploadImage(file);
         update((d) => ({ items: [asset, ...d.items] }));
         setPicked((p) => (multiple ? [...p, asset] : [asset]));
       } catch (error) {
-        toast({ tone: "error", title: t("Upload failed"), body: error instanceof Error ? error.message : file.name });
+        const why = error instanceof Error ? error.message : file.name;
+        setFailed((all) => [...all, why]);
       } finally {
         setUploading((n) => n - 1);
       }
@@ -104,6 +109,12 @@ export function ImagePicker({
         </Button>
         <span className="text-[0.8rem] text-muted">{t("JPEG, PNG, WebP or AVIF · up to 10 MB")}</span>
       </div>
+      {failed.length > 0 && (
+        <div role="alert" className="mb-4 text-[0.85rem] text-danger">
+          <p className="font-semibold">{t("Upload failed")}</p>
+          {failed.map((why, i) => <p key={i}>{why}</p>)}
+        </div>
+      )}
       {loadError ? (
         <div className="py-10 text-center text-[0.88rem]">
           <p className="text-danger">{loadError.message}</p>

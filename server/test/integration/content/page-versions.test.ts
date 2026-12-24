@@ -770,3 +770,32 @@ describe("size", () => {
     expect(bytes).toBeLessThan(100_000);
   });
 });
+
+describe("the admin's own photos in place of icons", () => {
+  it("are served with their address, count as used, survive a restore, and give way to the icon when deleted", async () => {
+    const image = await uploadImage(app, cookie);
+    const photo = { id: image.id, src: image.src };
+    const cards = [{ source: "phone", icon: "phone" }];
+    const withPhoto = [{ type: "contact", formTitleKa: "დაგვირეკეთ", cards, style: { elements: { "cards.0.icon": { photo } } } }];
+    const created = await createPage({ blocks: withPhoto, style: { elements: { headline: { photo: image.id } } } });
+    const iconOf = (body: { blocks: { style: { elements?: Record<string, unknown> } }[] }) => body.blocks[0]!.style.elements?.["cards.0.icon"];
+
+    const admin = (await send("get", `/api/admin/pages/${created.id}`)).body;
+    expect(iconOf(admin)).toEqual({ photo });
+    const live = (await request(app).get("/api/public/pages/warranty?locale=en")).body;
+    expect(iconOf(live)).toEqual({ photo });
+    expect(live.style.elements.headline).toEqual({ photo });
+    expect((await send("get", `/api/admin/media/${image.id}/usage`)).body.usedBy).toMatchObject([{ type: "page", id: created.id }]);
+    expect((await send("delete", `/api/admin/media/${image.id}`)).status).toBe(409);
+
+    // The page without it: the earlier version still has the photo while the library does.
+    expect((await send("put", `/api/admin/pages/${created.id}`, page({ blocks: [{ ...withPhoto[0], style: {} }], style: {} }))).status).toBe(200);
+    const [first] = await entries(created.id);
+    expect(iconOf((await loadVersion(created.id, first!.id)).content as never)).toEqual({ photo });
+    expect((await send("delete", `/api/admin/media/${image.id}`)).status).toBe(204);
+    const loaded = await loadVersion(created.id, first!.id);
+    expect((iconOf(loaded.content as never) as { photo?: unknown } | undefined)?.photo).toBeUndefined();
+    expect(loaded.notice.missingMedia).toEqual([{ id: image.id, filename: "" }]);
+    expect(loaded.notice.omitted).toEqual([]);
+  });
+});

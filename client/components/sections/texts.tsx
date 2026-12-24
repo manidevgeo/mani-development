@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { RichText } from "@/components/RichText";
 import type { TextEditing, TextOpts } from "@/components/live-edit/TextEditing";
 import type { RichTextDoc } from "@/lib/api";
+import { IconPhoto } from "@/components/ui/IconPhoto";
 import { LibraryIcon, type DrawnIcon } from "@/components/ui/LibraryIcon";
 import { boxStyle, iconStyle, docStyle, textStyle, type ElementStyles } from "@/lib/style";
 
@@ -51,7 +52,9 @@ export function sectionTexts(elements: ElementStyles | undefined, ed?: TextEditi
     },
     icon: (path, name, opts) => {
       const look = ed ? ed.look(path) : elements?.[path];
-      return <LibraryIcon {...opts} name={look?.icon ?? name} style={iconStyle(look)} {...ed?.iconMarks(path, look?.icon ?? name)} />;
+      const marks = ed?.iconMarks(path, look?.icon ?? name);
+      if (look?.photo) return <IconPhoto src={look.photo.src} className={opts.className} style={iconStyle(look)} {...marks} />;
+      return <LibraryIcon {...opts} name={look?.icon ?? name} style={iconStyle(look)} {...marks} />;
     },
     photo: (path) => ed?.photoMarks(path),
   };
