@@ -75,8 +75,9 @@
   "gallery": {
     "open": "Open image {{n}} of {{total}}",
     "imageAlt": "{{title}}, image {{n}}",
-    "dialog": "{{title}} gallery",
-    "close": "Close gallery",
+    "openPhoto": "Open photo: {{name}}",
+    "viewer": "Photo",
+    "closePhoto": "Close photo",
     "previous": "Previous image",
     "next": "Next image",
     "show": "Show image {{n}} of {{total}}",

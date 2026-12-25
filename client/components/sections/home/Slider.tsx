@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
+import { usePhotos } from "@/components/photo/PhotoViewer";
 import { SiteImg, SiteText, UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
 import { ButtonLink } from "@/components/ui/Button";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
@@ -24,6 +25,8 @@ const controlClass =
 export function Slider({ slides, priority = false }: { slides: PublicSlide[]; priority?: boolean }) {
   const { t } = useTranslation("home");
   const box = useSiteBox();
+  // Slides load one after another: their photos' addresses work before that.
+  usePhotos(slides.map((s) => ({ src: s.image.src, label: s.image.alt || s.heading })));
   const track = useRef<HTMLUListElement>(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);

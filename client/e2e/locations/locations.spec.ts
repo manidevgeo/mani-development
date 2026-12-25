@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { AUTH_FILE, E2E } from "../support/env";
 import { expect, test } from "../support/fixtures";
 
-/** The company's other places: added in the admin panel only, each with the "M" marker on the map. */
+/** The company's other places: added in the admin panel only, each with the logo marker on the map. */
 test.describe("locations", () => {
   test.afterEach(async ({ playwright }) => {
     const api = await playwright.request.newContext({ baseURL: E2E.apiURL, storageState: AUTH_FILE, extraHTTPHeaders: { Origin: E2E.baseURL } });
@@ -22,6 +22,7 @@ test.describe("locations", () => {
       const place = page.getByRole("group", { name: `Location ${i + 1}` });
       await place.getByLabel("Point on the map").fill(point!);
       await place.getByLabel("Location name · English", { exact: true }).fill(en!);
+      await place.getByLabel("Location address · Georgian", { exact: true }).fill(`${en} street 1`);
       await place.getByLabel("Location name · Georgian", { exact: true }).fill(ka!);
     }
     await page.screenshot({ path: test.info().outputPath("settings.png"), fullPage: true });
@@ -29,11 +30,24 @@ test.describe("locations", () => {
     await expect(page.getByText("Settings saved")).toBeVisible();
 
     await visitor.goto("/en/contact");
-    const markers = map(visitor).getByRole("button", { name: /^(Main office|Batumi|Kutaisi)/ });
+    const markers = map(visitor).getByRole("link", { name: /^(Main office|Batumi|Kutaisi)/ });
     await markers.first().scrollIntoViewIfNeeded();
-    // A marker and a chip for each.
-    await expect(markers).toHaveCount(6);
+    await expect(markers).toHaveCount(3);
     await expect(visitor.frameLocator("main iframe").getByText(/Georgia|საქართველო/).or(visitor.frameLocator("main iframe").locator("canvas, img")).first()).toBeAttached();
+    // Every marker says its full address when the cursor is on it.
+    const labels = map(visitor).locator("[data-marker-label]");
+    await expect(labels).toHaveCount(3);
+    for (const label of await labels.all()) {
+      await expect(label).toBeHidden();
+      // Its lower part, which no other marker's head covers.
+      await label.locator("xpath=..").hover({ position: { x: 44, y: 100 } });
+      await expect(label).toBeVisible();
+    }
+    for (const [name, query] of [["Batumi", "41.6168%2C41.6367"], ["Kutaisi", "42.2662%2C42.718"]] as const) {
+      const marker = markers.filter({ hasText: `${name} street 1` });
+      await expect(marker).toHaveAttribute("href", new RegExp(`query=${query}$`));
+      await expect(marker).toHaveAttribute("target", "_blank");
+    }
     await visitor.screenshot({ path: test.info().outputPath("map.png") });
     await map(visitor).getByRole("group", { name: "Our locations" }).getByRole("button", { name: "Batumi" }).click();
     await expect(map(visitor).locator("iframe")).toHaveAttribute("src", /ll=41\.6168,41\.6367&z=16/);

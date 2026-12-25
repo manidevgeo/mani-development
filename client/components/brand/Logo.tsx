@@ -38,7 +38,7 @@ function Art({ part, color, maxHeight, className }: { part: Part; color: Color; 
   // Every length is a multiple of --h, so the logo scales with one variable at any breakpoint.
   const k = (n: number) => `calc(var(--h) * ${(n / h).toFixed(5)})`;
   return (
-    <span className={cx("relative block shrink-0 overflow-hidden", className)} style={{ width: k(w), height: "var(--h)" }}>
+    <span data-no-zoom className={cx("relative block shrink-0 overflow-hidden", className)} style={{ width: k(w), height: "var(--h)" }}>
       <Image
         src={`/brand/${part}-${color}.png`}
         alt=""
@@ -133,6 +133,7 @@ function Upload({ image, className }: { image: ApiImage; className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a small uploaded file, served by the API/CDN at its own size
     <img
+      data-no-zoom
       src={image.src}
       alt=""
       width={image.width}

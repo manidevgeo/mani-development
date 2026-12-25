@@ -10,7 +10,7 @@ type Size = { width: number; height: number };
 const TILE = 256;
 export const MAP_ZOOM = { min: 2, max: 19, place: 16 } as const;
 /** Room kept around the markers, so none stands at the edge: the marker's own height above it. */
-const MARGIN = { x: 48, top: 80, bottom: 40 };
+const MARGIN = { x: 56, top: 124, bottom: 40 };
 
 export const isPinned = (p: MapPlace): p is Pinned => p.latitude !== null && p.longitude !== null;
 
@@ -37,10 +37,11 @@ export function viewOf(places: Pinned[], size: Size): MapView | null {
   const points = places.map((p) => project(p.latitude, p.longitude));
   const [left, right] = [Math.min(...points.map((p) => p.x)), Math.max(...points.map((p) => p.x))];
   const [top, bottom] = [Math.min(...points.map((p) => p.y)), Math.max(...points.map((p) => p.y))];
-  const center = unproject((left + right) / 2, (top + bottom) / 2);
   const fits = (span: number, room: number) => (span <= 0 ? Infinity : Math.log2(Math.max(room, 80) / (span * TILE)));
-  const zoom = Math.floor(Math.min(fits(right - left, size.width - 2 * MARGIN.x), fits(bottom - top, size.height - MARGIN.top - MARGIN.bottom), MAP_ZOOM.place));
-  return { ...center, zoom: Math.max(MAP_ZOOM.min, zoom) };
+  const zoom = Math.max(MAP_ZOOM.min, Math.floor(Math.min(fits(right - left, size.width - 2 * MARGIN.x), fits(bottom - top, size.height - MARGIN.top - MARGIN.bottom), MAP_ZOOM.place)));
+  // Markers stand above their points: several are moved down, so the top one is whole. One alone has the room.
+  const down = places.length > 1 ? (MARGIN.top - MARGIN.bottom) / 2 / (TILE * 2 ** zoom) : 0;
+  return { ...unproject((left + right) / 2, (top + bottom) / 2 - down), zoom };
 }
 
 const round = (n: number) => Number(n.toFixed(6));
@@ -54,6 +55,12 @@ export const addressSrc = (address: string, zoom: number, lang: string) => `http
 export function placeHref(p: MapPlace): string {
   if (/^https?:\/\//i.test(p.mapUrl)) return p.mapUrl;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(isPinned(p) ? `${p.latitude},${p.longitude}` : p.address)}`;
+}
+
+/** Where a click on a place's marker leads: Google Maps at the marker's very point (a place's own link may show
+ * another part of the map), else its link or address. */
+export function markerHref(p: Omit<MapPlace, "id" | "name">): string {
+  return placeHref({ ...p, id: "", name: "", mapUrl: p.latitude !== null && p.longitude !== null ? "" : p.mapUrl });
 }
 
 /** The company's main office (Admin › Settings), then the locations added to it. */

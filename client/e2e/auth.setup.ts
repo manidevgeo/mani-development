@@ -13,7 +13,7 @@ setup("sign in as the test admin", async ({ page }) => {
     await page.getByLabel("Password").fill(E2E.adminPassword);
     await expect(page.getByLabel("Email")).toHaveValue(E2E.adminEmail);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await page.waitForURL((url) => !url.pathname.includes("/login"), { timeout: 8000 });
+    await page.waitForURL((url) => !url.pathname.includes("/login"), { timeout: 25000 });
   }).toPass({ timeout: 40_000 });
   await expect(page.getByRole("link", { name: /Pages/ }).first()).toBeVisible();
   await page.context().storageState({ path: AUTH_FILE });

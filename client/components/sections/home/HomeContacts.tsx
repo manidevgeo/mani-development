@@ -7,10 +7,11 @@ import { SocialButtons } from "@/components/contact/SocialButtons";
 import { useSiteSettings } from "@/components/layout/SiteSettings";
 import { SiteFill, SiteIcon, SiteText, UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
 import { Dialog } from "@/components/ui/Dialog";
-import { MapMarker } from "@/components/ui/MapMarker";
+import { LogoMarker, MarkerLabel } from "@/components/ui/MapMarker";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/i18n/client";
 import { mapsHref } from "@/lib/contact";
+import { markerHref } from "@/lib/map-places";
 import { cx } from "@/lib/format";
 import { contactHref } from "@/lib/public-types";
 import { EMPTY_REVIEW, ReviewForm, type ReviewDraft } from "./ReviewForm";
@@ -250,21 +251,17 @@ function MapCard() {
   const { t } = useTranslation("common");
   const s = useSiteSettings();
   const siteBox = useSiteBox();
-  const href = mapsHref(s);
+  const href = mapsHref(s) && markerHref(s);
   const body = (
     <SiteFill k="box.map-card">
       <svg aria-hidden viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" strokeWidth={5} className="absolute inset-0 size-full">
         <path d="M0 60h400M0 150h400M80 0v260M210 0v260M320 0v260M0 230L400 20" strokeOpacity={0.8} />
         <path d="M0 200C120 170 220 240 400 180" stroke="#cfdbe0" strokeWidth={22} />
       </svg>
-      <span className="absolute top-[30%] start-[42%] flex items-center gap-2 text-[0.8125rem] text-[#12110f]">
-        <SiteIcon k="icon.map-marker" name="map-marker" className="size-[1.875rem] text-[#B5975B]" own={(props) => <MapMarker {...props} className="shrink-0" />} />
-        <span>
-          <b className="block text-[0.9375rem]">
-            <UiText id="common:contacts.pinName" />
-          </b>
-          <UiText id="common:contacts.pinNote" />
-        </span>
+      {/* A little above the middle, so the label has room under the point. */}
+      <span className="group absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[60%]">
+        <SiteIcon k="icon.map-marker" name="map-marker" className="size-[1.875rem] text-[#B5975B]" own={(props) => <LogoMarker {...props} className="origin-bottom transition-transform group-hover:scale-105 motion-reduce:transition-none" />} />
+        <MarkerLabel className="top-full mt-1.5">{s.address.trim() || s.companyName}</MarkerLabel>
       </span>
     </SiteFill>
   );

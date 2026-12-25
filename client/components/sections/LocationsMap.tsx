@@ -5,10 +5,10 @@ import { ArrowUpRight, Minus, Plus } from "lucide-react";
 import { ContactLink } from "@/components/contact/ContactLink";
 import { useSiteSettings } from "@/components/layout/SiteSettings";
 import { SiteText, UiText } from "@/components/site-edit/SiteEdit";
-import { MapMarker } from "@/components/ui/MapMarker";
+import { LogoMarker, MarkerLabel } from "@/components/ui/MapMarker";
 import { useTranslation } from "@/i18n/client";
 import { cx } from "@/lib/format";
-import { MAP_ZOOM, addressSrc, isPinned, mapPlaces, placeHref, pointOnMap, viewOf, viewSrc, type MapPlace } from "@/lib/map-places";
+import { MAP_ZOOM, addressSrc, isPinned, mapPlaces, markerHref, placeHref, pointOnMap, viewOf, viewSrc, type MapPlace } from "@/lib/map-places";
 
 const ALL = "all";
 
@@ -24,10 +24,35 @@ function PlaceText({ place, part }: { place: MapPlace; part: "name" | "address" 
   return <SiteText k={`location.${place.id}.${part}`}>{place[part]}</SiteText>;
 }
 
+/** The label's room on the map: its widest half, and the height of three lines with the gap. */
+const LABEL = { half: 112, height: 84 };
+
+/** A place's marker, leading to Google Maps; on hover or keyboard focus its label says the full address. */
+function PlaceMarker({ place, at, size }: { place: MapPlace; at: { left: number; top: number }; size: { width: number; height: number } }) {
+  // Beside the map's edges the label moves inwards; at the bottom it stands over the marker.
+  const shift = Math.min(size.width - LABEL.half, Math.max(LABEL.half, at.left)) - at.left;
+  const above = at.top + LABEL.height > size.height;
+  const { t } = useTranslation("common");
+  return (
+    <ContactLink
+      channel="map"
+      href={markerHref(place)}
+      aria-label={`${[place.name, place.address].filter(Boolean).join(", ")} ${t("a11y.opensInNewTab")}`}
+      className="group absolute -translate-x-1/2 -translate-y-full hover:z-10 focus-visible:z-10"
+      style={at}
+    >
+      <LogoMarker className="origin-bottom transition-transform group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none" />
+      <MarkerLabel className={above ? "bottom-full mb-3" : "top-full mt-1.5"} shift={shift}>
+        {place.address.trim() || place.name}
+      </MarkerLabel>
+    </ContactLink>
+  );
+}
+
 /**
- * Google's map with the company's own black "M" markers on it, one for each place. The embed takes no
+ * Google's map with the company's own black logo markers on it, one for each place. The embed takes no
  * markers of ours and doesn't say when it is moved, so it is a still picture here (the markers always
- * stand right) with zoom buttons; the button beside a place opens the real map. `tall`: fills its parent.
+ * stand right) with zoom buttons; a marker and the link beside a place open the real map. `tall`: fills its parent.
  */
 export function LocationsMap({ tall }: { tall?: boolean }) {
   const { t, i18n } = useTranslation("contact");
@@ -80,27 +105,15 @@ export function LocationsMap({ tall }: { tall?: boolean }) {
           (view ? (
             pinned.map((p) => {
               const at = pointOnMap(p, view, size);
-              if (at.left < -30 || at.left > size.width + 30 || at.top < 0 || at.top > size.height + 60) return null;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => choose(p.id)}
-                  aria-label={`${p.name}${p.address ? `, ${p.address}` : ""}`}
-                  title={p.name}
-                  className="absolute -translate-x-1/2 -translate-y-full transition-transform hover:scale-110 focus-visible:scale-110"
-                  style={{ left: at.left, top: at.top, transformOrigin: "bottom" }}
-                >
-                  <MapMarker />
-                </button>
-              );
+              if (at.left < -44 || at.left > size.width + 44 || at.top < 0 || at.top > size.height + 112) return null;
+              return <PlaceMarker key={p.id} place={p} at={at} size={size} />;
             })
           ) : (
             // Google centers on the address; its own pin stands under this one.
-            <MapMarker className="absolute! top-1/2 left-1/2 -translate-x-1/2 -translate-y-full" />
+            chosen && <PlaceMarker place={chosen} at={{ left: size.width / 2, top: size.height / 2 }} size={size} />
           ))}
         {/* At the start: the round call and chat buttons stand at the other side. */}
-        <div className="absolute start-3 top-1/2 grid -translate-y-1/2 divide-y divide-white/15 overflow-hidden rounded-[6px] shadow-card">
+        <div className="absolute start-3 top-1/2 z-20 grid -translate-y-1/2 divide-y divide-white/15 overflow-hidden rounded-[6px] shadow-card">
           <button type="button" className={control} onClick={() => step(1)} disabled={zoom >= MAP_ZOOM.max} aria-label={t("map.zoomIn")}>
             <Plus aria-hidden className="size-4.5" />
           </button>

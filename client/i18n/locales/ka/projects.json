@@ -75,8 +75,9 @@
   "gallery": {
     "open": "ფოტო {{n}} / {{total}} — გახსნა",
     "imageAlt": "{{title}}, ფოტო {{n}}",
-    "dialog": "{{title}} — გალერეა",
-    "close": "გალერეის დახურვა",
+    "openPhoto": "ფოტოს გახსნა: {{name}}",
+    "viewer": "ფოტო",
+    "closePhoto": "ფოტოს დახურვა",
     "previous": "წინა ფოტო",
     "next": "შემდეგი ფოტო",
     "show": "ფოტო {{n}} / {{total}} — ჩვენება",

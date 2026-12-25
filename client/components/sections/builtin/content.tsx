@@ -41,7 +41,7 @@ export function HeroSection({ block, ed }: { block: Of<"hero">; ed?: TextEditing
   // Uploaded photos come with their address, built-in ones by key.
   const photos = (block.photos ?? []).flatMap((p) => {
     const src = heroPhotoSrc(p as { src?: string; imageKey?: string });
-    return src ? [{ src }] : [];
+    return src ? [{ src, alt: (p as { alt?: string }).alt }] : [];
   });
   // An older API (mid-deploy) sends no gold line: the brand's own.
   const tagline = block.tagline ?? HERO_TAGLINE;

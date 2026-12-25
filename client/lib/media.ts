@@ -1,6 +1,7 @@
 "use client";
 
 import { api, ApiError, type MediaAsset } from "./api";
+import { nameOfFile } from "./photo-link";
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"] as const;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -31,9 +32,12 @@ export async function uploadImage(file: File): Promise<MediaAsset> {
     throw new ApiError(400, "UNREADABLE", `${file.name}: the image can't be read.`);
   });
 
+  // The file's name, when it is a real one, is the photo's first description: search engines read it and
+  // the photo's address is made of it. Changed in Media.
+  const altKa = nameOfFile(file.name).slice(0, 300);
   const ticket = await api<UploadTicket>("/api/admin/media/uploads", {
     method: "POST",
-    body: { filename: file.name, mimeType: file.type, bytes: file.size },
+    body: { filename: file.name, mimeType: file.type, bytes: file.size, ...(altKa ? { altKa } : {}) },
   });
 
   let res: Response;

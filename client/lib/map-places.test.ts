@@ -1,7 +1,7 @@
 // Run with `npm test`.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mapPlaces, placeHref, pointOnMap, readPoint, viewOf, viewSrc, type Pinned } from "./map-places.ts";
+import { mapPlaces, markerHref, placeHref, pointOnMap, readPoint, viewOf, viewSrc, type Pinned } from "./map-places.ts";
 
 const at = (id: string, latitude: number, longitude: number): Pinned => ({ id, name: id, address: "", mapUrl: "", latitude, longitude });
 const size = { width: 600, height: 360 };
@@ -26,6 +26,17 @@ describe("the map's view", () => {
     assert.ok(span(view.zoom + 1) > 504);
   });
 
+  it("shows the top marker whole, and the bottom point inside, on wide and phone maps", () => {
+    const kutaisi = at("k", 42.2662, 42.718);
+    for (const box of [{ width: 1095, height: 360 }, { width: 350, height: 280 }]) {
+      const view = viewOf([tbilisi, batumi, kutaisi], box)!;
+      for (const place of [tbilisi, batumi, kutaisi]) {
+        const { left, top } = pointOnMap(place, view, box);
+        assert.ok(top >= 112 && top <= box.height && left >= 44 && left <= box.width - 44, `${place.id} in ${box.width}: ${left}, ${top}`);
+      }
+    }
+  });
+
   it("has none without a place, and asks Google for no marker of its own", () => {
     assert.equal(viewOf([], size), null);
     assert.equal(viewSrc({ latitude: 41.7151, longitude: 44.7471, zoom: 16 }, "ka"), "https://maps.google.com/maps?ll=41.7151,44.7471&z=16&hl=ka&output=embed");
@@ -43,6 +54,13 @@ describe("the places", () => {
   it("lead to their own link, else to a search for the point or address", () => {
     assert.equal(placeHref({ ...batumi, mapUrl: "https://maps.app.goo.gl/a" }), "https://maps.app.goo.gl/a");
     assert.match(placeHref({ ...batumi, mapUrl: "javascript:alert(1)" }), /query=41\.6168%2C41\.6367$/);
+  });
+
+  it("open at the marker's own point, whatever their link; without a point, by the link or address", () => {
+    const linked = { ...batumi, mapUrl: "https://www.google.com/maps/@41.7,44.7,16z" };
+    assert.match(markerHref(linked), /query=41\.6168%2C41\.6367$/);
+    assert.equal(markerHref({ ...linked, latitude: null, longitude: null }), linked.mapUrl);
+    assert.match(markerHref({ address: "Rustaveli 1", mapUrl: "", latitude: null, longitude: null }), /query=Rustaveli%201$/);
   });
 });
 

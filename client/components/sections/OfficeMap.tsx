@@ -11,7 +11,7 @@ import { mapsHref } from "@/lib/contact";
 import { LocationsMap, useMapPlaces } from "./LocationsMap";
 
 /**
- * The office and the company's other locations on Google's map, each with the black "M" marker, and
+ * The office and the company's other locations on Google's map, each with the black logo marker, and
  * an "Enlarge" view. The inline map loads lazily, and the large one only when the visitor opens it.
  * Placed from the coordinates or addresses in Admin → Settings; with none set, nothing renders.
  */

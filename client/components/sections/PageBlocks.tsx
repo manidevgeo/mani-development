@@ -190,7 +190,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed, live }: 
       return <Banner block={block} align={align} />;
 
     case "gallery":
-      return block.images.length ? <Gallery images={block.images.map((i) => i.src)} title={pageTitle} /> : null;
+      return block.images.length ? <Gallery images={block.images} title={pageTitle} /> : null;
 
     case "textImage":
       return (

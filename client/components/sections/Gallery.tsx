@@ -1,46 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand } from "lucide-react";
+import { usePhotoViewer, usePhotos } from "@/components/photo/PhotoViewer";
 import { Img } from "@/components/ui/Img";
 import { useIsRtl, useTranslation } from "@/i18n/client";
 import { cx } from "@/lib/format";
 
 /**
  * One large photo with previous/next arrows (swipe on touch) and a thumbnail strip below.
- * Clicking the large photo opens the full-screen view (native dialog, arrow-key navigation).
+ * Clicking the large photo opens the website's full-screen view, which steps through the same photos.
  */
-export function Gallery({ images, title }: { images: string[]; title: string }) {
+export function Gallery({ images, title }: { images: { src: string; alt: string }[]; title: string }) {
   const { t } = useTranslation("projects");
   // Right to left, the next photo is the one to the left.
   const ahead: 1 | -1 = useIsRtl() ? -1 : 1;
   const [active, setActive] = useState(0);
-  const [open, setOpen] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
+  const viewer = usePhotoViewer();
+  const photos = images.map((image, i) => ({ src: image.src, label: image.alt.trim() || t("gallery.imageAlt", { title, n: i + 1 }) }));
+  usePhotos(photos);
   const strip = useRef<HTMLUListElement>(null);
   const swipe = useRef<{ x: number; moved: boolean } | null>(null);
   const total = images.length;
   const many = total > 1;
 
   const step = useCallback((dir: number) => setActive((i) => (i + dir + total) % total), [total]);
-  const close = useCallback(() => setOpen(false), []);
-
-  useEffect(() => {
-    const d = dialog.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) {
-      d.close();
-      opener.current?.focus();
-    }
-  }, [open]);
-
-  useEffect(() => {
-    const d = dialog.current;
-    return () => d?.close();
-  }, []);
-
   // Keep the active thumbnail in view inside the strip, without scrolling the page.
   useEffect(() => {
     const list = strip.current;
@@ -52,7 +36,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
 
   if (!total) return null;
   const current = Math.min(active, total - 1);
-  const src = images[current];
+  const { src, label } = photos[current]!;
 
   return (
     <>
@@ -83,7 +67,6 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
           onPointerCancel={() => (swipe.current = null)}
         >
           <button
-            ref={opener}
             type="button"
             className="group absolute inset-0 cursor-zoom-in"
             onClick={() => {
@@ -93,14 +76,14 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
                 return;
               }
               swipe.current = null;
-              setOpen(true);
+              viewer.open(src, photos);
             }}
             aria-label={t("gallery.open", { n: current + 1, total })}
           >
             <Img
               key={src}
               src={src}
-              alt={t("gallery.imageAlt", { title, n: current + 1 })}
+              alt={label}
               sizes="(min-width: 1280px) 1200px, 100vw"
               quality={80}
               imgClassName="zoom-media group-hover:scale-[1.02]"
@@ -125,7 +108,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
 
         {many && (
           <ul ref={strip} className="relative mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
-            {images.map((img, i) => (
+            {photos.map(({ src: img }, i) => (
               <li key={`${img}-${i}`} className="shrink-0">
                 <button
                   type="button"
@@ -144,50 +127,6 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
           </ul>
         )}
       </div>
-
-      <dialog
-        ref={dialog}
-        aria-label={t("gallery.dialog", { title })}
-        onCancel={(e) => {
-          e.preventDefault();
-          close();
-        }}
-        onKeyDown={(e) => {
-          if (!many) return;
-          if (e.key === "ArrowRight") step(ahead);
-          if (e.key === "ArrowLeft") step(-ahead);
-        }}
-        className="m-0 h-dvh max-h-none w-full max-w-none border-0 bg-black/95 p-0 text-white"
-      >
-        {open && (
-          <div className="flex h-full flex-col">
-            <div className="flex items-center justify-between px-4 py-3 sm:px-6">
-              <p className="t-meta flex gap-4 text-white/70">
-                <span>{title}</span>
-                <span dir="ltr">
-                  {current + 1} / {total}
-                </span>
-              </p>
-              <button type="button" onClick={close} className="grid size-11 place-items-center hover:bg-white/10" aria-label={t("gallery.close")}>
-                <X aria-hidden className="size-5" />
-              </button>
-            </div>
-            <div className="relative flex-1">
-              <Img key={src} src={src} alt={t("gallery.imageAlt", { title, n: current + 1 })} sizes="100vw" quality={80} noTone imgClassName="object-contain!" />
-            </div>
-            {many && (
-              <div className="flex justify-center gap-2 py-4">
-                <button type="button" onClick={() => step(-1)} className="grid size-12 place-items-center border border-white/25 hover:bg-white/10" aria-label={t("gallery.previous")}>
-                  <ChevronLeft aria-hidden className="size-5 rtl:-scale-x-100" />
-                </button>
-                <button type="button" onClick={() => step(1)} className="grid size-12 place-items-center border border-white/25 hover:bg-white/10" aria-label={t("gallery.next")}>
-                  <ChevronRight aria-hidden className="size-5 rtl:-scale-x-100" />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </dialog>
     </>
   );
 }

@@ -54,9 +54,10 @@ const GEORGIAN_TO_LATIN: Record<string, string> = {
   ღ: "gh", ყ: "q", შ: "sh", ჩ: "ch", ც: "ts", ძ: "dz", წ: "ts", ჭ: "ch", ხ: "kh", ჯ: "j", ჰ: "h",
 };
 
+export const georgianToLatin = (text: string) => Array.from(text, (c) => GEORGIAN_TO_LATIN[c] ?? c).join("");
+
 export function slugify(input: string) {
-  return Array.from(input.toLowerCase(), (c) => GEORGIAN_TO_LATIN[c] ?? c)
-    .join("")
+  return georgianToLatin(input.toLowerCase())
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-")

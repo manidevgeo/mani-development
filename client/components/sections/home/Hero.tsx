@@ -5,12 +5,14 @@ import { preload } from "react-dom";
 import { Pause, Play } from "lucide-react";
 import { Trans } from "react-i18next";
 import type { TextEditing } from "@/components/live-edit/TextEditing";
+import { usePhotos } from "@/components/photo/PhotoViewer";
 import { sectionTexts } from "@/components/sections/texts";
 import { ButtonArrow } from "@/components/site-edit/SiteEdit";
 import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/i18n/client";
 import { cx } from "@/lib/format";
+import { nameOfFile } from "@/lib/photo-link";
 import { boxProps, type ElementStyles } from "@/lib/style";
 import { HERO_BUILT_IN, HERO_TAGLINE } from "@/lib/hero-photos";
 
@@ -24,7 +26,7 @@ export type HeroContent = {
   secondary: { label: string; href: string } | null;
   facts: { label: string; value: string }[];
   /** The photos chosen in the admin (Pages › Home › Home opening); none = the built-in ones. */
-  photos?: { src: string }[];
+  photos?: { src: string; alt?: string }[];
 };
 
 /**
@@ -68,6 +70,9 @@ export function Hero({ content, elements, stage, ed }: { content?: HeroContent; 
   const { t } = useTranslation("home");
   const { t: tc } = useTranslation("company");
   const facts = content ? content.facts : tc("heroFacts", { returnObjects: true });
+  const slides: { src: string; alt?: string }[] = content?.photos?.length ? content.photos : BUILT_IN_SLIDES.map((src) => ({ src }));
+  // The photos follow one another; each one's address works from the start.
+  usePhotos(slides.map((p) => ({ src: p.src, label: p.alt || nameOfFile(p.src) || content?.title || HERO_TAGLINE })));
   const lead = content ? content.lead : t("hero.lead");
   const primary = content ? content.primary : { label: t("hero.primaryCta"), href: "/contact" };
   const secondary = content ? content.secondary : null;
@@ -85,7 +90,7 @@ export function Hero({ content, elements, stage, ed }: { content?: HeroContent; 
       className="on-dark relative isolate flex min-h-[min(100svh,45rem)] flex-col overflow-hidden bg-[var(--stage,#14130f)] text-white"
       {...boxProps(ed ? ed.look("section") : elements?.section, stageColors(stage), "opening")}
     >
-      <HeroPhotos still={!!ed} marks={(i) => x.photo(`images.${i}`)} slides={content?.photos?.length ? content.photos.map((p) => p.src) : BUILT_IN_SLIDES}>
+      <HeroPhotos still={!!ed} marks={(i) => x.photo(`images.${i}`)} slides={slides.map((p) => p.src)}>
         {(stages) => (
           <>
             {x.fill("section", <div className="flex flex-1 items-center px-[5vw] pt-[calc(var(--header-h)+env(safe-area-inset-top)+2rem)] pb-[5.625rem]">

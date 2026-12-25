@@ -461,6 +461,22 @@ dialog.modal[open] {
   }
 }
 
+/* A photo that opens larger (components/photo): the cursor over it, and the keyboard's mark inside its frame. */
+[data-over-photo] {
+  cursor: zoom-in !important;
+}
+img[role="button"]:focus-visible {
+  outline-offset: -4px;
+}
+dialog.photo-viewer[open] {
+  animation: photo-in 0.22s ease both;
+}
+@keyframes photo-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Native <dialog> backdrop for admin modals. */
 dialog::backdrop {
   background: rgb(12 12 13 / 0.55);
