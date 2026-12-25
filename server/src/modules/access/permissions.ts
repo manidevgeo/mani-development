@@ -34,7 +34,7 @@ const RANK: Record<Level, number> = { none: 0, view: 1, edit: 2 };
 export const OWNER_ROLE_ID = "01a23c00-0000-7000-8000-000000000001";
 
 export type Permissions = Record<Area, Level>;
-export type SessionRole = { id: string; name: string; isOwner: boolean; permissions: Permissions };
+export type SessionRole = { id: string; name: string; isOwner: boolean; /** Edits the website itself ("Edit page") and has no admin panel. */ siteOnly: boolean; permissions: Permissions };
 
 /** Areas with the content editors that pick and upload photos (so they may use the media library). */
 const CONTENT_AREAS: Area[] = ["projects", "pages", "slider", "services", "team", "settings"];
@@ -50,8 +50,19 @@ export function readPermissions(stored: unknown): Permissions {
 
 export const fullPermissions = (): Permissions => Object.fromEntries(AREAS.map((a) => [a, "edit"])) as Permissions;
 
-export function toSessionRole(role: { id: string; name: string; isOwner: boolean; permissions: unknown }): SessionRole {
-  return { id: role.id, name: role.name, isOwner: role.isOwner, permissions: role.isOwner ? fullPermissions() : readPermissions(role.permissions) };
+/** Everything the edit page changes, for the people who have only that. */
+const SITE_AREAS: Area[] = ["pages", "slider", "navigation", "services", "testimonials", "team", "settings"];
+export const sitePermissions = (): Permissions => Object.fromEntries(AREAS.map((a) => [a, SITE_AREAS.includes(a) ? "edit" : "none"])) as Permissions;
+
+export function toSessionRole(role: { id: string; name: string; isOwner: boolean; siteOnly: boolean; permissions: unknown }): SessionRole {
+  const siteOnly = role.siteOnly && !role.isOwner;
+  return {
+    id: role.id,
+    name: role.name,
+    isOwner: role.isOwner,
+    siteOnly,
+    permissions: role.isOwner ? fullPermissions() : siteOnly ? sitePermissions() : readPermissions(role.permissions),
+  };
 }
 
 /** Whether the role reaches `level` in `area`. */
@@ -124,6 +135,32 @@ export function requireTranslationAccess() {
     const level = req.method === "POST" && req.path === "/lookup" ? "view" : levelFor(req.method);
     if (!TEXT_AREAS.some((a) => can(roleOf(req), a, level))) {
       throw forbidden(level === "view" ? "Your role has no access to the website's texts." : "Your role can't change the website's texts.");
+    }
+    next();
+  };
+}
+
+const ID = "[0-9a-fA-F-]{36}";
+/** What the edit page sends and reads (client/components/live-edit), relative to /api/admin. */
+const EDIT_PAGE: Record<string, RegExp[]> = {
+  GET: [/^\/(pages|services|team|slides|testimonials|navigation|settings|site-look|languages|translations|media|ping)\/?$/, new RegExp(`^/pages/${ID}(/original|/versions(/${ID})?)?$`)],
+  PUT: [/^\/(services|team)\/order$/, new RegExp(`^/(pages|services|team|slides|testimonials|navigation)/${ID}$`), /^\/(settings|translations)$/],
+  PATCH: [/^\/site-look$/, /^\/languages\/[a-z]{2,3}$/],
+  POST: [/^\/translations\/lookup$/, /^\/media\/uploads$/, new RegExp(`^/media/${ID}/[a-z]+$`)],
+};
+
+/**
+ * Keeps people who work only on the website to what its "Edit page" button does: they change what is
+ * there and its order, and never create or delete anything or read the rest of the admin panel.
+ */
+export function limitToEditPage() {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (!roleOf(req).siteOnly) return next();
+    const method = req.method === "HEAD" ? "GET" : req.method;
+    if (!EDIT_PAGE[method]?.some((rule) => rule.test(req.path))) throw forbidden("Your role edits the website with the Edit page button only.");
+    // Of a language, only its wording is on the page.
+    if (method === "PATCH" && req.path.startsWith("/languages/") && Object.keys((req.body ?? {}) as object).some((key) => key !== "uiStrings")) {
+      throw forbidden("Your role edits the website with the Edit page button only.");
     }
     next();
   };

@@ -5,6 +5,7 @@ import { ImagePlus, RotateCcw, X } from "lucide-react";
 import { ReadOnlyFieldset } from "@/components/admin/access";
 import { BiField } from "@/components/admin/BiField";
 import { ImagePicker } from "@/components/admin/ImagePicker";
+import { LocationsFields, fromLocationDraft, locationProblems, toLocationDraft, type LocationDraft } from "@/components/admin/LocationsFields";
 import { LoadError, ServerErrors, without } from "@/components/admin/parts";
 import { PageHeader, Panel } from "@/components/admin/ui";
 import { BrandLogo, type CustomLogo } from "@/components/brand/Logo";
@@ -15,6 +16,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, describeIssue, errorMessage, fieldErrorsFrom, orNull, type AdminSettings, type ApiImage, type SettingsInput } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { readPoint } from "@/lib/map-places";
 import { Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { useT } from "@/components/admin/i18n";
 import { type Translate } from "@/i18n/admin";
@@ -41,6 +43,7 @@ type Draft = {
   mapUrl: string;
   latitude: string;
   longitude: string;
+  locations: LocationDraft[];
   defaultSeoDescriptionKa: string;
   defaultSeoDescriptionEn: string;
   defaultSeoDescriptionRu: string;
@@ -75,6 +78,7 @@ const toDraft = (s: AdminSettings): Draft => ({
   mapUrl: s.mapUrl,
   latitude: s.latitude === null ? "" : String(s.latitude),
   longitude: s.longitude === null ? "" : String(s.longitude),
+  locations: (s.locations ?? []).map(toLocationDraft),
   defaultSeoDescriptionKa: s.defaultSeoDescriptionKa,
   defaultSeoDescriptionEn: s.defaultSeoDescriptionEn ?? "",
   defaultSeoDescriptionRu: s.defaultSeoDescriptionRu ?? "",
@@ -112,6 +116,7 @@ const toInput = (d: Draft): SettingsInput => ({
   mapUrl: d.mapUrl.trim(),
   latitude: num(d.latitude),
   longitude: num(d.longitude),
+  locations: d.locations.map(fromLocationDraft),
   defaultSeoDescriptionKa: d.defaultSeoDescriptionKa.trim(),
   defaultSeoDescriptionEn: orNull(d.defaultSeoDescriptionEn),
   defaultSeoDescriptionRu: orNull(d.defaultSeoDescriptionRu),
@@ -147,6 +152,7 @@ function validate(d: Draft, t: Translate): Record<string, string> {
   if (i.latitude !== null && !(Number.isFinite(i.latitude) && i.latitude >= -90 && i.latitude <= 90)) e.latitude = t("A number from -90 to 90.");
   if (i.longitude !== null && !(Number.isFinite(i.longitude) && i.longitude >= -180 && i.longitude <= 180)) e.longitude = t("A number from -180 to 180.");
   if ((i.latitude === null) !== (i.longitude === null)) e[i.latitude === null ? "latitude" : "longitude"] = t("Fill in both, or leave both empty.");
+  for (const [k, problem] of Object.entries(locationProblems(d.locations, t))) e[`locations.${k}`] = problem;
   if (i.defaultSeoDescriptionKa.length > 300) e.defaultSeoDescriptionKa = t("At most 300 characters.");
   if ((i.defaultSeoDescriptionEn ?? "").length > 300) e.defaultSeoDescriptionEn = t("At most 300 characters.");
   if ((i.defaultSeoDescriptionRu ?? "").length > 300) e.defaultSeoDescriptionRu = t("At most 300 characters.");
@@ -205,7 +211,9 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
   const logos: CustomLogo = { onLight: d.logoOnLight, onDark: d.logoOnDark };
   const dirty = JSON.stringify(d) !== JSON.stringify(base) || drafts.dirty;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
-    setD((x) => ({ ...x, [k]: v }));
+    // Both numbers pasted at once, as Google Maps copies them, or a long link that says where it leads.
+    const at = typeof v === "string" && (k === "latitude" || (k === "mapUrl" && !d.latitude.trim() && !d.longitude.trim())) ? readPoint(v) : null;
+    setD((x) => ({ ...x, [k]: v, ...(at ? { latitude: String(at.latitude), longitude: String(at.longitude) } : {}) }));
     setServer((s) => without(s, k));
   };
 
@@ -335,8 +343,18 @@ function SettingsForm({ saved, onSaved }: { saved: AdminSettings; onSaved: (s: A
 
           <Panel title={t("Map")} bodyClassName="grid gap-5 p-5 sm:grid-cols-2">
             {text("mapUrl", "Google Maps link", { hint: t("In Google Maps: Share → Copy link. Empty = no map link."), placeholder: t("https://maps.app.goo.gl/…"), type: "url", className: "sm:col-span-2" })}
+            {(!d.latitude.trim() || !d.longitude.trim()) && d.locations.length > 0 && (
+              <p role="note" className="rounded-md border border-gold bg-gold/10 px-4 py-3 text-[0.88rem] sm:col-span-2">
+                {t("The main office has no point yet, so it gets no marker on the map beside the other locations. In Google Maps, right-click your office, click the numbers to copy them, and paste them under Latitude.")}
+              </p>
+            )}
             {text("latitude", "Latitude", { hint: t("Optional, for the map pin, e.g. 41.7151"), placeholder: "41.7151", type: "text" })}
             {text("longitude", "Longitude", { hint: t("Optional, e.g. 44.7871"), placeholder: "44.7871", type: "text" })}
+            <div className="sm:col-span-2">
+              <p className="text-[0.88rem] font-medium">{t("More locations")}</p>
+              <p className="mt-0.5 mb-3 text-[0.8rem] text-muted">{t("Each one gets a black marker with the logo, beside the main office.")}</p>
+              <LocationsFields value={d.locations} onChange={(v) => set("locations", v)} errorFor={(k) => err(`locations.${k}`)} />
+            </div>
           </Panel>
 
           <Panel title={t("Social links")} bodyClassName="grid gap-5 p-5 sm:grid-cols-2">

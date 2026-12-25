@@ -37,14 +37,3 @@ export function mapsHref(s: PublicSettings): string | null {
   const q = mapQuery(s);
   return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : null;
 }
-
-/**
- * Embeddable Google Map of the office for an <iframe>, or null with no coordinates or address.
- * Uses Google's keyless embed URL, so no API key or Maps JavaScript is loaded by the site itself;
- * `lang` sets the map's label language.
- */
-export function mapsEmbedSrc(s: PublicSettings, lang: string, zoom = 16): string | null {
-  const q = mapQuery(s);
-  if (!q) return null;
-  return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${zoom}&hl=${encodeURIComponent(lang)}&output=embed`;
-}

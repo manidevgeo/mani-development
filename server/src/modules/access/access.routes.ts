@@ -10,7 +10,7 @@ import { normalizeEmail } from "../auth/admin-accounts.js";
 import type { AuthService } from "../auth/auth.service.js";
 import { isUniqueViolation } from "../content/fields.js";
 import { issueInvite } from "./invites.js";
-import { forbidden, permissionsInput, toSessionRole } from "./permissions.js";
+import { forbidden, permissionsInput, sitePermissions, toSessionRole } from "./permissions.js";
 
 /**
  * People, invitations and roles (Admin › Users & roles). Mounted behind requireOwner in app.ts:
@@ -23,14 +23,16 @@ const roleBody = z.strictObject({
   name: z.string().trim().min(2).max(40),
   description: z.string().trim().max(200).default(""),
   permissions: permissionsInput,
-});
+  /** Only the website's "Edit page" button, no admin panel; `permissions` are then the fixed ones. */
+  siteOnly: z.boolean().default(false),
+}).transform((role) => (role.siteOnly ? { ...role, permissions: sitePermissions() } : role));
 
 const notFound = (what: string) => new AppError(404, "NOT_FOUND", `That ${what} doesn't exist.`);
 const roleNameTaken = () => new AppError(409, "ROLE_NAME_TAKEN", "Another role already has that name.");
 
-const roleSelect = { id: true, name: true, description: true, isOwner: true, permissions: true, _count: { select: { users: true, invites: { where: { acceptedAt: null } } } } } as const;
+const roleSelect = { id: true, name: true, description: true, isOwner: true, siteOnly: true, permissions: true, _count: { select: { users: true, invites: { where: { acceptedAt: null } } } } } as const;
 
-type RoleRow = { id: string; name: string; description: string; isOwner: boolean; permissions: unknown; _count: { users: number; invites: number } };
+type RoleRow = { id: string; name: string; description: string; isOwner: boolean; siteOnly: boolean; permissions: unknown; _count: { users: number; invites: number } };
 const toRole = (r: RoleRow) => ({
   ...toSessionRole(r),
   description: r.description,

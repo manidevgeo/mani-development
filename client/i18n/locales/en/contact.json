@@ -9,7 +9,12 @@
     "title": "Our office on the map",
     "iframeTitle": "Google Map showing the {{company}} office",
     "expand": "Enlarge map",
-    "open": "Open in Google Maps"
+    "open": "Open in Google Maps",
+    "office": "Main office",
+    "all": "All locations",
+    "places": "Our locations",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
   },
   "details": {
     "email": "Email",

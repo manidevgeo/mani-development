@@ -5,8 +5,9 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ContactLink } from "@/components/contact/ContactLink";
 import { SocialButtons } from "@/components/contact/SocialButtons";
 import { useSiteSettings } from "@/components/layout/SiteSettings";
-import { SiteIcon, SiteText, UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
+import { SiteFill, SiteIcon, SiteText, UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
 import { Dialog } from "@/components/ui/Dialog";
+import { MapMarker } from "@/components/ui/MapMarker";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/i18n/client";
 import { mapsHref } from "@/lib/contact";
@@ -65,6 +66,7 @@ function ContactCard() {
   const mail = contactHref("email", s);
   return (
     <div {...box("box.contacts")} className="glass on-dark flex min-h-[16.25rem] flex-col gap-6 p-[1.875rem] text-white">
+      <SiteFill k="box.contacts" layout="flex flex-col gap-6">
       <div className="min-w-0">
         <h2 id="contacts-title" className="mb-5 inline-block border-b border-gold pb-2.5 text-[1.25rem] leading-[1.15] font-bold">
           <UiText id="common:contacts.title" />
@@ -95,6 +97,7 @@ function ContactCard() {
         </ul>
       </div>
       <SocialButtons />
+      </SiteFill>
     </div>
   );
 }
@@ -135,6 +138,7 @@ function ReviewsCard({ reviews }: { reviews: ContactReview[] }) {
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
+      <SiteFill k="box.reviews">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
         <h2 className="inline-block border-b border-gold pb-2.5 text-[1.25rem] leading-[1.15] font-bold"><UiText id="common:contacts.reviews" /></h2>
         <button
@@ -150,6 +154,7 @@ function ReviewsCard({ reviews }: { reviews: ContactReview[] }) {
       </div>
       {r ? (
         <figure {...box("box.review")} className="relative min-h-[9.375rem] rounded-[10px] border border-gold/25 bg-white/[0.05] p-[1.375rem]">
+          <SiteFill k="box.review">
           <RatingStars value={r.rating} />
           {/* Visitors' text as written: line breaks kept, long words wrap. */}
           <blockquote key={r.id} className="rise-in mt-2 mb-3.5 text-[0.875rem] break-words whitespace-pre-line">
@@ -161,10 +166,11 @@ function ReviewsCard({ reviews }: { reviews: ContactReview[] }) {
               {r.role ? r.role : r.date ? <time dateTime={r.date.iso}>{r.date.text}</time> : <UiText id="common:contacts.client" />}
             </span>
           </figcaption>
+          </SiteFill>
         </figure>
       ) : (
         <div {...box("box.review")} className="grid min-h-[9.375rem] place-items-center rounded-[10px] border border-gold/25 bg-white/[0.05] p-[1.375rem] text-center">
-          <p className="max-w-[26ch] text-[0.875rem] leading-relaxed"><UiText id="home:reviews.empty" /></p>
+          <SiteFill k="box.review" row layout="grid place-items-center"><p className="max-w-[26ch] text-[0.875rem] leading-relaxed"><UiText id="home:reviews.empty" /></p></SiteFill>
         </div>
       )}
       {count > 1 && (
@@ -178,6 +184,7 @@ function ReviewsCard({ reviews }: { reviews: ContactReview[] }) {
           </button>
         </div>
       )}
+      </SiteFill>
 
       <Dialog open={writing} onClose={() => setWriting(false)} title={th("reviews.write")}>
         {/* Mounted only while open, so the spam check starts fresh each time; the draft lives above. */}
@@ -245,13 +252,13 @@ function MapCard() {
   const siteBox = useSiteBox();
   const href = mapsHref(s);
   const body = (
-    <>
+    <SiteFill k="box.map-card">
       <svg aria-hidden viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" strokeWidth={5} className="absolute inset-0 size-full">
         <path d="M0 60h400M0 150h400M80 0v260M210 0v260M320 0v260M0 230L400 20" strokeOpacity={0.8} />
         <path d="M0 200C120 170 220 240 400 180" stroke="#cfdbe0" strokeWidth={22} />
       </svg>
       <span className="absolute top-[30%] start-[42%] flex items-center gap-2 text-[0.8125rem] text-[#12110f]">
-        <SiteIcon k="icon.map-marker" name="map-marker" className="size-[1.875rem] text-[#B5975B]" />
+        <SiteIcon k="icon.map-marker" name="map-marker" className="size-[1.875rem] text-[#B5975B]" own={(props) => <MapMarker {...props} className="shrink-0" />} />
         <span>
           <b className="block text-[0.9375rem]">
             <UiText id="common:contacts.pinName" />
@@ -259,7 +266,7 @@ function MapCard() {
           <UiText id="common:contacts.pinNote" />
         </span>
       </span>
-    </>
+    </SiteFill>
   );
   const box = "relative block min-h-[13.75rem] overflow-hidden rounded-[12px] bg-[#e7e4dc]";
   return href ? (

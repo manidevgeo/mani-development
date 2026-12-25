@@ -45,14 +45,14 @@ export async function ServicesOverview({ texts, elements, slot = "services" }: {
       <div className={SERVICES_CONTAINER}>
         {/* Only the head has the header's background: the same dark tone and blur, framed like the cards. */}
         <div {...x.box("panel", { label: "Panel" })} className={SERVICES_HEAD}>
-          <SectionHead
+          {x.fill("panel", <SectionHead
             titleId="services-title"
             eyebrow={eyebrow && x.text("eyebrow", eyebrow, { label: "Small line above the title" })}
             title={x.text("title", title, { label: "Title" })}
             link={linkLabel ? { label: linkLabel, href: "/services", text: elements?.linkLabel && x.text("linkLabel", linkLabel, { label: "Link label" }) } : null}
             rule={false}
             linkSize="lg"
-          />
+          />)}
         </div>
         <LiveSlot id={slot} type="servicesOverview">
           <ServiceGrid

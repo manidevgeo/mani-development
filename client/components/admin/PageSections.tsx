@@ -334,7 +334,7 @@ export function SectionChooserList({ onChoose }: { onChoose: (type: SectionType,
 let counter = 0;
 export const newKey = (prefix = "s") => `${prefix}-${++counter}`;
 
-const blankCard = (): CardItem => ({ key: newKey("card"), titleKa: "", titleEn: "", titleRu: "", textKa: "", textEn: "", textRu: "", image: null });
+export const blankCard = (): CardItem => ({ key: newKey("card"), titleKa: "", titleEn: "", titleRu: "", textKa: "", textEn: "", textRu: "", image: null });
 const blankButton = (): ButtonItem => ({ key: newKey("btn"), labelKa: "", labelEn: "", labelRu: "", href: "", look: "primary", newTab: false });
 const blankListItem = (): ListItem => ({ key: newKey("li"), textKa: "", textEn: "", textRu: "" });
 const blankColumn = (): Column => ({ key: newKey("col"), items: [] });

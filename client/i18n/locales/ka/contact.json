@@ -9,7 +9,12 @@
     "title": "ჩვენი ოფისი რუკაზე",
     "iframeTitle": "Google-ის რუკა: {{company}}-ის ოფისის მდებარეობა",
     "expand": "რუკის გადიდება",
-    "open": "Google Maps-ში გახსნა"
+    "open": "Google Maps-ში გახსნა",
+    "office": "მთავარი ოფისი",
+    "all": "ყველა მდებარეობა",
+    "places": "ჩვენი მდებარეობები",
+    "zoomIn": "გადიდება",
+    "zoomOut": "დაპატარავება"
   },
   "details": {
     "email": "ელფოსტა",

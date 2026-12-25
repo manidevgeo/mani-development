@@ -20,7 +20,7 @@ import { requestContext } from "./middleware/request-context.js";
 import { requireAdmin } from "./middleware/require-admin.js";
 import { requireJsonBody } from "./middleware/require-json-body.js";
 import { revalidateAfterWrite } from "./middleware/revalidate-after-write.js";
-import { requireArea, requireMediaAccess, requireOwner, requireTranslationAccess } from "./modules/access/permissions.js";
+import { limitToEditPage, requireArea, requireMediaAccess, requireOwner, requireTranslationAccess } from "./modules/access/permissions.js";
 import { adminAccessRoutes } from "./modules/access/access.routes.js";
 import { adminRoutes } from "./modules/admin/admin.routes.js";
 import { activityRoutes, dashboardRoutes, notificationRoutes, searchRoutes } from "./modules/admin/overview.routes.js";
@@ -187,6 +187,8 @@ export function createApp({ config, logger, db, mailer, clock = systemClock, lim
   app.use("/api/auth", authRoutes({ config, prisma, auth, requireAdmin: guard, limiters, clock }));
   // Every admin route sits behind the guard, so a new one can't accidentally be public.
   app.use("/api/admin", guard);
+  // People who only have the website's "Edit page" button reach nothing but what it needs.
+  app.use("/api/admin", limitToEditPage());
   // After a successful save, the website refreshes what changed before the admin gets the answer.
   app.use("/api/admin", revalidateAfterWrite(revalidator ?? createSiteRevalidator(config.siteRevalidate, logger)));
   app.use("/api/admin", adminRoutes());

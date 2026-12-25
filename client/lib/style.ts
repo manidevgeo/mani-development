@@ -26,7 +26,31 @@ export type SectionStyle = {
 };
 export type PageStyle = { background: string | null; textColor: string | null; accent: string | null; elements?: ElementStyles };
 
-/** The look of one text (color, size, weight…), icon (color, size, drawing) or container (background), chosen by the admin. */
+/** Where a photo added to a container stands (the API has the same list, server/src/modules/content/style.ts). */
+export const IMAGE_PLACES = ["top", "bottom", "start", "end", "background", "free"] as const;
+export type ImagePlace = (typeof IMAGE_PLACES)[number];
+export const MAX_BOX_IMAGES = 6;
+
+/** A photo the admin added to a container, card or section. */
+export type BoxImage = {
+  id: string;
+  place: ImagePlace;
+  /** Its width in percent of the container, 5–100. */
+  size?: number;
+  /** In px, cropped to fill it; without one the photo keeps its proportions. */
+  height?: number;
+  align?: Align;
+  /** Percent from the left and top: where a "free" photo stands, or which part of a "background" one shows. */
+  x?: number;
+  y?: number;
+  src: string;
+  /** The file's own size. */
+  w: number;
+  h: number;
+  alt: string;
+};
+
+/** The look of one text (color, size, weight…), icon (color, size, drawing) or container (background, size, photos), chosen by the admin. */
 export type ElementStyle = {
   color?: string;
   background?: string;
@@ -40,12 +64,25 @@ export type ElementStyle = {
   icon?: string;
   /** An icon: the admin's own photo in its place. */
   photo?: { id: string; src: string };
+  /** A container's width in percent of its place, 10–100, and its least height in px (it grows with its content). */
+  width?: number;
+  height?: number;
+  /** A card in a grid that takes two columns, or the whole row. */
+  span?: "two" | "full";
+  /** The space around a text that is a container itself, in px. */
+  pad?: number;
+  images?: BoxImage[];
 };
 export type ElementStyles = Record<string, ElementStyle>;
 /** A change to an element's look; null takes that part back to the design. */
 export type ElementStylePatch = { [K in keyof ElementStyle]?: ElementStyle[K] | null };
 
 export const TEXT_SIZE = { min: 50, max: 300, step: 10 } as const;
+export const BOX_WIDTH = { min: 10, max: 100, step: 5 } as const;
+export const BOX_HEIGHT = { min: 20, max: 2000, step: 20 } as const;
+export const TEXT_PAD = { min: 0, max: 120, step: 4 } as const;
+export const IMAGE_SIZE = { min: 5, max: 100, step: 5 } as const;
+export const IMAGE_HEIGHT = { min: 20, max: 1600, step: 20 } as const;
 
 export const DEFAULT_SECTION_STYLE: SectionStyle = { background: null, textColor: null, align: "left", padding: "medium", width: "normal", surface: "default", hidden: false, lines: "none" };
 export const DEFAULT_PAGE_STYLE: PageStyle = { background: null, textColor: null, accent: null };
@@ -77,6 +114,30 @@ export function cleanPageStyle(s: Partial<PageStyle> | null | undefined): PageSt
   return { background: hexOrNull(s?.background), textColor: hexOrNull(s?.textColor), accent: hexOrNull(s?.accent), ...withElements(s?.elements) };
 }
 
+const within = (v: unknown, { min, max }: { min: number; max: number }): v is number => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+const isPhotoSrc = (v: unknown): v is string => typeof v === "string" && /^(https?:\/\/|\/(?!\/))/.test(v);
+const PERCENT = { min: 0, max: 100 };
+
+function cleanBoxImage(value: unknown): BoxImage[] {
+  const i = (value ?? {}) as Partial<BoxImage>;
+  if (typeof i.id !== "string" || !isPhotoSrc(i.src) || !IMAGE_PLACES.includes(i.place as ImagePlace)) return [];
+  return [
+    {
+      id: i.id,
+      place: i.place!,
+      ...(within(i.size, IMAGE_SIZE) ? { size: i.size } : {}),
+      ...(within(i.height, IMAGE_HEIGHT) ? { height: i.height } : {}),
+      ...(i.align === "left" || i.align === "center" || i.align === "right" ? { align: i.align } : {}),
+      ...(within(i.x, PERCENT) ? { x: i.x } : {}),
+      ...(within(i.y, PERCENT) ? { y: i.y } : {}),
+      src: i.src,
+      w: typeof i.w === "number" && i.w > 0 ? i.w : 4,
+      h: typeof i.h === "number" && i.h > 0 ? i.h : 3,
+      alt: typeof i.alt === "string" ? i.alt : "",
+    },
+  ];
+}
+
 /** Only known, valid parts that differ from the design; undefined when nothing does. */
 export function cleanElementStyle(s: ElementStylePatch | null | undefined): ElementStyle | undefined {
   if (!s || typeof s !== "object") return undefined;
@@ -89,7 +150,13 @@ export function cleanElementStyle(s: ElementStylePatch | null | undefined): Elem
   if (s.underline === true) out.underline = true;
   if (s.align === "left" || s.align === "center" || s.align === "right") out.align = s.align;
   if (typeof s.icon === "string" && /^[a-z][a-z0-9-]{0,39}$/.test(s.icon)) out.icon = s.icon;
-  if (s.photo && typeof s.photo.id === "string" && typeof s.photo.src === "string" && /^(https?:\/\/|\/(?!\/))/.test(s.photo.src)) out.photo = { id: s.photo.id, src: s.photo.src };
+  if (s.photo && typeof s.photo.id === "string" && isPhotoSrc(s.photo.src)) out.photo = { id: s.photo.id, src: s.photo.src };
+  if (within(s.width, BOX_WIDTH)) out.width = s.width;
+  if (within(s.height, BOX_HEIGHT)) out.height = s.height;
+  if (s.span === "two" || s.span === "full") out.span = s.span;
+  if (within(s.pad, TEXT_PAD)) out.pad = s.pad;
+  const images = Array.isArray(s.images) ? s.images.flatMap(cleanBoxImage).slice(0, MAX_BOX_IMAGES) : [];
+  if (images.length) out.images = images;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -118,6 +185,25 @@ export function patchElement(elements: ElementStyles | undefined, path: string, 
 const WEIGHT = { normal: 400, semibold: 600, bold: 700 } as const;
 const TEXT_ALIGN = { left: "start", center: "center", right: "end" } as const;
 
+/** Whether a text is a container itself: it has space of its own around it (0 counts), and then a background and a size. */
+export const isTextBox = (s: ElementStyle | undefined) => s?.pad !== undefined;
+
+/** The container around a text. On narrow screens it is never squeezed below 16rem (or the full width). */
+function textBox(s: ElementStyle): CSSProperties | undefined {
+  if (!isTextBox(s)) return undefined;
+  return {
+    display: s.width || s.align ? "block" : "inline-block",
+    boxSizing: "border-box",
+    maxWidth: "100%",
+    padding: s.pad,
+    borderRadius: 10,
+    ...(s.background ? { background: s.background } : {}),
+    ...(s.width ? { width: `max(${s.width}%, min(100%, 16rem))` } : {}),
+    ...(s.height ? { minHeight: s.height } : {}),
+    ...(s.width && s.align && s.align !== "left" ? { marginInlineStart: "auto", ...(s.align === "center" ? { marginInlineEnd: "auto" } : {}) } : {}),
+  };
+}
+
 /** Inline style of a text drawn in an element inside its normal one (sizes are relative to that). */
 export function textStyle(s: ElementStyle | undefined): CSSProperties | undefined {
   if (!s) return undefined;
@@ -128,6 +214,7 @@ export function textStyle(s: ElementStyle | undefined): CSSProperties | undefine
   if (s.italic) style.fontStyle = "italic";
   if (s.underline) style.textDecoration = "underline";
   if (s.align) Object.assign(style, { display: "block", textAlign: TEXT_ALIGN[s.align] });
+  Object.assign(style, textBox(s));
   return Object.keys(style).length ? style : undefined;
 }
 
@@ -147,11 +234,43 @@ export function docStyle(s: ElementStyle | undefined): CSSProperties | undefined
   if (s.italic) style["--doc-style"] = "italic";
   if (s.underline) style["--doc-line"] = "underline";
   if (s.align) style["--doc-align"] = TEXT_ALIGN[s.align];
+  if (isTextBox(s)) Object.assign(style, textBox(s), { display: "block" });
   return Object.keys(style).length ? style : undefined;
 }
 
-/** A container's own background. The shorthand also replaces a button's gradient and a card's glass. */
-export const boxStyle = (s: ElementStyle | undefined): CSSProperties | undefined => (s?.background ? { background: s.background } : undefined);
+/**
+ * What a container can hold. "button": a size, no photos. "frame": a photo's own frame, whose height is
+ * exact (the photo is cropped to it). "band": a whole section; its width is a setting of the section.
+ * "opening": Home's first section, which has photos of its own behind it. Without one: the usual
+ * container, with a size and photos.
+ */
+export type BoxKind = "button" | "frame" | "band" | "opening";
+
+/** What a container's own look adds to its element. */
+export type BoxProps = { style?: CSSProperties; "data-box"?: string };
+
+/**
+ * A container's own background and size, over the `base` style the design gives it. The background
+ * shorthand also replaces a button's gradient and a card's glass. The size is applied by globals.css
+ * (`data-box`), on screens wide enough for it: on phones a container is as wide as the page.
+ */
+export function boxProps(s: ElementStyle | undefined, base?: CSSProperties, kind?: BoxKind): BoxProps {
+  const own: CssVars = {};
+  const parts: string[] = [];
+  if (s?.background) own.background = s.background;
+  if (s?.height) {
+    own["--box-h"] = `${s.height}px`;
+    parts.push(kind === "frame" ? "frame" : "h");
+  }
+  if (s?.width && s.width < 100) {
+    own["--box-w"] = `${s.width}%`;
+    parts.push("w", ...(s.align && s.align !== "left" ? [s.align] : []));
+  }
+  if (s?.span) parts.push(s.span);
+  if (s?.images?.length) parts.push("img");
+  const styled = base || Object.keys(own).length > 0;
+  return { ...(styled ? { style: { ...base, ...own } } : {}), ...(parts.length ? { "data-box": parts.join(" ") } : {}) };
+}
 
 /**
  * The website's own colors (the concrete and dark glass design, globals.css › Website skin), offered

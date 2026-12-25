@@ -111,5 +111,6 @@
   "The home page shows at most 5 reviews. Take one off first.": "მთავარ გვერდზე მაქსიმუმ 5 შეფასება ჩანს. ჯერ ერთი მოხსენით.",
   "Your role has no access to the website's texts.": "თქვენს როლს საიტის ტექსტებზე წვდომა არ აქვს.",
   "Your role can't change the website's texts.": "თქვენს როლს საიტის ტექსტების შეცვლა არ შეუძლია.",
-  "Too many texts or styles.": "ძალიან ბევრი ტექსტი ან სტილია."
+  "Too many texts or styles.": "ძალიან ბევრი ტექსტი ან სტილია.",
+  "Your role edits the website with the Edit page button only.": "თქვენი როლი საიტს მხოლოდ ღილაკით „გვერდის რედაქტირება“ ცვლის."
 }

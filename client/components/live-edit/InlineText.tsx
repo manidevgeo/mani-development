@@ -92,6 +92,7 @@ export function InlineText({
       aria-label={label}
       aria-multiline={multiline || undefined}
       data-placeholder={placeholder}
+      data-ed-solid={solid ? placeholder : undefined}
       data-ed-scope={scope}
       data-ed-text={path}
       lang={shownLang}

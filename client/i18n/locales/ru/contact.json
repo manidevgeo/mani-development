@@ -9,7 +9,12 @@
     "title": "Наш офис на карте",
     "iframeTitle": "Карта Google: офис {{company}}",
     "expand": "Увеличить карту",
-    "open": "Открыть в Google Картах"
+    "open": "Открыть в Google Картах",
+    "office": "Главный офис",
+    "all": "Все адреса",
+    "places": "Наши адреса",
+    "zoomIn": "Приблизить",
+    "zoomOut": "Отдалить"
   },
   "details": {
     "email": "Эл. почта",

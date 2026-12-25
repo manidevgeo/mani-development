@@ -27,7 +27,8 @@ export function EditorBar({
   dirty: boolean;
   saving: boolean;
   problems?: number;
-  adminHref: string;
+  /** Left out for people who work only on the website. */
+  adminHref?: string;
   onSave: () => void;
   onClose: () => void;
   children?: ReactNode;
@@ -81,8 +82,8 @@ export function EditorBar({
             {t(problems === 1 ? "{count} problem" : "{count} problems", { count: problems })}
           </span>
         )}
-        <a href={adminHref} title={t("Add or delete sections, cards and other items there")} className="inline-flex h-9 items-center gap-1.5 px-3 text-[0.82rem] text-muted hover:bg-paper-2 hover:text-ink">
-          <ExternalLink aria-hidden className="size-4" />{" "}{t("Open in admin editor")}</a>
+        {adminHref && <a href={adminHref} title={t("Add or delete sections, cards and other items there")} className="inline-flex h-9 items-center gap-1.5 px-3 text-[0.82rem] text-muted hover:bg-paper-2 hover:text-ink">
+          <ExternalLink aria-hidden className="size-4" />{" "}{t("Open in admin editor")}</a>}
         <button type="button" onClick={onClose} className="h-9 border border-line-strong px-4 text-[0.85rem] hover:border-ink">
           {dirty ? t("Cancel") : t("Close editor")}
         </button>

@@ -200,3 +200,56 @@ describe("people and roles", () => {
     expect(ADMIN_PASSWORD).toBeTruthy();
   });
 });
+
+describe("a role that works only on the website", () => {
+  it("edits everything the edit page shows, and reaches nothing else", async () => {
+    const created = await api(app, "post", "/api/admin/access/roles", owner, { name: "Website", permissions: none(), siteOnly: true });
+    expect(created.body).toMatchObject({ siteOnly: true, permissions: { pages: "edit", settings: "edit", inquiries: "none" } });
+    const { cookie, body } = await invitedMember(created.body.id);
+    expect(body.user.role).toMatchObject({ siteOnly: true, permissions: { pages: "edit", services: "edit" } });
+
+    const { items } = (await api(app, "get", "/api/admin/pages", cookie)).body;
+    const page = (await api(app, "get", `/api/admin/pages/${items[0].id}`, cookie)).body;
+    expect(page.id).toBe(items[0].id);
+    expect((await api(app, "get", `/api/admin/pages/${page.id}/versions`, cookie)).status).toBe(200);
+    expect((await api(app, "patch", "/api/admin/site-look", cookie, { styles: { "box.footer": { background: "#112233" } } })).status).toBe(200);
+    expect((await api(app, "post", "/api/admin/translations/lookup", cookie, { sources: [] })).status).toBe(200);
+    expect((await uploadImage(app, cookie)).id).toBeTruthy();
+    const services = (await api(app, "get", "/api/admin/services", cookie)).body.items as { id: string }[];
+    expect((await api(app, "put", "/api/admin/services/order", cookie, { ids: services.map((s) => s.id).reverse() })).status).toBe(200);
+
+    for (const [method, path] of [
+      ["get", "/api/admin/inquiries"],
+      ["get", "/api/admin/dashboard"],
+      ["get", "/api/admin/activity"],
+      ["get", "/api/admin/email-notifications"],
+      ["get", "/api/admin/access/people"],
+      ["get", "/api/admin/reviews"],
+      ["post", "/api/admin/pages"],
+      ["delete", `/api/admin/pages/${page.id}`],
+      ["post", "/api/admin/services"],
+      ["put", "/api/admin/slides/order"],
+      ["delete", `/api/admin/media/${page.id}`],
+      ["delete", "/api/admin/languages/he"],
+    ] as const) {
+      expect((await api(app, method, path, cookie, method === "get" ? undefined : {})).status, `${method} ${path}`).toBe(403);
+    }
+    expect((await api(app, "patch", "/api/admin/languages/he", cookie, { enabled: false })).status).toBe(403);
+  });
+
+  it("changes only the settings that stand on the pages", async () => {
+    const created = await api(app, "post", "/api/admin/access/roles", owner, { name: "Website", permissions: none(), siteOnly: true });
+    const { cookie } = await invitedMember(created.body.id);
+    const { defaultOgImage: _o, logoOnLight: _l, logoOnDark: _d, updatedAt: _u, ...before } = (await api(app, "get", "/api/admin/settings", cookie)).body;
+    const saved = await api(app, "put", "/api/admin/settings", cookie, { ...before, phone: "+995 555 00 00 00", gtmContainerId: "GTM-EVIL1", companyName: "Other" });
+    expect(saved.status).toBe(200);
+    expect(saved.body).toMatchObject({ phone: "+995 555 00 00 00", gtmContainerId: before.gtmContainerId, companyName: before.companyName });
+
+    // Locations: their texts only. Adding, deleting and moving them is for the admin panel.
+    const place = (n: number) => ({ id: `01a23bba-0000-7000-8000-00000000000${n}`, nameKa: "ბათუმი", nameEn: null, nameRu: null, addressKa: "", addressEn: null, addressRu: null, mapUrl: "", latitude: 41.6168, longitude: 41.6367 });
+    const put = (who: string, locations: unknown[]) => api(app, "put", "/api/admin/settings", who, { ...before, locations });
+    expect((await put(owner, [place(1), place(2)])).body.locations).toHaveLength(2);
+    expect((await put(cookie, [{ ...place(1), nameEn: "Batumi", latitude: 10 }, place(3)])).body.locations).toEqual([{ ...place(1), nameEn: "Batumi" }, place(2)]);
+    expect((await put(owner, [])).body.locations).toEqual([]);
+  });
+});

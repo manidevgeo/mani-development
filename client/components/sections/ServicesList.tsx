@@ -1,5 +1,5 @@
 import { ServiceIcon } from "@/components/sections/ServiceIcon";
-import { ButtonArrow, SiteBox, SiteBoxLink, SiteText, UiText } from "@/components/site-edit/SiteEdit";
+import { ButtonArrow, SiteBox, SiteBoxLink, SiteOrdered, SiteText, UiText } from "@/components/site-edit/SiteEdit";
 import { buttonClass } from "@/components/ui/Button";
 import { getT } from "@/i18n/server";
 import { LocaleLink as Link } from "@/i18n/LocaleLink";
@@ -24,8 +24,8 @@ export async function ServicesList() {
   return (
     <section className="mx-auto max-w-[77.5rem] px-[5vw] pt-[1.125rem] pb-[4.375rem]" aria-label={t("list.label")}>
       <ul className="grid gap-[1.125rem] min-[701px]:grid-cols-2 min-[1001px]:grid-cols-3">
-        {services.map((s, i) => (
-          <SiteBox as="li" k={`service.${s.id}.card`} key={s.id} id={s.slug} className="glass glass-hover group relative flex scroll-mt-[calc(var(--header-h)+1.5rem)] flex-col p-[1.625rem]">
+        <SiteOrdered kind="service" items={services.map((s, i) => ({ id: s.id, card: (
+          <SiteBox as="li" k={`service.${s.id}.card`} id={s.slug} layout="flex flex-col" className="glass glass-hover group relative flex scroll-mt-[calc(var(--header-h)+1.5rem)] flex-col p-[1.625rem]">
             <ServiceIcon id={s.id} slug={s.slug} index={i} />
             <h2 className="mt-4 text-[1.125rem] leading-[1.15] font-bold text-white">
               {/* One link per card, stretched over it; the request button sits above. */}
@@ -49,7 +49,7 @@ export async function ServicesList() {
               </SiteBoxLink>
             </div>
           </SiteBox>
-        ))}
+        ) }))} />
       </ul>
     </section>
   );

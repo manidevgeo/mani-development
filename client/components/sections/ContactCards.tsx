@@ -82,7 +82,8 @@ export async function ContactCards({ label, cards: chosen, elements }: { label?:
         const channel = c.href ? channelOf(c.href, c.source) : null;
         const className = cx(CARD, "glass-hover");
         const box = x.box(c.at, { label: "Card" });
-        const body = (
+        const body = x.fill(
+          c.at,
           <>
             <span className="flex items-start justify-between">
               {x.icon(`${c.at}.icon`, c.icon, { fallback: "info", strokeWidth: 1.4, className: "size-9 text-gold" })}
@@ -92,7 +93,8 @@ export async function ContactCards({ label, cards: chosen, elements }: { label?:
             {c.text && <p className="mt-2 text-[#e6e2d8]">{x.text(`${c.at}.text`, c.text, { label: "Card text" })}</p>}
             {c.social && <div className="mt-3">{c.social}</div>}
             {outside && <span className="sr-only"> {tc("a11y.opensInNewTab")}</span>}
-          </>
+          </>,
+          { layout: "flex flex-col" },
         );
         return (
           <li key={i}>

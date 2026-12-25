@@ -4,7 +4,8 @@ import type { TextEditing, TextOpts } from "@/components/live-edit/TextEditing";
 import type { RichTextDoc } from "@/lib/api";
 import { IconPhoto } from "@/components/ui/IconPhoto";
 import { LibraryIcon, type DrawnIcon } from "@/components/ui/LibraryIcon";
-import { boxStyle, iconStyle, docStyle, textStyle, type ElementStyles } from "@/lib/style";
+import { BoxFill, type FillLayout } from "@/components/ui/BoxFill";
+import { boxProps, iconStyle, docStyle, textStyle, type BoxKind, type BoxProps, type ElementStyles } from "@/lib/style";
 
 /**
  * The texts and containers of a section, for its renderer: with the look the admin gave each one, and
@@ -17,7 +18,9 @@ export type SectionTexts = {
   /** A formatted text; null when there is none (the live editor always shows its field). */
   doc: (path: string, doc: RichTextDoc | null | undefined, opts: { label: string; className?: string }) => ReactNode;
   /** Props for a container: `<li {...x.box("items.0", { label: "Card" })}>`. */
-  box: (path: string, opts: { label: string }, style?: CSSProperties) => { style?: CSSProperties };
+  box: (path: string, opts: { label: string; kind?: BoxKind }, style?: CSSProperties) => BoxProps;
+  /** What that container holds, with the photos the admin added to it. */
+  fill: (path: string, children: ReactNode, layout?: FillLayout) => ReactNode;
   /** An icon, in the look the admin gave it. `name`: the design's, or the one saved in the section itself. */
   icon: (path: string, name: string, opts: { fallback: DrawnIcon; className?: string; strokeWidth?: number }) => ReactNode;
   /** The live editor's marks for a photo: `<Img marks={x.photo("image")}>`; nothing on the website. */
@@ -45,11 +48,12 @@ export function sectionTexts(elements: ElementStyles | undefined, ed?: TextEditi
         body
       );
     },
-    box: (path, { label }, style) => {
-      if (ed) return ed.box(path, label, style);
-      const own = boxStyle(elements?.[path]);
-      return own || style ? { style: { ...style, ...own } } : {};
-    },
+    box: (path, { label, kind }, style) => (ed ? ed.box(path, label, style, kind) : boxProps(elements?.[path], style, kind)),
+    fill: (path, children, layout) => (
+      <BoxFill {...layout} images={(ed ? ed.look(path) : elements?.[path])?.images} marks={ed && ((i) => ed.addedMarks(path, i))}>
+        {children}
+      </BoxFill>
+    ),
     icon: (path, name, opts) => {
       const look = ed ? ed.look(path) : elements?.[path];
       const marks = ed?.iconMarks(path, look?.icon ?? name);

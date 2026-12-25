@@ -1,8 +1,9 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { TextEditing } from "@/components/live-edit/TextEditing";
 import { Gallery } from "@/components/sections/Gallery";
+import { Band, type SectionBand } from "@/components/sections/Band";
 import { sectionTexts, type SectionTexts } from "@/components/sections/texts";
 import { LiveSlot } from "@/components/site-edit/SiteEdit";
 import { VideoEmbed } from "@/components/sections/VideoEmbed";
@@ -26,7 +27,6 @@ import { ALIGN_CLASS, LINES_CLASS, PADDING_CLASS, SURFACE_CLASS, cleanSectionSty
  * It gets the section's band (classes and colors) and draws it itself, so a live section with
  * nothing to show leaves no empty band behind.
  */
-export type SectionBand = { className: string; style?: CSSProperties };
 export type LiveRenderer = (block: PublicBlock, band: SectionBand) => ReactNode;
 
 /**
@@ -100,12 +100,14 @@ function StyledSection({ block, pageTitle, live }: { block: PublicBlock; pageTit
   const band: SectionBand = {
     className: cx(SURFACE_CLASS[style.surface], LINES_CLASS[style.lines], PADDING_CLASS[style.padding], ALIGN_CLASS[style.align]),
     style: sectionColorStyle(style),
+    // Home's opening draws its own (HeroSection).
+    look: block.type === "hero" ? undefined : style.elements?.section,
   };
   if (live && isLiveType(block.type)) return live(block, band);
   const content = BlockBody({ block, pageTitle, align: style.align, night: style.surface === "night" });
   if (content === null) return null;
   return (
-    <section style={band.style} className={band.className}>
+    <Band band={band}>
       <div className={containerClass(style.width, KIND[block.type])}>
         {/* The live editor has only a map's address: it shows the map drawn here. */}
         {block.type === "embed" ? (
@@ -116,7 +118,7 @@ function StyledSection({ block, pageTitle, live }: { block: PublicBlock; pageTit
           content
         )}
       </div>
-    </section>
+    </Band>
   );
 }
 
@@ -177,7 +179,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed, live }: 
     case "image":
       return (
         <figure>
-          <div className="relative overflow-hidden rounded-[12px]" style={{ aspectRatio: `${block.image.width} / ${block.image.height}` }}>
+          <div {...x.box("frame", PHOTO_FRAME, { aspectRatio: `${block.image.width} / ${block.image.height}` })} className="relative overflow-hidden rounded-[12px]">
             <Img src={block.image.src} alt={block.image.alt} sizes="(min-width: 768px) 48rem, 100vw" />
           </div>
           {block.caption && <figcaption className="mt-2 text-[0.85rem] text-muted">{x.text("caption", block.caption, { label: "Photo caption" })}</figcaption>}
@@ -193,7 +195,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed, live }: 
     case "textImage":
       return (
         <div className="grid items-center gap-[clamp(1.5rem,4vw,4rem)] lg:grid-cols-12">
-          <div className={cx("relative aspect-[4/3] overflow-hidden rounded-[12px] lg:col-span-6", block.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
+          <div {...x.box("frame", PHOTO_FRAME)} className={cx("relative aspect-[4/3] overflow-hidden rounded-[12px] lg:col-span-6", block.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
             <Img src={block.image.src} alt={block.image.alt} sizes="(min-width: 1024px) 48vw, 100vw" />
           </div>
           <div className={cx("lg:col-span-6", block.imageSide === "left" ? "lg:order-2 lg:ps-4" : "lg:order-1 lg:pe-4")}>
@@ -217,13 +219,14 @@ export function BlockBody({ block, pageTitle, align, night = false, ed, live }: 
             )}
           >
             {block.items.map((item, i) => (
-              <li key={i} {...x.box(`items.${i}`, { label: "Card" })} className="glass overflow-hidden">
+              <li key={i} {...x.box(`items.${i}`, { label: "Card" })} className={cx("glass overflow-hidden", !item.image && CARD_PAD)}>
+                {x.fill(`items.${i}`, <>
                 {item.image && (
-                  <div className="relative aspect-[4/3] overflow-hidden">
+                  <div {...x.box(`items.${i}.frame`, PHOTO_FRAME)} className="relative aspect-[4/3] overflow-hidden">
                     <Img src={item.image.src} alt={item.image.alt} sizes="(min-width: 1024px) 31vw, (min-width: 640px) 48vw, 100vw" />
                   </div>
                 )}
-                <div className={item.image ? "p-6" : "p-8 max-[520px]:p-6"}>
+                <div className={item.image ? "p-6" : undefined}>
                   <h3 className="text-[1.25rem] leading-[1.15] font-bold">{x.text(`items.${i}.title`, item.title, { label: "Card title" })}</h3>
                   {item.text && (
                     <p className="mt-3 text-[1rem] leading-[1.55] text-[#e6e2d8]">
@@ -232,6 +235,7 @@ export function BlockBody({ block, pageTitle, align, night = false, ed, live }: 
                     </p>
                   )}
                 </div>
+                </>)}
               </li>
             ))}
           </ul>
@@ -287,6 +291,11 @@ export function BlockBody({ block, pageTitle, align, night = false, ed, live }: 
       return null;
   }
 }
+
+/** A photo's frame, as a container: its size can be changed. */
+/** Room around a card's texts and the photos added to it; a card with a photo of its own has that at its edges instead. */
+export const CARD_PAD = "p-8 max-[520px]:p-6";
+export const PHOTO_FRAME = { label: "Photo frame", kind: "frame" } as const;
 
 const LIVE_LABEL: Record<LiveType, string> = {
   team: "Team members appear here. Edit them under Team in the admin panel.",
@@ -366,7 +375,7 @@ function ActionLink({ label, href, look, newTab, night, path, x }: { label: stri
   const variant = look === "primary" ? (night ? "light" : "primary") : "outline";
   const className = look === "link" ? "font-medium text-ink underline decoration-1 underline-offset-4 hover:decoration-2" : buttonClass(variant, "lg");
   const text = x.text(`${path}.label`, label, { label: "Button label", maxLength: 40, className: "select-text" });
-  const box = look === "link" ? {} : x.box(path, { label: "Button" });
+  const box = look === "link" ? {} : x.box(path, { label: "Button", kind: "button" });
   // In the live editor the label is edited in place, so nothing here may leave the page.
   if (x.ed) return <span className={className} {...box}>{text}</span>;
   if (href.startsWith("/") && !newTab) {
@@ -392,7 +401,7 @@ function Banner({ block, align }: { block: Extract<PublicBlock, { type: "banner"
   const button = block.button && isSafeHref(block.button.href) ? block.button : null;
   const x = sectionTexts(block.style?.elements);
   const label = button && x.text("button.label", button.label, { label: "Button label" });
-  const box = x.box("button", { label: "Button" });
+  const box = x.box("button", { label: "Button", kind: "button" });
   const external = button ? /^(https?:|mailto:|tel:)/i.test(button.href) : false;
   return (
     <div className="relative isolate flex min-h-[clamp(22rem,50vw,34rem)] flex-col justify-end overflow-hidden bg-night text-white">

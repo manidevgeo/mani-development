@@ -332,6 +332,23 @@ describe("site settings", () => {
     expect(res.body).toMatchObject({ companyName: "MANI DEVELOPMENT", email: "info@manidevelopment.ge", phone: "+995 568 200 900", whatsappNumber: "995568200900" });
   });
 
+  it("keeps more offices for the map, each in the visitor's language, and leaves them alone when they aren't sent", async () => {
+    const byPoint = { id: "01a23bba-0000-7000-8000-00000000000a", nameKa: "ბათუმი", nameEn: "Batumi", nameRu: null, addressKa: "", addressEn: null, addressRu: null, mapUrl: "", latitude: 41.6168, longitude: 41.6367 };
+    const second = { ...byPoint, id: "01a23bba-0000-7000-8000-00000000000b", nameKa: "ქუთაისი", nameEn: null, addressKa: "რუსთაველის 1", latitude: 42.2662, longitude: 42.718 };
+    const saved = await api(app, "put", "/api/admin/settings", cookie, settingsInput({ locations: [byPoint, second] }));
+    expect(saved.status).toBe(200);
+    expect(saved.body.locations).toEqual([byPoint, second]);
+    expect((await api(app, "put", "/api/admin/settings", cookie, settingsInput())).body.locations).toHaveLength(2);
+    expect((await pub("/api/public/settings?locale=en")).body.locations).toEqual([
+      { id: byPoint.id, name: "Batumi", address: "", mapUrl: "", latitude: 41.6168, longitude: 41.6367 },
+      { id: second.id, name: "ქუთაისი", address: "რუსთაველის 1", mapUrl: "", latitude: 42.2662, longitude: 42.718 },
+    ]);
+    for (const wrong of [{ ...byPoint, latitude: null }, { ...second, latitude: null, longitude: null }, { ...byPoint, nameKa: "" }, { ...byPoint, mapUrl: "https://evil.example" }]) {
+      expect((await api(app, "put", "/api/admin/settings", cookie, settingsInput({ locations: [wrong] }))).status).toBe(400);
+    }
+    expect((await api(app, "put", "/api/admin/settings", cookie, settingsInput({ locations: [byPoint, byPoint] }))).status).toBe(400);
+  });
+
   it("saves settings and shows them publicly in one language", async () => {
     const saved = await api(app, "put", "/api/admin/settings", cookie, settingsInput({ defaultOgImageId: imageId }));
     expect(saved.status).toBe(200);

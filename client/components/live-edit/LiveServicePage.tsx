@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { ImagePlus, SlidersHorizontal } from "lucide-react";
 import { useT } from "@/components/admin/i18n";
 import { languageName, useTranslationDrafts } from "@/components/admin/Translations";
 import { ConfirmDialog } from "@/components/ui/Dialog";
@@ -12,7 +12,8 @@ import { errorsFrom, type AdminService, type SessionRole } from "@/lib/api";
 import { CHROME_STYLE } from "@/lib/style";
 import { BarButton, EditorBar } from "./EditorBar";
 import { LiveServiceEditor } from "./LiveServiceEditor";
-import { SelectionBar, type Looks } from "./SelectionBar";
+import type { Looks } from "./looks";
+import { SelectionBar } from "./SelectionBar";
 import { siteLabel } from "./site-labels";
 import { LANG_NAME } from "./TextEditing";
 import { useRefusals } from "./refusals";
@@ -39,6 +40,7 @@ export function LiveServicePage({ id, role, onClose }: { id: string; role: Sessi
   useKeepOnPage();
   const sayRefused = useRefusals(site);
   const photo = useSitePhoto(site);
+  const [spots, setSpots] = useState(true);
   const [settings, setSettings] = useState(false);
   const [savedOnce, setSavedOnce] = useState(false);
   const [service, setService] = useState<AdminService | null>(null);
@@ -95,15 +97,16 @@ export function LiveServicePage({ id, role, onClose }: { id: string; role: Sessi
         onLanguage={(code) => void showLanguage(code)}
         dirty={dirty}
         saving={saving}
-        adminHref="/admin/services"
+        adminHref={role.siteOnly ? undefined : "/admin/services"}
         onSave={() => void save()}
         onClose={() => (dirty ? setConfirmCancel(true) : onClose(savedOnce, service))}
       >
         <BarButton icon={SlidersHorizontal} onClick={() => setSettings(true)} disabled={dirty} title={dirty ? t("Save your changes first") : undefined}>
           {t("Photo and settings")}
         </BarButton>
+        <BarButton icon={ImagePlus} onClick={() => setSpots((s) => !s)} pressed={spots}>{t("Places for photos")}</BarButton>
       </EditorBar>
-      <SelectionBar looks={looks} />
+      <SelectionBar looks={looks} spots={spots} />
       <div style={CHROME_STYLE} data-ed-chrome="">
         {photo.picker}
         {settings && (

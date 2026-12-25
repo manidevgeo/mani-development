@@ -23,6 +23,7 @@ export function useSiteStore({ role, drafts, language }: { role: SessionRole; dr
       nameOf(this: SiteStore, key: string, t: Translate) {
         if (key === "look") return t("Website texts and colors");
         if (key === "settings") return t("Settings");
+        if (key === "service" || key === "team") return t("Order of the cards");
         if (key.startsWith("language.")) return t("Website texts");
         const first = { service: "title", team: "name", slide: "heading", testimonial: "author", nav: "label" }[key.split(".")[0]!] ?? "title";
         const field = this.read(`${key}.${first}`);

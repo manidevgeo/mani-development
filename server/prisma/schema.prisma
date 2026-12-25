@@ -57,6 +57,8 @@ model AdminRole {
   isOwner     Boolean  @default(false) @map("is_owner")
   /** Area → "none" | "view" | "edit". Ignored for the Owner role. */
   permissions Json     @default("{}")
+  /** Works only on the website, with its "Edit page" button: no admin panel. `permissions` are then fixed (permissions.ts). */
+  siteOnly    Boolean  @default(false) @map("site_only")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -575,6 +577,8 @@ model SiteSettings {
   mapUrl            String   @default("") @map("map_url") @db.VarChar(500)
   latitude          Decimal? @db.Decimal(9, 6)
   longitude         Decimal? @db.Decimal(9, 6)
+  /** More offices on the map, besides the one above (settings.routes.ts, `locationInput`). */
+  locations         Json     @default("[]")
 
   defaultSeoDescriptionKa String  @default("") @map("default_seo_description_ka") @db.VarChar(300)
   defaultSeoDescriptionEn String? @map("default_seo_description_en") @db.VarChar(300)

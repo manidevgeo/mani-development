@@ -387,7 +387,7 @@ export function publicPageRoutes({ config, prisma }: { config: Config; prisma: P
       ...(await withIconPhotos(prisma, config, {
         style: pageStyle(page.style),
         blocks: page.blocks.map((b) => toPublicBlock(b, config, locale)).filter((b) => b !== null),
-      })),
+      }, locale)),
       updatedAt: page.updatedAt.toISOString(),
     });
   });

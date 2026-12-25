@@ -1,5 +1,6 @@
 // Shapes of the public API (server/docs/API_CONTRACTS.md §5–8), already in the visitor's language,
 // plus small pure helpers. No server-only or client-only imports: used on both sides.
+import type { MapPlace } from "./map-places";
 import type { ContactChannel } from "./analytics";
 import type { ApiImage, ProjectCard, ProjectDetail } from "./api";
 import type { ElementStyles } from "./style";
@@ -65,6 +66,8 @@ export type PublicSettings = {
   mapUrl: string;
   latitude: number | null;
   longitude: number | null;
+  /** The company's other places, in the visitor's language. Left out by an older API (mid-deploy). */
+  locations?: MapPlace[];
   defaultSeoDescription: string;
   defaultOgImage: ApiImage | null;
   googleSiteVerification: string;
@@ -97,6 +100,7 @@ export const EMPTY_SETTINGS: PublicSettings = {
   mapUrl: "",
   latitude: null,
   longitude: null,
+  locations: [],
   defaultSeoDescription: "",
   defaultOgImage: null,
   googleSiteVerification: "",

@@ -14,6 +14,8 @@ const service = () => ({
   imageId: null, visible: true, image: null, position: 0, updatedAt: "x",
 });
 
+const place = () => ({ id: "p1", nameKa: "ბათუმი", nameEn: null, nameRu: null, addressKa: "", addressEn: null, addressRu: null, mapUrl: "", latitude: 41.6, longitude: 41.6 });
+
 describe("SiteStore", () => {
   let server: { services: ReturnType<typeof service>[]; look: { texts: Record<string, Record<string, string>>; styles: Record<string, unknown> }; ui: Record<string, string> };
   let calls: { method: string; path: string; body: unknown }[];
@@ -27,10 +29,11 @@ describe("SiteStore", () => {
         const { method = "GET", body } = options;
         if (method !== "GET") calls.push({ method, path, body });
         if (path === "/api/admin/services") return { items: structuredClone(server.services) };
+        if (path === "/api/admin/services/order") return { items: [] };
         if (path.startsWith("/api/admin/services/")) return { ...server.services[0], ...(body as object) };
         if (path === "/api/admin/site-look") return method === "GET" ? structuredClone(server.look) : server.look;
         if (path === "/api/admin/languages") return { items: [{ code: "he", uiStrings: server.ui }] };
-        if (path === "/api/admin/settings") return { phone: "1", addressKa: "თბილისი", addressEn: null, addressRu: null, updatedAt: "x" };
+        if (path === "/api/admin/settings") return { phone: "1", addressKa: "თბილისი", addressEn: null, addressRu: null, locations: [place()], updatedAt: "x" };
         return {};
       }) as never,
       can: (_area, wanted) => level === "edit" || wanted === "view",
@@ -55,6 +58,46 @@ describe("SiteStore", () => {
     assert.equal(store.read("service.a1.features.1")!.value, "Two");
     assert.equal(store.read("settings.phone")!.value, "1");
     assert.equal(store.read("service.nobody.title"), null);
+  });
+
+  it("edits a location's name in place, in the settings", async () => {
+    const { store } = await make();
+    assert.equal(store.dirty, false);
+    assert.deepEqual(store.read("location.p1.name"), { value: "", fallback: "ბათუმი", editable: true, maxLength: 80 });
+    assert.equal(store.read("location.gone.name"), null);
+    store.write("location.p1.name", "Batumi");
+    assert.deepEqual(await store.save(), []);
+    assert.equal(calls.length, 1);
+    const sent = calls[0]!.body as { locations: unknown; phone: string };
+    assert.deepEqual(sent.locations, [{ ...place(), nameEn: "Batumi" }]);
+    assert.equal(sent.phone, "1");
+  });
+
+  it("moves a card among its list, and saves the whole list as it is by then", async () => {
+    server.services = ["a1", "b2", "c3"].map((id) => ({ ...service(), id }));
+    const { store } = await make();
+    assert.equal(store.listOf("service.a1.card"), "service");
+    for (const key of ["service.a1.page", "service.gone.card", "box.footer"]) assert.equal(store.listOf(key), null, key);
+    store.moveCard("service.c3.card", "service.a1.card");
+    assert.deepEqual(store.orderOf("service"), ["c3", "a1", "b2"]);
+    assert.equal(store.dirty, true);
+    server.services.push({ ...service(), id: "new" });
+    assert.deepEqual(await store.save(), []);
+    assert.deepEqual(calls, [{ method: "PUT", path: "/api/admin/services/order", body: { ids: ["c3", "a1", "b2", "new"] } }]);
+    assert.equal(store.dirty, false);
+    // The page was drawn before the save, and still shows the new order.
+    assert.deepEqual(store.orderOf("service"), ["c3", "a1", "b2", "new"]);
+
+    // Moved and moved back: nothing to save.
+    store.moveCard("service.c3.card", "service.a1.card");
+    store.moveCard("service.c3.card", "service.a1.card");
+    assert.equal(store.dirty, false);
+  });
+
+  it("offers no moving to someone who may only look", async () => {
+    level = "view";
+    const { store } = await make();
+    assert.equal(store.listOf("service.a1.card"), null);
   });
 
   it("saves only what changed, onto the record as it is by then", async () => {

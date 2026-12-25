@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Pencil } from "lucide-react";
+import { LogOut, Pencil } from "lucide-react";
 import { useT } from "@/components/admin/i18n";
+import { signOut } from "@/hooks/useAdminSession";
 import { hasAdminHint, setAdminHint } from "@/lib/admin-hint";
 import { API_URL, type SessionUser } from "@/lib/api";
 import { CHROME_STYLE } from "@/lib/style";
@@ -27,7 +28,7 @@ export function useSignedInAdmin(): SessionUser | null {
 }
 
 /** The floating "Edit page" button a signed-in admin sees on the website. */
-export function EditPageButton({ onClick }: { onClick: () => void }) {
+export function EditPageButton({ admin, onClick }: { admin: SessionUser; onClick: () => void }) {
   const t = useT();
   return (
     // Bottom left on phones, where the floating call and chat buttons take the bottom right.
@@ -39,6 +40,18 @@ export function EditPageButton({ onClick }: { onClick: () => void }) {
       >
         <Pencil aria-hidden className="size-4" /> {t("Edit page")}
       </button>
+      {/* The only way out for people who have no admin panel. */}
+      {admin.role.siteOnly && (
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          aria-label={t("Sign out")}
+          title={t("Sign out")}
+          className="grid size-11 place-items-center rounded-full border border-line-strong bg-card text-ink shadow-card hover:border-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+        >
+          <LogOut aria-hidden className="size-4" />
+        </button>
+      )}
     </div>
   );
 }

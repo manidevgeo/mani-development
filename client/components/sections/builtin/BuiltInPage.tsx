@@ -41,7 +41,7 @@ async function BuiltInContent({ slug }: { slug: string }) {
       <div style={colors} className={colors ? "page-has-colors" : undefined}>
         {/* Home opens with its hero, which holds the page's h1. `||`/`??`: an older API (mid-deploy) has no headline or eyebrow yet. */}
         {page.blocks[0]?.type !== "hero" && (
-          <PageIntro eyebrow={page.eyebrow && x.text("eyebrow", page.eyebrow, { label: "" })} title={x.text("headline", page.headline || page.title, { label: "" })} lead={page.intro && x.text("intro", page.intro, { label: "" })} panel={x.box("panel", { label: "" })} />
+          <PageIntro eyebrow={page.eyebrow && x.text("eyebrow", page.eyebrow, { label: "" })} title={x.text("headline", page.headline || page.title, { label: "" })} lead={page.intro && x.text("intro", page.intro, { label: "" })} panel={x.box("panel", { label: "" })} fill={(lead) => x.fill("panel", lead)} />
         )}
         <PageBlocks blocks={page.blocks} pageTitle={page.title} flush live={renderLive} />
       </div>

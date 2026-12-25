@@ -206,8 +206,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
     window.location.replace(`/admin/login?next=${encodeURIComponent(here)}`);
   }, [session]);
 
-  const signedIn = !!session;
-  const role = session?.role;
+  // People who work only on the website have no admin panel: they are taken to the website.
+  const siteOnly = !!session?.role.siteOnly;
+  useEffect(() => {
+    if (siteOnly) window.location.replace("/");
+  }, [siteOnly]);
+
+  const signedIn = !!session && !siteOnly;
+  const role = siteOnly ? undefined : session?.role;
   // Badges only for areas the role may see (the API would refuse the rest).
   const inbox = useAdminPoll<InquiryList>(
     can(role, "inquiries")

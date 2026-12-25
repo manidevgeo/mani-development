@@ -654,6 +654,70 @@ body:has(.site-skin) {
   }
 }
 
+/* Containers whose size the admin changed, or that hold photos the admin added (lib/style.ts
+   boxProps, components/ui/BoxFill.tsx). In the base layer, so a sticky container stays sticky. */
+@layer base {
+  [data-box~="img"] {
+    position: relative;
+    isolation: isolate;
+  }
+}
+/* A photo set freely in its container; on phones it stands under the content instead. */
+.box-free {
+  width: 100%;
+  margin-top: 1rem;
+}
+@media (min-width: 701px) {
+  .box-free {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    margin: 0;
+    transform: translate(calc(var(--x) * -1), calc(var(--y) * -1));
+  }
+}
+/* Sizes only where there is room for them: on phones every container is as wide as the page and as
+   tall as its content. Important: they stand over the design's own classes, whatever these are. */
+@media (min-width: 701px) {
+  [data-box~="h"] {
+    height: auto !important;
+    min-height: var(--box-h) !important;
+  }
+  [data-box~="frame"] {
+    aspect-ratio: auto !important;
+    height: var(--box-h) !important;
+    min-height: 0 !important;
+    align-self: start;
+  }
+  .grid > [data-box~="h"] {
+    align-self: start;
+  }
+  [data-box~="w"] {
+    box-sizing: border-box !important;
+    width: var(--box-w) !important;
+    max-width: 100% !important;
+  }
+  [data-box~="w"]:is([data-box~="center"], [data-box~="right"]) {
+    margin-inline-start: auto !important;
+  }
+  [data-box~="w"][data-box~="center"] {
+    margin-inline-end: auto !important;
+  }
+  .grid > :is([data-box~="two"], :has(> [data-box~="two"])) {
+    grid-column: span 2;
+  }
+  .grid > :is([data-box~="full"], :has(> [data-box~="full"])) {
+    grid-column: 1 / -1;
+  }
+}
+/* Home's service cards: their grid has many thin columns (--cols), --span of them for each card. */
+@media (min-width: 1001px) {
+  .grid[data-spans] > :has(> [data-box~="two"]) {
+    grid-column: span min(calc(var(--span) * 2), var(--cols));
+  }
+}
+
 /* A glass card that lifts on hover (links). */
 @utility glass-hover {
   transition:

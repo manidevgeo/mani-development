@@ -1,4 +1,4 @@
-import { SiteBox, SiteImg, SiteText } from "@/components/site-edit/SiteEdit";
+import { SiteBox, SiteImg, SiteOrdered, SiteText } from "@/components/site-edit/SiteEdit";
 import { Reveal } from "@/components/ui/Reveal";
 import { getT } from "@/i18n/server";
 import { getTeam } from "@/lib/public-api";
@@ -9,8 +9,8 @@ export async function TeamGrid() {
   if (!team.length) return null;
   return (
     <ul className="grid grid-cols-2 gap-[1.125rem] md:grid-cols-3 lg:grid-cols-4">
-      {team.map((m, i) => (
-        <Reveal as="li" key={m.id} delay={(i % 4) * 70}>
+      <SiteOrdered kind="team" items={team.map((m, i) => ({ id: m.id, card: (
+        <Reveal as="li" delay={(i % 4) * 70}>
           <SiteBox k={`team.${m.id}.card`} className="glass group h-full overflow-hidden">
           <div className="relative aspect-[4/5] overflow-hidden">
             <SiteImg
@@ -28,7 +28,7 @@ export async function TeamGrid() {
           </div>
           </SiteBox>
         </Reveal>
-      ))}
+      ) }))} />
     </ul>
   );
 }

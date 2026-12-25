@@ -72,6 +72,11 @@ const PRESETS: { label: string; permissions: () => Permissions }[] = [
   { label: msg("View everything"), permissions: () => allAt("view") },
 ];
 
+const WORKPLACES = [
+  { siteOnly: false, label: msg("In the admin panel"), hint: msg("You choose what they see and change there.") },
+  { siteOnly: true, label: msg("Only on the website"), hint: msg("They never see the admin panel. After signing in they get the “Edit page” button and can change everything on the pages.") },
+];
+
 export function UsersAdmin() {
   const t = useT();
   const toast = useToast();
@@ -509,6 +514,9 @@ function RoleCard({ role, onEdit, onDelete, onInvite }: { role: AdminRole; onEdi
         {role.isOwner ? (
           <p className="flex items-start gap-2 text-ink-soft">
             <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-gold" />{t("Everything, including people and roles. This role can't be changed or deleted.")}</p>
+        ) : role.siteOnly ? (
+          <p className="flex items-start gap-2 text-ink-soft">
+            <Pencil aria-hidden className="mt-0.5 size-4 shrink-0" />{t("Only the website: they sign in, open a page and press “Edit page”. No admin panel.")}</p>
         ) : edits.length + views.length === 0 ? (
           <p className="text-muted">{t("No access to anything yet. Edit the role to choose what it may do.")}</p>
         ) : (
@@ -551,6 +559,7 @@ function RoleDialog({ role, onClose, onSaved }: { role: AdminRole | null; onClos
   const [name, setName] = useState(role?.name ?? "");
   const [description, setDescription] = useState(role?.description ?? "");
   const [permissions, setPermissions] = useState<Permissions>(role?.permissions ?? allAt("none"));
+  const [siteOnly, setSiteOnly] = useState(role?.siteOnly ?? false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
@@ -568,7 +577,7 @@ function RoleDialog({ role, onClose, onSaved }: { role: AdminRole | null; onClos
     if (Object.keys(found).length) return;
     setSaving(true);
     try {
-      const body = { name: n, description: description.trim(), permissions };
+      const body = { name: n, description: description.trim(), permissions, siteOnly };
       const saved = role
         ? await api<AdminRole>(`/api/admin/access/roles/${role.id}`, { method: "PUT", body })
         : await api<AdminRole>("/api/admin/access/roles", { method: "POST", body });
@@ -619,7 +628,22 @@ function RoleDialog({ role, onClose, onSaved }: { role: AdminRole | null; onClos
           </Field>
         </div>
 
-        <div>
+        <fieldset>
+          <legend className="mb-2 text-[0.82rem] font-medium text-ink-soft">{t("Where they work")}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {WORKPLACES.map((w) => (
+              <label key={w.label} className={cx("flex cursor-pointer items-start gap-3 rounded-md border p-3.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus", siteOnly === w.siteOnly ? "border-ink" : "border-line-strong hover:border-ink/50")}>
+                <input type="radio" name="workplace" checked={siteOnly === w.siteOnly} onChange={() => setSiteOnly(w.siteOnly)} className="mt-1 accent-[var(--ink)]" />
+                <span>
+                  <span className="block text-[0.9rem] font-medium">{t(w.label)}</span>
+                  <span className="mt-0.5 block text-[0.78rem] text-muted">{t(w.hint)}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {!siteOnly && <div>
           <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-[0.82rem] font-medium text-ink-soft">{t("What this role may do")}</p>
@@ -651,7 +675,7 @@ function RoleDialog({ role, onClose, onSaved }: { role: AdminRole | null; onClos
             ))}
           </div>
           <p className="mt-2 text-[0.78rem] text-muted">{t("“Can edit” includes adding and deleting. Anyone who can edit content may also pick and upload photos. Only Owners manage people and roles.")}</p>
-        </div>
+        </div>}
         {/* Enter in a field saves. */}
         <button type="submit" hidden />
       </form>

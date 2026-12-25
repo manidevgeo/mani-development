@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
-import { ArrowDown, ArrowUp, EyeOff, GripVertical, History, ImagePlus, Palette, Play, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDown, ArrowUp, EyeOff, GripVertical, History, ImagePlus, Palette, Play, SlidersHorizontal, SquarePlus, X } from "lucide-react";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { PageHistory, RestoreNoticeBox } from "@/components/admin/PageHistory";
 import {
@@ -17,27 +17,33 @@ import {
   sectionFields,
   toBlockInput,
   validateSection,
+  blankCard,
+  newSection,
+  type CardItem,
   type PickTarget,
   type Section,
 } from "@/components/admin/PageSections";
 import { SortableItem, SortableList } from "@/components/admin/SortableList";
 import { PageColorsPanel, SectionStylePanel } from "@/components/admin/StyleControls";
-import { BlockBody, KIND, blockAlign, containerClass } from "@/components/sections/PageBlocks";
+import { BlockBody, CARD_PAD, KIND, blockAlign, containerClass } from "@/components/sections/PageBlocks";
 import { PageIntro } from "@/components/sections/PageIntro";
 import { buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { Field, Input, Select } from "@/components/ui/Field";
+import { BoxFill } from "@/components/ui/BoxFill";
 import { Img } from "@/components/ui/Img";
 import { useToast } from "@/components/ui/Toast";
 import { useApiData } from "@/hooks/useApiData";
 import { api, ApiError, errorsFrom, type AdminPage, type ApiImage, type LoadedVersion, type PageInput, type RestoreNotice, type SeoFields, type SessionRole } from "@/lib/api";
 import { useLocale } from "@/i18n/client";
 import { hasLocale, type Locale } from "@/i18n/config";
+import { addedPath } from "@/lib/box-images";
+import { cardIn, moveItem } from "@/lib/card-order";
 import { cx } from "@/lib/format";
 import { isIconName } from "@/lib/icons";
 import { applyLoaded, isEmptyNotice, loadedSaveFields } from "@/lib/page-history";
 import { toPreviewBlock } from "@/lib/section-preview";
-import { ALIGN_CLASS, CHROME_STYLE, PADDING_CLASS, SURFACE_CLASS, cleanPageStyle, pageColorStyle, sectionColorStyle, textStyle, boxStyle, patchElement, type PageStyle, type SectionStyle } from "@/lib/style";
+import { ALIGN_CLASS, CHROME_STYLE, PADDING_CLASS, SURFACE_CLASS, cleanPageStyle, pageColorStyle, sectionColorStyle, textStyle, boxProps, patchElement, type ElementStyle, type PageStyle, type SectionStyle } from "@/lib/style";
 import { languageName, Translations, useTranslationDrafts } from "@/components/admin/Translations";
 import { reworded, standIn, takeApart } from "@/lib/added-language";
 import type { LiveSlots } from "@/components/site-edit/SiteEdit";
@@ -45,7 +51,8 @@ import { AddedLanguageProvider, useAddedLanguage } from "./AddedLanguage";
 import { BarButton, EditorBar } from "./EditorBar";
 import { InlineText } from "./InlineText";
 import { useRefusals } from "./refusals";
-import { SelectionBar, type Looks } from "./SelectionBar";
+import type { Looks } from "./looks";
+import { SelectionBar } from "./SelectionBar";
 import { siteLabel } from "./site-labels";
 import { ShownLanguage } from "./ShownLanguage";
 import { LANG_NAME, makeTextEditing } from "./TextEditing";
@@ -146,6 +153,12 @@ function photoTarget(key: string, path: string): PickTarget | null {
   return piece ? { key, kind: "element", elementKey: piece[1] } : null;
 }
 
+/** What a new text container says until the admin writes in it. */
+const NEW_TEXT = { ka: "ახალი ტექსტი", en: "New text", ru: "Новый текст" };
+const CARDS_MAX = 12;
+/** The API's limits. */
+const SECTIONS_MAX = 60;
+
 type Panel = { kind: "section"; key: string } | { kind: "page" } | null;
 
 /** Edit the page in place, in its real look. Saving keeps the editor open; `onClose(true)` when anything was saved. */
@@ -182,6 +195,7 @@ export function LiveEditor({ pageId, role, slots, onClose }: { pageId: string; r
   // Saved at least once since opening: closing the editor then shows the page as saved.
   const [savedOnce, setSavedOnce] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [spots, setSpots] = useState(true);
   const [historyOpen, setHistoryOpen] = useState(false);
   // What loading a version left out; shown until the next save or load.
   const [notice, setNotice] = useState<RestoreNotice | null>(null);
@@ -301,6 +315,15 @@ export function LiveEditor({ pageId, role, slots, onClose }: { pageId: string; r
   const updateStyle = (key: string, patch: Partial<SectionStyle>) =>
     setDraft((d) => (d ? { ...d, sections: d.sections.map((s) => (s.key === key ? { ...s, style: { ...s.style, ...patch } } : s)) } : d));
   // The home page opening stays first: it can't move, and nothing moves above it.
+  /** A container for texts: one more card in a section of cards, else a section of its own under this one. */
+  const addContainer = (index: number) => {
+    const section = draft.sections[index]!;
+    const card: CardItem = { ...blankCard(), titleKa: NEW_TEXT.ka, titleEn: NEW_TEXT.en, titleRu: NEW_TEXT.ru };
+    if (section.type === "cards" && section.items.length < CARDS_MAX) return update(section.key, { items: [...section.items, card] } as Partial<Section>);
+    const made = newSection("cards");
+    if (made.type !== "cards") return;
+    setSections((list) => list.toSpliced(index + 1, 0, { ...made, items: [card], style: { ...made.style, elements: { [`items.${card.key}`]: { span: "full" } } } }));
+  };
   const move = (from: number, to: number) =>
     setSections((list) => {
       const target = allowedMove(list, from, to);
@@ -318,7 +341,10 @@ export function LiveEditor({ pageId, role, slots, onClose }: { pageId: string; r
     get: (scope, path) => {
       if (scope === "site") return site.styleOf(path);
       const style = scope === "page" ? draft.style : draft.sections.find((s) => s.key === scope)?.style;
-      return path ? style?.elements?.[path] : style?.background ? { background: style.background } : undefined;
+      if (path && path !== "section") return style?.elements?.[path];
+      // The whole section: its color is a setting of its own, its height and photos a look.
+      const own: ElementStyle = { ...style?.elements?.section, ...(style?.background ? { background: style.background } : {}) };
+      return Object.keys(own).length ? own : undefined;
     },
     set: (scope, path, patch) => {
       if (scope === "site") return site.setStyle(path, patch);
@@ -329,14 +355,21 @@ export function LiveEditor({ pageId, role, slots, onClose }: { pageId: string; r
         if (isIconName(icon)) update(scope, { cards: card.section.cards.map((c) => (c.key === card.key ? { ...c, icon } : c)) } as Partial<Section>);
         patch = rest;
       }
-      const change = <T extends PageStyle | SectionStyle>(style: T): T =>
-        path ? { ...style, elements: patchElement(style.elements, path, patch) } : { ...style, background: patch.background ?? null };
+      const change = <T extends PageStyle | SectionStyle>(style: T): T => {
+        if (path && path !== "section") return { ...style, elements: patchElement(style.elements, path, patch) };
+        const { background, ...rest } = patch;
+        return {
+          ...style,
+          ...(background === undefined ? {} : { background }),
+          ...(Object.keys(rest).length ? { elements: patchElement(style.elements, "section", rest) } : {}),
+        };
+      };
       setDraft((d) =>
         d && (scope === "page" ? { ...d, style: change(d.style) } : { ...d, sections: d.sections.map((s) => (s.key === scope ? { ...s, style: change(s.style) } : s)) }),
       );
     },
     can: (scope) => scope !== "site" || site.canStyle,
-    name: (scope, path, label) => (scope === "site" ? siteLabel(path, t) : path ? t(label) : scope === "page" ? t("Page") : t("Section")),
+    name: (scope, path, label) => (scope === "site" ? siteLabel(path, t) : path && path !== "section" ? t(label) : scope === "page" ? t("Page") : t("Section")),
     icon: (scope, path) => {
       const card = cardOf(scope, path);
       return card?.section.cards.find((c) => c.key === card.key)?.icon;
@@ -345,6 +378,30 @@ export function LiveEditor({ pageId, role, slots, onClose }: { pageId: string; r
       if (scope === "site") return sitePhoto.choose(path);
       const target = photoTarget(scope, path);
       return target && (() => setPicking(target));
+    },
+    move: (scope, path) => {
+      if (scope === "site") {
+        const list = site.listOf(path);
+        return list ? { list: `site ${list}`, to: (other) => site.moveCard(path, other) } : null;
+      }
+      const section = draft.sections.find((s) => s.key === scope);
+      const card = cardIn(section, path);
+      return card && {
+        list: `${scope} ${card.field}`,
+        to: (other) => {
+          const place = cardIn(section, other);
+          // Its look, photos and translations are kept by its own key, so they go with it.
+          if (place) update(scope, { [card.field]: moveItem(card.items, card.index, place.index) } as Partial<Section>);
+        },
+      };
+    },
+    remove: (scope, path) => {
+      const section = draft.sections.find((s) => s.key === scope);
+      const key = /^items\.([^.]+)$/.exec(path)?.[1];
+      if (section?.type !== "cards" || !key || !section.items.some((c) => c.key === key)) return null;
+      // The last one takes its section with it, unless that has a title of its own.
+      if (section.items.length > 1) return () => update(scope, { items: section.items.filter((c) => c.key !== key) } as Partial<Section>);
+      return section.titleKa || section.titleEn || section.titleRu ? null : () => setSections((list) => list.filter((s) => s.key !== scope));
     },
   };
 
@@ -436,7 +493,12 @@ export function LiveEditor({ pageId, role, slots, onClose }: { pageId: string; r
       <div style={colors} data-ed-scope="page" data-ed-box="" className={colors ? "page-has-colors" : undefined}>
         {top === 0 && (
           <PageIntro
-            panel={{ style: boxStyle(draft.style.elements?.panel), ...{ "data-ed-scope": "page", "data-ed-box": "panel", "data-ed-label": msg("Panel") } }}
+            panel={{ ...boxProps(draft.style.elements?.panel), ...{ "data-ed-scope": "page", "data-ed-box": "panel", "data-ed-label": msg("Panel"), "data-ed-kind": "container" } }}
+            fill={(lead) => (
+              <BoxFill images={draft.style.elements?.panel?.images} marks={(i) => ({ "data-ed-scope": "page", "data-ed-added": addedPath("panel", i) })}>
+                {lead}
+              </BoxFill>
+            )}
             eyebrow={
               editsHeadline ? (
                 <InlineText
@@ -528,6 +590,7 @@ export function LiveEditor({ pageId, role, slots, onClose }: { pageId: string; r
                       pick={setPicking}
                       onMove={(dir) => move(i, i + dir)}
                       onStyle={() => setPanel({ kind: "section", key: s.key })}
+                      onAddContainer={draft.sections.length < SECTIONS_MAX ? () => addContainer(i) : undefined}
                       live={liveOf(s)}
                     />
                 )}
@@ -535,7 +598,7 @@ export function LiveEditor({ pageId, role, slots, onClose }: { pageId: string; r
             ))}
           </SortableList>
           {draft.sections.length === 0 && (
-            <p style={CHROME_STYLE} className="shell rounded-md border border-dashed border-line-strong py-12 text-center text-muted">{t("No sections yet. Add them in the admin panel (“Open in admin editor” below).")}</p>
+            <p style={CHROME_STYLE} className="shell rounded-md border border-dashed border-line-strong py-12 text-center text-muted">{role.siteOnly ? t("No sections yet. Someone with the admin panel can add them.") : t("No sections yet. Add them in the admin panel (“Open in admin editor” below).")}</p>
           )}
         </article>
       </div>
@@ -549,11 +612,12 @@ export function LiveEditor({ pageId, role, slots, onClose }: { pageId: string; r
         dirty={dirty}
         saving={saving}
         problems={errorCount}
-        adminHref={`/admin/pages/${pageId}/edit`}
+        adminHref={role.siteOnly ? undefined : `/admin/pages/${pageId}/edit`}
         onSave={() => void save()}
         onClose={cancel}
       >
         <BarButton onClick={() => setPanel({ kind: "page" })} icon={Palette} pressed={panel?.kind === "page"}>{t("Page colors")}</BarButton>
+        <BarButton onClick={() => setSpots((s) => !s)} icon={ImagePlus} pressed={spots}>{t("Places for photos")}</BarButton>
         <BarButton onClick={() => setHistoryOpen(true)} icon={History} pressed={historyOpen}>{t("History")}</BarButton>
       </EditorBar>
 
@@ -580,10 +644,10 @@ export function LiveEditor({ pageId, role, slots, onClose }: { pageId: string; r
                 <EditOnly>
                   <SectionSettings section={panelSection} update={(patch) => update(panelSection.key, patch)} pick={setPicking} errorFor={(field) => errors[`blocks.${panelIndex}.${field}`]} />
                 </EditOnly>
-                <p className="text-[0.8rem] text-muted">
-                  {t("Adding and deleting is done in the admin panel.")}{" "}
+                {!role.siteOnly && <p className="text-[0.8rem] text-muted">
+                  {t("Other sections and cards are added and deleted in the admin panel.")}{" "}
                   <a href={`/admin/pages/${pageId}/edit`} className="underline underline-offset-2 hover:text-ink">{t("Open in admin editor")}</a>
-                </p>
+                </p>}
                 <SectionStylePanel bare value={panelSection.style} page={draft.style} onChange={(patch) => updateStyle(panelSection.key, patch)} />
               </>
             )}
@@ -615,7 +679,7 @@ export function LiveEditor({ pageId, role, slots, onClose }: { pageId: string; r
           }}
         />
       </div>
-      <SelectionBar looks={looks} />
+      <SelectionBar looks={looks} spots={spots} />
     </Translations>
   );
 }
@@ -705,6 +769,8 @@ type LiveSectionProps = {
   pick: (t: PickTarget) => void;
   onMove: (dir: -1 | 1) => void;
   onStyle: () => void;
+  /** Left out when the page can hold no more sections. */
+  onAddContainer?: () => void;
   /** What the website shows for a live section. */
   live: ReactNode;
 };
@@ -719,7 +785,8 @@ function LiveSection(props: LiveSectionProps) {
     <section
       data-ed-scope={s.key}
       data-ed-box=""
-      style={sectionColorStyle(s.style)}
+      data-ed-kind={s.type === "hero" ? "opening" : "band"}
+      {...(s.type === "hero" ? { style: sectionColorStyle(s.style) } : boxProps(s.style.elements?.section, sectionColorStyle(s.style)))}
       className={cx(
         "group/sec relative",
         SURFACE_CLASS[s.style.surface],
@@ -753,6 +820,7 @@ function LiveSection(props: LiveSectionProps) {
         <Tool label={t("Move section {value} up", { value: index + 1 })} icon={ArrowUp} disabled={fixed || index - 1 < top} onClick={() => props.onMove(-1)} />
         <Tool label={t("Move section {value} down", { value: index + 1 })} icon={ArrowDown} disabled={fixed || index === count - 1} onClick={() => props.onMove(1)} />
         <Tool label={t("Style and settings for section {value}", { value: index + 1 })} icon={SlidersHorizontal} onClick={props.onStyle} pressed={selected} />
+        {props.onAddContainer && <Tool label={t("New text container at section {value}", { value: index + 1 })} icon={SquarePlus} onClick={props.onAddContainer} />}
         {fixed && <span className="px-1.5 text-[0.72rem] text-muted">{t(FIXED_SECTION_NOTE)}</span>}
       </div>
       {problems.length > 0 && (
@@ -762,9 +830,11 @@ function LiveSection(props: LiveSectionProps) {
           ))}
         </div>
       )}
-      <div className={containerClass(s.style.width, KIND[s.type])}>
-        <SectionContent {...props} />
-      </div>
+      <BoxFill section images={s.type === "hero" ? undefined : s.style.elements?.section?.images} marks={(i) => ({ "data-ed-scope": s.key, "data-ed-added": addedPath("section", i) })}>
+        <div className={containerClass(s.style.width, KIND[s.type])}>
+          <SectionContent {...props} />
+        </div>
+      </BoxFill>
     </section>
   );
 }
@@ -816,7 +886,7 @@ function SectionContent({ section: s, lang, update, pick, onStyle, live }: LiveS
     case "image":
       return (
         <figure>
-          <div className="relative overflow-hidden rounded-[12px] bg-paper-2" style={{ aspectRatio: s.image ? `${s.image.width} / ${s.image.height}` : "16 / 9" }}>
+          <div {...ed.box("frame", msg("Photo frame"), { aspectRatio: s.image ? `${s.image.width} / ${s.image.height}` : "16 / 9" }, "frame")} className="relative overflow-hidden rounded-[12px] bg-paper-2">
             {s.image && <Img marks={ed.photoMarks("image")} src={s.image.src} alt={s.image.alt} sizes="(min-width: 768px) 48rem, 100vw" />}
             <PhotoButton hasPhoto={!!s.image} label={t("Choose the photo for this section")} onClick={() => pick({ key: s.key, kind: "image" })} />
           </div>
@@ -835,7 +905,7 @@ function SectionContent({ section: s, lang, update, pick, onStyle, live }: LiveS
               {ed.text("text", { label: msg("Banner text"), placeholder: msg("Short text (optional)"), maxLength: 300, multiline: true })}
             </p>
             {/* The website's light button (gold on the website's skin); the label is edited here, the link in the settings. */}
-            <span {...ed.box("button", msg("Button"))} className={buttonClass("light", "lg", "mt-8")}>
+            <span {...ed.box("button", msg("Button"), undefined, "button")} className={buttonClass("light", "lg", "mt-8")}>
               {ed.text("button.label", { label: msg("Button label"), placeholder: msg("Button label (optional)"), maxLength: 40 })}
             </span>
           </div>
@@ -868,7 +938,7 @@ function SectionContent({ section: s, lang, update, pick, onStyle, live }: LiveS
     case "textImage":
       return (
         <div className="grid items-center gap-[clamp(1.5rem,4vw,4rem)] lg:grid-cols-12">
-          <div className={cx("relative aspect-[4/3] overflow-hidden rounded-[12px] bg-paper-2 lg:col-span-6", s.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
+          <div {...ed.box("frame", msg("Photo frame"), undefined, "frame")} className={cx("relative aspect-[4/3] overflow-hidden rounded-[12px] bg-paper-2 lg:col-span-6", s.imageSide === "left" ? "lg:order-1" : "lg:order-2")}>
             {s.image && <Img marks={ed.photoMarks("image")} src={s.image.src} alt={s.image.alt} sizes="(min-width: 1024px) 48vw, 100vw" />}
             <PhotoButton hasPhoto={!!s.image} label={t("Choose the photo for this section")} onClick={() => pick({ key: s.key, kind: "image" })} />
           </div>
@@ -886,17 +956,20 @@ function SectionContent({ section: s, lang, update, pick, onStyle, live }: LiveS
               rows of three. A card's photo slot shows while it has none, so one can be chosen. */}
           <ul className={cx("mt-8 grid gap-[1.125rem] min-[701px]:grid-cols-2", s.items.length % 2 === 0 && s.items.length <= 4 ? "" : "lg:grid-cols-3")}>
             {s.items.map((item, j) => (
-              <li key={item.key} {...ed.box(`items.${j}`, msg("Card"))} className="glass relative overflow-hidden">
-                <div className="relative aspect-[4/3] overflow-hidden bg-paper-2">
+              <li key={item.key} {...ed.box(`items.${j}`, msg("Card"))} className={cx("glass relative overflow-hidden", !item.image && CARD_PAD)}>
+                <BoxFill images={ed.look(`items.${j}`)?.images} marks={(n) => ed.addedMarks(`items.${j}`, n)}>
+                {/* A card without a photo of its own: "Add photo" on the card asks where it goes. */}
+                {item.image && <div {...ed.box(`items.${j}.frame`, msg("Photo frame"), undefined, "frame")} className="relative aspect-[4/3] overflow-hidden bg-paper-2">
                   {item.image && <Img marks={ed.photoMarks(`items.${j}.image`)} src={item.image.src} alt={item.image.alt} sizes="33vw" />}
                   <PhotoButton hasPhoto={!!item.image} label={t("Choose a photo for card {value} (optional)", { value: j + 1 })} onClick={() => pick({ key: s.key, kind: "card", cardKey: item.key })} />
-                </div>
-                <div className={item.image ? "p-6" : "p-8 max-[520px]:p-6"}>
+                </div>}
+                <div className={item.image ? "p-6" : undefined}>
                   <h3 className="text-[1.25rem] leading-[1.15] font-bold">{ed.text(`items.${j}.title`, { label: msg("Card title"), maxLength: 80 })}</h3>
                   <p className="mt-3 text-[1rem] leading-[1.55] text-[#e6e2d8]">
                     {ed.text(`items.${j}.text`, { label: msg("Card text"), placeholder: msg("Short text (optional)"), maxLength: 300, multiline: true })}
                   </p>
                 </div>
+                </BoxFill>
               </li>
             ))}
           </ul>

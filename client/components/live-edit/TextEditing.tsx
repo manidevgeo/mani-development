@@ -11,7 +11,8 @@ import type { Locale } from "@/i18n/config";
 import type { RichTextDoc } from "@/lib/api";
 import { isEmptyDoc } from "@/lib/richtext";
 import { toKeyPath } from "@/lib/section-elements";
-import { CHROME_STYLE, boxStyle, docStyle, textStyle, type ElementStyle } from "@/lib/style";
+import { CHROME_STYLE, boxProps, docStyle, textStyle, type BoxKind, type BoxProps, type ElementStyle } from "@/lib/style";
+import { addedPath } from "@/lib/box-images";
 import { fieldKey, getField, setField, type FieldPath } from "@/lib/text-editing";
 import { useAddedLanguage } from "./AddedLanguage";
 import { InlineText } from "./InlineText";
@@ -38,7 +39,9 @@ export type TextEditing = {
   /** An editable rich text in place of the document at `path`. */
   doc(path: FieldPath, opts: { label: string; className?: string }): ReactNode;
   /** Props that make the container at `path` selectable, with its own background. `label` is English. */
-  box(path: FieldPath, label: string, style?: CSSProperties): { style?: CSSProperties };
+  box(path: FieldPath, label: string, style?: CSSProperties, kind?: BoxKind): BoxProps;
+  /** Marks that make a photo added to the container at `path` selectable. */
+  addedMarks(path: FieldPath, index: number): Record<string, string>;
   /** The look of the element at `path`. */
   look(path: FieldPath): ElementStyle | undefined;
   /** Marks that make the icon or photo at `path` selectable. `name`: the icon shown now. */
@@ -123,15 +126,16 @@ export function makeTextEditing(section: Section, lang: Locale, update: (patch: 
         />
       );
     },
-    box(path, label, style) {
-      const own = boxStyle(lookOf(path));
+    box(path, label, style, kind) {
       return {
-        ...(own || style ? { style: { ...style, ...own } } : {}),
+        ...boxProps(lookOf(path), style, kind),
         "data-ed-scope": section.key,
         "data-ed-box": place(path),
         "data-ed-label": label,
+        "data-ed-kind": kind ?? "container",
       };
     },
+    addedMarks: (path, index) => ({ "data-ed-scope": section.key, "data-ed-added": addedPath(place(path), index) }),
     look: lookOf,
     iconMarks: (path, name) => ({ "data-ed-scope": section.key, "data-ed-icon": place(path), "data-ed-shown": name }),
     photoMarks: (path) => ({ "data-ed-scope": section.key, "data-ed-image": place(path) }),

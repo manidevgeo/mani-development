@@ -83,7 +83,7 @@ export function FeatureSection({ block, night, ed }: { block: Of<"feature">; nig
   return (
     <div className={cx("shell grid gap-10 pb-[clamp(4rem,9vw,7rem)] lg:grid-cols-12")}>
       {photo && (
-        <div className={cx("relative aspect-[4/3] overflow-hidden rounded-[12px] shadow-[0_8px_28px_rgb(0_0_0/0.28)] lg:aspect-[4/5]", columns.photo)}>
+        <div {...x.box("frame", { label: "Photo frame", kind: "frame" })} className={cx("relative aspect-[4/3] overflow-hidden rounded-[12px] shadow-[0_8px_28px_rgb(0_0_0/0.28)] lg:aspect-[4/5]", columns.photo)}>
           <Img marks={x.photo("image")} src={photo.src} alt={photo.alt} sizes="(min-width: 1024px) 40vw, 100vw" />
         </div>
       )}
@@ -155,6 +155,7 @@ function pointTexts(x: SectionTexts, item: Of<"points">["items"][number], i: num
     extra: x.text(`items.${i}.extra`, item.extra, { label: `Point ${i + 1} small line`, placeholder: "Small line (optional)", maxLength: 160 }),
     hasExtra: !!(item.extra || x.ed),
     box: x.box(`items.${i}`, { label: "Card" }),
+    fill: (children: ReactNode, layout?: string) => x.fill(`items.${i}`, children, { layout }),
   };
 }
 
@@ -167,9 +168,11 @@ function PointItems({ block, x }: { block: Of<"points">; x: SectionTexts }) {
         <ol className="grid gap-[1.125rem] sm:grid-cols-2">
           {texts.map((item, i) => (
             <li key={i} {...item.box} className="glass p-7">
-              <h3 className="t-h3 text-balance">{item.title}</h3>
-              <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-soft">{item.body}</p>
-              {item.hasExtra && <p className="t-meta mt-3 text-muted">{item.extra}</p>}
+              {item.fill(<>
+                <h3 className="t-h3 text-balance">{item.title}</h3>
+                <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-soft">{item.body}</p>
+                {item.hasExtra && <p className="t-meta mt-3 text-muted">{item.extra}</p>}
+              </>)}
             </li>
           ))}
         </ol>
@@ -180,9 +183,11 @@ function PointItems({ block, x }: { block: Of<"points">; x: SectionTexts }) {
           {texts.map((item, i) => (
             // The design's about cards: a title, then the text after a gold bullet.
             <div key={i} {...item.box} className="glass p-8">
-              <h3 className="t-h3">{item.title}</h3>
-              <p className="mt-3 leading-relaxed text-ink-soft before:text-[var(--gold-soft)] before:content-['•_']">{item.body}</p>
-              {item.hasExtra && <p className="t-meta mt-3 text-muted">{item.extra}</p>}
+              {item.fill(<>
+                <h3 className="t-h3">{item.title}</h3>
+                <p className="mt-3 leading-relaxed text-ink-soft before:text-[var(--gold-soft)] before:content-['•_']">{item.body}</p>
+                {item.hasExtra && <p className="t-meta mt-3 text-muted">{item.extra}</p>}
+              </>)}
             </div>
           ))}
         </div>
@@ -192,9 +197,11 @@ function PointItems({ block, x }: { block: Of<"points">; x: SectionTexts }) {
         <div className={cx("grid gap-[1.125rem]", block.layout === "side" ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3")}>
           {texts.map((item, i) => (
             <div key={i} {...item.box} className="glass flex flex-col p-7 sm:p-8">
-              <h3 className="t-h3">{item.title}</h3>
-              <p className="mt-3 leading-relaxed text-ink-soft">{item.body}</p>
-              {item.hasExtra && <p className="t-meta mt-auto border-t border-line pt-4 text-muted">{item.extra}</p>}
+              {item.fill(<>
+                <h3 className="t-h3">{item.title}</h3>
+                <p className="mt-3 leading-relaxed text-ink-soft">{item.body}</p>
+                {item.hasExtra && <p className="t-meta mt-auto border-t border-line pt-4 text-muted">{item.extra}</p>}
+              </>, "flex flex-col")}
             </div>
           ))}
         </div>
@@ -210,6 +217,7 @@ export function StatsSection({ block, ed }: { block: Of<"stats">; night: boolean
       {block.items.map((s, i) => (
         // The design's figure cards: one gold rule on the left, the figure, then what it counts.
         <div key={i} {...x.box(`items.${i}`, { label: "Card" })} className="glass p-6 sm:p-7">
+          {x.fill(`items.${i}`, <>
           <div className="flex flex-col border-s border-gold ps-4">
             <dt className="order-2 mt-2 text-[0.85rem] text-[#cfcac0]">{x.text(`items.${i}.label`, s.label, { label: `Figure ${i + 1}: what it counts`, maxLength: 80 })}</dt>
             <dd className="order-1 font-[Arial,var(--font-arimo),sans-serif] text-[clamp(1.75rem,1.3rem+1.8vw,3.25rem)] leading-[1.05] font-light text-[var(--gold-soft)] tabular-nums">
@@ -219,6 +227,7 @@ export function StatsSection({ block, ed }: { block: Of<"stats">; night: boolean
           {(s.note || ed) && (
             <dd className="mt-4 text-[0.85rem] text-pretty text-muted">{x.text(`items.${i}.note`, s.note, { label: `Figure ${i + 1} note`, placeholder: "Note (optional)", maxLength: 200 })}</dd>
           )}
+          </>)}
         </div>
       ))}
     </dl>
@@ -265,9 +274,11 @@ export function StepsSection({ block, night, ed }: { block: Of<"steps">; night: 
         <ol style={columns} className="mt-10 grid gap-[1.125rem] sm:grid-cols-2 xl:grid-cols-[repeat(var(--steps),minmax(0,1fr))]">
           {block.items.map((item, i) => (
             <li key={i} {...x.box(`items.${i}`, { label: "Card" })} className="glass p-6 lg:p-7">
+              {x.fill(`items.${i}`, <>
               <p className="font-[Arial,var(--font-arimo),sans-serif] text-[2rem] leading-none font-light text-[var(--gold-soft)] tabular-nums">{String(i + 1).padStart(2, "0")}</p>
               <h3 className="t-h3 mt-4">{stepTitle(item, i)}</h3>
               {(item.body || ed) && <p className="mt-2 text-[0.92rem] leading-relaxed text-ink-soft">{stepBody(item, i)}</p>}
+              </>)}
             </li>
           ))}
         </ol>
@@ -286,7 +297,7 @@ export function FaqSection({ block, ed }: { block: Of<"faq">; night: boolean; ed
     <div className="shell sec-rule mt-[clamp(2rem,5vw,3.5rem)] grid max-w-[77.5rem] gap-8 pt-[1.125rem] pb-[clamp(3rem,7vw,5rem)] lg:grid-cols-12 lg:gap-10">
       <h2 className="t-h2 lg:col-span-4">{x.text("title", block.title, { label: "Title", maxLength: 150 })}</h2>
       <div {...x.box("panel", { label: "Panel" })} className="glass px-6 py-2 sm:px-8 lg:col-span-8">
-        {block.items.map((item, i) => (
+        {x.fill("panel", block.items.map((item, i) => (
           <details key={i} className="group border-b border-line last:border-0" open={ed ? true : undefined}>
             <summary
               className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[1.05rem] font-medium [&::-webkit-details-marker]:hidden"
@@ -299,7 +310,7 @@ export function FaqSection({ block, ed }: { block: Of<"faq">; night: boolean; ed
               {x.text(`items.${i}.a`, item.a, { label: `Answer ${i + 1}`, maxLength: 2000, multiline: true })}
             </p>
           </details>
-        ))}
+        )))}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { SiteSettingsProvider, useSiteSettings } from "@/components/layout/SiteS
 import type { Locale } from "@/i18n/config";
 import { createI18n } from "@/i18n/instance";
 import { UI_RESOURCES, withOverrides, withPluralForms } from "@/i18n/resources";
+import type { MapPlace } from "@/lib/map-places";
 import type { SiteStore } from "@/lib/site-store";
 
 /**
@@ -28,7 +29,19 @@ export function ShownLanguage({ site, children }: { site: SiteStore; children: R
     return field ? field.value.trim() || field.fallback : opened[key];
   };
   const [address, hours, phone, email] = [detail("address"), detail("hours"), detail("phone"), detail("email")];
-  const settings = useMemo(() => ({ ...opened, address, hours, phone, email }), [opened, address, hours, phone, email]);
+  // As edited: the locations added, removed and renamed since the page was opened.
+  const edited = site.locations();
+  const places = edited && JSON.stringify(edited.map((l) => {
+    const text = (part: string) => {
+      const field = site.read(`location.${String(l.id)}.${part}`);
+      return field?.value.trim() || field?.fallback || "";
+    };
+    return { id: l.id, name: text("name"), address: text("address"), mapUrl: l.mapUrl, latitude: l.latitude, longitude: l.longitude };
+  }));
+  const settings = useMemo(
+    () => ({ ...opened, address, hours, phone, email, ...(places ? { locations: JSON.parse(places) as MapPlace[] } : {}) }),
+    [opened, address, hours, phone, email, places],
+  );
 
   return (
     <I18nextProvider i18n={i18n}>

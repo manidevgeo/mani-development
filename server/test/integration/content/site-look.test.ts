@@ -59,6 +59,21 @@ describe("site look", () => {
     }
   });
 
+  it("adds photos to a container, with their addresses and descriptions, and keeps them from being deleted", async () => {
+    const image = await uploadImage(app, cookie);
+    await api(app, "patch", `/api/admin/media/${image.id}`, cookie, { altKa: "სახლი", altEn: "A house" });
+    const placed = { id: image.id, place: "bottom", size: 60, height: 200 };
+    const saved = await api(app, "patch", PATH, cookie, { styles: { "service.a.card": { width: 80, images: [placed] } } });
+    expect(saved.status).toBe(200);
+    const card = (await pub("en")).body.styles["service.a.card"];
+    expect(card).toEqual({ width: 80, images: [{ ...placed, src: image.src, w: 1600, h: 900, alt: "A house" }] });
+    // Sent back as it was served.
+    expect((await api(app, "patch", PATH, cookie, { styles: { "service.a.card": card } })).status).toBe(200);
+    expect((await api(app, "delete", `/api/admin/media/${image.id}`, cookie)).status).toBe(409);
+    const unknown = "00000000-0000-4000-8000-000000000000";
+    expect((await api(app, "patch", PATH, cookie, { styles: { "service.a.card": { images: [{ ...placed, id: unknown }] } } })).status).toBe(422);
+  });
+
   it("shows the admin's own photo in place of an icon, and keeps it from being deleted meanwhile", async () => {
     const image = await uploadImage(app, cookie);
     const photo = { id: image.id, src: image.src };

@@ -34,10 +34,10 @@ export const sessionUserSelect = {
   id: true,
   name: true,
   email: true,
-  role: { select: { id: true, name: true, isOwner: true, permissions: true } },
+  role: { select: { id: true, name: true, isOwner: true, siteOnly: true, permissions: true } },
 } as const;
 
-export const toSessionUser = (u: { id: string; name: string; email: string; role: { id: string; name: string; isOwner: boolean; permissions: unknown } }): SessionUser => ({
+export const toSessionUser = (u: { id: string; name: string; email: string; role: { id: string; name: string; isOwner: boolean; siteOnly: boolean; permissions: unknown } }): SessionUser => ({
   id: u.id,
   name: u.name,
   email: u.email,

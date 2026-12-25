@@ -14,10 +14,10 @@ import { ServicesOverview } from "@/components/sections/home/ServicesOverview";
 import { Slider } from "@/components/sections/home/Slider";
 import { Testimonials } from "@/components/sections/home/Testimonials";
 import { sectionTexts } from "@/components/sections/texts";
-import { ButtonArrow, LiveSlot, UiText } from "@/components/site-edit/SiteEdit";
-import { ButtonLink } from "@/components/ui/Button";
+import { ButtonArrow, LiveSlot, SiteBoxLink, UiText } from "@/components/site-edit/SiteEdit";
+import { buttonClass } from "@/components/ui/Button";
 import { getLocale } from "@/i18n/server";
-import type { SectionBand } from "@/components/sections/PageBlocks";
+import { Band, type SectionBand } from "@/components/sections/Band";
 import type { PublicBlock } from "@/lib/api";
 import { getReviews, getServices, getSlides, getTeam, getTestimonials } from "@/lib/public-api";
 import { REQUEST_HREF } from "@/lib/request";
@@ -34,11 +34,11 @@ export function renderLive(block: PublicBlock, band: SectionBand): ReactNode {
     case "servicesList":
       // The list says so itself when there are no services yet.
       return (
-        <section className={band.className} style={band.style}>
+        <Band band={band}>
           <LiveSlot id={block.id} type={block.type}>
             <ServicesList />
           </LiveSlot>
-        </section>
+        </Band>
       );
     case "slider":
       return <SliderSection block={block} band={band} />;
@@ -68,11 +68,11 @@ async function SliderSection({ block, band }: { block: Of<"slider">; band: Secti
   const slides = await getSlides(await getLocale());
   if (!slides.length) return null;
   return (
-    <section className={band.className} style={band.style}>
+    <Band band={band}>
       <LiveSlot id={block.id} type={block.type}>
         <Slider slides={slides} />
       </LiveSlot>
-    </section>
+    </Band>
   );
 }
 
@@ -82,13 +82,13 @@ async function ServicesOverviewSection({ block, band }: { block: Of<"servicesOve
   if (!(await getServices(locale)).length) return null;
   const image = sectionPhoto(block.image, block.imageKey, block.imageAlt);
   return (
-    <section className={band.className} style={band.style}>
+    <Band band={band}>
       <ServicesOverview
         slot={block.id}
         elements={block.style?.elements}
         texts={{ eyebrow: block.eyebrow, title: block.title, lead: block.lead, linkLabel: block.linkLabel, image }}
       />
-    </section>
+    </Band>
   );
 }
 
@@ -97,11 +97,11 @@ async function TestimonialsSection({ block, band }: { block: Of<"testimonials">;
   const items = await getTestimonials(await getLocale());
   if (!items.length) return null;
   return (
-    <section className={band.className} style={band.style}>
+    <Band band={band}>
       <LiveSlot id={block.id} type={block.type}>
         <Testimonials items={items} eyebrow={block.eyebrow} elements={block.style?.elements} />
       </LiveSlot>
-    </section>
+    </Band>
   );
 }
 
@@ -113,11 +113,11 @@ async function ReviewsSection({ block, band }: { block: Of<"reviews">; band: Sec
   // different text than the server. Fixed time zone so every visitor sees the same month.
   const reviewDate = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "Asia/Tbilisi" });
   return (
-    <section className={band.className} style={band.style}>
+    <Band band={band}>
       <LiveSlot id={block.id} type={block.type}>
         <Reviews title={block.title} elements={block.style?.elements} items={reviews.map((r) => ({ ...r, dateText: reviewDate.format(new Date(r.createdAt)) }))} />
       </LiveSlot>
-    </section>
+    </Band>
   );
 }
 
@@ -129,20 +129,26 @@ async function ReviewsSection({ block, band }: { block: Of<"reviews">; band: Sec
 async function ContactSection({ block, band }: { block: Of<"contact">; band: SectionBand }) {
   const x = sectionTexts(block.style?.elements);
   return (
-    <section className={band.className} style={band.style}>
+    <Band band={band}>
       <div className="mx-auto grid max-w-[77.5rem] gap-[1.125rem] px-[5vw] pb-[4.375rem]">
         <ContactCards label={block.detailsLabel} cards={block.cards} elements={block.style?.elements} />
         {block.showMap !== false && <OfficeMap />}
         {block.showRequest !== false && (
           <div {...x.box("request", { label: "Request panel" })} className="glass flex flex-wrap items-center justify-between gap-5 p-8 max-[520px]:p-6">
-            <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">{x.text("formTitle", block.formTitle, { label: "Line beside the request button" })}</p>
-            <ButtonLink href={REQUEST_HREF} variant="accent" size="lg" className="gap-3.5 max-sm:w-full">
-              <UiText id="common:request.open" /> <ButtonArrow />
-            </ButtonLink>
+            {x.fill(
+              "request",
+              <>
+                <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">{x.text("formTitle", block.formTitle, { label: "Line beside the request button" })}</p>
+                <SiteBoxLink k="box.request-button" href={REQUEST_HREF} className={buttonClass("accent", "lg", "gap-3.5 max-sm:w-full")}>
+                  <UiText id="common:request.open" /> <ButtonArrow />
+                </SiteBoxLink>
+              </>,
+              { layout: "flex flex-wrap items-center justify-between gap-5", row: true },
+            )}
           </div>
         )}
       </div>
-    </section>
+    </Band>
   );
 }
 
@@ -152,13 +158,13 @@ async function TeamSection({ block, band }: { block: Of<"team">; band: SectionBa
   if ((await getTeam(locale)).length === 0) return null;
   const x = sectionTexts(block.style?.elements);
   return (
-    <section className={band.className} style={band.style}>
+    <Band band={band}>
       <div className="shell max-w-[77.5rem] py-[clamp(3rem,7vw,5rem)]">
         <SectionHead eyebrow={block.eyebrow && x.text("eyebrow", block.eyebrow, EYEBROW_FIELD)} title={x.text("title", block.title, { label: "Title" })} />
         <LiveSlot id={block.id} type={block.type}>
           <TeamGrid />
         </LiveSlot>
       </div>
-    </section>
+    </Band>
   );
 }

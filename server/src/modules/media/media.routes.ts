@@ -64,7 +64,7 @@ async function usageOf(prisma: PrismaClient, mediaId: string): Promise<Usage[]> 
       select: { block: { select: { page: { select: { id: true, titleKa: true } }, project: { select: { id: true, titleKa: true } } } } },
     }),
     prisma.siteSettings.findUnique({ where: { id: 1 }, select: { defaultOgImageId: true, logoOnLightId: true, logoOnDarkId: true } }),
-    // In place of an icon (content/icon-photos.ts): a page's own look, its sections', or the website's.
+    // In a look (content/icon-photos.ts), in place of an icon or added to a container: a page's own, its sections', or the website's.
     prisma.$queryRaw<{ id: string; titleKa: string }[]>`
       SELECT p."id", p."title_ka" AS "titleKa" FROM "pages" p
       WHERE strpos(p."style"::text, ${mediaId}) > 0
@@ -86,7 +86,7 @@ async function usageOf(prisma: PrismaClient, mediaId: string): Promise<Usage[]> 
   if (settings?.logoOnLightId === mediaId || settings?.logoOnDarkId === mediaId) {
     add({ type: "settings", id: "settings-logo", label: "Site settings (logo)", href: "/admin/settings" });
   }
-  if (siteIcons.length) add({ type: "settings", id: "site-icons", label: "Website icons (Edit page)", href: "/admin/pages" });
+  if (siteIcons.length) add({ type: "settings", id: "site-icons", label: "Website icons and cards (Edit page)", href: "/admin/pages" });
   return [...found.values()];
 }
 

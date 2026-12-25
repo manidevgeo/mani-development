@@ -41,11 +41,33 @@ const color = z
   .regex(/^#[0-9a-fA-F]{6}$/, "invalid_color")
   .transform((value) => value.toLowerCase());
 
+/** Where a photo added to a container stands: in a row of its own above or below, at the start or end side, behind everything, or anywhere (`x`, `y`). */
+export const IMAGE_PLACES = ["top", "bottom", "start", "end", "background", "free"] as const;
+/** At most this many photos in one container. */
+export const MAX_BOX_IMAGES = 6;
+
+/**
+ * A photo added to a container in the edit page. `size` is its width in percent of the container;
+ * `height` in px (else its own proportions); `x` and `y` in percent: where a "free" one stands, and
+ * which part of a "background" one shows. The answer adds the address and natural size (icon-photos.ts).
+ */
+const boxImageInput = z.object({
+  id: z.uuid(),
+  place: z.enum(IMAGE_PLACES),
+  size: z.number().int().min(5).max(100).nullish(),
+  height: z.number().int().min(20).max(1600).nullish(),
+  align: z.enum(["left", "center", "right"]).nullish(),
+  x: z.number().int().min(0).max(100).nullish(),
+  y: z.number().int().min(0).max(100).nullish(),
+});
+
 /**
  * The look of one text or container, chosen in the edit page or the page form. `size` is a percentage of the text's
  * normal size. Containers (cards, panels, buttons) use the background; texts use the rest;
  * icons use the color, the size and `icon` (another drawing in place of the design's)
- * or `photo` (the admin's own photo; stored as its id, see icon-photos.ts).
+ * or `photo` (the admin's own photo; stored as its id, see icon-photos.ts). Containers also take a
+ * `width` (percent of their place), a `height` (px, grows with the content), more columns of their
+ * grid (`span`) and `images`. A text with a background, width, height or `pad` is a container itself.
  */
 export const elementStyleInput = z.strictObject({
   color: color.nullish(),
@@ -58,7 +80,22 @@ export const elementStyleInput = z.strictObject({
   icon: iconName.nullish(),
   // The editors send back the photo as they got it, with its address; only the id counts.
   photo: z.union([z.uuid(), z.object({ id: z.uuid() }).transform((photo) => photo.id)]).nullish(),
+  width: z.number().int().min(10).max(100).nullish(),
+  height: z.number().int().min(20).max(2000).nullish(),
+  span: z.enum(["two", "full"]).nullish(),
+  pad: z.number().int().min(0).max(120).nullish(),
+  images: z.array(boxImageInput).max(MAX_BOX_IMAGES).nullish(),
 });
+
+export type BoxImage = {
+  id: string;
+  place: (typeof IMAGE_PLACES)[number];
+  size?: number;
+  height?: number;
+  align?: "left" | "center" | "right";
+  x?: number;
+  y?: number;
+};
 
 export type ElementStyle = {
   color?: string;
@@ -70,8 +107,19 @@ export type ElementStyle = {
   align?: "left" | "center" | "right";
   icon?: IconName;
   photo?: string;
+  width?: number;
+  height?: number;
+  span?: "two" | "full";
+  pad?: number;
+  images?: BoxImage[];
 };
 export type ElementStyles = Record<string, ElementStyle>;
+
+const boxImage = ({ id, place, ...rest }: z.output<typeof boxImageInput>): BoxImage => ({
+  id,
+  place,
+  ...(Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== null && value !== undefined)) as Omit<BoxImage, "id" | "place">),
+});
 
 /** Only what differs from the design; null when nothing does. */
 export function elementStyle(s: z.output<typeof elementStyleInput>): ElementStyle | null {
@@ -85,6 +133,11 @@ export function elementStyle(s: z.output<typeof elementStyleInput>): ElementStyl
     ...(s.align ? { align: s.align } : {}),
     ...(s.icon ? { icon: s.icon } : {}),
     ...(s.photo ? { photo: s.photo } : {}),
+    ...(s.width ? { width: s.width } : {}),
+    ...(s.height ? { height: s.height } : {}),
+    ...(s.span ? { span: s.span } : {}),
+    ...(typeof s.pad === "number" ? { pad: s.pad } : {}),
+    ...(s.images?.length ? { images: s.images.map(boxImage) } : {}),
   };
   return Object.keys(out).length ? out : null;
 }

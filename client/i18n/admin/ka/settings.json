@@ -70,5 +70,8 @@
   "Only some services": "მხოლოდ ზოგიერთი სერვისი",
   "hidden": "დამალული",
   "Tick at least one service, or this address keeps getting every call request.": "მონიშნეთ ერთი სერვისი მაინც, თორემ ეს მისამართი ყველა ზარის მოთხოვნას მიიღებს.",
-  "Kept for later: the current design does not show it. The big gold line of the home page is edited under Pages › Home.": "შენახულია მომავლისთვის: მიმდინარე დიზაინი არ აჩვენებს. მთავარი გვერდის დიდი ოქროსფერი ხაზი იცვლება განყოფილებაში გვერდები › მთავარი."
+  "Kept for later: the current design does not show it. The big gold line of the home page is edited under Pages › Home.": "შენახულია მომავლისთვის: მიმდინარე დიზაინი არ აჩვენებს. მთავარი გვერდის დიდი ოქროსფერი ხაზი იცვლება განყოფილებაში გვერდები › მთავარი.",
+  "More locations": "სხვა მდებარეობები",
+  "Each one gets a black marker with the logo, beside the main office.": "თითოეულს რუკაზე ექნება შავი ნიშანი ლოგოთი, მთავარი ოფისის გვერდით.",
+  "The main office has no point yet, so it gets no marker on the map beside the other locations. In Google Maps, right-click your office, click the numbers to copy them, and paste them under Latitude.": "მთავარ ოფისს წერტილი ჯერ არ აქვს, ამიტომ რუკაზე სხვა მდებარეობების გვერდით მარკერი არ ექნება. Google Maps-ში ოფისზე დააჭირეთ მაუსის მარჯვენა ღილაკს, დააწკაპუნეთ რიცხვებზე, რომ დაკოპირდეს, და ჩასვით განედის ველში."
 }

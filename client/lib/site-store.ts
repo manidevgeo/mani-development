@@ -5,6 +5,7 @@
 // so a change made meanwhile in the admin panel stays. Pure (the API is handed in), so `npm test` can load it.
 import { cleanElementStyle, patchElement, type ElementStyle, type ElementStylePatch, type ElementStyles } from "./style.ts";
 import type { ApiImage } from "./api.ts";
+import { inOrder, moveItem } from "./card-order.ts";
 import { baseText, type BaseLocale, type BuiltInTexts, type TranslationDrafts } from "./translation-drafts.ts";
 
 type Rec = Record<string, unknown>;
@@ -41,7 +42,7 @@ const MAX: Record<string, number> = {
   "team.name": 100, "team.role": 100, "team.bio": 600,
   "slide.heading": 120, "slide.text": 300, "slide.ctaLabel": 40,
   "testimonial.quote": 400, "testimonial.author": 100, "testimonial.role": 100,
-  "nav.label": 40, "settings.phone": 40, "settings.email": 254, "settings.address": 200,
+  "nav.label": 40, "settings.phone": 40, "settings.email": 254, "settings.address": 200, "location.name": 80, "location.address": 200,
 };
 const UI_MAX = 1000;
 const NONE: Record<string, string> = {};
@@ -52,15 +53,17 @@ export type ShownLanguage = { code: string; name: string; added: BaseLocale | nu
 export type SiteField = { value: string; /** What visitors see while it is empty. */ fallback: string; editable: boolean; maxLength: number };
 export type SaveProblem = { key: string; error: unknown };
 
-type Place = { kind: string; record: string; stem: string; item: number | null };
+type Place = { kind: string; record: string; stem: string; item: number | null; /** One of the company's places, kept in the settings. */ location?: string };
 function placeOf(key: string): Place | null {
   const [kind = "", a = "", b = "", c] = key.split(".");
+  if (kind === "location" && a && b) return { kind, record: "settings", stem: b, item: null, location: a };
   if (kind === "settings") return { kind, record: "settings", stem: a, item: null };
   if (!(kind in LISTS) || !a || !b) return null;
   return { kind, record: `${kind}.${a}`, stem: b, item: c === undefined ? null : Number(c) };
 }
 
 const lines = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
+const records = (v: unknown) => (Array.isArray(v) ? (v as Rec[]) : []);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const pick = (rec: Rec, keys: string[]) => Object.fromEntries(keys.filter((k) => k in rec).map((k) => [k, rec[k]]));
 
@@ -78,6 +81,10 @@ export class SiteStore {
 
   private saved = new Map<string, Rec>();
   private current = new Map<string, Rec>();
+  /** The ids of a list in the order the website draws them, once it was changed here. */
+  private orders = new Map<string, string[]>();
+  /** The order last saved here: the page was drawn with the one before it. */
+  private shownOrders = new Map<string, string[]>();
   private savedLook: Look | null = null;
   private look: Look | null = null;
   /** The added languages' fixed texts, by language code. */
@@ -165,7 +172,7 @@ export class SiteStore {
       return { value: this.look.texts[locale][id] ?? own, fallback: own, editable, maxLength: UI_MAX };
     }
     const place = placeOf(key);
-    const rec = place && this.current.get(place.record);
+    const rec = place && this.recordOf(place);
     if (!place || !rec) return null;
     const rest = { editable: this.can(this.areaOf(place.kind), "edit"), maxLength: MAX[`${place.kind}.${place.stem}`] ?? UI_MAX };
     // A phone number or an email address is the same in every language.
@@ -176,7 +183,13 @@ export class SiteStore {
     return { value: (base ? (this.drafts.get(code, base) as string | null) : null) ?? "", fallback: base, ...rest };
   }
 
-  private areaOf = (kind: string): Area => (kind === "settings" ? "settings" : LISTS[kind]!.area);
+  /** The record a text is in: a list's, the settings, or one of the locations inside the settings. */
+  private recordOf(place: Place): Rec | undefined {
+    const rec = this.current.get(place.record);
+    return place.location === undefined ? rec : records(rec?.locations).find((l) => l.id === place.location);
+  }
+
+  private areaOf = (kind: string): Area => (kind === "settings" || kind === "location" ? "settings" : LISTS[kind]!.area);
 
   /** `false`: it can't be kept (nothing to translate yet). */
   write(key: string, text: string): boolean {
@@ -196,7 +209,7 @@ export class SiteStore {
       return true;
     }
     const place = placeOf(key)!;
-    const rec = this.current.get(place.record)!;
+    const rec = this.recordOf(place)!;
     const name = place.stem + (`${place.stem}Ka` in rec ? SUFFIX[code as BaseLocale] ?? "" : "");
     if (added && `${place.stem}Ka` in rec) {
       if (!field.fallback) return false;
@@ -213,7 +226,8 @@ export class SiteStore {
       value = shown.map((line, i) => (i === place.item ? text : line));
     }
     const next = { ...rec, [name]: value };
-    this.current.set(place.record, next);
+    if (place.location === undefined) this.current.set(place.record, next);
+    else this.putLocations(records(this.current.get(place.record)!.locations).map((l) => (l === rec ? next : l)));
     // Rewording a text keeps its translations.
     const before = this.textsAt(rec, place);
     const after = this.textsAt(next, place);
@@ -230,6 +244,17 @@ export class SiteStore {
   wordingIn(): { reworded: Record<string, string>; own: Record<string, string> } {
     const { code, added } = this.language;
     return { reworded: this.look?.texts[added ?? (code as BaseLocale)] ?? NONE, own: (added && this.ui.get(code)) || NONE };
+  }
+
+  // ─── Locations ───
+
+  /** The company's other places; null while they aren't known or this admin can't change them. */
+  locations(): Rec[] | null {
+    const settings = this.can("settings", "edit") ? this.current.get("settings") : undefined;
+    return settings ? records(settings.locations) : null;
+  }
+  private putLocations(locations: Rec[]) {
+    this.current.set("settings", { ...this.current.get("settings")!, locations });
   }
 
   // ─── Photos ───
@@ -256,6 +281,30 @@ export class SiteStore {
     this.changed();
   }
 
+  // ─── The order of cards ───
+
+  private idsOf = (kind: string) => [...this.saved.keys()].filter((id) => id.startsWith(`${kind}.`)).map((id) => id.slice(kind.length + 1));
+  /** As changed here; undefined = as the page shows them. */
+  orderOf = (kind: string): string[] | undefined => this.orders.get(kind) ?? this.shownOrders.get(kind);
+  /** "service.<id>.card" → its list, if this admin may reorder that. */
+  private cardAt(key: string) {
+    const [, kind, id] = /^(service|team)\.([^.]+)\.card$/.exec(key) ?? [];
+    return kind && id && this.saved.has(`${kind}.${id}`) && this.can(this.areaOf(kind), "edit") ? { kind, id } : null;
+  }
+  /** The list a card stands in; null when it can't be moved. */
+  listOf = (key: string): string | null => this.cardAt(key)?.kind ?? null;
+  /** Moves a card to where another one of its list stands. */
+  moveCard(key: string, to: string) {
+    const [card, place] = [this.cardAt(key), this.cardAt(to)];
+    if (!card || !place || card.kind !== place.kind) return;
+    const saved = this.idsOf(card.kind);
+    const now = this.orders.get(card.kind) ?? saved;
+    const next = moveItem(now, now.indexOf(card.id), now.indexOf(place.id));
+    if (next.join() === saved.join()) this.orders.delete(card.kind);
+    else this.orders.set(card.kind, next);
+    this.changed();
+  }
+
   // ─── Looks ───
 
   get canStyle() {
@@ -272,7 +321,7 @@ export class SiteStore {
 
   /** Every translatable text, for the translations: which to load, and which may be saved. */
   texts(): unknown {
-    return [...this.current.values()].map((rec) => Object.fromEntries(Object.entries(rec).filter(([k]) => /(Ka|En|Ru)$/.test(k))));
+    return [...this.current.values(), ...records(this.current.get("settings")?.locations)].map((rec) => Object.fromEntries(Object.entries(rec).filter(([k]) => /(Ka|En|Ru)$/.test(k))));
   }
 
   /** The fields of a record that changed; a list line left empty goes back to what it was (lines are removed in the admin panel). */
@@ -282,6 +331,11 @@ export class SiteStore {
     if (was === now) return {};
     const out: Rec = {};
     for (const [k, v] of Object.entries(now)) {
+      if (k === "locations") {
+        const list = records(v).map((l) => Object.fromEntries(Object.entries(l).map(([f, x]) => [f, typeof x !== "string" ? x : x.trim() || (/(En|Ru)$/.test(f) ? null : "")])));
+        if (JSON.stringify(list) !== JSON.stringify(was[k] ?? [])) out[k] = list;
+        continue;
+      }
       const value = Array.isArray(v) ? v.map((line, i) => (str(line).trim() || lines(was[k])[i]) ?? "").filter(Boolean) : typeof v === "string" ? v.trim() : v;
       const before = typeof was[k] === "string" ? (was[k] as string).trim() : was[k];
       if (JSON.stringify(value) !== JSON.stringify(before) && !(value === "" && before === null)) out[k] = value;
@@ -316,7 +370,7 @@ export class SiteStore {
 
   get dirty(): boolean {
     const { texts, styles } = this.lookChanges();
-    return this.changedRecords().length > 0 || Object.keys(texts).length > 0 || Object.keys(styles).length > 0 || [...this.ui.keys()].some((code) => Object.keys(this.uiChanges(code)).length > 0);
+    return this.orders.size > 0 || this.changedRecords().length > 0 || Object.keys(texts).length > 0 || Object.keys(styles).length > 0 || [...this.ui.keys()].some((code) => Object.keys(this.uiChanges(code)).length > 0);
   }
 
   /**
@@ -366,6 +420,20 @@ export class SiteStore {
         const next = await this.saveRecord(id, changes, lists);
         this.saved.set(id, next);
         if (this.current.get(id) === sent) this.current.set(id, next);
+      });
+    }
+    for (const [kind, wanted] of [...this.orders]) {
+      await attempt(kind, async () => {
+        // The API takes the whole list, as it is by now.
+        const { url } = LISTS[kind]!;
+        const fresh = await this.list(kind, (_area, path) => this.request(path));
+        const ids = inOrder(fresh.map((rec) => str(rec.id)), wanted);
+        await this.request(`${url}/order`, { method: "PUT", body: { ids } });
+        const records = ids.map((id) => [`${kind}.${id}`, this.saved.get(`${kind}.${id}`)] as const);
+        for (const [id] of records) this.saved.delete(id);
+        for (const [id, rec] of records) if (rec) this.saved.set(id, rec);
+        if (this.orders.get(kind) === wanted) this.orders.delete(kind);
+        this.shownOrders.set(kind, ids);
       });
     }
     this.changed();

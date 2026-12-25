@@ -111,5 +111,6 @@
   "The home page shows at most 5 reviews. Take one off first.": "На главной странице показывается не более 5 отзывов. Сначала уберите один.",
   "Your role has no access to the website's texts.": "У вашей роли нет доступа к текстам сайта.",
   "Your role can't change the website's texts.": "Ваша роль не может изменять тексты сайта.",
-  "Too many texts or styles.": "Слишком много текстов или стилей."
+  "Too many texts or styles.": "Слишком много текстов или стилей.",
+  "Your role edits the website with the Edit page button only.": "Ваша роль меняет сайт только кнопкой «Редактировать страницу»."
 }

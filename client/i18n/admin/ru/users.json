@@ -106,5 +106,11 @@
   "Invitation link": "Ссылка-приглашение",
   "Copied": "Скопировано",
   "Copy link": "Копировать ссылку",
-  "Anyone with this link can join as {roleName}, so send it only to {email}. It works once and expires on {date}. You won't see it again, but you can make a new one from the list.": "По этой ссылке любой может войти с ролью «{roleName}», поэтому отправьте её только {email}. Она работает один раз и действует до {date}. Больше вы её не увидите, но сможете создать новую из списка."
+  "Anyone with this link can join as {roleName}, so send it only to {email}. It works once and expires on {date}. You won't see it again, but you can make a new one from the list.": "По этой ссылке любой может войти с ролью «{roleName}», поэтому отправьте её только {email}. Она работает один раз и действует до {date}. Больше вы её не увидите, но сможете создать новую из списка.",
+  "In the admin panel": "В админ-панели",
+  "You choose what they see and change there.": "Вы выбираете, что они там видят и меняют.",
+  "Only on the website": "Только на сайте",
+  "They never see the admin panel. After signing in they get the “Edit page” button and can change everything on the pages.": "Они не видят админ-панель. После входа у них появляется кнопка «Редактировать страницу», и они могут менять всё на страницах.",
+  "Only the website: they sign in, open a page and press “Edit page”. No admin panel.": "Только сайт: входят, открывают страницу и нажимают «Редактировать страницу». Без админ-панели.",
+  "Where they work": "Где они работают"
 }

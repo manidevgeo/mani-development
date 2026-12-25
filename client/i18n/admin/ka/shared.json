@@ -382,5 +382,18 @@
   "Plane": "თვითმფრინავი",
   "Ship": "გემი",
   "Parking": "პარკინგი",
-  "Accessible": "ადაპტირებული"
+  "Accessible": "ადაპტირებული",
+  "The Georgian name is required.": "ქართული სახელი სავალდებულოა.",
+  "Enter a full link that starts with https://": "შეიყვანეთ სრული ბმული, რომელიც იწყება https://-ით",
+  "Two numbers with a comma between them, e.g. 41.7151, 44.7471": "ორი რიცხვი მძიმით, მაგ. 41.7151, 44.7471",
+  "Location {value}": "მდებარეობა {value}",
+  "Location name": "მდებარეობის სახელი",
+  "Location address": "მდებარეობის მისამართი",
+  "Point on the map": "წერტილი რუკაზე",
+  "In Google Maps, right-click the place and click the numbers to copy them, then paste them here.": "Google Maps-ში ადგილს დააჭირეთ მარჯვენა ღილაკით, დააჭირეთ რიცხვებს დასაკოპირებლად და ჩასვით აქ.",
+  "Location's Google Maps link": "მდებარეობის Google Maps ბმული",
+  "Optional. Opens when a visitor asks for the way.": "არასავალდებულო. იხსნება, როცა ვიზიტორი გზას ეძებს.",
+  "Delete the location {name}": "მდებარეობის წაშლა: {name}",
+  "Add a location": "მდებარეობის დამატება",
+  "The point on the map is required: the marker stands on it.": "რუკაზე წერტილი აუცილებელია: მარკერი სწორედ მასზე დგება."
 }

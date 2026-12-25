@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { ArrowLeft, ArrowRight, Pause, Play, Quote } from "lucide-react";
-import { SectionText, UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
+import { SectionText, SiteFill, UiText, useSiteBox, useSiteLook } from "@/components/site-edit/SiteEdit";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Stars } from "@/components/ui/Stars";
@@ -58,6 +58,7 @@ export function Reviews({ items, title: titleText, elements }: { items: ReviewIt
   const title = titleText ?? t("reviews.title");
   const locale = useLocale();
   const box = useSiteBox();
+  const look = useSiteLook("box.review-card");
   const [open, setOpen] = useState(false);
   /** Kept while the dialog is closed, so an accidental Escape or outside click doesn't lose the text. */
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_REVIEW);
@@ -73,6 +74,8 @@ export function Reviews({ items, title: titleText, elements }: { items: ReviewIt
   // Right to left, the row runs the other way.
   const ahead: 1 | -1 = useIsRtl() ? -1 : 1;
   const swipeX = useRef<number | null>(null);
+  /** The height the admin gave the cards (wide screens only); the window around them grows with it. */
+  const own = (md && look?.height) || 0;
   const track = useRef<HTMLUListElement>(null);
   /**
    * Content height of the tallest card on screen. Cards on screen get it as their minimum, so they
@@ -89,15 +92,15 @@ export function Reviews({ items, title: titleText, elements }: { items: ReviewIt
       const shown = [...ul.children].slice(index, index + visible);
       const heights = shown.map((li) => {
         const parts = li.firstElementChild?.children;
-        return parts ? [...parts].reduce((sum, el) => sum + (el as HTMLElement).offsetHeight, 0) : 0;
+        return parts ? [...parts].filter((el) => getComputedStyle(el).position !== "absolute").reduce((sum, el) => sum + (el as HTMLElement).offsetHeight, 0) : 0;
       });
-      setCardHeight(Math.max(...heights));
+      setCardHeight(Math.max(own, ...heights));
     };
     const ro = new ResizeObserver(measure);
     ro.observe(ul);
     for (const li of ul.children) for (const part of li.firstElementChild?.children ?? []) ro.observe(part);
     return () => ro.disconnect();
-  }, [index, visible, count]);
+  }, [index, visible, count, own]);
 
   const average = count ? items.reduce((sum, r) => sum + r.rating, 0) / count : 0;
   const averageText = formatAverage(average, locale);
@@ -179,6 +182,7 @@ export function Reviews({ items, title: titleText, elements }: { items: ReviewIt
                         className="glass box-content flex flex-col p-7 sm:p-8"
                         {...box("box.review-card", cardHeight !== null ? { minHeight: cardHeight } : undefined)}
                       >
+                        <SiteFill k="box.review-card" layout="flex flex-col">
                         <div>
                           <div className="flex items-start justify-between gap-4">
                             <Quote aria-hidden strokeWidth={0} className="size-7 -scale-x-100 fill-gold" />
@@ -202,6 +206,7 @@ export function Reviews({ items, title: titleText, elements }: { items: ReviewIt
                             </span>
                           </div>
                         </figcaption>
+                        </SiteFill>
                       </figure>
                     </li>
                   );

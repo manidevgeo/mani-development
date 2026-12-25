@@ -718,7 +718,7 @@ export type AccessArea =
   | "redirects"
   | "settings";
 export type Permissions = Record<AccessArea, AccessLevel>;
-export type SessionRole = { id: string; name: string; isOwner: boolean; permissions: Permissions };
+export type SessionRole = { id: string; name: string; isOwner: boolean; permissions: Permissions; /** Works only on the website, with the Edit page button (no admin panel). */ siteOnly?: boolean };
 export type SessionUser = { id: string; name: string; email: string; role: SessionRole };
 
 /** Admin › Users & roles (Owners only). */
@@ -976,6 +976,9 @@ export type AdminNavItem = {
 };
 export type AdminMenus = Record<MenuLocation, AdminNavItem[]>;
 
+/** One of the company's places besides the main office. */
+export type AdminLocation = { id: string; nameKa: string; nameEn: string | null; nameRu: string | null; addressKa: string; addressEn: string | null; addressRu: string | null; mapUrl: string; latitude: number | null; longitude: number | null };
+
 export type SettingsInput = {
   companyName: string;
   taglineKa: string;
@@ -998,6 +1001,8 @@ export type SettingsInput = {
   mapUrl: string;
   latitude: number | null;
   longitude: number | null;
+  /** Left out = unchanged. */
+  locations?: AdminLocation[];
   defaultSeoDescriptionKa: string;
   defaultSeoDescriptionEn?: string | null;
   defaultSeoDescriptionRu?: string | null;

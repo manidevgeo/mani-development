@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SectionHead } from "@/components/sections/SectionHead";
-import { SectionText, SiteText, useSiteBox } from "@/components/site-edit/SiteEdit";
+import { SectionText, SiteFill, SiteText, useSiteBox } from "@/components/site-edit/SiteEdit";
 import { useTranslation } from "@/i18n/client";
 import { cx } from "@/lib/format";
 import type { PublicTestimonial } from "@/lib/public-types";
@@ -38,6 +38,7 @@ export function Testimonials({ items, eyebrow, elements }: { items: PublicTestim
           }
         />
         <div {...box("box.testimonials")} className="glass relative px-[clamp(1.5rem,4vw,3.5rem)] py-[clamp(1.75rem,4vw,3rem)]">
+          <SiteFill k="box.testimonials">
           <span aria-hidden className="absolute top-3 end-6 font-[Georgia,serif] text-[5rem] leading-none text-gold/35 select-none">
             ”
           </span>
@@ -86,6 +87,7 @@ export function Testimonials({ items, eyebrow, elements }: { items: PublicTestim
               </p>
             </div>
           )}
+          </SiteFill>
         </div>
       </div>
     </section>

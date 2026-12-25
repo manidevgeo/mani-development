@@ -87,7 +87,7 @@ export async function ServiceDetail({ service: s, services, settings }: { servic
             {others.map((o, i) => (
               // Three in a row on wide screens; on tablets the third takes the whole second row.
               <li key={o.id} className={i === 2 ? "min-[641px]:max-[1000px]:col-span-2" : undefined}>
-                <SiteBoxLink k={`service.${o.id}.card`} href={`/services/${o.slug}`} className="glass glass-hover group flex h-full items-start gap-4 p-6">
+                <SiteBoxLink k={`service.${o.id}.card`} href={`/services/${o.slug}`} row layout="flex items-start gap-4" className="glass glass-hover group flex h-full items-start gap-4 p-6">
                   <ServiceIcon id={o.id} slug={o.slug} index={place(o.id)} className="shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className="block leading-[1.25] font-bold wrap-anywhere"><SiteText k={`service.${o.id}.title`}>{o.title}</SiteText></span>

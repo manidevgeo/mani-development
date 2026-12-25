@@ -45,12 +45,13 @@ const BOX: Record<string, string> = {
   "service-request": msg("Request panel"),
   "services-head": msg("Panel"),
   "request-button": msg("Button"),
+  "about-cta": msg("Request panel"),
 };
 
 /** A key's name in the admin's language: "service.<id>.title" → "Title". */
 export function siteLabel(key: string, t: Translate): string {
   const [kind, name, field] = key.split(".");
   if (kind === "ui") return t("Website text");
-  const label = kind === "box" ? BOX[name ?? ""] : FIELD[(kind === "settings" ? name : field) ?? ""];
+  const label = kind === "location" ? { name: msg("Location name"), address: msg("Location address") }[field ?? ""] : kind === "box" ? BOX[name ?? ""] : FIELD[(kind === "settings" ? name : field) ?? ""];
   return label ? t(label) : t("Text");
 }

@@ -106,5 +106,11 @@
   "Invitation link": "მოწვევის ბმული",
   "Copied": "დაკოპირდა",
   "Copy link": "ბმულის კოპირება",
-  "Anyone with this link can join as {roleName}, so send it only to {email}. It works once and expires on {date}. You won't see it again, but you can make a new one from the list.": "ამ ბმულით ნებისმიერს შეუძლია შემოვიდეს როლით „{roleName}“, ამიტომ გაუგზავნეთ მხოლოდ {email}-ს. ის ერთხელ მუშაობს და ვადა გასდის {date}. მას ხელახლა ვეღარ ნახავთ, მაგრამ სიიდან ახლის შექმნა შეგიძლიათ."
+  "Anyone with this link can join as {roleName}, so send it only to {email}. It works once and expires on {date}. You won't see it again, but you can make a new one from the list.": "ამ ბმულით ნებისმიერს შეუძლია შემოვიდეს როლით „{roleName}“, ამიტომ გაუგზავნეთ მხოლოდ {email}-ს. ის ერთხელ მუშაობს და ვადა გასდის {date}. მას ხელახლა ვეღარ ნახავთ, მაგრამ სიიდან ახლის შექმნა შეგიძლიათ.",
+  "In the admin panel": "ადმინ პანელში",
+  "You choose what they see and change there.": "თქვენ ირჩევთ, რას ხედავენ და ცვლიან იქ.",
+  "Only on the website": "მხოლოდ საიტზე",
+  "They never see the admin panel. After signing in they get the “Edit page” button and can change everything on the pages.": "ადმინ პანელს ვერ ხედავენ. შესვლის შემდეგ უჩნდებათ ღილაკი „გვერდის რედაქტირება“ და გვერდებზე ყველაფრის შეცვლა შეუძლიათ.",
+  "Only the website: they sign in, open a page and press “Edit page”. No admin panel.": "მხოლოდ საიტი: შედიან, ხსნიან გვერდს და აჭერენ ღილაკს „გვერდის რედაქტირება“. ადმინ პანელის გარეშე.",
+  "Where they work": "სად მუშაობენ"
 }

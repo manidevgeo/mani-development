@@ -6,6 +6,8 @@ import { useT } from "@/components/admin/i18n";
 import { styledText, type SiteEditing, type SiteTextProps } from "@/components/site-edit/SiteEdit";
 import { cx } from "@/lib/format";
 import type { SiteStore } from "@/lib/site-store";
+import { addedPath } from "@/lib/box-images";
+import { siteBoxKind } from "@/lib/box-kinds";
 import { textStyle } from "@/lib/style";
 import { siteLabel } from "./site-labels";
 import { EditableText } from "./TextEditing";
@@ -44,10 +46,12 @@ export function makeSiteEditing(store: SiteStore): SiteEditing {
     subscribe: store.subscribe,
     getVersion: store.getVersion,
     styleOf: store.styleOf,
-    boxAttributes: (key) => ({ "data-ed-scope": "site", "data-ed-box": key }),
+    boxAttributes: (key) => ({ "data-ed-scope": "site", "data-ed-box": key, "data-ed-kind": siteBoxKind(key) ?? "" }),
+    addedAttributes: (key, index) => ({ "data-ed-scope": "site", "data-ed-added": addedPath(key, index) }),
     iconAttributes: (key, name) => ({ "data-ed-scope": "site", "data-ed-icon": key, "data-ed-shown": name }),
     imageAttributes: (key): Record<string, string> => (store.canImage(key) ? { "data-ed-scope": "site", "data-ed-image": key } : {}),
     imageOf: store.image,
+    orderOf: store.orderOf,
     Text: SiteField,
   };
 }

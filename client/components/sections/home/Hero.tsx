@@ -11,7 +11,7 @@ import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/i18n/client";
 import { cx } from "@/lib/format";
-import type { ElementStyles } from "@/lib/style";
+import { boxProps, type ElementStyles } from "@/lib/style";
 import { HERO_BUILT_IN, HERO_TAGLINE } from "@/lib/hero-photos";
 
 /** The hero's editable texts (Home's hero section in the database). */
@@ -83,12 +83,12 @@ export function Hero({ content, elements, stage, ed }: { content?: HeroContent; 
     <section
       aria-labelledby="hero-title"
       className="on-dark relative isolate flex min-h-[min(100svh,45rem)] flex-col overflow-hidden bg-[var(--stage,#14130f)] text-white"
-      style={stageColors(stage)}
+      {...boxProps(ed ? ed.look("section") : elements?.section, stageColors(stage), "opening")}
     >
       <HeroPhotos still={!!ed} marks={(i) => x.photo(`images.${i}`)} slides={content?.photos?.length ? content.photos.map((p) => p.src) : BUILT_IN_SLIDES}>
         {(stages) => (
           <>
-            <div className="flex flex-1 items-center px-[5vw] pt-[calc(var(--header-h)+env(safe-area-inset-top)+2rem)] pb-[5.625rem]">
+            {x.fill("section", <div className="flex flex-1 items-center px-[5vw] pt-[calc(var(--header-h)+env(safe-area-inset-top)+2rem)] pb-[5.625rem]">
               <div className="max-w-[35rem]">
                 {(tagline || ed) && (
                   <p lang={ed ? undefined : taglineLang} aria-hidden={(!ed && taglineRepeats) || undefined} className="rise-in text-gold-gradient font-[Arial,var(--font-arimo),var(--font-ka-sans),sans-serif] text-[clamp(2.5rem,7vw,4.75rem)] leading-[1.05] font-light tracking-[0.01em]">
@@ -112,24 +112,24 @@ export function Hero({ content, elements, stage, ed }: { content?: HeroContent; 
                   <div className="rise-in mt-7 flex flex-wrap gap-3" style={delay(200)}>
                     {ed ? (
                       <>
-                        <span {...x.box("primary", { label: "Main button" })} className={buttonClass("accent", "lg")}>
+                        <span {...x.box("primary", { label: "Main button", kind: "button" })} className={buttonClass("accent", "lg")}>
                           {ed.text("primary.label", { label: "Main button label", placeholder: "Main button label (optional)", maxLength: 40, className: "select-text" })}
                           {arrow}
                         </span>
-                        <span {...x.box("secondary", { label: "Second button" })} className={buttonClass("onPhoto", "lg")}>
+                        <span {...x.box("secondary", { label: "Second button", kind: "button" })} className={buttonClass("onPhoto", "lg")}>
                           {ed.text("secondary.label", { label: "Second button label", placeholder: "Second button label (optional)", maxLength: 40, className: "select-text" })}
                         </span>
                       </>
                     ) : (
                       <>
                         {primary && (
-                          <ButtonLink href={primary.href} size="lg" variant="accent" className="gap-3.5" {...x.box("primary", { label: "Main button" })}>
+                          <ButtonLink href={primary.href} size="lg" variant="accent" className="gap-3.5" {...x.box("primary", { label: "Main button", kind: "button" })}>
                             {x.text("primary.label", primary.label, { label: "Main button label" })}
                             {arrow}
                           </ButtonLink>
                         )}
                         {secondary && (
-                          <ButtonLink href={secondary.href} size="lg" variant="onPhoto" {...x.box("secondary", { label: "Second button" })}>
+                          <ButtonLink href={secondary.href} size="lg" variant="onPhoto" {...x.box("secondary", { label: "Second button", kind: "button" })}>
                             {x.text("secondary.label", secondary.label, { label: "Second button label" })}
                           </ButtonLink>
                         )}
@@ -138,7 +138,7 @@ export function Hero({ content, elements, stage, ed }: { content?: HeroContent; 
                   </div>
                 )}
               </div>
-            </div>
+            </div>, { section: true })}
 
             {/* The photo numbers on the left; the key facts on the right (wide screens). */}
             <div className="absolute inset-x-0 bottom-0 z-[2] flex items-end justify-between gap-8 px-[5vw] pb-[max(1.75rem,env(safe-area-inset-bottom))]">

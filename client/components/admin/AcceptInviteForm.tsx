@@ -7,7 +7,7 @@ import { ShieldCheck } from "lucide-react";
 import { AuthScreen, FormAlert } from "@/components/admin/AuthScreen";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
-import { acceptInvite } from "@/hooks/useAdminSession";
+import { acceptInvite, nextAdminPath } from "@/hooks/useAdminSession";
 import { api, ApiError, describeIssue, type InviteDetails } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { TextWith, tNow, useT } from "@/components/admin/i18n";
@@ -71,8 +71,10 @@ export function AcceptInviteForm() {
     if (next.name || next.password || next.confirm || !token) return;
     setLoading(true);
     try {
-      await acceptInvite(token, name.trim(), password);
-      router.replace("/admin");
+      const user = await acceptInvite(token, name.trim(), password);
+      // To the website with a full load: its pages ask who is signed in when they start.
+      if (user.role.siteOnly) window.location.replace("/");
+      else router.replace(nextAdminPath(""));
     } catch (err) {
       setLoading(false);
       if (err instanceof ApiError && (err.code === "INVALID_OR_EXPIRED_TOKEN" || err.fieldErrors.token)) setProblem({ kind: "expired" });

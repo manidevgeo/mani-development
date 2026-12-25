@@ -28,5 +28,5 @@ export function EditableService({ id, slug }: { id: string; slug: string }) {
     else if (saved) router.refresh();
   };
 
-  return editing ? <LiveServicePage id={id} role={admin.role} onClose={close} /> : <EditPageButton onClick={() => setEditing(true)} />;
+  return editing ? <LiveServicePage id={id} role={admin.role} onClose={close} /> : <EditPageButton admin={admin} onClick={() => setEditing(true)} />;
 }

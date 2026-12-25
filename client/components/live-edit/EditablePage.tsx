@@ -53,7 +53,7 @@ export function EditablePage({ pageId, children }: { pageId: string; children: R
   return (
     <>
       <LiveSlotsProvider slots={live}>{children}</LiveSlotsProvider>
-      {admin && <EditPageButton onClick={() => setEditing(new Map(live.current))} />}
+      {admin && <EditPageButton admin={admin} onClick={() => setEditing(new Map(live.current))} />}
     </>
   );
 }

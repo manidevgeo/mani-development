@@ -12,7 +12,7 @@ import { SERVICES_CONTAINER, SERVICES_HEAD } from "@/components/sections/home/se
 import { OfficeMap } from "@/components/sections/OfficeMap";
 import { SectionHead } from "@/components/sections/SectionHead";
 import { sectionTexts } from "@/components/sections/texts";
-import { ButtonArrow, SectionEditProvider, UiText } from "@/components/site-edit/SiteEdit";
+import { ButtonArrow, SectionEditProvider, UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
 import { buttonClass } from "@/components/ui/Button";
 import { useTranslation } from "@/i18n/client";
 import type { PublicBlock } from "@/lib/api";
@@ -37,13 +37,13 @@ export function LiveHeadings({ block, ed, items }: { block: PublicBlock; ed: Tex
       return (
         <div className={SERVICES_CONTAINER}>
           <div {...ed.box("panel", "Panel")} className={SERVICES_HEAD}>
-            <SectionHead
+            {sectionTexts(undefined, ed).fill("panel", <SectionHead
               eyebrow={ed.text("eyebrow", EYEBROW_FIELD)}
               title={ed.text("title", TITLE)}
               link={{ label: "", href: "/services", text: ed.text("linkLabel", { label: "Link label", placeholder: "Link label (optional)", maxLength: 60 }) }}
               rule={false}
               linkSize="lg"
-            />
+            />)}
           </div>
           {items}
         </div>
@@ -65,6 +65,7 @@ function LiveContact({ block, ed }: { block: Extract<PublicBlock, { type: "conta
   const { t } = useTranslation("contact");
   const { t: tc } = useTranslation("common");
   const s = useSiteSettings();
+  const box = useSiteBox();
   const x = sectionTexts(block.style?.elements, ed);
   const usual = {
     phone: { title: t("details.phone"), text: s.phone && formatPhone(s.phone) },
@@ -83,6 +84,7 @@ function LiveContact({ block, ed }: { block: Extract<PublicBlock, { type: "conta
             return (
               <li key={i}>
                 <div {...ed.box(`cards.${i}`, "Card")} className="glass on-dark flex h-full flex-col p-[1.625rem]">
+                  {x.fill(`cards.${i}`, <>
                   {x.icon(`cards.${i}.icon`, c.icon, { fallback: "info", strokeWidth: 1.4, className: "size-9 text-gold" })}
                   <h2 className="mt-4 text-[1.125rem] leading-[1.15] font-bold text-white">
                     {ed.text(`cards.${i}.title`, { label: "Card title", placeholder: from.title || undefined, solid: !!from.title, maxLength: 80 })}
@@ -95,6 +97,7 @@ function LiveContact({ block, ed }: { block: Extract<PublicBlock, { type: "conta
                       <SocialButtons className="flex flex-wrap gap-2.5" />
                     </div>
                   )}
+                  </>, { layout: "flex flex-col" })}
                 </div>
               </li>
             );
@@ -104,10 +107,12 @@ function LiveContact({ block, ed }: { block: Extract<PublicBlock, { type: "conta
       {block.showMap !== false && <OfficeMap />}
       {block.showRequest !== false && (
         <div {...ed.box("request", "Request panel")} className="glass flex flex-wrap items-center justify-between gap-5 p-8 max-[520px]:p-6">
+          {x.fill("request", <>
           <p className="max-w-[47.5rem] text-[1rem] leading-[1.55] text-[#e6e2d8]">{ed.text("formTitle", { label: "Line beside the request button", maxLength: 150 })}</p>
-          <span className={buttonClass("accent", "lg", "gap-3.5 max-sm:w-full")}>
+          <span {...box("box.request-button")} className={buttonClass("accent", "lg", "gap-3.5 max-sm:w-full")}>
             <UiText id="common:request.open" /> <ButtonArrow />
           </span>
+          </>, { layout: "flex flex-wrap items-center justify-between gap-5", row: true })}
         </div>
       )}
     </div>

@@ -1,6 +1,8 @@
+"use client";
+
 import type { CSSProperties } from "react";
 import { ServiceIcon } from "@/components/sections/ServiceIcon";
-import { SiteBoxLink, SiteIcon, SiteText } from "@/components/site-edit/SiteEdit";
+import { SiteBoxLink, SiteIcon, SiteText, useSiteOrder } from "@/components/site-edit/SiteEdit";
 import { cx } from "@/lib/format";
 
 export type GridService = { id: string; slug: string; title: string; summary: string };
@@ -10,7 +12,8 @@ export type GridService = { id: string; slug: string; title: string; summary: st
  * leads to the service's own page (/services/<slug>).
  * `rows`: how many cards each row holds on wide screens (the design's 4 + 5 for nine services).
  */
-export function ServiceGrid({ services, rows }: { services: GridService[]; rows: number[] }) {
+export function ServiceGrid({ services: drawn, rows }: { services: GridService[]; rows: number[] }) {
+  const services = useSiteOrder("service", drawn);
   // The fewest grid columns every row divides evenly (rows of 4 and 5 → 20). The least common
   // multiple, not the product: three rows of 4/4/5 would otherwise need 80 columns, whose gaps alone
   // are wider than the grid.
@@ -28,6 +31,7 @@ export function ServiceGrid({ services, rows }: { services: GridService[]; rows:
   return (
     <ul
       style={{ "--cols": String(cols) } as CSSProperties}
+      data-spans=""
       className="grid gap-[1.125rem] min-[521px]:grid-cols-2 min-[1001px]:grid-cols-[repeat(var(--cols),minmax(0,1fr))] min-[1600px]:gap-6 min-[2200px]:gap-8"
     >
       {services.map((s, i) => (
@@ -35,6 +39,7 @@ export function ServiceGrid({ services, rows }: { services: GridService[]; rows:
           <SiteBoxLink
             k={`service.${s.id}.card`}
             href={`/services/${s.slug}`}
+            layout="flex flex-col"
             className={cx(
               "glass glass-hover group relative flex h-full w-full flex-col pb-5 min-[521px]:min-h-[12.5rem]",
               "min-[1600px]:min-h-[16rem] min-[1600px]:pb-8 min-[2200px]:min-h-[20rem]",

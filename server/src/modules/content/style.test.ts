@@ -23,7 +23,18 @@ describe("styles of single texts and containers", () => {
     expect("elements" in pageStyle({ elements: {} })).toBe(false);
   });
 
+  it("keeps a container's size and the photos added to it, without what the answer adds", () => {
+    const id = "01a23bba-0000-7000-8000-000000000001";
+    const elements = { section: { height: 600 }, "items.0": { width: 50, span: "two", pad: 0, images: [{ id, place: "free", size: 40, x: 0, y: 100, align: null, src: "https://x/y.png", w: 1, h: 1, alt: "" }] }, note: { images: [] } };
+    expect(blockStyle({ elements }).elements).toEqual({ section: { height: 600 }, "items.0": { width: 50, span: "two", pad: 0, images: [{ id, place: "free", size: 40, x: 0, y: 100 }] } });
+  });
+
   it.each([
+    [{ title: { width: 101 } }],
+    [{ title: { height: 99999 } }],
+    [{ title: { span: "3" } }],
+    [{ title: { images: [{ id: "x", place: "top" }] } }],
+    [{ title: { images: [{ id: "01a23bba-0000-7000-8000-000000000001", place: "outside" }] } }],
     [{ title: { color: "red" } }],
     [{ title: { background: "url(x)" } }],
     [{ title: { size: 1000 } }],

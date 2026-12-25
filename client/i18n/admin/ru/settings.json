@@ -70,5 +70,8 @@
   "Only some services": "Только некоторые услуги",
   "hidden": "скрыта",
   "Tick at least one service, or this address keeps getting every call request.": "Отметьте хотя бы одну услугу, иначе этот адрес будет получать все запросы звонка.",
-  "Kept for later: the current design does not show it. The big gold line of the home page is edited under Pages › Home.": "Сохранено на будущее: текущий дизайн это не показывает. Большая золотая строка главной страницы меняется в разделе Страницы › Главная."
+  "Kept for later: the current design does not show it. The big gold line of the home page is edited under Pages › Home.": "Сохранено на будущее: текущий дизайн это не показывает. Большая золотая строка главной страницы меняется в разделе Страницы › Главная.",
+  "More locations": "Другие адреса",
+  "Each one gets a black marker with the logo, beside the main office.": "У каждого будет чёрная метка с логотипом рядом с главным офисом.",
+  "The main office has no point yet, so it gets no marker on the map beside the other locations. In Google Maps, right-click your office, click the numbers to copy them, and paste them under Latitude.": "У главного офиса ещё нет точки, поэтому рядом с другими адресами на карте у него не будет маркера. В Google Картах нажмите на офис правой кнопкой мыши, щёлкните по числам, чтобы скопировать их, и вставьте в поле «Широта»."
 }

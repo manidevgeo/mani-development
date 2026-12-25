@@ -36,8 +36,8 @@ type Look = { texts: Texts; styles: ElementStyles };
 
 const bag = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
-/** Its styles with the addresses of the photos used as icons. */
-const shown = async (prisma: PrismaClient, config: Config, styles: ElementStyles) => (await withIconPhotos(prisma, config, { elements: styles })).elements;
+/** Its styles with the addresses of their photos. */
+const shown = async (prisma: PrismaClient, config: Config, styles: ElementStyles, locale?: Locale) => (await withIconPhotos(prisma, config, { elements: styles }, locale)).elements;
 
 /** The stored row, checked again: nothing but texts and known styles ever reaches the website. */
 function read(row: Pick<SiteLook, "texts" | "styles"> | null): Look {
@@ -102,7 +102,7 @@ export function publicSiteLookRoutes({ config, prisma }: { config: Config; prism
   router.get("/", async (req, res) => {
     const { locale } = parse(localeQuery, req.query);
     const { texts, styles } = await load(prisma);
-    res.json({ texts: texts[locale], styles: await shown(prisma, config, styles) });
+    res.json({ texts: texts[locale], styles: await shown(prisma, config, styles, locale) });
   });
   return router;
 }

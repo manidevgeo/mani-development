@@ -32,7 +32,10 @@ export function LoginForm() {
 
   // Already signed in (or just signed in): go to the page that asked for sign-in, or the overview.
   useEffect(() => {
-    if (session) router.replace(nextAdminPath(window.location.search));
+    if (!session) return;
+    // To the website with a full load: its pages ask who is signed in when they start.
+    if (session.role.siteOnly) window.location.replace("/");
+    else router.replace(nextAdminPath(window.location.search));
   }, [session, router]);
 
   async function submit(e: FormEvent) {

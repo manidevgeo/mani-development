@@ -1,7 +1,32 @@
 // Run with `npm test`.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { BAND_BACKGROUND, BAND_TEXT, DEFAULT_PAGE_STYLE, DEFAULT_SECTION_STYLE, SITE_BACKGROUND, SITE_TEXT, cleanSectionStyle, contrastRatio, isCustomStyle, cleanElements, docStyle, pageColorStyle, patchElement, sectionColors, textStyle } from "./style.ts";
+import { BAND_BACKGROUND, BAND_TEXT, DEFAULT_PAGE_STYLE, DEFAULT_SECTION_STYLE, SITE_BACKGROUND, SITE_TEXT, boxProps, cleanSectionStyle, contrastRatio, isCustomStyle, cleanElements, docStyle, pageColorStyle, patchElement, sectionColors, textStyle } from "./style.ts";
+
+const photo = { id: "p", place: "free", size: 40, x: 0, y: 100, src: "https://x.test/a.png", w: 800, h: 600, alt: "" } as const;
+
+describe("a container's size and photos", () => {
+  it("keeps only valid parts", () => {
+    const cleaned = cleanElements({ card: { width: 50, height: 5, span: "nine", pad: 0, images: [photo, { ...photo, src: "javascript:alert(1)" }, { ...photo, place: "outside" }] } });
+    assert.deepEqual(cleaned, { card: { width: 50, pad: 0, images: [photo] } });
+  });
+
+  it("marks the element for globals.css, and adds nothing to an untouched one", () => {
+    assert.deepEqual(boxProps(undefined), {});
+    assert.deepEqual(boxProps({ width: 100 }), {});
+    assert.deepEqual(boxProps({ background: "#111111", width: 50, height: 300, align: "center", span: "full", images: [photo] }, { minHeight: 5 }), {
+      style: { minHeight: 5, background: "#111111", "--box-h": "300px", "--box-w": "50%" },
+      "data-box": "h w center full img",
+    });
+    assert.equal(boxProps({ height: 300 }, undefined, "frame")["data-box"], "frame");
+  });
+
+  it("draws a text as a container only once it has space around it", () => {
+    assert.equal(textStyle({ background: "#111111" }), undefined);
+    const style = textStyle({ background: "#111111", pad: 0, width: 40, align: "right" })!;
+    assert.deepEqual([style.display, style.background, style.padding, style.marginInlineStart], ["block", "#111111", 0, "auto"]);
+  });
+});
 
 describe("isCustomStyle", () => {
   it("is false for a section nobody styled (the Style panel stays closed)", () => {

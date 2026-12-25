@@ -73,7 +73,7 @@ async function PageContent({ slug }: { slug: string }) {
         {/* Page colors (validated hex values only) apply to the page body; header and footer keep the site's. */}
         <div style={colors} className={colors ? "page-has-colors" : undefined}>
           {/* The admin may write the line above the heading and the heading itself; else the company name and the title. */}
-          <PageIntro eyebrow={x.text("eyebrow", page.eyebrow || settings.companyName, { label: "" })} title={x.text("headline", page.headline || page.title, { label: "" })} lead={page.intro && x.text("intro", page.intro, { label: "" })} panel={x.box("panel", { label: "" })} />
+          <PageIntro eyebrow={x.text("eyebrow", page.eyebrow || settings.companyName, { label: "" })} title={x.text("headline", page.headline || page.title, { label: "" })} lead={page.intro && x.text("intro", page.intro, { label: "" })} panel={x.box("panel", { label: "" })} fill={(lead) => x.fill("panel", lead)} />
           <article>
             <PageBlocks blocks={page.blocks} pageTitle={page.title} live={renderLive} />
           </article>

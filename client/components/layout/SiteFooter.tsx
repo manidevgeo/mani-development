@@ -1,7 +1,7 @@
 "use client";
 
 import { openConsentBanner } from "@/components/consent/ConsentBanner";
-import { UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
+import { SiteFill, UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
 import type { Menus } from "@/lib/navigation";
 import { useSiteSettings } from "./SiteSettings";
 
@@ -19,6 +19,7 @@ export function SiteFooter({ analytics = false }: { menus?: Menus | null; analyt
     // Three columns on wider screens: cookie settings left, copyright in the exact center, the
     // website's credit right. On phones they stack, centered.
     <footer {...box("box.footer")} className="grid grid-cols-1 items-center justify-items-center gap-y-2 px-[1.125rem] pt-[1.125rem] pb-24 text-center text-[0.75rem] text-[#2f2d29] min-[521px]:pb-[1.125rem] md:grid-cols-[1fr_auto_1fr] md:gap-x-6">
+      <SiteFill k="box.footer" row layout="grid grid-cols-1 items-center justify-items-center gap-y-2 md:grid-cols-[1fr_auto_1fr] md:gap-x-6">
       <p className="md:col-start-2 md:row-start-1"><UiText id="common:footer.copyright" vars={{ company: s.companyName }} /></p>
       {/* Who made the website (GOA Software Development). */}
       <p className="text-[#2f2d29]/80 md:col-start-3 md:row-start-1 md:justify-self-end md:text-end"><UiText id="common:footer.credit" /></p>
@@ -31,6 +32,7 @@ export function SiteFooter({ analytics = false }: { menus?: Menus | null; analyt
           <UiText id="common:consent.settings" />
         </button>
       )}
+      </SiteFill>
     </footer>
   );
 }

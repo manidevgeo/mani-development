@@ -4,7 +4,7 @@ import { heading } from "../support/factories";
 import { expect, test } from "../support/fixtures";
 
 /** Everything a visitor sees is edited on the page itself: texts, their look, and the backgrounds behind them. */
-const bar = (page: Page) => page.getByRole("toolbar", { name: /^(Text style and colors|Background color)$/ });
+const bar = (page: Page) => page.getByRole("toolbar", { name: /^(Text style and colors|Container)$/ });
 const card = (title: string) => ({ titleKa: title, titleEn: title, textKa: "ტექსტი", textEn: "text", mediaId: null });
 
 test.describe("visual editing", () => {
@@ -33,7 +33,7 @@ test.describe("visual editing", () => {
     await visitor.screenshot({ path: test.info().outputPath("site.png"), fullPage: true });
   });
 
-  test("nothing is added or deleted on the page; the admin form does that, and styles single texts too", async ({ page, makePage, liveEditor, pageForm, visitor }) => {
+  test("on the page only photos and text containers are added; the admin form does that, and styles single texts too", async ({ page, makePage, liveEditor, pageForm, visitor }) => {
     const made = await makePage({ blocks: [{ type: "cards", titleKa: "ბარათები", titleEn: "Our cards", items: [card("First"), card("Second")] }] });
     await liveEditor.open(`/en/${made.slug}`);
     await page.getByRole("button", { name: "Style and settings for section 1" }).click();

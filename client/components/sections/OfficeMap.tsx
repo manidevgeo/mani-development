@@ -4,27 +4,26 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Maximize2, X } from "lucide-react";
 import { ContactLink } from "@/components/contact/ContactLink";
 import { useSiteSettings } from "@/components/layout/SiteSettings";
-import { UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
+import { SiteFill, UiText, useSiteBox } from "@/components/site-edit/SiteEdit";
 import { buttonClass } from "@/components/ui/Button";
 import { useTranslation } from "@/i18n/client";
-import { mapsEmbedSrc, mapsHref } from "@/lib/contact";
+import { mapsHref } from "@/lib/contact";
+import { LocationsMap, useMapPlaces } from "./LocationsMap";
 
 /**
- * Embedded Google Map of the office with an "Enlarge" view. The inline map loads lazily, and the
- * large map only loads when the visitor opens it. Placed from the coordinates or address in
- * Admin → Settings; with neither set, nothing renders.
+ * The office and the company's other locations on Google's map, each with the black "M" marker, and
+ * an "Enlarge" view. The inline map loads lazily, and the large one only when the visitor opens it.
+ * Placed from the coordinates or addresses in Admin → Settings; with none set, nothing renders.
  */
 export function OfficeMap() {
-  const { t, i18n } = useTranslation("contact");
+  const { t } = useTranslation("contact");
   const { t: tc } = useTranslation("common");
   const s = useSiteSettings();
   const box = useSiteBox();
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
-  const iframeTitle = t("map.iframeTitle", { company: s.companyName });
-  const embed = mapsEmbedSrc(s, i18n.language);
-  const largeEmbed = mapsEmbedSrc(s, i18n.language, 17);
+  const places = useMapPlaces();
   const href = mapsHref(s);
 
   useEffect(() => {
@@ -47,19 +46,13 @@ export function OfficeMap() {
     };
   }, []);
 
-  if (!embed) return null;
+  if (!places.length) return null;
 
   return (
     <>
       <figure {...box("box.map")} className="glass overflow-hidden">
-        <iframe
-          src={embed}
-          title={iframeTitle}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          allowFullScreen
-          className="block h-[17.5rem] w-full border-0 sm:h-[22.5rem]"
-        />
+        <SiteFill k="box.map">
+        <LocationsMap />
         <figcaption className="border-t border-gold/25">
           <button
             ref={opener}
@@ -72,6 +65,7 @@ export function OfficeMap() {
             <UiText id="contact:map.expand" />
           </button>
         </figcaption>
+        </SiteFill>
       </figure>
 
       <dialog
@@ -90,9 +84,9 @@ export function OfficeMap() {
           <header className="flex items-center gap-3 border-b border-line py-2.5 pe-2.5 ps-4 sm:ps-5">
             <div className="min-w-0 flex-1">
               <h2 className="text-[1rem] font-semibold">{t("map.title")}</h2>
-              <p className="truncate text-[0.82rem] text-muted">{s.address}</p>
+              {places.length === 1 && <p className="truncate text-[0.82rem] text-muted">{places[0]!.address}</p>}
             </div>
-            {href && (
+            {href && places.length === 1 && (
               <ContactLink channel="map" href={href} className={buttonClass("outline", "sm", "max-sm:px-3")}>
                 <span className="max-sm:hidden">{t("map.open")}</span>
                 <span className="sm:hidden">Google Maps</span>
@@ -110,14 +104,10 @@ export function OfficeMap() {
             </button>
           </header>
           {/* Mounted only while open, so the large map costs nothing until it is asked for. */}
-          {open && largeEmbed && (
-            <iframe
-              src={largeEmbed}
-              title={iframeTitle}
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
-              className="block min-h-0 w-full flex-1 border-0"
-            />
+          {open && (
+            <div className="on-dark min-h-0 flex-1 bg-[#1b1a17]">
+              <LocationsMap tall />
+            </div>
           )}
         </div>
       </dialog>
